@@ -1,6 +1,6 @@
 # HANDOFF · Kế hoạch bàn giao triển khai Tự đánh giá tuân thủ số (Phiên bản 1.3)
 
-**Ngày lập:** 14/12/2026 · **Commit cơ sở:** `1266e14` (`main`)  
+**Ngày lập:** 14/12/2026 · **Commit cơ sở:** `1266e14` (`main`) · **Cập nhật tiến độ:** 14/12/2026 (`main` tại `1cf8dca`)  
 **Đồng bộ với:** [ADR-001](ADR-001.md) · [ADR-002](ADR-002.md) · [PRD 1.3](PRD-Tuan-thu-so.md) · [SPEC 1.3](SPEC-Tuan-thu-so.md)  
 **Gói mục tiêu:** `vn-2026.12.14-draft.4` (`schemaVersion=3`, `manifestVersion=3`, `guidance` v2)
 
@@ -22,9 +22,20 @@
 | [Bao-cao-mau.pdf](Bao-cao-mau.pdf) | Bản 1.2 cũ | Mẫu minh họa `T01` của bản 1.2 (48 thẻ); **phải sinh lại** ở bản 1.3 (49 thẻ) kèm mẫu `T101` (`PRE_BETA`). |
 | `graphify-out/` | Đã đồng bộ v1.3 | Đồ thị tri thức ngữ nghĩa (191 nút, 450 cạnh, 8 cụm) để tra cứu nhanh quan hệ giữa điều khoản, tiêu chí và mô-đun. |
 
-### Chưa có trong kho (phạm vi phải xây dựng)
+### Chưa có trên `main` (phạm vi còn phải xây dựng / chờ gộp nhánh)
 
-Toàn bộ mã nguồn và gói dữ liệu thực thi chưa khởi tạo: `data/*.json`, `data/legal-review.csv` (118 dòng), `fixtures/*`, `qa/*`, `policy/*.lean`, `web/*`, `tests/*` và quy trình dựng bản phát hành `dist/`.
+- **Đã xong trên nhánh riêng, chờ gộp vào `main`:** khung toolchain & schema v3 (`DEV01` trên `feat/dev01-scaffold`), sổ rà 118 dòng `data/legal-review.csv` (`pending`) và biên bản `docs/legal-notes/v13-review-findings.md` (`LAW02` trên `docs/law02-v13-review`).
+- **Chưa khởi tạo:** `docs/legal-notes/sources-sha256.md` (`LAW01`), `data/{catalog,phase1,guidance,cases,core-cases,boundaries}.json`, `fixtures/*`, `qa/verify-preview.mjs` (`DATA01`), mã nguồn `policy/*.lean` (`DEV02–DEV04`), `web/*` (`WEB01–WEB03`), `tests/*` (`QA01a–QA02`) và bản phát hành `dist/`.
+
+### Trạng thái triển khai 14 Task (Cập nhật 14/12/2026)
+
+| Task | Wave | Nhánh / Hiện trạng | Trạng thái | Ghi chú kiểm chứng & cổng chuyển tiếp |
+|---|---:|---|---|---|
+| **`DEV01`** | W0 | `feat/dev01-scaffold` (`149bf89`) | **Sẵn sàng merge** | Đạt DoD: `npm ci`, `typecheck`, `validate:scaffold` (81 hàng, `abc-34`, 14 kiểm tra `QA06`), `lake build` đều xanh. Trên `main` đang có chỉnh sửa chưa commit ở `graphify-out/*` trùng tệp với nhánh này — cần dọn `graphify-out/*` trên `main` trước khi merge rồi chạy lại `graphify update .` sau khi merge. |
+| **`LAW01`** | W0 | Chưa có nhánh riêng | **Chưa xong (còn thiếu)** | `LAW02` đã lập trước khung 118 dòng `data/legal-review.csv`, nhưng vẫn thiếu `docs/legal-notes/sources-sha256.md` và rà giao thoa sâu cho 9 dòng `DL06, DL07, AN03` (`pending_law01`) + gộp biên bản `XB01`. |
+| **`LAW02`** | W1–2 | `docs/law02-v13-review` (`0da7530`) | **Sẵn sàng merge (còn cổng duyệt người)** | Đã rà 14 văn bản gốc, cập nhật `data/legal-review.csv` (118 dòng `approvalStatus=pending`: 75 đạt, 12 đạt có ghi chú, 21 yêu cầu sửa, 9 `pending_law01`, 1 `pending_z_text`) và lập 10 phiếu `CR-01`–`CR-10` trong `docs/legal-notes/v13-review-findings.md`. Không xung đột tệp với `DEV01`. Cần Luật sư / Chủ sản phẩm chốt `CR-01`–`CR-10` (đặc biệt `CR-01`, `CR-04`) trước `DATA01` / `M5`. |
+| **`DATA01`** | W1 | Chưa bắt đầu | **Sẵn sàng chạy sau merge** | Chạy ngay sau khi merge `DEV01` + `LAW02`; nên đợi hoặc chốt dứt điểm `CR-01`–`CR-08` để đưa thẳng câu chữ/biểu mẫu/pin mới vào `data/*.json` ngay từ đầu. |
+| **`DEV02`–`LAW03`** | W2–5 | Chưa bắt đầu | **Chờ mở khóa** | Phụ thuộc `DATA01` (`M1`) và các cổng Wave tương ứng. |
 
 ### 10 bất biến bắt buộc cho mọi thành viên / Agent nhận task
 
@@ -155,6 +166,7 @@ Chọn đúng tầng model và mức suy luận (`reasoning effort`) ngay từ l
 
 #### `DEV01` · Khởi tạo khung kho, khóa toolchain và lược đồ kiểm tra v3
 
+- **Trạng thái (14/12/2026):** **Đã xong trên `feat/dev01-scaffold` (`149bf89`) · Sẵn sàng merge vào `main`** *(đã chạy xanh `npm ci`, `npm run typecheck`, `npm run validate:scaffold`, `lake build`; dọn `graphify-out/*` trên `main` trước khi merge)*
 - **Mốc / Wave:** Tiền đề `M1` · **Wave 0** · **Làm song song với:** `LAW01`
 - **Model & Reasoning khuyến cáo:** `Claude Sonnet 4.6` / `GPT-5.4 (Codex)` / `Gemini Pro` · **Reasoning: `medium`** *(dựng khung dự án, JSON Schema v3 và trình kiểm tra đồ thị tĩnh theo đặc tả đã khóa rõ; không cần `xhigh`)*
 - **Phụ thuộc:** Không · **Mở khóa:** `DATA01`, `DEV02`, `WEB01`, `WEB03`
@@ -183,6 +195,7 @@ Chọn đúng tầng model và mức suy luận (`reasoning effort`) ngay từ l
 
 #### `LAW01` · Khởi tạo sổ rà nguồn `data/legal-review.csv` (118 dòng) và rà cụm chuyển dữ liệu
 
+- **Trạng thái (14/12/2026):** **Chưa xong (còn thiếu)** *(khung 118 dòng `data/legal-review.csv` đã được `LAW02` khởi tạo trước; vẫn cần thực hiện `docs/legal-notes/sources-sha256.md` và rà giao thoa sâu cho 9 dòng `DL06, DL07, AN03` đang ở `pending_law01` cùng `XB01`)*
 - **Mốc / Wave:** Tiền đề pháp lý `M1`–`M6` · **Wave 0** · **Làm song song với:** `DEV01`
 - **Model & Reasoning khuyến cáo:** `Claude Opus 4.6` / `Gemini Pro` / `GPT-5.4` · **Reasoning: `high`** + **Người rà pháp lý duyệt bản gốc** *(cần đối chiếu chính xác 118 dòng điều/khoản/điểm và quan hệ sửa đổi giữa P, G, M, D, H, Q, N, K)*
 - **Phụ thuộc:** Không · **Mở khóa:** `LAW02`, `OPS01`
@@ -210,6 +223,7 @@ Chọn đúng tầng model và mức suy luận (`reasoning effort`) ngay từ l
 
 #### `DATA01` · Sinh gói dữ liệu v3, 120 ca chuẩn, bảng tra mẫu `fixtures` và `qa/verify-preview.mjs` (Chốt mốc `M1`)
 
+- **Trạng thái (14/12/2026):** **Chưa bắt đầu · Bước kế tiếp chính sau khi merge `DEV01` & `LAW02`** *(nên chốt trước phương án `CR-01` và `CR-04`, cùng `CR-02`/`CR-03`/`CR-05`–`CR-08`, trước khi chốt cứng `data/*.json`)*
 - **Mốc / Wave:** Chốt mốc **`M1`** · **Wave 1** · **Làm song song với:** `LAW02`
 - **Model & Reasoning khuyến cáo:** `GPT-5.4 (Codex)` / `Claude Opus 4.6` / `Gemini Pro` · **Reasoning: `xhigh`** *(tổng hợp 120 ca chuẩn 3 giá trị Kleene, bảng tra mẫu v3 và 13 biến thể đôi một loại trừ; yêu cầu suy luận tổ hợp tuyệt đối chính xác để làm chuẩn đối chiếu cho cả Lean và Web)*
 - **Phụ thuộc:** `DEV01` · **Mở khóa:** `DEV02`, `WEB01`, `WEB03`
@@ -245,6 +259,7 @@ Chọn đúng tầng model và mức suy luận (`reasoning effort`) ngay từ l
 
 #### `LAW02` · Rà pháp lý các nhánh mới bản 1.2 & mở rộng chủ thể / giai đoạn bản 1.3
 
+- **Trạng thái (14/12/2026):** **Đã xong phần rà trên `docs/law02-v13-review` (`0da7530`) · Sẵn sàng merge vào `main`** *(còn 9 dòng `pending_law01` chờ `LAW01`, 118 dòng giữ `approvalStatus=pending` chờ `LAW03`, và 10 phiếu `CR-01`–`CR-10` cần Luật sư / Chủ sản phẩm chốt phương án)*
 - **Mốc / Wave:** Rà soát nội dung pháp lý · **Wave 1–2** · **Làm song song với:** `DATA01`, `DEV02`, `WEB01`, `WEB03`
 - **Model & Reasoning khuyến cáo:** `Claude Opus 4.6` / `Gemini Pro` / `GPT-5.4` · **Reasoning: `xhigh`** + **Bắt buộc luật sư / chủ nội dung pháp lý ký duyệt** *(phân tích các ranh giới chủ thể tinh vi nhất của bản 1.3 như hộ kinh doanh vs cá nhân chưa đăng ký, dữ liệu hành vi nhạy cảm, vai trò nhà cung cấp AI cá nhân và chế độ `PRE_BETA`)*
 - **Phụ thuộc:** `LAW01` · **Mở khóa:** Hiệu chỉnh câu chữ cho `DEV03`/`WEB02` và cổng duyệt `LAW03`
