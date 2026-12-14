@@ -1,5 +1,13 @@
 /-
-  Root module scaffold for the verified compliance policy library (DEV01).
-  DEV02–DEV04 populate policy/{Model,Sources,Decide,Profiles,Proofs,Export}.lean,
-  policy/Law/*.lean, and CLI entrypoints policy/{EvalCases,ExportPolicy}.lean.
+  Root module for the verified digital compliance policy library.
+  DEV02 populates Model, Sources, Decide, Law.{Data,Personal,Cyber}, Proofs, Export,
+  and the CLI entrypoints EvalCases and ExportPolicy.
 -/
+import Model
+import Sources
+import Decide
+import Law.Data
+import Law.Personal
+import Law.Cyber
+import Proofs
+import Export
