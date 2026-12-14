@@ -1,0 +1,126 @@
+:root {
+  --ink: #142f38;
+  --muted: #50646b;
+  --green: #006e60;
+  --mint: #e5f5ee;
+  --border: #d8e1df;
+  --paper: #f6f9f7;
+  font: 100%/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, dl, dd, fieldset, legend { margin: 0; padding: 0 }
+p, li { color: var(--muted); margin-block: .65rem }
+h1, h2, h3, legend { line-height: 1.3; text-wrap: pretty }
+h1 { font-size: clamp(1.65rem, 3vw, 2.25rem); letter-spacing: -.03em; margin-block: .75rem }
+h2 { margin: 2rem 0 1rem; font-size: 1.45rem }
+h3 { font-size: 1.07rem; margin: 1.25rem 0 .5rem }
+h3:first-child { margin-top: 0 }
+a, .link { color: var(--green); text-underline-offset: .2em }
+a:hover, .link:hover { text-decoration: underline }
+.wrap { width: min(1120px, 91%); margin-inline: auto }
+.bar, .actions, .brand, nav, button, .privacy { display: flex; align-items: center; gap: 1rem }
+.bar { justify-content: space-between }
+header { background: white; border-bottom: 1px solid var(--border) }
+header .bar { min-height: 5rem }
+.brand { font-weight: 750; letter-spacing: -.04em; font-size: 1.42rem; gap: .7rem }
+.brand small { font-size: .76rem; font-weight: 600; letter-spacing: normal; color: #805216; background: #fff4d9; padding: .25rem .62rem; border-radius: 6px }
+.icon { width: 1.22rem; height: 1.22rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round }
+button, select, input { font: inherit; color: inherit; cursor: pointer; accent-color: var(--green) }
+button, select { min-height: 44px; padding: .6rem 1rem; border: 1px solid #bacbc7; border-radius: .55rem; background: white; max-width: 100% }
+button { display: inline-flex; justify-content: center; gap: .55rem; font-weight: 600; line-height: 1.4; text-align: left }
+button:hover, fieldset label:hover { background: #f0f7f4; border-color: var(--green) }
+nav button, .link, .end button, #close { background: transparent; border: 0; padding-inline: .5rem; font-size: .93rem }
+nav button:hover, .end button:hover { color: var(--green) }
+.primary { color: white; background: var(--green); border-color: var(--green); padding: .9rem 1.55rem }
+.primary:hover { background: #00574c }
+button:disabled { background: #e1e7e6; color: #526465; border-color: var(--border); cursor: not-allowed }
+:focus-visible { outline: 3px solid #1471ae; outline-offset: 3px }
+main:focus { outline: none }
+.home { display: grid; grid-template-columns: 1fr 1.02fr; gap: 7%; margin: clamp(2rem, 5vw, 4.5rem) 0; align-items: center }
+.eyebrow { color: var(--green); font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase }
+.eyebrow::before { content: ""; display: inline-block; vertical-align: middle; width: 2rem; height: 2px; background: currentColor; margin-right: .8rem }
+.intro h1 { font-size: clamp(2rem, 3.3vw, 2.88rem); line-height: 1.21; margin: 1.3rem 0; letter-spacing: -.04em; text-wrap: balance }
+em { color: var(--green); font-style: normal }
+.intro p:not(.eyebrow) { font-size: 1.08rem; line-height: 1.65 }
+.diagram { display: block; width: 94%; margin: 1.5rem auto 0 0 }
+.panel, article, main > section > details, main > section > fieldset, dl {
+  background: white; border: 1px solid var(--border); border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.panel { box-shadow: 0 12px 36px #17382e0b, 0 2px 6px #17382e05 }
+fieldset { min-inline-size: 0; border: 0 }
+legend { font-size: 1.15rem; font-weight: 650 }
+.picker legend { font-size: 1.55rem; letter-spacing: -.025em }
+.picker fieldset p { margin: .35rem 0 1.3rem; font-size: .94rem }
+fieldset label { display: flex; align-items: center; cursor: pointer; padding: .7rem .9rem; min-height: 46px; gap: .85rem; margin-top: .65rem; border: 1px solid #cedbd7; border-radius: .7rem; line-height: 1.4 }
+fieldset label:has(:checked) { border-color: var(--green); background: #edf9f4; box-shadow: 0 0 0 1px var(--green) }
+input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0 }
+#flows small { display: block; color: var(--muted); margin-top: .2rem; font-size: .85rem }
+#flows span { display: grid; place-items: center; background: var(--mint); color: var(--green); width: 2.6rem; height: 2.6rem; border-radius: .65rem; flex: none }
+#flows .icon { width: 1.4rem; height: 1.4rem }
+#flows input { margin-left: auto }
+summary { color: var(--green); font-weight: 600; cursor: pointer; padding: .65rem 0; min-height: 44px }
+#multi { margin: .45rem 0 .8rem; font-size: .92rem }
+.picker .primary { width: 100%; gap: 1rem; font-size: 1.08rem }
+.privacy { margin-top: 1.1rem; gap: .65rem; align-items: start; color: var(--muted); font-size: .825rem }
+.privacy .icon { color: var(--green); margin-top: .18rem }
+.privacy .link { display: inline; padding: 0; min-height: auto; font-size: inherit }
+footer { border-top: 1px solid var(--border); padding: 1.5rem 0; color: var(--muted); font-size: .84rem }
+dialog { width: min(38rem, 100%); max-width: 100%; height: 100%; max-height: 100%; margin: 0 0 0 auto; padding: 0 5% 2rem; border: none; color: inherit }
+dialog::backdrop { background: #142f3866 }
+dialog .bar { position: sticky; top: 0; background: white; padding-block: 1rem; border-bottom: 1px solid var(--border) }
+dialog h2 { margin: 0 }
+#close { font-size: 1.75rem; width: 44px }
+main > section, #urgent, #notice, .end { max-width: 50rem; margin: 2rem auto }
+#urgent:empty, #notice:empty { display: none }
+#urgent, .warning, #notice { padding: 1rem; background: #fff0e5; border-left: .3rem solid #ac4220; color: #803114 }
+#urgent p, .warning p { color: inherit }
+progress { width: 100%; height: .75rem; accent-color: var(--green) }
+main > section > fieldset, article, main > section > details, dl { margin-block: 1.15rem; border-radius: .8rem; padding: 1.35rem }
+main > section legend { float: left; width: 100%; margin-bottom: .5rem }
+legend span { color: var(--green) }
+fieldset details { clear: both; font-size: .94rem }
+.actions { flex-wrap: wrap; margin-top: 1.5rem }
+.end { border-top: 1px solid var(--border); padding: 1rem 0; justify-content: space-between }
+main > section > details { padding-block: .65rem }
+details > div + div { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: .5rem }
+section > button + button, article button + button { margin: .5rem }
+dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem }
+dt { font-size: .92rem; color: var(--muted) }
+dd { font-size: 1.5rem; font-weight: 650 }
+[data-rule] summary small { padding: .3rem .5rem; display: inline-block; background: var(--mint); color: var(--green); border-radius: .35rem; margin-right: .6rem }
+[data-rule] summary .GAP { background: #ffede6; color: #963c1f }
+[data-rule] summary .REVIEW, [data-rule] summary .UNKNOWN { background: #fff4d9; color: #775017 }
+[data-rule] summary .NA, [data-rule] summary .EXEMPT { background: #edf1f3; color: #425860 }
+[data-rule] > summary, main > section > details > summary { color: var(--ink) }
+@media (max-width: 920px) {
+  .home { grid-template-columns: 1fr; gap: 2rem; max-width: 39rem; margin-inline: auto }
+  .intro h1 { text-wrap: pretty }
+  .diagram { display: none }
+  .bar { flex-wrap: wrap }
+  nav { gap: .5rem }
+}
+@media (max-width: 760px) {
+  header .bar { justify-content: center; padding-top: .8rem; gap: .25rem }
+  nav { width: 100%; justify-content: space-evenly }
+  nav button { padding-inline: .15rem; font-size: .84rem }
+  .home { margin-block: 1.5rem }
+  .intro h1 { font-size: 1.72rem; margin: .75rem 0 }
+  .intro p:not(.eyebrow) { font-size: 1rem }
+  #flows label { gap: .6rem; padding: .75rem }
+  #flows small { font-size: .82rem }
+  main > section > fieldset, article, main > section > details, dl { padding: 1rem }
+  dl { grid-template-columns: repeat(2, 1fr) }
+  .actions { gap: .5rem }
+  .actions label { width: 100% }
+  .actions select { display: block; width: 100% }
+  .link { min-height: 44px }
+}
+@media (max-width: 400px) {
+  #flows span, nav .icon { display: none }
+  .brand { font-size: 1.25rem; gap: .45rem }
+  .picker legend { font-size: 1.28rem }
+}
