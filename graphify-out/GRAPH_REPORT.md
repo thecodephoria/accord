@@ -1,18 +1,18 @@
 # Graph Report - tuanthuso  (2026-12-14)
 
 ## Corpus Check
-- 47 files · ~227,011 words
+- 60 files · ~241,141 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 30 file(s) not represented in the graph (top: .lean 14, (none) 9, .csv 2)
-- WARNING: 30 of 81 files seen (37%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- WARNING: 30 of 96 files seen (31%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 524 nodes · 1019 edges · 25 communities (24 shown, 1 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 42 edges (avg confidence: 0.93)
+- 608 nodes · 1232 edges · 29 communities (28 shown, 1 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 49 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6f1083cc`
+- Built from commit: `e75843d6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -41,43 +41,47 @@
 - 8. Pháp lý, phiên bản và quản trị thay đổi
 - Phụ lục E · Ca chuẩn và trạng thái kiểm tra
 - 4. Hợp đồng quyết định
+- Design System: Tuân thủ số
+- Product
+- Surface Brief: Homepage & WEB04 App Shell (Tuân thủ số)
+- Surface Brief: Homepage & WEB04 App Shell (Tuân thủ số)
 
 ## God Nodes (most connected - your core abstractions)
-1. `survey()` - 25 edges
-2. `el()` - 24 edges
-3. ``WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`` - 20 edges
+1. `survey()` - 31 edges
+2. `el()` - 29 edges
+3. `elClass()` - 22 edges
 4. `evaluate()` - 20 edges
-5. `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` - 17 edges
-6. `makePdf()` - 15 edges
-7. `question()` - 15 edges
-8. `summary()` - 15 edges
-9. `compilerOptions` - 15 edges
-10. `check()` - 14 edges
+5. ``WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`` - 20 edges
+6. `summary()` - 18 edges
+7. `svgIcon()` - 18 edges
+8. `annotateText()` - 18 edges
+9. `results()` - 18 edges
+10. `button()` - 17 edges
 
 ## Surprising Connections (you probably didn't know these)
-- ``WEB02` · Hoàn thiện `guidance` v2, ghép nối PDF, bảo vệ bộ nhớ phiên, WCAG 2.2 AA & sinh mẫu PDF v1.3 (`M3` + `M4`)` --references--> `makePdf()`  [INFERRED]
-  docs/HANDOFF-Tuan-thu-so.md → web/src/pdf.ts
+- `Components` --references--> `printAll()`  [INFERRED]
+  DESIGN.md → web/src/ui/results.ts
 - ``QA01a` · Kiểm thử đối xứng Lean 4 ↔ Bảng tra ↔ TypeScript (10.000 lượt) và E2E trình duyệt trên P0 `core`` --references--> `printAll()`  [INFERRED]
   docs/HANDOFF-Tuan-thu-so.md → web/src/ui/results.ts
+- `Scope & Mode` --references--> `cancelExport()`  [INFERRED]
+  .impeccable/surface-brief-body.md → web/src/ui/export.ts
+- `Scope & Mode` --references--> `cancelExport()`  [INFERRED]
+  .impeccable/surfaces/web-index-html.md → web/src/ui/export.ts
 - `Hợp đồng xuất báo cáo` --references--> `Report`  [INFERRED]
   docs/SPEC-Tuan-thu-so.md → web/src/types.ts
-- `Danh sách giao việc đầu tiên` --references--> `Tri`  [INFERRED]
-  docs/SPEC-Tuan-thu-so.md → web/src/types.ts
-- `3. Báo cáo khả năng làm song song & Ma trận chống xung đột tệp` --references--> `Report`  [INFERRED]
-  docs/HANDOFF-Tuan-thu-so.md → web/src/types.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (25 total, 1 thin omitted)
+## Communities (29 total, 1 thin omitted)
 
 ### Community 0 - "4. Chi tiết bàn giao từng Task (17 Thẻ giao việc)"
-Cohesion: 0.07
-Nodes (29): 10 bất biến bắt buộc cho mọi thành viên / Agent nhận task, 1. Hiện trạng kho tại điểm bàn giao, 2. Thứ tự thực hiện tổng thể (7 chặng: Wave 0–3 → Wave 3.5 → Wave 4–5 & Sơ đồ DAG), 3. Báo cáo khả năng làm song song & Ma trận chống xung đột tệp, 4. Chi tiết bàn giao từng Task (17 Thẻ giao việc), 5. Gợi ý đội hình triển khai thực tế, Biên bản kiểm tra Wave 3 · 14/12/2026 (Đã gộp `main` tại `bf58017`), `DATA01` · Sinh gói dữ liệu v3, 120 ca chuẩn, bảng tra mẫu `fixtures` và `qa/verify-preview.mjs` (Chốt mốc `M1`) (+21 more)
+Cohesion: 0.10
+Nodes (21): 4. Chi tiết bàn giao từng Task (17 Thẻ giao việc), Biên bản kiểm tra Wave 3 · 14/12/2026 (Đã gộp `main` tại `bf58017`), `DATA01` · Sinh gói dữ liệu v3, 120 ca chuẩn, bảng tra mẫu `fixtures` và `qa/verify-preview.mjs` (Chốt mốc `M1`), `DEV01` · Khởi tạo khung kho, khóa toolchain và lược đồ kiểm tra v3, `DEV03` · Hoàn tất toàn bộ 44 tiêu chí P0 `core` trong Lean 4 và chứng minh `L1–L7, L9–L18` (`M2`), `DEV04` · Mở rộng nhánh P1 `full` (`A05–A12`, `AI03–AI07`), chứng minh đủ `L1–L18` (gồm `L8`) và khóa cổng `Z` (`M5`), `LAW01` · Khởi tạo sổ rà nguồn `data/legal-review.csv` (118 dòng) và rà cụm chuyển dữ liệu, `LAW02` · Rà pháp lý các nhánh mới bản 1.2 & mở rộng chủ thể / giai đoạn bản 1.3 (+13 more)
 
 ### Community 1 - "report.ts"
 Cohesion: 0.06
-Nodes (61): `DEV02` · Xây dựng lõi mô hình Lean 4, trình biên dịch bảng tra v3 và cụm quy tắc đầu tiên, WAVE 2 · Dựng lõi 3 mũi kỹ thuật độc lập (Lean 4 ∥ Web App ∥ PDF Engine), `WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`, `WEB03` · Xây dựng trình xuất PDF cục bộ (`pdf-lib` + phông tiếng Việt nhúng) và CSS in dự phòng, allowed(), blocked(), calendar(), checkWindow() (+53 more)
+Nodes (61): `DEV02` · Xây dựng lõi mô hình Lean 4, trình biên dịch bảng tra v3 và cụm quy tắc đầu tiên, WAVE 2 · Dựng lõi 3 mũi kỹ thuật độc lập (Lean 4 ∥ Web App ∥ PDF Engine), `WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`, `WEB03` · Xây dựng trình xuất PDF cục bộ (`pdf-lib` + phông tiếng Việt nhúng) và CSS in dự phòng, vitest, repoRoot, allowed(), blocked() (+53 more)
 
 ### Community 2 - "PRD · Website tự đánh giá tuân thủ số cho sản phẩm công nghệ tại Việt Nam"
 Cohesion: 0.11
@@ -89,23 +93,23 @@ Nodes (11): 10. Thứ tự thực hiện và điều kiện bàn giao, 2. Ranh g
 
 ### Community 4 - "package.json"
 Cohesion: 0.06
-Nodes (38): dependencies, pdf-lib@1.17.1, @pdf-lib/fontkit@1.1.1, description, devDependencies, ajv@8.20.0, ajv-formats@3.0.1, @playwright/test@1.66.0 (+30 more)
+Nodes (37): dependencies, pdf-lib@1.17.1, @pdf-lib/fontkit@1.1.1, description, devDependencies, ajv@8.20.0, ajv-formats@3.0.1, @playwright/test@1.66.0 (+29 more)
 
 ### Community 5 - "app.ts"
-Cohesion: 0.13
-Nodes (46): WAVE 3.5 · Polish UI, Hệ trang Minh bạch & Bố cục PDF (Thuần trình bày), `WEB04` · Hệ thống thiết kế & chuyển động nhẹ, tiến độ câu hỏi `Câu k/N`, nhấn mạnh từ khóa/thuật ngữ và trang Kết quả 4 tầng, `WEB05` · Xây dựng bộ 5 trang Thông tin, Giới thiệu dự án (Lean 4), Minh bạch & Liên hệ (`mailto:`), `WEB06` · Thiết kế lại trang Xuất báo cáo PDF (`export.ts`) và bố cục thị giác tệp PDF A4 (`pdf.ts`, `print.css`), dossierLabel(), explain(), openFindings(), change() (+38 more)
+Cohesion: 0.08
+Nodes (80): `WEB04` · Hệ thống thiết kế & chuyển động nhẹ, tiến độ câu hỏi `Câu k/N`, nhấn mạnh từ khóa/thuật ngữ và trang Kết quả 4 tầng, Capabilities and Constraints, edition, guidance, explain(), label(), question(), startClock() (+72 more)
 
 ### Community 6 - "Phụ lục C · Nội dung câu hỏi và điều kiện hiện"
 Cohesion: 0.20
 Nodes (10): A · Trí tuệ nhân tạo, C · Cloud, D · Quản trị dữ liệu số, E · Quy mô và chủ thể, H · Vai trò đối với hệ thống, N · Cấp dịch vụ mạng, P · Dữ liệu cá nhân, Phụ lục C · Nội dung câu hỏi và điều kiện hiện (+2 more)
 
 ### Community 7 - "verify-preview.mjs"
-Cohesion: 0.05
-Nodes (53): APPROVED_SOURCE_URLS, collectLeaves(), walk(), compiledQById, __dirname, evalAst(), evalGraph(), evalNode() (+45 more)
+Cohesion: 0.06
+Nodes (52): APPROVED_SOURCE_URLS, collectLeaves(), walk(), compiledQById, __dirname, evalAst(), evalGraph(), evalNode() (+44 more)
 
 ### Community 8 - "4. Chi tiết bàn giao từng Task (14 Thẻ giao việc)"
-Cohesion: 0.09
-Nodes (34): ADR-0001, RFC-8259, APPROVED_SOURCE_URLS, APPROVED_SUPPLEMENTARY_URLS, buildSyntheticValidCatalog(), CRITERIA_ONLY_DISALLOWED_SOURCES, DEFAULT_CATALOG_PATH, __dirname (+26 more)
+Cohesion: 0.07
+Nodes (40): ADR-0001, RFC-8259, APPROVED_SOURCE_URLS, APPROVED_SUPPLEMENTARY_URLS, buildSyntheticValidCatalog(), CRITERIA_ONLY_DISALLOWED_SOURCES, DEFAULT_CATALOG_PATH, __dirname (+32 more)
 
 ### Community 9 - "Phụ lục D · Ma trận quy tắc và hành động"
 Cohesion: 0.20
@@ -132,8 +136,8 @@ Cohesion: 0.20
 Nodes (10): 1. Tóm tắt kết luận đối chiếu cụm chuyển dữ liệu, 2.1. `XB01` · Hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới (6 dòng), 2.2. `DL06` · Chuyển dữ liệu quan trọng hoặc cốt lõi thuần phi cá nhân (3 dòng — đóng `pending_law01`), 2.3. `DL07` · Dữ liệu cá nhân đồng thời thuộc danh mục cốt lõi/quan trọng (4 dòng — đóng `pending_law01`), 2.4. `AN03` · Lưu trữ dữ liệu người dùng tại Việt Nam (2 dòng — đóng `pending_law01`), 2. Đối chiếu chi tiết từng tiêu chí trong cụm, 3. Ma trận giao thoa 4 chiều (`XB01 × DL06 × DL07 × AN03`) và ca đối chứng, 4. Lộ trình theo dõi nguồn chờ hiệu lực `Z` (`Luật An ninh dữ liệu 39/2026/QH16`, `01/07/2027`) (+2 more)
 
 ### Community 15 - "pdf.ts"
-Cohesion: 0.15
-Nodes (16): action(), cites(), green, ink, line, makePdf(), draw(), next() (+8 more)
+Cohesion: 0.14
+Nodes (18): dossierLabel(), action(), cites(), green, ink, line, makePdf(), draw() (+10 more)
 
 ### Community 17 - "1. Bắt đầu từ một ca chạy được"
 Cohesion: 0.40
@@ -148,8 +152,8 @@ Cohesion: 0.50
 Nodes (4): 5. Kiểm chứng bằng Lean 4, Biểu diễn và biên dịch, Các mệnh đề phải có chứng minh trước khi ra mắt, Mô hình hóa quy định trong Lean
 
 ### Community 20 - "HANDOFF-Tuan-thu-so.md"
-Cohesion: 0.07
-Nodes (34): ADR-001 · Phạm vi pháp lý và cách triển khai theo giai đoạn, Danh mục đã chốt, Ghi nhận thay đổi ở bản 1.2, Lý do và hệ quả, Quyết định, Thay đổi phạm vi, ADR-002 · Mở rộng Phase 1 sang cá nhân, hộ kinh doanh và nhóm nhỏ làm sản phẩm bằng vibe coding, Nhóm người dùng mở rộng và thứ tự ưu tiên (+26 more)
+Cohesion: 0.05
+Nodes (45): ADR-001 · Phạm vi pháp lý và cách triển khai theo giai đoạn, Danh mục đã chốt, Ghi nhận thay đổi ở bản 1.2, Lý do và hệ quả, Quyết định, Thay đổi phạm vi, ADR-002 · Mở rộng Phase 1 sang cá nhân, hộ kinh doanh và nhóm nhỏ làm sản phẩm bằng vibe coding, Nhóm người dùng mở rộng và thứ tự ưu tiên (+37 more)
 
 ### Community 21 - "7. Quyền riêng tư, an toàn và khả năng tiếp cận"
 Cohesion: 0.50
@@ -167,25 +171,41 @@ Nodes (4): Ca mẫu mở rộng T101 (Cá nhân làm sản phẩm bằng vibe co
 Cohesion: 0.67
 Nodes (3): 4. Hợp đồng quyết định, Hợp đồng mở rộng chủ thể và giai đoạn ở bản 1.3, Hợp đồng năm tiêu chí mới và một tiêu chí sửa
 
+### Community 25 - "Design System: Tuân thủ số"
+Cohesion: 0.11
+Nodes (18): Colors, Components, Design System: Tuân thủ số, Do:, Do's and Don'ts, Don't:, Elevation & Depth, Hierarchy (+10 more)
+
+### Community 26 - "Product"
+Cohesion: 0.18
+Nodes (10): Accessibility & Inclusion, Brand Commitments, Evidence on Hand, Operating Context, Platform, Positioning, Product, Product Principles (+2 more)
+
+### Community 27 - "Surface Brief: Homepage & WEB04 App Shell (Tuân thủ số)"
+Cohesion: 0.50
+Nodes (3): Direction contract, Scope & Mode, Surface Brief: Homepage & WEB04 App Shell (Tuân thủ số)
+
+### Community 28 - "Surface Brief: Homepage & WEB04 App Shell (Tuân thủ số)"
+Cohesion: 0.50
+Nodes (3): Direction contract, Scope & Mode, Surface Brief: Homepage & WEB04 App Shell (Tuân thủ số)
+
 ## Knowledge Gaps
-- **3 isolated node(s):** `RFC-8259`, `ADR-0001`, `dependencies`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 245 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **3 isolated node(s):** `dependencies`, `ADR-0001`, `RFC-8259`
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 286 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` connect `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` to `Phụ lục C · Nội dung câu hỏi và điều kiện hiện`, `Phụ lục D · Ma trận quy tắc và hành động`, `6. Giải thích, xếp việc và PDF`, `1. Bắt đầu từ một ca chạy được`, `3. Kiểu dữ liệu, nhánh và kiểm tra hợp lệ`, `5. Kiểm chứng bằng Lean 4`, `HANDOFF-Tuan-thu-so.md`, `7. Quyền riêng tư, an toàn và khả năng tiếp cận`, `8. Pháp lý, phiên bản và quản trị thay đổi`, `Phụ lục E · Ca chuẩn và trạng thái kiểm tra`, `4. Hợp đồng quyết định`?**
-  _High betweenness centrality (0.196) - this node is a cross-community bridge._
-- **Are the 2 inferred relationships involving `survey()` (e.g. with `begin()` and `blocked()`) actually correct?**
-  _`survey()` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `RFC-8259`, `ADR-0001`, `dependencies` to the rest of the system?**
+  _High betweenness centrality (0.171) - this node is a cross-community bridge._
+- **Are the 4 inferred relationships involving `survey()` (e.g. with `begin()` and `blocked()`) actually correct?**
+  _`survey()` has 4 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `dependencies`, `ADR-0001`, `RFC-8259` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `4. Chi tiết bàn giao từng Task (17 Thẻ giao việc)` be split into smaller, more focused modules?**
-  _Cohesion score 0.06896551724137931 - nodes in this community are weakly interconnected._
-- **Why does `HANDOFF · Kế hoạch bàn giao triển khai Tự đánh giá tuân thủ số (Phiên bản 1.3)` connect `4. Chi tiết bàn giao từng Task (17 Thẻ giao việc)` to `HANDOFF-Tuan-thu-so.md`?**
-  _High betweenness centrality (0.068) - this node is a cross-community bridge._
-- **Are the 19 inferred relationships involving ``WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`` (e.g. with `gate()` and `lookup()`) actually correct?**
-  _``WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`` has 19 INFERRED edges - model-reasoned connections that need verification._
+  _Cohesion score 0.09523809523809523 - nodes in this community are weakly interconnected._
+- **Why does `printAll()` connect `app.ts` to `4. Chi tiết bàn giao từng Task (17 Thẻ giao việc)`, `Design System: Tuân thủ số`?**
+  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+- **Are the 3 inferred relationships involving `evaluate()` (e.g. with ``WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`` and ``WEB03` · Xây dựng trình xuất PDF cục bộ (`pdf-lib` + phông tiếng Việt nhúng) và CSS in dự phòng`) actually correct?**
+  _`evaluate()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `report.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.060424469413233456 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06017478152309613 - nodes in this community are weakly interconnected._

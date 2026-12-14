@@ -10,99 +10,64 @@
   <script type="module" src="/src/ui/app.ts"></script>
 </head>
 <body>
-  <header>
-    <div class="wrap bar">
-      <div class="brand">
-        <svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
-          <path fill="#123c42" d="M18 0 35 7v11q0 13-17 22Q1 31 1 18V7Z"/>
-          <path fill="#028572" d="M18 0 35 7v11q0 13-17 22Z"/>
-          <path d="m10 19 6 6 11-12" fill="none" stroke="white" stroke-width="3.5" stroke-linejoin="round"/>
-        </svg>
-        Tuân thủ số <small>Bản thử nội bộ</small>
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+  <header class="site-header">
+    <div class="wrap header-bar">
+      <div class="brand-cluster">
+        <button id="brand-home" class="brand-btn" type="button" aria-label="Tuân thủ số — Về trang đầu">
+          <svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+            <path d="M14 2.5 24.5 19.5 14 25.5 3.5 19.5Z" fill="none" stroke="#0B1526" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M14 2.5 24.5 19.5 14 16Z" fill="#1B3BC8" opacity=".18"/>
+            <path d="M14 2.5v23M3.5 19.5 14 16l10.5 3.5" fill="none" stroke="#1B3BC8" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span class="brand-name">Tuân thủ số</span>
+        </button>
+        <span id="brand-badge" class="brand-badge">Bản thử nội bộ · v1.3</span>
       </div>
-      <nav aria-label="Thông tin">
-        <button id="method">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v15q5-2 10 0 5-2 10 0V5q-5-2-10 1v14"/></svg>
-          Phạm vi và căn cứ
-        </button>
-        <button id="privacy">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>
-          Quyền riêng tư
-        </button>
+      <nav class="site-nav" aria-label="Điều hướng chính">
+        <button type="button" data-page="about">Giới thiệu</button>
+        <button type="button" data-page="scope">Phạm vi</button>
+        <button type="button" data-page="privacy">Quyền riêng tư</button>
+        <button type="button" data-page="contact">Liên hệ</button>
       </nav>
+      <div class="ram-pill" aria-label="Xử lý hoàn toàn trong bộ nhớ trình duyệt, không kết nối mạng">
+        <span class="ram-dot" aria-hidden="true"></span>
+        <span>100% RAM · 0 kết nối mạng</span>
+      </div>
     </div>
   </header>
-  <div class="wrap">
-    <div id="urgent" role="alert"></div>
-    <div id="notice" aria-live="polite"></div>
-    <main tabindex="-1"><p>Đang kiểm tra phiên bản…</p></main>
-    <footer class="bar"><span id="version"></span><span>Chỉ dùng để tự đánh giá, không thay thế tư vấn pháp lý.</span></footer>
-  </div>
-  <dialog aria-labelledby="drawer-title">
-    <div class="bar"><h2 id="drawer-title"></h2><button id="close" aria-label="Đóng">×</button></div>
-    <div id="content"></div>
-  </dialog>
-  <template id="home">
-    <div class="home">
-      <section class="intro">
-        <p class="eyebrow">Công cụ tự đánh giá</p>
-        <h1>Sản phẩm hoặc hoạt động của bạn cần làm gì để đáp ứng các yêu cầu về <em>dữ liệu và an ninh mạng?</em></h1>
-        <p>Dành cho doanh nghiệp, hộ kinh doanh, cá nhân và team nhỏ làm sản phẩm tại Việt Nam đã có người dùng thật hoặc sắp mở beta.</p>
-        <p>Chọn một luồng dữ liệu và trả lời theo những gì bạn biết để nhận danh sách việc cần làm kèm căn cứ pháp lý. Miễn phí, không cần đăng nhập.</p>
-        <svg class="diagram" viewBox="0 0 480 193" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-          <defs>
-            <pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#c8dbd4"/></pattern>
-            <g id="layer" stroke="#17695f" stroke-width="1.5">
-              <path fill="#b7e1d4" d="m0 0 74 36 74-36v10L74 46 0 10Z"/>
-              <path fill="#e1f5ec" d="m0 0 74-36 74 36-74 36Z"/>
-              <path d="M74 36v10m11-10 6-3m6-3 6-3"/>
-            </g>
-          </defs>
-          <rect y="15" width="472" height="160" fill="url(#dots)"/>
-          <g stroke="#68a99b" stroke-width="1.5">
-            <path d="M63 85v25l94 45 57-28m62-21 41 20 67-33V60M110 54l33-16 49 24m88 71 68 33 58-29" stroke-dasharray="4 5"/>
-            <path d="m63 85 80 39 47-23m164-12-51 25-34-17m40-45-45 22"/>
-            <g fill="#fff"><circle cx="143" cy="124" r="4"/><circle cx="317" cy="126" r="4"/><circle cx="110" cy="54" r="4"/><circle cx="406" cy="137" r="4"/><circle cx="309" cy="52" r="4"/></g>
-          </g>
-          <use href="#layer" x="155" y="120"/><use href="#layer" x="155" y="101"/><use href="#layer" x="155" y="82"/>
-          <g stroke="#17695f" stroke-width="1.6">
-            <path fill="#fff" d="m39 41 16-8 36 17v46l-16 8-36-17Z"/>
-            <path fill="#b7e1d4" d="m75 104 16-8V50l-16 8Z"/><path d="m39 41 36 17m-27-1 17 8m-17 2 17 8m-17 2 9 4"/>
-            <path fill="#fff" d="M352 99c-15 5-24-20-5-29 1-23 23-40 38-28 16-10 26-3 27 9 20-6 23 20 6 29l-55 26c-9 5-20 1-23-9"/>
-            <path fill="#dcf2e9" d="M364 106c-18 7-23-18-5-29 2-16 15-32 30-29 13-12 31-7 32 8 13-4 16 16 2 24Z"/>
-            <path d="M389 83V61m-8 12 8-12 8 4"/>
-            <path fill="#b7e1d4" d="m185 24 9-5 35 9 34-9 9 5-8 40q-7 20-35 36-44-22-44-76Z"/>
-            <path fill="#077b69" d="M194 28q18 1 39-12 21 13 39 8v19q0 34-39 56-39-17-39-53Z"/>
-            <path d="M202 36q15 0 31-11 17 10 31 8v11q0 27-31 46-31-15-31-44Z" stroke="#84cdbb"/>
-            <path d="m217 55 11 10 21-24" stroke="white" stroke-width="5"/>
-          </g>
-        </svg>
-      </section>
-      <section class="panel picker">
-        <fieldset>
-          <legend>Chọn một luồng dữ liệu</legend>
-          <p>Bạn có thể bỏ qua để dùng hướng dẫn chung.</p>
-          <div id="flows"></div>
-        </fieldset>
-        <details id="multi">
-          <summary>Tôi có nhiều luồng</summary>
-          <p>Chọn một luồng trước. Sau khi lưu báo cáo, hãy đánh giá luồng còn lại. Tách riêng từng mục đích, vai trò và đường đi của dữ liệu.</p>
-        </details>
-        <button id="start" class="primary">Bắt đầu đánh giá
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-        </button>
-        <div class="privacy">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 4v5q0 7-9 11-9-4-9-11V6Z"/><path d="m8 12 3 3 5-6"/></svg>
-          <div>Câu trả lời được xử lý trong tab này. Tải lại trang sẽ làm mất phiên. Website không yêu cầu tên công ty, danh tính cá nhân, mã nguồn, khóa API, dữ liệu người dùng hoặc tài liệu nội bộ. <button class="link">Chính sách riêng tư</button></div>
-        </div>
-      </section>
+
+  <div id="session-bar" class="session-bar" hidden>
+    <div class="wrap session-bar-inner">
+      <span id="session-bar-text" class="session-bar-text">Đang tạm rời khảo sát</span>
+      <button id="session-return" type="button" class="btn btn-primary btn-sm">Quay lại khảo sát đang làm</button>
     </div>
-    <svg hidden aria-hidden="true" width="0" height="0">
-      <symbol id="CONTENT" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h4"/></symbol>
-      <symbol id="ACCOUNT" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 5 0 0 1 16 0v2"/></symbol>
-      <symbol id="LOG" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
-      <symbol id="OTHER" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7m-3.5-3.5v7"/></symbol>
-    </svg>
-  </template>
+  </div>
+
+  <div class="page-grid">
+    <div class="wrap">
+      <div id="urgent" class="urgent-banner" role="alert"></div>
+      <div id="notice" class="live-notice" aria-live="polite"></div>
+      <main id="main-content" tabindex="-1">
+        <p class="boot-status">Đang kiểm tra phiên bản…</p>
+      </main>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-meta">
+        <span id="version" class="footer-version"></span>
+        <span class="footer-disclaimer">Chỉ dùng để tự đánh giá, không thay thế tư vấn pháp lý.</span>
+      </div>
+      <nav class="footer-nav" aria-label="Tất cả trang thông tin">
+        <button type="button" data-page="about">Giới thiệu</button>
+        <button type="button" data-page="scope">Phạm vi</button>
+        <button type="button" data-page="privacy">Quyền riêng tư</button>
+        <button type="button" data-page="transparency">Minh bạch &amp; Phiên bản</button>
+        <button type="button" data-page="contact">Liên hệ</button>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>
