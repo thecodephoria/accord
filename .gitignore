@@ -1,0 +1,28 @@
+# OS & editor
+.DS_Store
+._*
+*.swp
+*.swo
+*~
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Build & dependencies
+node_modules/
+dist/
+.lake/
+
+# Graphify local state, caches, and runtime artifacts
+# Keep graph.json, GRAPH_REPORT.md, graph.html, and .graphify_labels.json tracked
+graphify-out/manifest.json
+graphify-out/cost.json
+graphify-out/cache/
+graphify-out/.graphify_*
+!graphify-out/.graphify_labels.json
+graphify-out/.rebuild.lock
+graphify-out/.needs_update
+graphify-out/needs_update
+graphify-out/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/

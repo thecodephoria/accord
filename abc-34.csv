@@ -1,0 +1,35 @@
+﻿Mục ABC,Trang PDF,Chủ đề rút gọn,Cách sử dụng,Mã liên quan,Ca đối chiếu,Giới hạn và quyết định
+1,123,Phân công người bảo vệ dữ liệu,Bao phủ một phần,HS04,"T14, T17",Phân biệt chỉ định và thuê dịch vụ. Chưa thẩm định hồ sơ năng lực.
+2,123,"Quy chế, lưu trữ và thực hiện quyền",Bao phủ một phần,"DL04, CN03","T02, T41",Kiểm tra cách thực hiện quyền. Tài liệu nội bộ là gợi ý đối chiếu.
+3,123,Cam kết bảo mật của toàn bộ nhân sự,Gợi ý vận hành,CN02,T11,Đối chiếu trách nhiệm nội bộ khi cấp quyền. Không áp tỷ lệ ký của ABC.
+4,123,Đào tạo khi nhân viên gia nhập,Gợi ý vận hành,"AI01, AI08",T75,Gợi ý đào tạo theo vai trò. Không chấm số người đã học.
+5,123,Căn cứ xử lý cho từng hoạt động,Bao phủ một phần,"CN01, CN04","T09, T10","Rà mục đích, căn cứ thu thập và các phần cần pháp chế kiểm tra."
+6,123,Thông báo theo nhóm người liên quan,Bao phủ một phần,"CN05, AI02","T11, T75",Chỉ hỏi thông tin khi xin đồng ý và xử lý tự động thuộc diện.
+7,123,Không chọn sẵn và có bằng chứng đồng ý,Có tiêu chí trực tiếp,"CN05, CN06",T11,"Kiểm tra hai việc riêng, gồm khả năng truy lại nội dung đã đồng ý."
+8,123,Căn cứ đối với người ngoài hợp đồng dịch vụ luật,Ngoài phần tự động,CN04,T09,Nghiệp vụ luật sư chưa thuộc phạm vi. Chỉ dùng kiểm tra căn cứ chung.
+9,123,Xác nhận của đầu mối khách hàng và liên hệ khẩn cấp,Ngoài phần tự động,CN04,T09,Không suy đồng ý cho người liên quan từ hợp đồng của khách hàng.
+10,123,Kênh thực hiện quyền,Bao phủ một phần,CN03,"T02, T35","Rà quy trình, thử một yêu cầu. Chưa chấm đầy đủ thời hạn."
+11,123,Lịch lưu và căn cứ chuyên ngành,Bao phủ một phần,"DL04, CN03",T41,Gợi ý ghi sự kiện bắt đầu và lý do giữ lại. Chưa xác định hạn ngành.
+12,123,Xóa đến hạn và ghi nhận kết quả,Bao phủ một phần,DL04,"T05, T41","Rà đầu mối, cách xóa và chứng cứ. Chưa kiểm tra từng hồ sơ đến hạn."
+13,123,Bản tải từ phòng dữ liệu thương vụ,Ngoài phần tự động,CN08,T07,Giữ ví dụ về thỏa thuận khi nhận xử lý. Để quy chế phòng dữ liệu cho phần ngành.
+14,123,Chu kỳ ghi đè bản sao,Gợi ý vận hành,CL01,T19,Xác minh cơ chế xóa và sao lưu. Không gán chu kỳ mẫu cho mọi doanh nghiệp.
+15,123,Xác thực nhiều yếu tố,Gợi ý vận hành,CL03,T35,Gợi ý kiểm tra xác thực theo rủi ro. Không suy bắt buộc cho mọi hệ thống từ ABC.
+16,123,Mã hóa ổ đĩa thiết bị,Gợi ý vận hành,CL01,T01,Phân biệt thiết bị đầu cuối với mã hóa khi lưu trên cloud.
+17,123,Rà phân quyền theo công việc,Bao phủ một phần,"CL03, CN02","T35, T11","Kiểm tra giới hạn truy cập, thu hồi quyền thừa. Chưa kiểm toán cấu hình."
+18,124,Kiểm soát liên kết và chuyển tiếp tự động,Gợi ý vận hành,CL03,T35,Xem quyền chia sẻ và tự chuyển tiếp khi thử phân quyền.
+19,124,Cấu hình và lịch sử nhật ký,Bao phủ một phần,AN05,"T88, T89, T90, T91, T92","Chỉ áp cho đúng nhật ký. Hệ thống mới cần rà lại, không suy đủ lịch sử từ cấu hình."
+20,124,Sao lưu và bảo vệ bản sao,Bao phủ một phần,CL01,"T01, T87",Kiểm tra mã hóa bản sao cloud. Tần suất của ABC là lựa chọn nội bộ.
+21,124,Diễn tập khôi phục,Gợi ý vận hành,CL01,T87,"Tạo bài thử riêng, ghi kết quả. Mã hóa không chứng minh khôi phục được."
+22,124,Quản lý công cụ AI được cấp phép nội bộ,Gợi ý vận hành,AI01,"T93, T94",Nêu trong quy chế sử dụng và phân tách luồng. Không phán xét theo thương hiệu.
+23,124,Kiểm tra đầu vào và xử lý nhập nhầm,Gợi ý vận hành,"AI01, SC01","T44, T97",Hướng dẫn xử lý sự cố. Không yêu cầu gửi prompt hoặc bản ghi cho website.
+24,124,Đào tạo người dùng AI,Gợi ý vận hành,AI08,"T75, T76",Đào tạo hỗ trợ vận hành. Không thay cho đánh giá hằng năm.
+25,124,Thiết lập cho phép huấn luyện,Gợi ý vận hành,"AI01, CN01",T97,Đối chiếu mục đích và hợp đồng theo phiên bản. Không mặc định theo tên gói.
+26,124,Sổ theo dõi bên nhận ngoài nước,Bao phủ một phần,"XB01, HS05","T94, T99",Xác định bên nhận và thay đổi. Không thu tên thực tế trên web.
+27,124,Thỏa thuận ràng buộc trước chuyển,Bao phủ một phần,"XB01, CN08, CL04","T07, T73",Phân biệt các vai trò và hợp đồng kèm theo. Không xác nhận hợp đồng bên thứ ba.
+28,124,Nội dung và trách nhiệm hợp đồng cloud,Bao phủ một phần,"CL04, CL05, CL06, CL07","T69, T70, T71, T72, T73, T74","Tách điểm a khỏi b và c. Các điểm d, đ, e, g cần rà thêm theo hoàn cảnh."
+29,124,Xác minh nơi lưu và bên nhận,Bao phủ một phần,"XB01, AN03","T01, T20, T37","Căn cứ vị trí, bên nhận và hoạt động thực tế. Lưu trong nước không loại trừ chuyển."
+30,124,Xóa tài liệu sau khi ký điện tử,Gợi ý vận hành,DL04,T96,Xác định lịch lưu theo nghiệp vụ. Không biến số ngày của dịch vụ mẫu thành luật.
+31,124,Thông tin cho cá nhân về việc chuyển ra ngoài nước,Ngoài phần tự động,"XB01, CN05",T94,Tách thông báo cho chủ thể khỏi hồ sơ chuyển. Chưa tự động đánh giá nghĩa vụ này.
+32,124,Kiểm soát trước gửi và mã hóa,Bao phủ một phần,"CL02, CN10","T19, T83",Kiểm tra mã hóa đúng hoàn cảnh. Bước kiểm tra chéo của ABC chỉ là gợi ý.
+33,124,Biện pháp khi chuyển giao dữ liệu nhạy cảm,Có tiêu chí trực tiếp,CN10,"T82, T83, T84, T85, T86, T98","Nếu còn tranh luận có phải chuyển giao, yêu cầu rà phạm vi. Không gộp với XB01."
+34,125,"Nhật ký sự cố, yêu cầu và chuẩn bị thông báo",Bao phủ một phần,"SC01, CN03","T30, T44",Nhắc ứng cứu và xử lý quyền. Không suy phải dùng cùng một mẫu cho mọi sự cố.
