@@ -4,6 +4,7 @@ import { change, issues, label, normalize, question, startClock } from '../sessi
 import type { FlowKind, Step } from '../types'
 import { button, details, el, radio } from './dom'
 import { home } from './home'
+import { cancelExport, pdfReady } from './export'
 import { results } from './results'
 
 const main = document.querySelector('main')!
@@ -15,6 +16,7 @@ let age = () => 0
 let active = false
 
 function clear() {
+  cancelExport()
   active = false
   window.clearTimeout(expiry)
   age = () => 0
@@ -29,6 +31,7 @@ function blocked() {
   main.append(el('h1', 'Tạm dừng đánh giá'),
     el('p', 'Phiên đã hết hạn hoặc gói nội dung chưa đủ điều kiện sử dụng. Hãy kiểm tra ngày giờ trên thiết bị và tải lại phiên bản mới.'),
     button('Tải lại trang', () => location.reload(), 'primary'))
+  main.focus()
 }
 
 function current() {
@@ -45,6 +48,7 @@ function begin() {
   active = true
   document.querySelector('#version')!.textContent = `Mốc rà soát ${policy.asOf.split('-').reverse().join('/')} · ${policy.release}`
   main.append(home(survey))
+  main.focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
 
@@ -55,7 +59,8 @@ function survey(flow: FlowKind) {
   let state = normalize({})
   let step: Step = 1
   const revisit = new Set<string>()
-  const context = guidance.flows.find(f => f.id === flow)!
+  const context = guidance.flows.find(f => f.id === flow)
+  const flowLabel = context?.label ?? 'Hoạt động đang xét'
 
   function reset() {
     if (confirm('Xóa toàn bộ câu trả lời và kết quả trong tab để trở về trang đầu?')) begin()
@@ -82,6 +87,7 @@ function survey(flow: FlowKind) {
 
   function edit(id: string) {
     if (!current()) return
+    cancelExport()
     step = question(id).step
     form()
     focus(id)
@@ -90,6 +96,7 @@ function survey(flow: FlowKind) {
   function answer(id: string, code: string) {
     if (!current()) return
     const { next, dropped, affected } = change(state, id, code)
+    const added = next.visible.filter(key => !state.visible.includes(key))
     state = next
     revisit.delete(id)
     for (const key of dropped) revisit.delete(key)
@@ -107,7 +114,8 @@ function survey(flow: FlowKind) {
       form(true)
       focus(id)
     }
-    if (dropped.length) notice.textContent = 'Một số câu không còn phù hợp đã được bỏ khỏi lượt này.'
+    notice.textContent = [dropped.length ? 'Đã bỏ các câu không còn phù hợp và xóa đáp án liên quan.' : '',
+      added.length ? 'Đã thêm ' + added.length + ' câu phù hợp với lựa chọn mới.' : ''].join(' ').trim()
     if (id === 'S02' && code === 'Y') window.scrollTo(0, 0)
   }
 
@@ -115,9 +123,14 @@ function survey(flow: FlowKind) {
     const q = question(id)
     const group = el('fieldset', el('legend', el('span', id), ' ', q.title))
     group.id = id
-    const hint = context.focus.includes(id) && context.hints[id as keyof typeof context.hints]
+    const hint = context?.focus.includes(id) && context.hints[id as keyof typeof context.hints]
     group.append(details('Cách xác định', el('p', q.help)))
-    if (hint) group.append(el('p', hint))
+    if (hint) {
+      const text = el('p', hint)
+      text.id = id + '-hint'
+      group.setAttribute('aria-describedby', text.id)
+      group.append(text)
+    }
     const options = el('div')
     for (const { code, label } of q.options)
       options.append(el('label', radio(id, code, state.answers[id] === code, () => answer(id, code)), label))
@@ -132,7 +145,7 @@ function survey(flow: FlowKind) {
     progress.max = 7
     progress.value = step
     progress.setAttribute('aria-label', 'Bước khảo sát')
-    const body = el('section', el('small', context.label), el('h1', `Bước ${step}/7 · ${steps[step - 1]}`),
+    const body = el('section', el('small', flowLabel), el('h1', `Bước ${step}/7 · ${steps[step - 1]}`),
       progress, el('p', `Còn ${missing.length} câu chưa trả lời trong bước này.`),
       el('p', 'Chỉ chọn Có khi đủ mọi thành phần, trừ câu ghi “ít nhất một”. Chọn Không nếu chắc chắn thiếu một phần. Chọn Chưa rõ nếu chưa kiểm tra đủ.'))
     for (const [i, id] of ids.entries()) {
@@ -164,7 +177,7 @@ function survey(flow: FlowKind) {
     const problem = issues(state)
     if (problem?.mode === 'INCOMPLETE') return edit(problem.errors[0])
     const unknown = state.visible.filter(id => state.answers[id] === 'U')
-    const body = el('section', el('h1', 'Rà soát câu trả lời'), el('p', `${context.label} · ${unknown.length} câu “Chưa rõ”`))
+    const body = el('section', el('h1', 'Rà soát câu trả lời'), el('p', `${flowLabel} · ${unknown.length} câu “Chưa rõ”`))
     if (problem?.mode === 'CONFLICT') {
       for (const conflict of policy.conflicts.filter(c => problem.errors.includes(c.id))) {
         const warning = el('article', el('h2', conflict.id + ' · ' + conflict.title), el('p', conflict.message))
@@ -189,7 +202,7 @@ function survey(flow: FlowKind) {
     })
     const view = button('Xem kết quả', () => {
       const result = evaluate(state.answers, new Date(), flow, edition, age())
-      if (result.mode === 'REPORT') show(results(result.report, edit))
+      if (result.mode === 'REPORT') show(results(result.report, edit, current))
       else blocked()
     }, 'primary')
     view.disabled = !!problem
@@ -200,8 +213,14 @@ function survey(flow: FlowKind) {
   edit('S01')
 }
 
-void ready.then(begin)
-window.addEventListener('pagehide', clear)
-window.addEventListener('pageshow', e => { if (e.persisted) begin() })
+const boot = Promise.all([ready, pdfReady])
+let departed = false
+function startPage() {
+  departed = false
+  void boot.then(() => { if (!departed) begin() })
+}
+startPage()
+window.addEventListener('pagehide', () => { departed = true; clear() })
+window.addEventListener('pageshow', e => { if (e.persisted) startPage() })
 document.addEventListener('visibilitychange', () => { if (active && !document.hidden) current() })
 window.addEventListener('focus', () => { if (active) current() })

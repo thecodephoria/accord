@@ -1,3 +1,4 @@
+import { dossierLabel } from './guidance'
 import fontkit from '@pdf-lib/fontkit'
 import { PageSizes, PDFDocument, PDFString, rgb, type PDFPage } from 'pdf-lib'
 import regular from './assets/fonts/BeVietnamPro-Regular.ttf?inline'
@@ -5,7 +6,6 @@ import semibold from './assets/fonts/BeVietnamPro-SemiBold.ttf?inline'
 import { guidance, policy, profiles, ready } from './gate'
 import { openFindings } from './report'
 import type { Finding, Report, Status } from './types'
-import './styles/print.css'
 
 const [width, height] = PageSizes.A4
 const margin = 45, top = 77, bottom = height - 77, span = width - 2 * margin
@@ -94,7 +94,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
 
   next('Tự đánh giá')
   const created = new Date(report.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-  print([guidance.flows.find(flow => flow.id === report.flowKind)!.label], 20, 31, bold)
+  print([guidance.flows.find(flow => flow.id === report.flowKind)?.label ?? 'Hoạt động đang xét'], 20, 31, bold)
   print([created + ' (giờ Việt Nam)    ·    Mốc quy định ' + report.asOf + '    ·    ' + findings.length + ' tiêu chí'], 9, 21, font, muted)
   const incident = findings.find(f => f.id === 'SC01' && f.status === 'REVIEW')
   if (incident) {
@@ -113,7 +113,8 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
   })
   y += 78
 
-  const limits = wrap('Chưa xét · ' + guidance.excludedFromPhase1.join(' '), 9)
+  const limits = wrap('Chưa xét · ' + guidance.excludedFromPhase1.join(' ') +
+    (edition === 'core' ? ' ' + profiles.core.disclosure : ''), 9)
   const disclaimer = wrap(report.disclaimer, 9)
   const note = stage === 'LIVE' ? [] : wrap(guidance.preBetaSanctionNote, 9)
   const limitTop = bottom - (limits.length + disclaimer.length + note.length) * 12 - 18
@@ -161,9 +162,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     if (stage === 'LIVE' && ref && report.sanctionRefs.includes(f.id))
       paragraphs.push('Điều khoản cần đối chiếu thêm · ' + ref.source + ' ' + ref.pin + ' · ' + ref.guide)
     const d = f.dossier
-    if (d) paragraphs.push(d.kind + ' · ' + d.trigger, ...d.attachments.map(a => '• ' + a), d.pins.join(' · '))
-    for (const tip of guidance.operationalTips.filter(t => f.tipIds.includes(t.id)))
-      paragraphs.push(tip.label + ' · ' + tip.title + ' · ' + tip.body)
+    if (d) paragraphs.push(d.kind + ' · ' + dossierLabel(f) + ' ' + d.trigger, ...d.attachments.map(a => '• ' + a), d.pins.join(' · '))
     paragraphs.push('Lưu ý · ' + f.note)
     const blocks = paragraphs.map(p => wrap(p))
     const heading = wrap(f.id + '  /  ' + f.title, 12, span - 20, bold)
@@ -229,8 +228,14 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
 
   table('Các tiêu chí còn lại', 'Tiêu chí và trạng thái    /    Căn cứ', findings.filter(f => !open.includes(f)).map(f => ({
     id: f.id, title: f.title + '  ·  ' + labels[f.status],
-    detail: (f.status === 'OK' ? 'Giữ minh chứng · ' + f.evidence + '   /   ' : '') + cites(f),
+    detail: (f.dossier ? [dossierLabel(f), f.dossier.kind, f.dossier.trigger,
+      ...f.dossier.attachments, ...f.dossier.pins].join(' · ') + '   /   ' : '') +
+      (f.status === 'OK' ? 'Giữ minh chứng · ' + f.evidence + '   /   ' : '') + cites(f),
   })))
+  table('Gợi ý vận hành', 'Các tiêu chí liên quan', guidance.operationalTips.flatMap(tip => {
+    const ids = open.filter(f => f.tipIds.includes(tip.id)).map(f => f.id)
+    return ids.length ? [{ id: 'Gợi ý', title: tip.title + ' · ' + ids.join(', '), detail: tip.body }] : []
+  }))
   const profile = profiles[edition]
   const sources = stage === 'LIVE' ? profile.sources : profile.criteriaSources
   table('Văn bản đối chiếu', 'Tên văn bản    /    Liên kết mở trang bên ngoài', sources.map(id => {

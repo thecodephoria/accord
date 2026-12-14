@@ -1,11 +1,12 @@
 import { allowed, edition, freeze, guidance, localTime, policy, profiles, sanctions } from './gate'
+import { attachGuidance, type Guidance } from './guidance'
 import { check, lookup, type Rule } from './lookup'
 import { issues, label, normalize, question } from './session'
-import type { Answers, Dossier, Edition, EntityKind, Finding, FlowKind, Outcome, ProductStage, Reference, Report, Status, Trace } from './types'
+import type { Answers, Edition, EntityKind, Finding, FlowKind, Outcome, ProductStage, Reference, Report, Status, Trace } from './types'
 
-function profile(a: Answers, entity: EntityKind, stage: ProductStage, transfer: string) {
+function profile(a: Answers, entity: EntityKind, stage: ProductStage, transfer: string, content: Guidance) {
   const detail = (id: string) => a[id] ? ` (${label(a, id)})` : ''
-  const items = [`Tư cách chủ thể: ${guidance.entityLabels[entity]}`, `Giai đoạn sản phẩm: ${guidance.stageLabels[stage]}`,
+  const items = [`Tư cách chủ thể: ${content.entityLabels[entity]}`, `Giai đoạn sản phẩm: ${content.stageLabels[stage]}`,
     `Vai trò dữ liệu số: ${label(a, 'D01')}`]
   if (a.D02) items.push(`Phân loại dữ liệu số: ${label(a, 'D02')}`)
   items.push(`Dữ liệu cá nhân: ${label(a, 'P01')}${detail('P02')}`)
@@ -44,23 +45,14 @@ export function openFindings(findings: Finding[]) {
 
 function describe(rule: Rule, status: Status, trace: Trace, a: Answers): Finding {
   const { id, title, cites, owner, action, evidence, completion, priority, note } = rule
-  const variants = guidance.variants.filter(v => v.rule === id && v.status === status &&
-    Object.entries(v.when).every(([key, code]) => a[key] === code))
-  check(variants.length <= 1)
-  const variant = variants[0]
-  const tipIds = open.includes(status) ? guidance.operationalTips.filter(t => t.appliesTo.includes(id)).map(t => t.id) : []
-  const finding: Finding = { id, title, status, trace, why: explain(a, status, trace), cites, owner,
-    action: variant?.action ?? action, evidence, completion: variant?.completion ?? completion, priority, note, tipIds }
-  const dossier = (guidance.dossiers as Record<string, Dossier>)[id]
-  if (dossier && ((status === 'GAP' && a[dossier.question] === 'MISSING') || (status === 'OK' && a[dossier.question] === 'SENT')))
-    finding.dossier = dossier
-  return finding
+  return { id, title, status, trace, why: explain(a, status, trace), cites, owner,
+    action, evidence, completion, priority, note, tipIds: [] }
 }
 
-export function evaluate(a: Answers, now: Date, flow: FlowKind, version: Edition = edition, age = 0): Outcome {
+export function evaluate(a: Answers, now: Date, flow: FlowKind, version: Edition = edition, age = 0, content: Guidance = guidance): Outcome {
   if (!allowed(now, age)) return { mode: 'BLOCKED' }
   try {
-    check(guidance.flows.some(f => f.id === flow))
+    check(['CONTENT', 'ACCOUNT', 'LOG', 'OTHER'].includes(flow))
     const session = normalize(a, version)
     const problem = issues(session)
     if (problem) return problem
@@ -87,9 +79,10 @@ export function evaluate(a: Answers, now: Date, flow: FlowKind, version: Edition
         sanctionRefs.push(rule)
       }
     }
+    for (const f of findings) attachGuidance(f, answers, content)
     const report: Report = { release: policy.release, asOf: policy.asOf, generatedAt: localTime(now),
-      profile: profile(answers, entityKind, stage, byId.get('XB01')!.trace.values[0]),
-      edition: version, entityKind, stage, flowKind: flow, counts, firstThree, sanctionRefs, findings, disclaimer: guidance.disclaimer }
+      profile: profile(answers, entityKind, stage, byId.get('XB01')!.trace.values[0], content),
+      edition: version, entityKind, stage, flowKind: flow, counts, firstThree, sanctionRefs, findings, disclaimer: content.disclaimer }
     return { mode: 'REPORT', report: freeze(report) }
   } catch {
     return { mode: 'BLOCKED' }
