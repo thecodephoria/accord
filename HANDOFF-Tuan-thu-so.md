@@ -1,6 +1,6 @@
 # HANDOFF · Kế hoạch bàn giao triển khai Tự đánh giá tuân thủ số (Phiên bản 1.3)
 
-**Ngày lập:** 14/12/2026 · **Commit cơ sở:** `1266e14` (`main`) · **Cập nhật 14/12/2026** · Wave 3 đã kiểm tra nội bộ trên cây làm việc từ `2a7dd1d`.
+**Ngày lập:** 14/12/2026 · **Commit cơ sở:** `bf58017` (`main`) · **Cập nhật 14/12/2026** · Wave 3 đã hoàn thành và gộp vào `main` (`bf58017`); bổ sung **Wave 3.5 (Polish UI, Minh bạch & PDF)** trước Wave 4.
 
 **Đồng bộ với:** [ADR-001](ADR-001.md) · [ADR-002](ADR-002.md) · [PRD 1.3](PRD-Tuan-thu-so.md) · [SPEC 1.3](SPEC-Tuan-thu-so.md)  
 **Gói mục tiêu:** `vn-2026.12.14-draft.4` (`schemaVersion=3`, `manifestVersion=3`, `guidance` v2)
@@ -23,7 +23,7 @@
 | [Bao-cao-mau.pdf](Bao-cao-mau.pdf) | Đã thay ở Wave 3 | Bản 1.3 có hai mẫu 49 tiêu chí, gồm `T01` và [T101 trước beta](fixtures/Bao-cao-mau-T101.pdf). |
 | `graphify-out/` | Đã đồng bộ v1.3 | Đồ thị tri thức ngữ nghĩa (191 nút, 450 cạnh, 8 cụm) để tra cứu nhanh quan hệ giữa điều khoản, tiêu chí và mô-đun. |
 
-### Hiện trạng trên `main` sau khi gộp `WEB03` và `OPS01` nội bộ
+### Hiện trạng trên `main` sau khi gộp Wave 3 (`bf58017`)
 
 - **Đã tích hợp trên `main`:**
   - `DEV01` (gộp tại `95fb20c`): khung toolchain & schema v3, `data/decision-81.json`, `data/abc-34.json`, `qa/validate-catalog.mjs`.
@@ -34,23 +34,29 @@
   - `WEB01` (`9bd5fbe`, gộp tại `d9fd7fc`): bộ đánh giá TypeScript, khảo sát 7 bước và báo cáo nội bộ dùng gói mẫu v3.
   - `WEB03` (`e094c28`, gộp tại `dbbd12b`) gồm [trình xuất PDF cục bộ](web/src/pdf.ts), phông tiếng Việt nhúng, [CSS in dự phòng](web/src/styles/print.css) và [kiểm thử PDF](tests/pdf.test.ts).
   - `OPS01` (`f12b40f`, gộp tại `dbbd12b`) gồm phiếu tự kiểm toán, dự thảo thông báo riêng tư và cấu hình HTTP cho Cloudflare Pages. Chưa triển khai hoặc bật thống kê.
-- **Wave 3 trong cây làm việc** đã hoàn tất `DEV03` và `WEB02` trên gói nội bộ. Xem [biên bản kiểm tra](#wave3-checks). Bước kế tiếp là `QA01a` và `DEV04`. Giữ `state=draft`, `reviewed=false` và `enableZ=false`.
+  - **Wave 3 (`e09c41e`, gộp tại `bf58017`)** đã hoàn tất và xác minh lại trên `main` (`DEV03` M2 với gói `build/core/*` + 54 định lý sạch tiên đề và `WEB02` M3–M4 với `typecheck`, 273/273 Vitest, `validate:catalog`, `verify-preview` đều xanh). Xem [biên bản kiểm tra](#wave3-checks).
+- **Bước kế tiếp:** Triển khai **Wave 3.5 · Polish UI (`WEB04` ∥ `WEB05` ∥ `WEB06`)** thuần giao diện, trang thông tin/minh bạch và bố cục PDF trong `web/`. Nhánh **`DEV04`** (mở rộng P1 AI trong `policy/`) có thể chạy **song song** ngay với Wave 3.5; **`QA01a`** chờ Wave 3.5 gộp xong để viết và chạy Playwright E2E một lần trên giao diện mới. Giữ `state=draft`, `reviewed=false` và `enableZ=false`.
 
-### Trạng thái triển khai 14 Task (Cập nhật 14/12/2026)
+### Trạng thái triển khai 17 Task (Cập nhật 14/12/2026)
 
 | Task | Wave | Nhánh / Hiện trạng | Trạng thái | Ghi chú kiểm chứng & cổng chuyển tiếp |
 |---|---:|---|---|---|
 | **`DEV01`** | W0 | Đã gộp `main` (`95fb20c`) | **Hoàn thành** | Đạt DoD: `npm ci`, `typecheck`, `validate:scaffold` (81 hàng, `abc-34`, 14 kiểm tra `QA06`), `lake build` đều xanh. |
 | **`LAW01`** | W0 | Đã commit `main` (`0532752`) | **Hoàn thành (chờ duyệt `LAW03`)** | Đạt DoD: kiểm chứng HTTP 200 cho 15/15 nguồn Phụ lục A + 6 đường dẫn bổ sung, khóa SHA-256 14/14 PDF gốc + ảnh chụp HTML `Z` tại `docs/legal-notes/sources-sha256.md`; biên bản giao thoa cụm `XB01, DL06, DL07, AN03` (+ `DL03`, `Z`) tại `docs/legal-notes/data-transfer-cluster-review.md` (`LAW01-F01`–`F03`); cập nhật 19 dòng `LAW01` và đóng 9/9 `pending_law01` trong `data/legal-review.csv` (`80` `verified_pass`, `16` `pass_with_note`, `21` `change_requested`, `0` `pending_law01`, `1` `pending_z_text`; `118/118` giữ `approvalStatus=pending`). |
-| **`LAW02`** | W1–2 | Đã gộp `main` (`d58e991`) | **Hoàn thành rà (chờ cổng duyệt người)** | Đã rà 14 văn bản gốc và lập 10 phiếu `CR-01`–`CR-10` trong `docs/legal-notes/v13-review-findings.md` (đồng bộ 118 dòng `data/legal-review.csv` cùng `LAW01`). Cần Luật sư / Chủ sản phẩm chốt `CR-01`–`CR-10` và ghi nhận `LAW01-F01`–`F03` trước `DEV03`/`WEB02`/`M5`. |
-| **`DATA01`** | W1 | Đã commit `main` (`f6ce555`) | **Hoàn thành (`M1` draft)** | Đạt DoD: đủ 11 tệp đúng phạm vi (`catalog`: 15 nguồn, 45 điều kiện, 74 câu, 4 mâu thuẫn, 49 tiêu chí; `guidance` v2: 4 flows, 13 biến thể, 2 dossiers, 8 tips; 120 ca `full` + `core`: 113 `REPORT` / 5 `CONFLICT` / 1 `OUT` / 1 `UNSURE`; 20 ca biên `B01–B20`; `T01`/`T101`/`T102`/`T108` khớp đặc tả). `npm run validate:catalog`, `npm run validate:scaffold`, `npm run typecheck`, `node qa/verify-preview.mjs` và `--random` (10.000 lượt, seed `14122026`, `49/49` luật) đều thoát `0`. Giữ `state="draft"`, `reviewed=false`; `CR-02` (`Mẫu số 01b`) và ghi chú 24h/6h ở `AN05` đã đưa vào dữ liệu, còn `CR-01`/`CR-03`/`CR-04`/`LAW01-F01`–`F03` chưa áp hết (chốt ở Wave 3 trước `M5`). |
-| **`DEV02`** | W2 | Đã commit trên `main` (`584bcb8`) | **Đã tích hợp mã** | Lõi Lean 4, chứng minh và các lệnh xuất bảng, chạy ca kiểm thử đã có trong kho. |
+| **`LAW02`** | W1–2 | Đã gộp `main` (`d58e991`) | **Hoàn thành rà (chờ cổng duyệt người)** | Đã rà 14 văn bản gốc và lập 10 phiếu `CR-01`–`CR-10` trong `docs/legal-notes/v13-review-findings.md` (đồng bộ 118 dòng `data/legal-review.csv` cùng `LAW01`). Cần Luật sư / Chủ sản phẩm chốt `CR-01`–`CR-10` và ghi nhận `LAW01-F01`–`F03` trước `M5`/`M6`. |
+| **`DATA01`** | W1 | Đã commit `main` (`f6ce555`) | **Hoàn thành (`M1` draft)** | Đạt DoD: đủ 11 tệp đúng phạm vi (`catalog`: 15 nguồn, 45 điều kiện, 74 câu, 4 mâu thuẫn, 49 tiêu chí; `guidance` v2: 4 flows, 13 biến thể, 2 dossiers, 8 tips; 120 ca `full` + `core`: 113 `REPORT` / 5 `CONFLICT` / 1 `OUT` / 1 `UNSURE`; 20 ca biên `B01–B20`; `T01`/`T101`/`T102`/`T108` khớp đặc tả). `npm run validate:catalog`, `npm run validate:scaffold`, `npm run typecheck`, `node qa/verify-preview.mjs` và `--random` (10.000 lượt, seed `14122026`, `49/49` luật) đều thoát `0`. Giữ `state="draft"`, `reviewed=false`; `CR-02` (`Mẫu số 01b`) và ghi chú 24h/6h ở `AN05` đã đưa vào dữ liệu, còn `CR-01`/`CR-03`/`CR-04`/`LAW01-F01`–`F03` chờ chốt trước `M5`. |
+| **`DEV02`** | W2 | Đã gộp `main` (`584bcb8`) | **Hoàn thành** | Lõi Lean 4, chứng minh `L1–L5` và các lệnh xuất bảng, chạy ca kiểm thử đã tích hợp trong kho. |
 | **`WEB01`** | W2 | Đã gộp `main` (`d9fd7fc`) | **Hoàn thành** | Đạt 120 ca `full`, 120 ca `core`, 20 ca `B01–B20` và 81 hàng quyết định. Báo cáo `T01` và `T101` khớp toàn bộ. Các luồng trình duyệt bắt buộc và `QA03` đã đạt. |
 | **`WEB03`** | W2 | Đã gộp `main` (`dbbd12b`) | **Hoàn thành mô-đun** | Đã kiểm tra PDF, phông và CSS in trên bản thử. Đã ghép nút tải, quản lý URL và xuất mẫu ở `WEB02`. |
 | **`OPS01`** | W3 | Đã gộp `main` (`dbbd12b`) | **Hoàn thành phạm vi nội bộ** | [Phiếu kiểm kê](docs/website-self-audit.md), [thông báo](docs/privacy-notice-draft.md) và [header](web/public/_headers). Chờ xác nhận domain, log và đầu mối trên Cloudflare Pages trước phát hành. |
-| **`WEB02`** | W3 | Cây làm việc `main` | **Hoàn thành nội bộ M3–M4** | Đã ghép guidance v2, xuất và in PDF, hủy phiên, kiểm tra bàn phím và màn hình hẹp. Đã xuất hai mẫu 1.3. |
-| **`DEV03`** | W3 | Cây làm việc `main` | **Hoàn thành M2** | Lean xuất 66 câu, 4 mâu thuẫn, 44 tiêu chí, 11 nguồn và 5 ánh xạ. Đạt 120 ca `core` và kiểm tra tiên đề. |
-| **`QA01a`–`LAW03`** | W4–5 | Chưa tích hợp | **Theo cổng của từng task** | Có thể bắt đầu `QA01a` và `DEV04`. |
+| **`WEB02`** | W3 | Đã gộp `main` (`bf58017`) | **Hoàn thành nội bộ (`M3`–`M4`)** | Đã ghép guidance v2, xuất và in PDF, hủy phiên, kiểm tra bàn phím và màn hình hẹp. Đã xuất hai mẫu 1.3; xác minh lại `typecheck` & 273/273 Vitest xanh trên `main`. |
+| **`DEV03`** | W3 | Đã gộp `main` (`bf58017`) | **Hoàn thành (`M2`)** | Lean xuất 66 câu, 4 mâu thuẫn, 44 tiêu chí, 11 nguồn và 5 ánh xạ (`build/core/*`). Đạt 120 ca `core` và kiểm tra 54 định lý sạch tiên đề. |
+| **`WEB04`** | W3.5 | Mở khóa từ `bf58017` | **Sẵn sàng triển khai** | Thiết kế lại UI + hiệu ứng nhẹ (`prefers-reduced-motion`), khung SPA toàn trang 1 URL, tiến độ `Câu k/N` & nhảy câu thiếu, từ khóa/thuật ngữ (`glossary.ts`) và trang Kết quả 4 tầng. |
+| **`WEB05`** | W3.5 | Mở khóa từ `bf58017` | **Sẵn sàng triển khai** | Bộ 5 trang thông tin toàn màn hình: Giới thiệu & Tầm nhìn (gồm vai trò Lean 4), Phạm vi rà soát, Quyền riêng tư, Minh bạch & Phiên bản, và Liên hệ (`mailto:` giữ `form-action 'none'`). |
+| **`WEB06`** | W3.5 | Mở khóa từ `bf58017` | **Sẵn sàng triển khai** | Thiết kế khối/chế độ xem Xuất báo cáo PDF (`export.ts`), bố cục thị giác PDF A4 (`pdf.ts`, `print.css`) dễ quét điểm quan trọng và sinh lại 2 mẫu PDF v1.3. |
+| **`DEV04`** | W4 | Mở khóa từ `bf58017` | **Sẵn sàng (song song W3.5)** | Chỉ sửa `policy/`, không xung đột tệp với `WEB04–WEB06`. |
+| **`QA01a`** | W4 | Chờ Wave 3.5 | **Chờ `WEB04–WEB06`** | Đợi giao diện Wave 3.5 gộp `main` để viết `tests/browser-p0.spec.ts` một lần, tránh trùng công sửa selector/E2E. |
+| **`QA02`–`LAW03`** | W5 | Chưa tích hợp | **Theo cổng của từng task** | `QA02` chạy sau `QA01a` + `DEV04`; `LAW03` rà thêm từ điển thuật ngữ, nội dung 5 trang thông tin và thay email thật vào trang Liên hệ trước `M6`. |
 
 ### 10 bất biến bắt buộc cho mọi thành viên / Agent nhận task
 
@@ -62,14 +68,14 @@
 6. **Ranh giới chủ thể (`L17`):** `S03=INDIV` luôn cho `relief=F`, `employeeOnly=F`, chuyển `HS02` (khi `controller`) và `HS04` (khi `personal`) sang `REVIEW`. `S03=HOUSEHOLD` hưởng `relief` khi và chỉ khi `¬excluded`, nhưng **không bao giờ** miễn `XB01`. Với `S03 ∈ {HOUSEHOLD, INDIV}`, `AN01–AN06=NA`, `HT01–HT02=NA`, `N01=Y → AN07=REVIEW`, `H01=Y → HT03=REVIEW`.
 7. **Ranh giới sắp mở beta (`L18` và `L9`)** · Khi `S04=PRE_BETA` hoặc `S04=U`, đặt `sanctionRefs=[]`, ẩn `A13–A14` và `N08`, giữ các `GAP` cần xử lý trước ra mắt. Với `AI08` khi `personalAI=T` và `AN05` khi `S03=ORG, N01=Y, N07=Y`, trả `REVIEW` ở `PRE_BETA` và `UNKNOWN` với câu gốc `S04` ở `U` theo SPEC §4 và `T116`.
 8. **Tách trình bày khỏi suy luận (`L15`):** `flowKind`, 13 `variants` và 8 `operationalTips` (gồm 4 mục `TIP_VC_*`) trong `data/guidance.json` không được làm thay đổi bất kỳ trạng thái, số đếm, thứ tự ưu tiên hay liên kết chế tài nào.
-9. **100% cục bộ trong RAM trình duyệt:** Không gọi mạng sau khi tải trang (`connect-src 'none'`), không dùng cookie, `localStorage`, `sessionStorage`, `IndexedDB`, service worker, URL query/hash, không `innerHTML`, không nhận văn bản tự do.
+9. **100% cục bộ trong RAM trình duyệt:** Không gọi mạng sau khi tải trang (`connect-src 'none'`), không dùng cookie, `localStorage`, `sessionStorage`, `IndexedDB`, service worker, URL query/hash, không `innerHTML`, giữ nguyên `form-action 'none'`. Không nhận văn bản tự do trong luồng khảo sát (ô mô tả ngắn tùy chọn trên trang Liên hệ chỉ dựng liên kết `mailto:` cục bộ trong RAM với `autocomplete="off"`, xóa sạch khi `pagehide` và cảnh báo không dán dữ liệu nhạy cảm).
 10. **Không sửa ca chuẩn để ép test xanh:** Mọi sai khác giữa tài liệu, Lean 4, bảng JSON và TypeScript phải dừng CI và xử lý bằng thay đổi có duyệt, không tự ghi đè `expected` của `T01–T120`.
 
 ---
 
-## 2. Thứ tự thực hiện tổng thể (6 Wave & Sơ đồ DAG)
+## 2. Thứ tự thực hiện tổng thể (7 chặng: Wave 0–3 → Wave 3.5 → Wave 4–5 & Sơ đồ DAG)
 
-Toàn bộ lộ trình từ kho trống đến mốc phát hành `M6` gồm **14 task** chia vào **6 Wave nối tiếp (`Wave 0` → `Wave 5`)**. Các task nằm trong cùng một Wave có thể giao cho nhiều người hoặc nhiều AI agent chạy **song song hoàn toàn**.
+Toàn bộ lộ trình từ kho trống đến mốc phát hành `M6` gồm **17 task** chia vào **7 chặng (`Wave 0` → `Wave 3` → `Wave 3.5` → `Wave 4` → `Wave 5`)**. Các task nằm trong cùng một Wave có thể giao cho nhiều người hoặc nhiều AI agent chạy **song song hoàn toàn**; riêng **Wave 3.5 (Polish UI)** chạy độc lập trong `web/` nên có thể triển khai **song song ngay với `DEV04`** (Wave 4 nhánh `policy/`).
 
 ```mermaid
 flowchart TD
@@ -89,13 +95,19 @@ flowchart TD
         WEB03["WEB03 · Xuất PDF cục bộ (pdf-lib) & CSS in"]
     end
 
-    subgraph W3["Wave 3 · Hoàn tất P0 core - M2/M3/M4 (Song song)"]
+    subgraph W3["Wave 3 · Hoàn tất P0 core - M2/M3/M4 (Đã gộp main)"]
         DEV03["DEV03 · Đủ 44 quy tắc P0 Lean 4 & L1-L7, L9-L18 (M2)"]
         WEB02["WEB02 · Guidance v2, 13 biến thể, WCAG/CSP & Mẫu PDF (M3-M4)"]
         OPS01["OPS01 · Tự kiểm toán pháp lý chính website & Headers"]
     end
 
-    subgraph W4["Wave 4 · Kiểm chứng P0 & Mở rộng P1 full (Song song)"]
+    subgraph W35["Wave 3.5 · Polish UI, Minh bạch & PDF (Song song, song song với DEV04)"]
+        WEB04["WEB04 · UI/Motion, Tiến độ Câu k/N, Từ khóa/Thuật ngữ & Trang Kết quả"]
+        WEB05["WEB05 · 5 Trang Thông tin, Giới thiệu Lean 4, Minh bạch & Liên hệ"]
+        WEB06["WEB06 · Trang Xuất PDF, Bố cục PDF A4 & 2 Mẫu PDF v1.3"]
+    end
+
+    subgraph W4["Wave 4 · Kiểm chứng P0 & Mở rộng P1 full"]
         QA01a["QA01a · Parity Lean-TS 10k lượt & Browser E2E P0"]
         DEV04["DEV04 · Nhánh P1 AI (A05-A12, AI03-AI07), L8 & Cổng Z (M5)"]
     end
@@ -116,12 +128,20 @@ flowchart TD
     LAW02 -. "hiệu chỉnh câu chữ (nếu có)" .-> WEB02
     WEB01 --> WEB02
     WEB03 --> WEB02
+    WEB02 --> WEB04
+    WEB02 --> WEB05
+    WEB02 --> WEB06
+    OPS01 -. "thông báo riêng tư & đầu mối" .-> WEB05
     DEV03 --> QA01a
-    WEB02 --> QA01a
+    WEB04 --> QA01a
+    WEB05 --> QA01a
+    WEB06 --> QA01a
     DEV03 --> DEV04
     QA01a --> QA02
     DEV04 --> QA02
-    WEB02 --> QA02
+    WEB04 --> QA02
+    WEB05 --> QA02
+    WEB06 --> QA02
     QA02 --> LAW03
     LAW02 --> LAW03
     OPS01 --> LAW03
@@ -129,7 +149,7 @@ flowchart TD
 
 ### Đường găng dự án (Critical Path)
 
-- **Đường găng kỹ thuật:** `DEV01` → `DATA01` (M1) → `DEV02` / `WEB01` → `DEV03` / `WEB02` (M2–M4) → `DEV04` / `QA01a` (M5) → `QA02` → `LAW03` (M6).
+- **Đường găng kỹ thuật:** `DEV01` → `DATA01` (M1) → `DEV02` / `WEB01` → `DEV03` / `WEB02` (M2–M4) → **Wave 3.5 (`WEB04` ∥ `WEB05` ∥ `WEB06`) ∥ `DEV04` (M5)** → `QA01a` → `QA02` → `LAW03` (M6).
 - **Điểm mở khóa lớn nhất là `DATA01` (Mốc M1):** Ngay khi `DATA01` sinh xong `fixtures/policy.preview.json`, `fixtures/report.T01.json` và `fixtures/report.T101.json`, đội Frontend (`WEB01`, `WEB03`, `WEB02`) chạy độc lập từ đầu tới cuối mà không bị chặn bởi tốc độ chứng minh định lý Lean 4 (`DEV02`, `DEV03`, `DEV04`).
 - **Đường găng pháp lý:** `LAW01` → `LAW02` → `LAW03`. Luồng này chạy song song xuyên suốt từ ngày đầu. Nếu chưa xong `LAW02`/`LAW03`, kỹ thuật vẫn hoàn tất được toàn bộ bản dựng nội bộ (`state=draft`), nhưng cổng `build:release` sẽ chặn phát hành công khai.
 
@@ -144,8 +164,9 @@ Khi phân công nhiều kỹ sư hoặc chạy nhiều AI worktree cùng lúc, t
 | **Wave 0** | `DEV01` ∥ `LAW01` | `feat/dev01-scaffold` ∥ `docs/law01-sources` | `DEV01`: cấu hình gốc, `data/catalog.schema.json`, `data/decision-81.json`, `data/abc-34.json`, `qa/validate-catalog.mjs`<br>`LAW01`: `data/legal-review.csv`, `docs/legal-notes/*` | Khác tệp 100%; gộp vào `main` theo thứ tự bất kỳ. |
 | **Wave 1** | `DATA01` ∥ `LAW02` | `feat/data01-v3-pack` ∥ `docs/law02-v13-review` | `DATA01`: `data/catalog.json`, `data/phase1.json`, `data/guidance.json`, `data/cases.json`, `data/core-cases.json`, `data/boundaries.json`, `fixtures/*`, `qa/verify-preview.mjs`<br>`LAW02`: chỉ sửa `data/legal-review.csv` | Không đụng tệp. Nếu `LAW02` phát hiện cần đổi câu chữ tiếng Việt, ghi nhận phiếu sửa cho Wave 3. |
 | **Wave 2** | `DEV02` ∥ `WEB01` ∥ `WEB03` *(+ `LAW02` / `OPS01`)* | `feat/dev02-lean-core` ∥ `feat/web01-app` ∥ `feat/web03-pdf` | `DEV02`: `policy/*`<br>`WEB01`: `web/index.html`, `web/src/{types,gate,lookup,session,report}.ts`, `web/src/ui/*`, `web/src/styles/app.css`<br>`WEB03`: `web/src/pdf.ts`, `web/src/assets/fonts/*`, `web/src/styles/print.css` | **Đỉnh song song (3–5 người/agent).** `WEB01` và `WEB03` giao tiếp duy nhất qua kiểu `Report` đã cố định tại SPEC §2 (chép chung `web/src/types.ts` từ đầu Wave 2 hoặc để `WEB01` chốt `types.ts` trong 15 phút đầu). |
-| **Wave 3** | `DEV03` ∥ `WEB02` ∥ `OPS01` | `feat/dev03-p0-proofs` ∥ `feat/web02-guidance-a11y` ∥ `docs/ops01-self-audit` | `DEV03`: `policy/*`<br>`WEB02`: `web/*`, `Bao-cao-mau.pdf`<br>`OPS01`: `docs/website-self-audit.md`, `web/public/_headers` | 3 thư mục tách rời hoàn toàn (`policy/` vs `web/src/` vs `docs/`). |
-| **Wave 4** | `QA01a` ∥ `DEV04` *(+ tuyển người thử `LAW03`)* | `test/qa01a-p0-parity` ∥ `feat/dev04-p1-ai` | `QA01a`: `tests/*`, `scripts/check-axioms.mjs`<br>`DEV04`: `policy/Law/AI.lean`, `policy/Profiles.lean`, `policy/Proofs.lean` | `QA01a` kiểm thử bản xuất `build/core` đã chốt từ Wave 3 trong khi `DEV04` mở rộng nhánh P1 `full` trong `policy/`. |
+| **Wave 3** | `DEV03` ∥ `WEB02` ∥ `OPS01` | `feat/dev03-p0-proofs` ∥ `feat/web02-guidance-a11y` ∥ `docs/ops01-self-audit` | `DEV03`: `policy/*`<br>`WEB02`: `web/*`, `Bao-cao-mau.pdf`<br>`OPS01`: `docs/website-self-audit.md`, `web/public/_headers` | 3 thư mục tách rời hoàn toàn (`policy/` vs `web/src/` vs `docs/`). Đã gộp `main` (`bf58017`). |
+| **Wave 3.5** | `WEB04` ∥ `WEB05` ∥ `WEB06` *(+ `DEV04` của W4 chạy song song)* | `feat/web04-ui-motion-results` ∥ `feat/web05-info-pages` ∥ `feat/web06-pdf-redesign` | `WEB04`: `web/index.html`, `web/src/styles/app.css`, `web/src/ui/{app,dom,home,glossary,results}.ts`, `web/src/ui/web04.test.ts`<br>`WEB05`: `web/src/ui/pages/*`, `web/src/styles/pages.css`, `web/src/ui/web05.test.ts`<br>`WEB06`: `web/src/ui/export.ts`, `web/src/pdf.ts`, `web/src/styles/print.css`, `tests/pdf.test.ts`, `Bao-cao-mau.pdf`, `fixtures/Bao-cao-mau-T101.pdf` | **Thuần UI/PDF — cấm sửa `data/*`, `fixtures/*.json`, `policy/*`, `web/public/_headers` hay engine `gate/lookup/session/report.ts`.** `WEB04` và `WEB05` giao tiếp qua hợp đồng 1 hàm `renderPage(pageId, ctx)` trong `web/src/ui/pages/index.ts` và dùng chung biến `:root` CSS; `WEB04` và `WEB06` giữ giao diện hàm `exportControls(report, current, printAll)` trong `web/src/ui/export.ts`. Có thể chạy cùng lúc worktree thứ 4 cho `DEV04` (`policy/*`). |
+| **Wave 4** | `QA01a` *(sau W3.5)* ∥ `DEV04` *(chạy được ngay cùng W3.5)* *(+ tuyển người thử `LAW03`)* | `test/qa01a-p0-parity` ∥ `feat/dev04-p1-ai` | `QA01a`: `tests/parity.test.ts`, `tests/browser-p0.spec.ts`, `scripts/check-axioms.mjs`<br>`DEV04`: `policy/Law/AI.lean`, `policy/Profiles.lean`, `policy/Proofs.lean` | `DEV04` chạy độc lập ngay trên `policy/` trong khi Wave 3.5 hoàn thiện giao diện; `QA01a` bắt đầu kiểm thử trình duyệt sau khi `WEB04–WEB06` gộp `main` để chỉ viết E2E một lần. |
 | **Wave 5** | `QA02` → `LAW03` *(chuẩn bị kịch bản song song, ký duyệt tuần tự cuối cùng)* | `release/qa02-rc` → `release/m6-approved` | `QA02`: `tests/full-regression.test.ts`, `scripts/build-release.mjs`<br>`LAW03`: `data/legal-review.csv` (`approved`), biên bản thử nghiệm 15 người, tệp phê duyệt băm phát hành | `LAW03` chỉ ký `state=approved` trên đúng mã băm SHA-256 cuối cùng do `QA02` xuất ra. |
 
 ### Ma trận Model & Reasoning Effort khuyến cáo theo từng Task
@@ -164,16 +185,19 @@ Chọn đúng tầng model và mức suy luận (`reasoning effort`) ngay từ l
 | **`DEV03`** | W3 | **`xhigh`** | `GPT-5.4 / Codex` · `Claude Opus 4.6` · `Gemini Pro` | Kiểm `#print axioms` | Mô hình hóa đủ 44 tiêu chí P0 và chứng minh `L6–L7, L9–L18` (đặc biệt `L16` tương thích ngược v1.2 và `L17–L18` chủ thể/giai đoạn). |
 | **`WEB02`** | W3 | **`high`** | `Claude Sonnet 4.6` · `Claude Opus 4.6` · `Gemini Pro` | Rà WCAG 2.2 AA & di động | Ghép 13 biến thể + 8 gợi ý vận hành, chống race condition thế hệ phiên khi xuất PDF, xóa DOM qua `pagehide`/`pageshow` và a11y bàn phím. |
 | **`OPS01`** | W3 | **`medium` → `high`** | `Claude Sonnet 4.6` · `Gemini Pro` · `GPT-5.4` | **Chủ vận hành xác nhận log thật** | `medium` đủ để sinh `_headers` CSP khóa chặt và khung tài liệu; bật `high` cùng người vận hành khi đối chiếu log IP/CDN thực tế của hosting. |
-| **`QA01a`** | W4 | **`high`** | `GPT-5.4 / Codex` · `Claude Sonnet 4.6` · `Gemini Pro` | Xem báo cáo parity | Viết harness đối xứng 3 chiều (Lean ↔ bảng JSON ↔ TS) cho 10.000 lượt fuzzing (`QA13`), quét tiên đề và Playwright E2E trên bản dựng tĩnh. |
+| **`WEB04`** | W3.5 | **`high`** | `Claude Opus 4.6` · `Claude Sonnet 4.6` · `Gemini Pro` | Rà motion, popover & trang Kết quả trên di động | Thiết kế hệ màu trạng thái + hiệu ứng CSS thuần (`prefers-reduced-motion`), bộ đếm tiến độ động `Câu k/N`, lớp chú giải thuật ngữ đa tương tác (chuột/chạm/bàn phím không `innerHTML`) và phân tầng lại trang Kết quả 4 tầng. |
+| **`WEB05`** | W3.5 | **`high`** | `Claude Opus 4.6` · `Gemini Pro` · `Claude Sonnet 4.6` | Soát giọng văn pháp lý, Lean 4 & đầu mối | Soạn và thiết kế 5 trang toàn màn hình mạch lạc (giải thích Lean 4 thực chất không khoe kỹ thuật, minh bạch nguồn/định lý/giới hạn, trình soạn `mailto:` giữ nguyên CSP `form-action 'none'`). |
+| **`WEB06`** | W3.5 | **`high`** | `Claude Sonnet 4.6` · `GPT-5.4 / Codex` · `Gemini Pro` | Kiểm mắt trực tiếp 2 mẫu PDF A4 & trang xuất | Thiết kế đồng bộ chế độ xem Xuất PDF trên web (`export.ts`) và bố cục thị giác PDF A4 bằng tọa độ thực (`pdf.ts`, `print.css`) đạt `SPEC §6`, tương phản/ký hiệu không chỉ dựa vào màu và p95 ≤ 4 s. |
+| **`QA01a`** | W4 | **`high`** | `GPT-5.4 / Codex` · `Claude Sonnet 4.6` · `Gemini Pro` | Xem báo cáo parity | Viết harness đối xứng 3 chiều (Lean ↔ bảng JSON ↔ TS) cho 10.000 lượt fuzzing (`QA13`), quét tiên đề và Playwright E2E trên bản dựng tĩnh (gồm toàn bộ hành vi UI Wave 3.5). |
 | **`DEV04`** | W4 | **`xhigh`** | `GPT-5.4 / Codex` · `Claude Opus 4.6` · `Gemini Pro` | Kiểm `#print axioms` `L1–L18` | Mô hình hóa nhánh P1 AI (`A05–A12`, `AI03–AI07`), chứng minh định lý chiếu `L8` trên 44 mã chung và khóa cổng nguồn chờ hiệu lực `Z`. |
 | **`QA02`** | W5 | **`high`** | `GPT-5.4 / Codex` · `Claude Sonnet 4.6` · `Gemini Pro` | Kiểm biên bản SLA & offline | Kiểm thử hồi quy `core` + `full` (`FR01–FR26`, `QA01–QA35`), đo gói nén ≤ 2 MiB / p95 ≤ 100 ms / PDF ≤ 4 s / mất mạng và khóa băm `build:release`. |
 | **`LAW03`** | W5 | **`high`** *(trợ lý tổng hợp)* | `Claude Opus 4.6` · `Gemini Pro` · `GPT-5.4` | **100% Con người chủ trì & ký `approved`** | Con người trực tiếp quan sát 15 người thử và ký pháp lý cuối cùng; AI ở mức `high` chỉ hỗ trợ tổng hợp phiếu ẩn danh, soi lỗi hiểu nhầm câu chữ và rà checklist `M6`. |
 
-> **Quy tắc dùng subagent phụ trợ (`low` / Flash / Haiku):** Không giao trọn bất kỳ task chính nào trong 14 task cho mức `low`. Chỉ dùng subagent mức `low` (`Gemini Flash`, `Claude Haiku 4.5`, hoặc `cavecrew-investigator`) cho việc tra cứu nhanh vị trí dòng, kiểm tra định dạng CSV/JSON, soát lỗi chính tả tiếng Việt, kiểm tra liên kết và tóm tắt log CI để giữ gọn ngữ cảnh phiên chính (< 150k token).
+> **Quy tắc dùng subagent phụ trợ (`low` / Flash / Haiku):** Không giao trọn bất kỳ task chính nào trong 17 task cho mức `low`. Chỉ dùng subagent mức `low` (`Gemini Flash`, `Claude Haiku 4.5`, hoặc `cavecrew-investigator`) cho việc tra cứu nhanh vị trí dòng, kiểm tra định dạng CSV/JSON, soát lỗi chính tả tiếng Việt, kiểm tra liên kết và tóm tắt log CI để giữ gọn ngữ cảnh phiên chính (< 150k token).
 
 ---
 
-## 4. Chi tiết bàn giao từng Task (14 Thẻ giao việc)
+## 4. Chi tiết bàn giao từng Task (17 Thẻ giao việc)
 
 ### WAVE 0 · Khởi động nền tảng & Sổ nguồn
 
@@ -303,7 +327,7 @@ Chọn đúng tầng model và mức suy luận (`reasoning effort`) ngay từ l
 
 #### `DEV02` · Xây dựng lõi mô hình Lean 4, trình biên dịch bảng tra v3 và cụm quy tắc đầu tiên
 
-- **Trạng thái (14/12/2026):** **Mở khóa (sẵn sàng tách worktree từ `f6ce555`)**
+- **Trạng thái (14/12/2026):** **Đã hoàn thành và tích hợp vào `main` (`584bcb8`)**
 
 - **Mốc / Wave:** Khởi đầu `M2` · **Wave 2** · **Làm song song với:** `WEB01`, `WEB03`, `LAW02`
 - **Model & Reasoning khuyến cáo:** `GPT-5.4 (Codex)` / `Claude Opus 4.6` / `Gemini Pro` · **Reasoning: `xhigh`** *(thiết kế hệ kiểu hữu hạn trong Lean 4, trình biên dịch đồ thị bảng tra và chứng minh quy nạp cấu trúc `L1–L5` không `sorry`)*
@@ -394,9 +418,9 @@ Chọn đúng tầng model và mức suy luận (`reasoning effort`) ngay từ l
 
 <a id="wave3-checks"></a>
 
-#### Biên bản kiểm tra Wave 3 · 14/12/2026
+#### Biên bản kiểm tra Wave 3 · 14/12/2026 (Đã gộp `main` tại `bf58017`)
 
-**Phạm vi** · Bản nội bộ `vn-2026.12.14-draft.4`, Lean 4.36.0, Node 24.22.3. Giữ nguyên các tệp `data/`, kỳ vọng và sổ duyệt pháp lý. Chạy các lệnh sau từ gốc kho. Để xem gói P0 trên máy thử, dùng `npm run preview` qua localhost sau bước dựng `core`.
+**Phạm vi** · Bản nội bộ `vn-2026.12.14-draft.4`, Lean 4.36.0, Node 24.22.3. Đã gộp `DEV03` và `WEB02` vào `main` (`e09c41e` → `bf58017`) và xác minh lại trên `main` (`typecheck`, 273/273 Vitest, `validate:catalog`, `verify-preview` đều xanh). Giữ nguyên các tệp `data/`, kỳ vọng và sổ duyệt pháp lý. Chạy các lệnh sau từ gốc kho. Để xem gói P0 trên máy thử, dùng `npm run preview` qua localhost sau bước dựng `core`.
 
 ```sh
 lake build
@@ -423,6 +447,7 @@ npm run build -- --mode core
 
 #### `DEV03` · Hoàn tất toàn bộ 44 tiêu chí P0 `core` trong Lean 4 và chứng minh `L1–L7, L9–L18` (`M2`)
 
+- **Trạng thái (14/12/2026):** **Đã hoàn thành (`M2`) và gộp vào `main` (`bf58017`)** *(xem [biên bản kiểm tra Wave 3](#wave3-checks))*
 - **Mốc / Wave:** Chốt mốc **`M2`** · **Wave 3** · **Làm song song với:** `WEB02`, `OPS01`
 - **Model & Reasoning khuyến cáo:** `GPT-5.4 (Codex)` / `Claude Opus 4.6` / `Gemini Pro` · **Reasoning: `xhigh`** *(chứng minh 17 nhóm định lý `L1–L7, L9–L18` trên 44 tiêu chí `core`, gồm chứng minh tương thích ngược `L16` và ranh giới `S03`/`S04` `L17–L18`)*
 - **Phụ thuộc:** `DEV02` (+ tiếp nhận rà soát từ `LAW01`/`LAW02`) · **Mở khóa:** `QA01a`, `DEV04`
@@ -443,6 +468,7 @@ npm run build -- --mode core
 
 #### `WEB02` · Hoàn thiện `guidance` v2, ghép nối PDF, bảo vệ bộ nhớ phiên, WCAG 2.2 AA & sinh mẫu PDF v1.3 (`M3` + `M4`)
 
+- **Trạng thái (14/12/2026):** **Đã hoàn thành nội bộ (`M3`–`M4`) và gộp vào `main` (`bf58017`)** *(xem [biên bản kiểm tra Wave 3](#wave3-checks))*
 - **Mốc / Wave:** Chốt mốc **`M3` & `M4`** · **Wave 3** · **Làm song song với:** `DEV03`, `OPS01`
 - **Model & Reasoning khuyến cáo:** `Claude Sonnet 4.6` / `Claude Opus 4.6` / `Gemini Pro` · **Reasoning: `high`** *(xử lý race condition thế hệ phiên khi hủy/sửa lúc đang xuất PDF, bfcache `pagehide`/`pageshow`, khớp 13 biến thể và đạt chuẩn WCAG 2.2 AA trên di động)*
 - **Phụ thuộc:** `WEB01`, `WEB03` · **Mở khóa:** `QA01a`, `QA02`
@@ -486,34 +512,170 @@ npm run build -- --mode core
 
 ---
 
+### WAVE 3.5 · Polish UI, Hệ trang Minh bạch & Bố cục PDF (Thuần trình bày)
+
+> **Ranh giới bắt buộc của toàn Wave 3.5:** Wave này **thuần túy nâng cấp giao diện, trải nghiệm đọc, trang thông tin/minh bạch và bố cục xuất PDF** trong `web/` (+ 2 mẫu PDF). Tuyệt đối **không sửa** `policy/*`, `data/catalog.json`, `data/guidance.json`, `data/phase1.json`, `fixtures/*.json`, `web/public/_headers` hay logic đánh giá trong `web/src/{gate,lookup,session,report,guidance}.ts`. Mọi kết quả đánh giá, SHA-256 gói bảng tra và 10 bất biến (`L15`, `L16–L18`, 1 URL cố định, 0 mạng, 0 lưu trữ bền) giữ nguyên 100%. Wave 3.5 có thể chạy **song song ngay với `DEV04`** (Wave 4 nhánh `policy/`).
+
+---
+
+#### `WEB04` · Hệ thống thiết kế & chuyển động nhẹ, tiến độ câu hỏi `Câu k/N`, nhấn mạnh từ khóa/thuật ngữ và trang Kết quả 4 tầng
+
+- **Mốc / Wave:** Polish trải nghiệm lõi `M3+` · **Wave 3.5** · **Làm song song với:** `WEB05`, `WEB06`, `DEV04`
+- **Model & Reasoning khuyến cáo:** `Claude Opus 4.6` / `Claude Sonnet 4.6` / `Gemini Pro` · **Reasoning: `high`** *(thiết kế hệ thống CSS thuần + hiệu ứng mượt có kiểm soát, popover thuật ngữ tiếp cận 3 phương thức không `innerHTML`, điều hướng SPA giữ RAM và tái cấu trúc trang Kết quả 4 tầng)*
+- **Phụ thuộc:** `WEB02` (đã gộp `bf58017`) · **Mở khóa:** `QA01a`, `QA02`
+- **Đầu vào chỉ đọc:** [SPEC §2, §6, §7](SPEC-Tuan-thu-so.md), [PRD §2–§4](PRD-Tuan-thu-so.md), `data/catalog.json`, `data/guidance.json`, `web/src/{gate,report,session,types}.ts`
+- **Tệp sở hữu độc quyền:**
+  - `web/index.html`, `web/src/styles/app.css`
+  - `web/src/ui/app.ts`, `web/src/ui/dom.ts`, `web/src/ui/home.ts`, `web/src/ui/results.ts`, `web/src/ui/glossary.ts`
+  - `web/src/ui/web04.test.ts`
+- **Hợp đồng giao tiếp liên task (chốt ngay đầu Wave 3.5):**
+  - Với `WEB05`: `web/src/styles/app.css` công bố bộ CSS custom properties (`:root` cho màu chữ, nền, viền, xanh ngọc chủ đạo, 6 màu trạng thái, khoảng cách, bán kính, thời lượng/easing chuyển động) để `web/src/styles/pages.css` tái sử dụng; `app.ts` gọi 1 điểm nối `renderPage(pageId: InfoPageId, ctx: InfoPageContext): HTMLElement` từ `web/src/ui/pages/index.ts` (khi chưa gộp `WEB05`, dùng khung stub tối giản).
+  - Với `WEB06`: `results.ts` giữ nguyên chữ ký gọi `exportControls(report, current, printAll)` (hoặc `exportPanel`) từ `web/src/ui/export.ts` và cơ chế `cancelExport()` khi sửa/xóa phiên.
+- **Chi tiết công việc:**
+  1. **Thiết kế lại hệ thống thị giác & hiệu ứng chuyển động nhẹ (`app.css`, `dom.ts`):**
+     - Kế thừa và nâng cấp bảng màu giấy sáng (`#f6f9f7`) – xanh ngọc chủ đạo (`#006e60`) – chữ đậm (`#142f38`); bổ sung bộ màu trạng thái ngữ nghĩa đi kèm **biểu tượng SVG/ký hiệu** để không truyền đạt chỉ bằng màu (`GAP`, `REVIEW`, `UNKNOWN`, `OK`, `EXEMPT`, `NA`), đảm bảo tương phản ≥ `4,5:1` và vùng chạm ≥ `44 × 44 CSS px`.
+     - Bổ sung hiệu ứng CSS thuần nhẹ **150–240 ms** với easing tự nhiên khi: chuyển bước khảo sát, mở/đóng khối giải thích & accordion chi tiết, xuất hiện popover thuật ngữ, hiển thị thẻ kết quả và phản hồi tô sáng câu chưa trả lời. Bắt buộc hỗ trợ `@media (prefers-reduced-motion: reduce)` tắt hoàn toàn chuyển động trượt/phóng và dùng `behavior: 'auto'` khi cuộn.
+  2. **Khung điều hướng SPA toàn trang giữ 1 URL cố định (`index.html`, `app.ts`, `home.ts`):**
+     - Bỏ ngăn kéo `<dialog>` chật hẹp cho các trang thông tin; chuyển sang cơ chế hiển thị **trang toàn màn hình nội bộ** trong `<main>` trên đúng 1 URL cố định (`SPEC §2`).
+     - Header giữ gọn **3–4 mục chính** (ví dụ: *Giới thiệu*, *Phạm vi*, *Quyền riêng tư*, *Liên hệ*) để không vỡ hàng trên `320px–390px`; Footer liệt kê đầy đủ cả **5 trang** (gồm *Minh bạch & Phiên bản*).
+     - Khi người dùng mở bất kỳ trang thông tin nào lúc đang ở `FORM`, `SUMMARY` hoặc `REPORT`, **bảo toàn 100% trạng thái phiên trong RAM** và hiển thị thanh nổi rõ ở đầu trang *"Đang tạm rời khảo sát · Quay lại khảo sát đang làm"* để quay về đúng bước/kết quả đang dở mà không mất câu trả lời.
+  3. **Làm rõ tiến độ trong từng bước & dẫn thẳng tới câu cần xử lý (`app.ts`):**
+     - Giữ bố cục hiển thị các câu đang mở của cùng một bước trên một màn hình (để câu con vừa mở nhánh hiện ngay bên dưới câu cha).
+     - Thiết kế thanh tiến độ đầu bước thể hiện đồng thời **bước hiện tại và tiến độ câu trong bước** (ví dụ `Bước 2/7 · Câu 3/8` cùng số câu đã trả lời trong bước), gắn huy hiệu `Câu k/N` trên từng thẻ `<fieldset>` câu hỏi — tự cập nhật tức thì khi đổi đáp án làm thêm/bớt câu con.
+     - Khi bấm *Tiếp tục* mà còn câu chưa trả lời: không chuyển bước, đánh dấu trực quan các câu còn trống (viền cảnh báo + nhãn lỗi nội tuyến *"Vui lòng chọn một phương án"* gắn `aria-describedby`), cuộn mượt (`smooth`, tắt nếu `prefers-reduced-motion`) tới đúng câu thiếu đầu tiên, đưa focus vào lựa chọn đầu của câu đó và thông báo số câu cần xử lý qua `aria-live`. Xóa trạng thái lỗi ngay khi người dùng chọn đáp án.
+  4. **Nhấn mạnh từ khóa quyết định & giải thích thuật ngữ đa tương tác (`glossary.ts`, `app.ts`, `results.ts`):**
+     - Xây dựng lớp trình bày thuần UI trong `web/src/ui/glossary.ts` (không sửa `data/catalog.json` hay `data/guidance.json`, giữ nguyên SHA-256 và `L15`):
+       - **Nhấn mạnh từ khóa ảnh hưởng trực tiếp tới cách trả lời** (ví dụ: *"ít nhất một"*, *"đủ mọi thành phần"*, *"ngoài Việt Nam"*, *"nhạy cảm"*, *"người dùng thật"*, *"trước khi mở beta"*, *"dữ liệu giả"*, *"tối thiểu 12 tháng"*, *"60 ngày"*) bằng `<mark>`/kiểu chữ nhấn dịu mắt không gây nhiễu.
+       - **Gạch chân nét chấm/mềm các thuật ngữ pháp lý – kỹ thuật khó** (ví dụ: *dữ liệu cá nhân nhạy cảm*, *chuyển dữ liệu xuyên biên giới*, *bên kiểm soát / bên xử lý dữ liệu*, *đánh giá tác động xử lý dữ liệu*, *cấp độ an toàn hệ thống thông tin*, *chủ quản hệ thống*, *dữ liệu cốt lõi / dữ liệu quan trọng*, *hệ thống AI rủi ro cao*, *hộ kinh doanh*, *RLS / BaaS*, *chuyển tiếp*...) gắn với **giải thích ngắn dễ hiểu** và **nguồn tham chiếu trực tiếp từ `policy.sources` đã duyệt** (tái dùng cảnh báo rời trang của `dom.ts` khi bấm link nguồn ngoài).
+       - Kết xuất 100% bằng DOM API (tạo text node + element, tuyệt đối **0 `innerHTML`**).
+       - Popover/tooltip thuật ngữ hoạt động nhất quán trên cả 3 phương thức: **rê chuột (hover với độ trễ/vùng đệm để di chuột vào đọc nguồn)**, **chạm (tap/click trên di động)** và **bàn phím (`Tab` tới nút thuật ngữ, `Enter`/`Space` mở, `Esc` hoặc bấm ra ngoài để đóng, `aria-expanded` + `aria-describedby`)**; tự căn vị trí trong khung nhìn để không tràn ngang ở `320px`.
+  5. **Thiết kế lại trang Kết quả tự đánh giá 4 tầng (`results.ts`):**
+     - Sắp xếp lại từ trên xuống đúng thứ tự đọc quyết định:
+       1. **Tầng 1 — Tổng quan kết quả:** Tóm tắt hồ sơ đã xét (luồng, tư cách chủ thể, giai đoạn, cấu hình `core`/`full`, thời điểm giờ Việt Nam), lưới **6 thẻ số đếm trạng thái** phân màu + biểu tượng (tuyệt đối không có % tuân thủ hay nhãn "Đã tuân thủ"), và khu vực **Xuất báo cáo PDF / In / Sửa câu trả lời** dễ thấy ngay đầu trang.
+       2. **Tầng 2 — Các vấn đề cần lưu ý:** Khung cảnh báo khẩn `SC01` (nếu có), danh sách câu `Chưa rõ` kèm nút nhảy sửa từng câu, các lưu ý ngữ cảnh quan trọng (`PRE_BETA` tắt chế tài, ghi chú vai trò nhóm nhỏ, phạm vi `core`, chi tiết phạm vi & phần chưa xét thu gọn).
+       3. **Tầng 3 — Những việc nên ưu tiên (`firstThree`):** Tối đa 3 thẻ nổi bật đánh số `1–2–3` hiển thị tóm tắt hành động, chủ trì và nút cuộn nhanh xuống đúng thẻ chi tiết tương ứng.
+       4. **Tầng 4 — Danh sách tiêu chí chi tiết dễ đọc:** Bộ lọc chủ đề/trạng thái + nút **"Mở rộng tất cả / Thu gọn tất cả"**. Các thẻ tiêu chí **mặc định thu gọn** thành hàng tóm tắt gọn gàng (huy hiệu trạng thái có ký hiệu + mã + tiêu đề + 1 dòng tóm tắt hướng xử lý); bấm mở rộng mượt mà hiển thị các khối phân tách rõ ràng (*Vì sao?*, *Căn cứ pháp lý*, *Hướng xử lý & Minh chứng*, *Khi nào coi là xong?*, *Hồ sơ/Gợi ý vận hành*, *Sửa câu trả lời*). Giữ nguyên hành vi `printAll()` bung đầy đủ toàn bộ 44/49 tiêu chí khi in dự phòng.
+- **Cấm vi phạm:** Cấm sửa `data/*`, `fixtures/*`, `policy/*`, `web/public/_headers` hoặc logic tính toán; cấm `innerHTML`, inline script/style, Web Storage, URL query/hash, thư viện JS/CSS ngoài; không làm rò bất kỳ dữ liệu nào khi `pagehide`/`pageshow`.
+- **Điều kiện hoàn thành (DoD):**
+  - `npm run typecheck`, `npm test` (gồm `web01.test.ts`, `web02.test.ts` và `web04.test.ts` mới), `npm run build` và `npm run build -- --mode core` đều xanh; tổng gói nén vẫn ≤ 2 MiB.
+  - Kiểm thử đơn vị và trình duyệt xác nhận: `Câu k/N` cập nhật đúng khi ẩn/hiện nhánh; bấm *Tiếp tục* khi thiếu câu cuộn & tô lỗi đúng câu thiếu đầu; popover thuật ngữ mở/đóng được bằng hover, click/tap và `Tab`/`Enter`/`Esc` không tràn ở `320px`; chuyển sang trang thông tin khi đang giữa khảo sát không mất đáp án RAM; trang Kết quả mặc định thu gọn thẻ nhưng `printAll()` vẫn bung đủ 44/49 mã; `prefers-reduced-motion: reduce` tắt hiệu ứng.
+- **Brief giao việc nhanh:**
+  > Thực hiện `WEB04` (Wave 3.5) trong `web/index.html`, `web/src/styles/app.css` và `web/src/ui/{app,dom,home,glossary,results}.ts`: nâng cấp hệ thống giao diện sáng sủa + màu/biểu tượng trạng thái + hiệu ứng CSS nhẹ (`prefers-reduced-motion`), dựng khung SPA toàn trang giữ 1 URL cố định (không mất RAM khi tạm xem trang thông tin), bổ sung tiến độ `Bước X/7 · Câu k/N` + cuộn & tô lỗi tới câu thiếu, viết lớp thuần trình bày `glossary.ts` (0 `innerHTML`, chỉ dẫn `policy.sources`, mở bằng chuột/chạm/bàn phím) và thiết kế lại trang Kết quả 4 tầng thu gọn mặc định (giữ `printAll()` đủ 44/49 mã). Không sửa `data/*`, `policy/*` hay logic trong `gate/lookup/session/report.ts`.
+
+---
+
+#### `WEB05` · Xây dựng bộ 5 trang Thông tin, Giới thiệu dự án (Lean 4), Minh bạch & Liên hệ (`mailto:`)
+
+- **Mốc / Wave:** Minh bạch sản phẩm & thông tin người dùng · **Wave 3.5** · **Làm song song với:** `WEB04`, `WEB06`, `DEV04`
+- **Model & Reasoning khuyến cáo:** `Claude Opus 4.6` / `Gemini Pro` / `Claude Sonnet 4.6` · **Reasoning: `high`** *(diễn đạt rõ ràng, trung thực và dễ tiếp cận về phạm vi pháp lý, quyền riêng tư, vai trò thực chất của Lean 4 không khoe kỹ thuật và cơ chế `mailto:` an toàn không nới CSP)*
+- **Phụ thuộc:** `WEB02`, `OPS01` (đã gộp `bf58017` / `dbbd12b`) · **Mở khóa:** `QA01a`, `QA02`, `LAW03`
+- **Đầu vào chỉ đọc:** [ADR-001](ADR-001.md), [ADR-002](ADR-002.md), [PRD 1.3](PRD-Tuan-thu-so.md), [SPEC 1.3 §5, §7, §8](SPEC-Tuan-thu-so.md), [docs/privacy-notice-draft.md](docs/privacy-notice-draft.md), [docs/website-self-audit.md](docs/website-self-audit.md), `web/public/_headers`
+- **Tệp sở hữu độc quyền:**
+  - `web/src/ui/pages/index.ts` (xuất `InfoPageId`, `InfoPageContext`, `renderPage`)
+  - `web/src/ui/pages/about.ts`, `web/src/ui/pages/scope.ts`, `web/src/ui/pages/privacy.ts`, `web/src/ui/pages/transparency.ts`, `web/src/ui/pages/contact.ts`, `web/src/ui/pages/contact-config.ts`
+  - `web/src/styles/pages.css`
+  - `web/src/ui/web05.test.ts`
+- **Chi tiết công việc:**
+  1. **Kiến trúc bộ 5 trang toàn màn hình (`pages/index.ts`, `styles/pages.css`):**
+     - Kết xuất toàn bộ bằng DOM thuần (`dom.ts` / `document.createElement`, **0 `innerHTML`**), dùng biến `:root` từ `app.css`, có cấu trúc tiêu đề rõ, thẻ tóm tắt đầu trang (*Tóm lược nhanh*), mục lục neo nội bộ mượt (không thay đổi URL hash — dùng `scrollIntoView`), đạt WCAG 2.2 AA và không tràn ngang ở `320px–1280px`.
+     - Hiển thị rõ thanh ngữ cảnh khi người dùng mở trang từ giữa khảo sát (nhận `inSession` + callback `returnToSurvey` từ `InfoPageContext`).
+  2. **Trang 1 — Giới thiệu & Tầm nhìn (`pages/about.ts`):**
+     - Trình bày mạch lạc bằng ngôn ngữ đời thường cho cả doanh nghiệp lẫn cá nhân/nhóm nhỏ làm sản phẩm: **Mục tiêu dự án** (giúp tự rà sớm nghĩa vụ dữ liệu, an ninh mạng, AI theo văn bản hiện hành, miễn phí và tôn trọng quyền riêng tư), **Phương pháp đánh giá** (cây câu hỏi 7 bước theo từng luồng dữ liệu, logic 3 giá trị `Có / Không / Chưa rõ`, truy vết tới điều/khoản/điểm cụ thể, không gán điểm % tuân thủ giả tạo).
+     - **Mục riêng giải thích trung thực về Lean 4:** Nêu rõ Lean 4 giúp kiểm chứng điều gì trên bộ quy tắc (18 tính chất cấu trúc `L1–L18`: không mâu thuẫn trạng thái, không bỏ sót nhánh, bảo toàn tương thích ngược doanh nghiệp, giữ ranh giới hộ kinh doanh/cá nhân/`PRE_BETA`, khớp 100% giữa đặc tả và bảng tra chạy trong trình duyệt) và **lý do chọn Lean 4 là để giảm lỗi logic âm thầm trong bảng quy tắc phức tạp — hoàn toàn không phải để khoe mẽ kỹ thuật**. Nêu rõ ngang hàng những gì **Lean 4 KHÔNG chứng minh** (không thay luật sư xác nhận cách hiểu luật, không kiểm tra mã nguồn/hạ tầng thực tế của người dùng).
+     - **Tầm nhìn & Lộ trình:** Phase 1 hiện hành (`core` 44 tiêu chí → `full` 49 tiêu chí), mốc theo dõi Luật An ninh dữ liệu 39/2026/QH16 (`Z`, hiệu lực dự kiến 01/07/2027), định hướng mở rộng Phase 2 và nguyên tắc xây dựng công cụ công ích dài hạn.
+  3. **Trang 2 — Phạm vi rà soát (`pages/scope.ts`):**
+     - Thiết kế lại rõ ràng theo 4 khối trực quan (bảng/thẻ đối chiếu): (a) **Nội dung được đánh giá** (chủ thể `ORG`/`HOUSEHOLD`/`INDIV`, giai đoạn `PRE_BETA`/`LIVE`, danh mục lĩnh vực và 11/14 văn bản nguồn theo cấu hình `edition` lấy động từ `policy.sources` + `profiles[edition]`), (b) **Nội dung nằm ngoài phạm vi Phase 1** (lấy trực tiếp từ `guidance.excludedFromPhase1`, gồm đăng ký kinh doanh/thuế, bản quyền mã AI, giấy phép chuyên ngành, SAST/DAST và nguồn chờ `Z`), (c) **Cách đọc 6 trạng thái kết quả** (`GAP`, `REVIEW`, `UNKNOWN`, `OK`, `EXEMPT`, `NA`), và (d) **Giới hạn khi diễn giải kết quả** (không phải chứng nhận tuân thủ, không thay tư vấn pháp lý, mỗi lượt chỉ xét 1 luồng dữ liệu).
+  4. **Trang 3 — Quyền riêng tư (`pages/privacy.ts`):**
+     - Thiết kế lại theo ngôn ngữ dễ quét mắt (bảng 3 cột *"Dữ liệu nào · Xử lý ở đâu · Khi nào biến mất"* + thẻ cảnh báo ngắn), đồng bộ 100% với [docs/privacy-notice-draft.md](docs/privacy-notice-draft.md) và [docs/website-self-audit.md](docs/website-self-audit.md):
+       - Xử lý 100% trong RAM của tab trình duyệt; không gọi mạng (`connect-src 'none'`), không cookie/Web Storage/URL; xóa phiên/tải lại/rời trang sẽ bỏ dữ liệu phiên.
+       - Nêu trung thực những gì công cụ **không thể kiểm soát** (tệp PDF người dùng đã lưu trên máy, đồng bộ đám mây của hệ điều hành, lịch sử in, nhật ký hạ tầng hosting tĩnh/CDN khi tải trang và website của bên xuất bản văn bản luật khi người dùng bấm mở).
+       - Phân biệt rõ trạng thái **bản thử nội bộ** hiện tại với phần hạ tầng công khai dự kiến (chưa bật thống kê/chờ chốt ở `OPS01`/`LAW03`).
+  5. **Trang 4 — Minh bạch & Phiên bản (`pages/transparency.ts`):**
+     - Công khai trực quan: mã phiên bản (`policy.release`), ngày mốc rà soát (`policy.asOf`), trạng thái duyệt (`draft` nội bộ vs `approved`), cấu hình đang chạy (`core`/`full`), danh sách đầy đủ nguồn văn bản pháp lý gốc kèm liên kết ngoài có cảnh báo chuyển trang (`dom.ts`), tóm tắt trạng thái sổ rà 118 dòng pháp lý và 18 nhóm định lý kiểm chứng Lean 4 (`L1–L18`), lịch sử thay đổi từ bản 1.2 → 1.3, và **Cam kết minh bạch vận hành** (miễn phí, không quảng cáo, không tracker hành vi, không bán dữ liệu, công khai quy trình dừng/thu hồi khẩn cấp khi phát hiện sai sót quy tắc).
+  6. **Trang 5 — Liên hệ (`pages/contact.ts`, `pages/contact-config.ts`):**
+     - Hiển thị rõ đầu mối tiếp nhận và 4 mục đích liên hệ (Báo lỗi nội dung pháp lý · Báo lỗi kỹ thuật · Góp ý cải thiện · Yêu cầu quyền riêng tư / hỗ trợ).
+     - Xây dựng **trình soạn mẫu mở ứng dụng email (`mailto:`) không dùng `<form>` submit** (giữ nguyên 100% CSP `form-action 'none'` và `connect-src 'none'`):
+       - Chọn loại liên hệ, tự động gắn mã phiên bản (`policy.release`) & cấu hình (`edition`), tùy chọn chọn nhanh mã tiêu chí (danh sách từ `policy.rules`), và ô nhập mô tả ngắn tùy chọn (`autocomplete="off"`, xóa sạch nội dung khi `pagehide` hoặc bấm xóa).
+       - Đặt khung nhắc nổi bật ngay trên ô mô tả: **“Chỉ gửi mã tiêu chí, phiên bản và mô tả tổng quát. Không dán câu trả lời khảo sát, tệp PDF kết quả, dữ liệu người dùng thật, mã nguồn hay khóa API.”**
+       - Nút chính: liên kết `<a href="mailto:...">` được cập nhật động (**"Mở ứng dụng email để gửi"**), kèm nút dự phòng **"Sao chép địa chỉ & nội dung mẫu"** (sử dụng Clipboard API cục bộ với phản hồi trạng thái `aria-live`, phòng trường hợp người dùng dùng webmail chưa gắn ứng dụng email mặc định).
+       - Tách địa chỉ email và tên đầu mối vào `web/src/ui/pages/contact-config.ts` với ghi chú rõ trạng thái **đầu mối nội bộ / placeholder** để `OPS01`/`LAW03` thay bằng địa chỉ công khai thật trước `M6` (và hiện rõ ghi chú trạng thái nội bộ khi bản dựng là `draft`).
+- **Cấm vi phạm:** Không sửa `web/public/_headers` (tuyệt đối không nới `form-action 'none'` hay `connect-src 'none'`); không dùng `<form action="mailto:...">` khiến CSP chặn; không gửi bất kỳ yêu cầu mạng nào; không đưa thông tin bịa đặt về hạ tầng, thời hạn lưu log hay chứng nhận tuân thủ chưa được `OPS01`/`LAW03` duyệt; không dùng `innerHTML`.
+- **Điều kiện hoàn thành (DoD):**
+  - Đủ 5 trang hoạt động sạch trong SPA giữ 1 URL cố định, không làm mất phiên khảo sát trong RAM, hoạt động 100% khi ngắt mạng sau `HOME`.
+  - `web/src/ui/web05.test.ts` kiểm tra đủ: cả 5 trang render đầy đủ mục bắt buộc không lỗi; trang Liên hệ tạo đúng liên kết `mailto:` chứa mã phiên bản + loại liên hệ + mã tiêu chí (encode chuẩn RFC), không dùng `<form>` submit, xóa ô nhập khi `pagehide`, nút sao chép mẫu hoạt động; mọi liên kết nguồn luật có `rel="noopener noreferrer"` và cảnh báo chuyển trang.
+- **Brief giao việc nhanh:**
+  > Thực hiện `WEB05` (Wave 3.5) trong `web/src/ui/pages/*` và `web/src/styles/pages.css`: xây dựng bộ 5 trang toàn màn hình (Giới thiệu & Tầm nhìn gồm giải thích thực chất về Lean 4 không khoe kỹ thuật, Phạm vi rà soát, Quyền riêng tư đồng bộ `docs/privacy-notice-draft.md`, Minh bạch & Phiên bản, và Liên hệ dùng trình soạn `mailto:` qua `<a>` kèm nút sao chép mẫu giữ nguyên CSP `form-action 'none'`). Chỉ dùng DOM thuần (0 `innerHTML`), tách đầu mối placeholder vào `contact-config.ts` và viết kiểm thử `web/src/ui/web05.test.ts`.
+
+---
+
+#### `WEB06` · Thiết kế lại trang Xuất báo cáo PDF (`export.ts`) và bố cục thị giác tệp PDF A4 (`pdf.ts`, `print.css`)
+
+- **Mốc / Wave:** Polish xuất báo cáo `M4+` · **Wave 3.5** · **Làm song song với:** `WEB04`, `WEB05`, `DEV04`
+- **Model & Reasoning khuyến cáo:** `Claude Sonnet 4.6` / `GPT-5.4 (Codex)` / `Gemini Pro` · **Reasoning: `high`** *(thiết kế bố cục PDF bằng tọa độ đo chữ thực tế tiếng Việt với `pdf-lib`, phân cấp thị giác rõ cho người bận rộn, giữ đúng hợp đồng `SPEC §6` và đồng bộ đường in dự phòng)*
+- **Phụ thuộc:** `WEB02`, `WEB03` (đã gộp `bf58017` / `dbbd12b`) · **Mở khóa:** `QA01a`, `QA02`
+- **Đầu vào chỉ đọc:** [SPEC 1.3 §6–§7](SPEC-Tuan-thu-so.md#L440-L491), [PRD 1.3 §2–§4](PRD-Tuan-thu-so.md), `fixtures/report.T01.json`, `fixtures/report.T101.json`, `web/src/types.ts`
+- **Tệp sở hữu độc quyền:**
+  - `web/src/ui/export.ts`
+  - `web/src/pdf.ts`, `web/src/styles/print.css`
+  - `tests/pdf.test.ts`
+  - [Bao-cao-mau.pdf](Bao-cao-mau.pdf), `fixtures/Bao-cao-mau-T101.pdf`
+- **Chi tiết công việc:**
+  1. **Thiết kế khối / chế độ xem "Xuất báo cáo PDF" trực quan trên web (`web/src/ui/export.ts`):**
+     - Nâng cấp cụm nút xuất đơn sơ hiện tại thành thẻ/khối **Xuất báo cáo PDF** rõ ràng, có thể mở xem nhanh tóm tắt cấu trúc báo cáo PDF sắp tải (tên tệp `tu-danh-gia-YYYY-MM-DD.pdf`, hồ sơ chủ thể & giai đoạn, số lượng việc mở/ưu tiên, các phần chính sẽ có trong tệp PDF, lưu ý bảo mật tệp cục bộ sau khi tải) mà **vẫn giữ khả năng bấm 1 lần tải ngay PDF** theo `FR08`.
+     - Bảo toàn tuyệt đối mã thế hệ phiên (`generation` counter), kiểm tra cổng thời gian `current()` trước và sau khi dựng tệp, chống bấm lặp, thu hồi `URL.createObjectURL` kịp thời, đường dự phòng *"Mở PDF để lưu"* / *"Thử lại"* / *"In để lưu PDF"* và thông báo trạng thái `role="status"`.
+  2. **Thiết kế lại bố cục thị giác tệp PDF A4 (`web/src/pdf.ts`) để dễ đọc và nổi bật điểm quan trọng:**
+     - **Trang 1 (Trang tổng quan quyết định):**
+       - Tiêu đề rõ phân cấp (nhãn *Báo cáo tự đánh giá*, tên luồng dữ liệu, thanh siêu dữ liệu gọn gồm ngày giờ Việt Nam, mốc quy định, cấu hình `core`/`full`, tư cách chủ thể & giai đoạn).
+       - **Khối cảnh báo khẩn `SC01`** (khi có): khung nền đỏ nhạt có thanh viền trái đậm + tiêu đề nổi bật ngay trên cùng để không thể bỏ sót.
+       - **Lưới 6 ô số liệu phân màu theo mức độ + nhãn/ký hiệu** (không chỉ dùng màu): tách biệt trực quan `GAP` (đỏ đất), `REVIEW` & `UNKNOWN` (vàng hổ phách), `OK` (xanh ngọc), `EXEMPT` & `NA` (xám trung tính).
+       - **Khối 3 việc nên ưu tiên (`firstThree`)**: thẻ đánh số `01`, `02`, `03` với thanh nhấn trái, tóm tắt hành động, chủ trì và minh chứng cốt lõi; tự động điều chỉnh gọn nếu trang 1 gần chạm khối chân trang (`limitTop`) để luôn vừa khít 1 trang.
+       - Khối chân trang 1 tách khung tinh gọn cho lưu ý `PRE_BETA` (khi không phải `LIVE`), phạm vi chưa xét và câu miễn trừ trách nhiệm bắt buộc.
+     - **Các trang chi tiết việc mở (`GAP`, `REVIEW`, `UNKNOWN`):**
+       - Thiết kế thẻ tiêu chí có **thanh màu trạng thái dọc/nhãn trạng thái có ký hiệu** ở tiêu đề thẻ, phân tách rõ các nhãn con in đậm (**Vì sao** · **Hướng xử lý** · **Chủ trì & Minh chứng** · **Hoàn thành khi** · **Căn cứ** · **Hồ sơ/Lưu ý**) với khoảng trắng hợp lý để người đọc quét mắt trong 3 giây thấy ngay việc cần làm.
+       - Giữ chặt thuật toán đo độ rộng chữ thực và ngắt trang: không cắt ngang thẻ ngắn; thẻ dài hơn 1 trang ngắt theo đoạn và lặp lại mã + tiêu đề + nhãn *"tiếp theo"*.
+     - **Bảng gọn (`OK`, `EXEMPT`, `NA`), Gợi ý vận hành & Bảng văn bản đối chiếu:**
+       - Làm sạch khoảng cách cột, nền xen kẽ dịu mắt (zebra nhẹ, tiết kiệm mực khi in trắng đen), giữ lặp tiêu đề bảng khi sang trang, không tách đôi dòng bảng (`QA11`), giữ liên kết URL bấm được trong PDF và tuyệt đối **không in khối hay nguồn chế tài (`V`, `W`) khi `stage !== 'LIVE'`**.
+  3. **Đồng bộ hóa CSS in dự phòng (`web/src/styles/print.css`):**
+     - Cập nhật kiểu in cho tương xứng với cấu trúc 4 tầng mới của trang Kết quả (`WEB04`) và phong cách bảng/thẻ rõ nét của PDF, đảm bảo khi in trình duyệt vẫn hiện đầy đủ 44/49 tiêu chí, ẩn điều hướng/form không liên quan và hiển thị URL nguồn rõ ràng.
+  4. **Cập nhật kiểm thử & sinh lại 2 mẫu PDF v1.3 (`tests/pdf.test.ts`, `Bao-cao-mau.pdf`, `fixtures/Bao-cao-mau-T101.pdf`):**
+     - Kiểm tra đầy đủ `SPEC §6`: khổ A4 dọc, lề ≥ 15 mm, chữ ≥ 10 pt / chú thích ≥ 8,5 pt, văn bản sao chép/tìm kiếm được đủ dấu tiếng Việt, đủ 44/49 mã đúng 1 lần, xóa sạch metadata định danh, `T101`/`T116` không có chế tài, p95 tạo PDF dài nhất (`T34` kéo dài) ≤ 4 giây, tổng dung lượng gói ứng dụng nén ≤ 2 MiB.
+     - Sinh lại [Bao-cao-mau.pdf](Bao-cao-mau.pdf) (`T01` full 49 tiêu chí) và `fixtures/Bao-cao-mau-T101.pdf` (`T101` `PRE_BETA` 49 tiêu chí) bằng bố cục mới và kiểm tra trực quan từng trang bằng trình đọc PDF / Poppler.
+- **Cấm vi phạm:** Không chụp DOM/canvas làm PDF; không gọi lại `evaluate()` trong `pdf.ts`; không thêm phông ngoài làm vượt ngân sách ≤ 2 MiB; không làm rò khối chế tài khi `stage !== 'LIVE'`; không sửa `data/*` hay `fixtures/*.json`.
+- **Điều kiện hoàn thành (DoD):**
+  - `npm run typecheck`, `npm test -- tests/pdf.test.ts` và toàn bộ `npm test` xanh; đọc lại text & kiểm tra ảnh từng trang của `Bao-cao-mau.pdf` và `fixtures/Bao-cao-mau-T101.pdf` xác nhận rõ ràng, không đè chữ, không vỡ trang, đủ 49 mã và đúng `SPEC §6`.
+- **Brief giao việc nhanh:**
+  > Thực hiện `WEB06` (Wave 3.5) trong `web/src/ui/export.ts`, `web/src/pdf.ts`, `web/src/styles/print.css` và `tests/pdf.test.ts`: thiết kế khối/chế độ xem Xuất báo cáo PDF trực quan trên web (giữ tải 1 thao tác `FR08` và mã thế hệ phiên), thiết kế lại bố cục thị giác các trang A4 trong `pdf.ts` (khung `SC01`, 6 ô số liệu phân màu + ký hiệu, thẻ 3 việc ưu tiên đánh số, thẻ chi tiết tách mục dễ quét) tuân thủ chặt `SPEC §6`, đồng bộ `print.css` và sinh lại `Bao-cao-mau.pdf` + `fixtures/Bao-cao-mau-T101.pdf`.
+
+---
+
 ### WAVE 4 · Kiểm chứng đối xứng P0 (`QA01a`) & Mở rộng nhánh P1 AI (`DEV04`)
 
 ---
 
 #### `QA01a` · Kiểm thử đối xứng Lean 4 ↔ Bảng tra ↔ TypeScript (10.000 lượt) và E2E trình duyệt trên P0 `core`
 
-- **Mốc / Wave:** Cổng nghiệm thu P0 (`M2`–`M4`) · **Wave 4** · **Làm song song với:** `DEV04`
-- **Model & Reasoning khuyến cáo:** `GPT-5.4 (Codex)` / `Claude Sonnet 4.6` / `Gemini Pro` · **Reasoning: `high`** *(thiết kế bộ sinh 10.000 lượt theo nhánh có hạt giống cố định, kiểm tra bất biến chuẩn hóa kép, quét `#print axioms` và E2E kiểm soát rò rỉ mạng/bộ nhớ)*
-- **Phụ thuộc:** `DEV03`, `WEB02` · **Mở khóa:** `QA02`
+- **Mốc / Wave:** Cổng nghiệm thu P0 (`M2`–`M4+`) · **Wave 4** · **Làm song song với:** `DEV04`
+- **Model & Reasoning khuyến cáo:** `GPT-5.4 (Codex)` / `Claude Sonnet 4.6` / `Gemini Pro` · **Reasoning: `high`** *(thiết kế bộ sinh 10.000 lượt theo nhánh có hạt giống cố định, kiểm tra bất biến chuẩn hóa kép, quét `#print axioms` và E2E kiểm soát rò rỉ mạng/bộ nhớ trên giao diện Wave 3.5)*
+- **Phụ thuộc:** `DEV03`, `WEB02`, **`WEB04`, `WEB05`, `WEB06`** · **Mở khóa:** `QA02`
 - **Đầu vào chỉ đọc:** [SPEC 1.3 §5, §9, §10](SPEC-Tuan-thu-so.md#L544-L631), gói xuất `build/core`, `data/core-cases.json`, `data/boundaries.json`
 - **Tệp sở hữu độc quyền:** `tests/parity.test.ts`, `tests/browser-p0.spec.ts`, `scripts/check-axioms.mjs`
 - **Chi tiết công việc:**
   1. Viết `scripts/check-axioms.mjs`: quét mã `policy/` cấm từ khóa `sorry`, `admit`, `axiom` tự thêm và chạy Lean in `#print axioms` trên toàn bộ định lý đã công bố, dừng CI nếu xuất hiện tiên đề ngoài `{propext, Classical.choice, Quot.sound}`.
   2. Viết `tests/parity.test.ts` (`npm run test:parity` cho `core`):
-     - So sánh 3 đầu ra độc lập: (a) `lake exe evalCases --profile core`, (b) bảng tra `build/core/policy.json` đọc bởi `web/src/lookup.ts` + `report.ts`, và (c) kết quả chuẩn trong `data/core-cases.json` trên đủ 120 ca (kiểm ` QA30` tương thích ngược 100 ca cũ `T01–T100` và `T101–T120`).
+     - So sánh 3 đầu ra độc lập: (a) `lake exe evalCases --profile core`, (b) bảng tra `build/core/policy.json` đọc bởi `web/src/lookup.ts` + `report.ts`, và (c) kết quả chuẩn trong `data/core-cases.json` trên đủ 120 ca (kiểm `QA30` tương thích ngược 100 ca cũ `T01–T100` và `T101–T120`).
      - Thực thi `QA13`: sinh tối thiểu **10.000 lượt ngẫu nhiên theo nhánh** với hạt giống cố định `14122026` (gồm cả `U`), đối chiếu trực tiếp Lean 4 với TypeScript từng lượt; kiểm tra chuẩn hóa hai lần bất biến (`normalize(normalize(a).answers) == normalize(a)`), mọi `UNKNOWN` đều trỏ về ít nhất 1 câu đang hiện có đáp án `U`, không trùng mã tiêu chí, không cấp báo cáo khi có mâu thuẫn `V1–V4`.
      - Thực thi `QA20`: giả lập sửa 1 điều kiện chưa duyệt hoặc bỏ 1 trích dẫn trong bản thử để xác nhận CI bắt sai khác và dừng dựng.
-  3. Viết bộ kiểm thử trình duyệt tự động `tests/browser-p0.spec.ts` (`npm run test:browser` trên bản dựng tĩnh thật, không chạy trên dev server): kiểm tra `QA01–QA12`, `QA14–QA17`, `QA21–QA35` (phần `core`), ghi log toàn bộ request mạng sau `HOME` (phải bằng `0`) và kiểm tra mọi kho lưu trữ trình duyệt (phải rỗng).
+  3. Viết bộ kiểm thử trình duyệt tự động `tests/browser-p0.spec.ts` (`npm run test:browser` trên bản dựng tĩnh thật, không chạy trên dev server): kiểm tra `QA01–QA12`, `QA14–QA17`, `QA21–QA35` (phần `core`), ghi log toàn bộ request mạng sau `HOME` (phải bằng `0`) và kiểm tra mọi kho lưu trữ trình duyệt (phải rỗng); đồng thời kiểm thử đầy đủ hạng mục **Wave 3.5**: tiến độ `Câu k/N` + nhảy & tô lỗi câu thiếu, popover thuật ngữ (hover/click/bàn phím `Esc`, không tràn `320px`), chuyển qua lại 5 trang thông tin mà vẫn giữ nguyên URL cố định & đáp án RAM, trình soạn `mailto:` ở trang Liên hệ dưới CSP `form-action 'none'`, `prefers-reduced-motion: reduce`, trang Kết quả 4 tầng thu gọn/mở rộng + `printAll()` đủ 44 mã và khối Xuất báo cáo PDF.
 - **Điều kiện hoàn thành (DoD):**
-  - Đủ 44 tiêu chí P0 khớp tuyệt đối giữa Lean 4 và TypeScript trên 120 ca chuẩn + 10.000 lượt ngẫu nhiên; toàn bộ E2E trình duyệt P0 và kiểm tra tiên đề xanh 100%.
+  - Đủ 44 tiêu chí P0 khớp tuyệt đối giữa Lean 4 và TypeScript trên 120 ca chuẩn + 10.000 lượt ngẫu nhiên; toàn bộ E2E trình duyệt P0 (gồm luồng UI Wave 3.5) và kiểm tra tiên đề xanh 100%.
 - **Brief giao việc nhanh:**
-  > Thực hiện `QA01a` trong `tests/` và `scripts/check-axioms.mjs` theo `SPEC-Tuan-thu-so.md` (mục 5, 9, 10): kiểm tra `#print axioms` không `sorry`, viết `test:parity` đối chiếu Lean 4 trực tiếp với TypeScript trên 120 ca `core` + 10.000 lượt ngẫu nhiên (`QA13`, hạt giống `14122026`) và viết E2E Playwright `test:browser` cho `QA01–QA17`, `QA21–QA35` trên bản dựng tĩnh.
+  > Thực hiện `QA01a` trong `tests/` và `scripts/check-axioms.mjs` theo `SPEC-Tuan-thu-so.md` (mục 5, 9, 10): kiểm tra `#print axioms` không `sorry`, viết `test:parity` đối chiếu Lean 4 trực tiếp với TypeScript trên 120 ca `core` + 10.000 lượt ngẫu nhiên (`QA13`, hạt giống `14122026`) và viết E2E Playwright `test:browser` cho `QA01–QA17`, `QA21–QA35` cùng các tương tác UI Wave 3.5 trên bản dựng tĩnh.
 
 ---
 
 #### `DEV04` · Mở rộng nhánh P1 `full` (`A05–A12`, `AI03–AI07`), chứng minh đủ `L1–L18` (gồm `L8`) và khóa cổng `Z` (`M5`)
 
-- **Mốc / Wave:** Chốt phần mô hình của mốc **`M5`** · **Wave 4** · **Làm song song với:** `QA01a`
+- **Mốc / Wave:** Chốt phần mô hình của mốc **`M5`** · **Wave 4** · **Làm song song với:** `WEB04`, `WEB05`, `WEB06` (Wave 3.5) và `QA01a`
 - **Model & Reasoning khuyến cáo:** `GPT-5.4 (Codex)` / `Claude Opus 4.6` / `Gemini Pro` · **Reasoning: `xhigh`** *(mô hình hóa Luật Trí tuệ nhân tạo 134/NĐ 142/QĐ 33, chứng minh định lý chiếu `L8` giữa `full` và `core` trên 44 mã chung và khóa điều kiện nguồn chờ `Z`)*
 - **Phụ thuộc:** `DEV03` · **Mở khóa:** `QA02`
 - **Đầu vào chỉ đọc:** [ADR-001](ADR-001.md), [ADR-002](ADR-002.md), [SPEC 1.3 §4–§5, §8, Phụ lục A–E](SPEC-Tuan-thu-so.md), `data/cases.json`
@@ -540,16 +702,16 @@ npm run build -- --mode core
 
 - **Mốc / Wave:** Hoàn tất kỹ thuật mốc **`M5` → RC `M6`** · **Wave 5 (bước 1)**
 - **Model & Reasoning khuyến cáo:** `GPT-5.4 (Codex)` / `Claude Sonnet 4.6` / `Gemini Pro` · **Reasoning: `high`** *(tự động hóa hồi quy đa cấu hình `core`/`full`, đo ngân sách dung lượng ≤ 2 MiB / độ trễ p95 / ngoại tuyến và viết cổng khóa băm phát hành `build:release`)*
-- **Phụ thuộc:** `QA01a`, `DEV04`, `WEB02` · **Mở khóa:** `LAW03` (`M6`)
+- **Phụ thuộc:** `QA01a`, `DEV04`, `WEB04`, `WEB05`, `WEB06` · **Mở khóa:** `LAW03` (`M6`)
 - **Đầu vào chỉ đọc:** [PRD 1.3 §4–§5](PRD-Tuan-thu-so.md#L164-L201), [SPEC 1.3 §7–§10](SPEC-Tuan-thu-so.md#L481-L617)
 - **Tệp sở hữu độc quyền:** `tests/full-regression.test.ts`, `scripts/build-release.mjs`
 - **Chi tiết công việc:**
-  1. Mở rộng `npm run test:parity` và `npm run test:browser` chạy song song cho cả `build/core` và `build/full`: xác minh `FR01–FR26`, `QA01–QA18` (đặc biệt `QA18` so hai cấu hình trên `T56–T68, T101, T111–T112`) và `QA20–QA35` (lưu ý `QA19` dành riêng làm cổng trước khi kích hoạt `Z`).
+  1. Mở rộng `npm run test:parity` và `npm run test:browser` chạy song song cho cả `build/core` và `build/full`: xác minh `FR01–FR26`, `QA01–QA18` (đặc biệt `QA18` so hai cấu hình trên `T56–T68, T101, T111–T112`) và `QA20–QA35` (lưu ý `QA19` dành riêng làm cổng trước khi kích hoạt `Z`), bao gồm cả 5 trang thông tin, lớp chú giải thuật ngữ và bố cục PDF Wave 3.5 trên cả hai cấu hình.
   2. Đo đạc và lập biên bản các chỉ tiêu kỹ thuật tại SPEC §7:
-     - Tổng tài nguyên tải ban đầu vào `dist/` ≤ **2 MiB sau nén** (kể cả phông tiếng Việt và bảng tra nhúng).
+     - Tổng tài nguyên tải ban đầu vào `dist/` ≤ **2 MiB sau nén** (kể cả phông tiếng Việt, bảng tra nhúng, lớp thuật ngữ và 5 trang thông tin).
      - Thời gian tải lạnh trung vị tới khi bấm được nút Bắt đầu ≤ **3 giây** (mô phỏng 10 Mbps, độ trễ 80 ms).
-     - Độ trễ p95 cập nhật nhánh & tính kết quả ≤ **100 ms**; p95 tạo PDF dài nhất ≤ **4 giây**.
-     - Ngắt mạng hoàn toàn sau khi `HOME` sẵn sàng: vẫn trả lời, sửa nhánh và tải được PDF trong tab đang mở.
+     - Độ trễ p95 cập nhật nhánh & tính kết quả ≤ **100 ms**; p95 tạo PDF dài nhất (bố cục mới `WEB06`) ≤ **4 giây**.
+     - Ngắt mạng hoàn toàn sau khi `HOME` sẵn sàng: vẫn mở được cả 5 trang thông tin, trả lời, sửa nhánh và tải được PDF trong tab đang mở.
      - Tương thích trên Chrome, Edge, Firefox, Safari macOS, Chrome Android và Safari iOS (`320px–1280px`, zoom `200%`).
   3. Viết `scripts/build-release.mjs` (`npm run build:release -- --profile full` hoặc `core`): kiểm tra chéo chữ ký phê duyệt, khoảng hiệu lực ngày, khớp SHA-256 UTF-8 của `policy.json` và `guidance.json`, chặn tuyệt đối nếu phiên bản còn hậu tố `draft` hoặc `state !== 'approved'` khi dựng bản công khai, đóng gói tĩnh sạch vào `dist/` (loại bỏ hoàn toàn ca thử, tệp `abc-34` và thông tin nội bộ).
 - **Điều kiện hoàn thành (DoD):**
@@ -563,16 +725,16 @@ npm run build -- --mode core
 
 - **Mốc / Wave:** Chốt mốc **`M6` (Mở công khai)** · **Wave 5 (bước cuối)** *(khâu chuẩn bị kịch bản & mời 15 người chạy song song từ Wave 3–4)*
 - **Model & Reasoning khuyến cáo:** **Con người chủ trì 100%** + trợ lý `Claude Opus 4.6` / `Gemini Pro` / `GPT-5.4` ở **Reasoning: `high`** *(con người trực tiếp quan sát 15 người thử nghiệm và ký phê duyệt pháp lý `state=approved`; AI chỉ hỗ trợ tổng hợp phiếu ẩn danh, phân tích câu hỏi gây hiểu nhầm và rà soát danh mục kiểm tra `M6`)*
-- **Phụ thuộc:** `LAW02`, `OPS01`, `QA02` · **Mở khóa:** Phát hành công khai Phase 1 và thu thập đầu vào chọn phạm vi Phase 2
-- **Đầu vào chỉ đọc:** [PRD 1.3 §5–§6](PRD-Tuan-thu-so.md#L191-L207), [SPEC 1.3 §8, §10](SPEC-Tuan-thu-so.md#L535-L597)
-- **Tệp sở hữu độc quyền:** `data/legal-review.csv` (chuyển trạng thái duyệt), `docs/usability-study-v13.md`, bản ghi phê duyệt phát hành và trang dừng/thu hồi khẩn cấp `web/public/withdrawn.html`
+- **Phụ thuộc:** `LAW02`, `OPS01`, `WEB04`, `WEB05`, `QA02` · **Mở khóa:** Phát hành công khai Phase 1 và thu thập đầu vào chọn phạm vi Phase 2
+- **Đầu vào chỉ đọc:** [PRD 1.3 §5–§6](PRD-Tuan-thu-so.md#L191-L207), [SPEC 1.3 §8, §10](SPEC-Tuan-thu-so.md#L535-L597), `web/src/ui/glossary.ts`, `web/src/ui/pages/*`
+- **Tệp sở hữu độc quyền:** `data/legal-review.csv` (chuyển trạng thái duyệt), `docs/usability-study-v13.md`, cập nhật đầu mối công khai thật trong `web/src/ui/pages/contact-config.ts`, bản ghi phê duyệt phát hành và trang dừng/thu hồi khẩn cấp `web/public/withdrawn.html`
 - **Chi tiết công việc:**
   1. Tổ chức thử nghiệm có người quan sát trên bản dựng nội bộ bằng **hồ sơ giả** với **ít nhất 15 người** thuộc đủ hai khối (tối thiểu **6 cá nhân hoặc đại diện nhóm nhỏ làm sản phẩm bằng vibe coding** đang sắp mở beta hoặc đã có người dùng thật + **9 người thuộc ba vai trò doanh nghiệp**: Founder/COO, CTO/kỹ sư dữ liệu, Pháp chế/DPO).
   2. Đo các ngưỡng nghiệm thu bắt buộc tại PRD §5 (ghi bằng phiếu tổng hợp ẩn danh `docs/usability-study-v13.md`, không lưu đáp án thật, không gắn tracker lên web):
      - ≥ **12/15 người** tự hoàn tất kịch bản trong ≤ **10 phút** không cần người hướng dẫn giải thích câu hỏi.
      - ≥ **12/15 người** chỉ đúng điều khoản căn cứ và nêu đúng việc cần làm tiếp theo.
      - **0 người** hiểu nhầm báo cáo là giấy chứng nhận tuân thủ; **0 người** nhầm việc dùng AI viết mã (vibe coding) thành `A01=Y` hoặc suy diễn miễn trừ Điều 38 sang `XB01`. Nếu có người hiểu nhầm, sửa câu chữ và thử lại trước khi duyệt.
-  3. Chủ nội dung pháp lý rà lần cuối văn bản mới/sửa đổi tại ngày phát hành, chuyển các dòng đạt trong `data/legal-review.csv` sang `approved`, gắn tên người duyệt, ngày duyệt và mã băm SHA-256 chính xác của gói xuất Lean 4 (bỏ hậu tố `-draft`, đặt `state="approved"`, chốt cửa sổ `[validFrom, validUntilExclusive)`).
+  3. Chủ nội dung pháp lý rà lần cuối văn bản mới/sửa đổi tại ngày phát hành, rà độ chính xác pháp lý của bộ giải thích thuật ngữ trong `web/src/ui/glossary.ts` và nội dung công bố trên 5 trang thông tin (`web/src/ui/pages/*`, gồm Quyền riêng tư, Phạm vi, Giới thiệu/Lean 4 và Minh bạch), thay đầu mối placeholder trong `web/src/ui/pages/contact-config.ts` bằng email/kênh thật đã chốt với `OPS01`, chuyển các dòng đạt trong `data/legal-review.csv` sang `approved`, gắn tên người duyệt, ngày duyệt và mã băm SHA-256 chính xác của gói xuất Lean 4 (bỏ hậu tố `-draft`, đặt `state="approved"`, chốt cửa sổ `[validFrom, validUntilExclusive)`).
   4. Kiểm thử quy trình thu hồi khẩn cấp (thay trang đầu bằng thông báo dừng cấp báo cáo và liệt kê mã bị ảnh hưởng khi phát hiện lỗi quy tắc trọng yếu) và phân công người phụ trách theo dõi nguồn `Z` trước mốc `01/07/2027`.
 - **Điều kiện hoàn thành (DoD):**
   - Đạt đủ 3 chữ ký xác nhận (Chủ nội dung pháp lý, Phụ trách kỹ thuật Lean/Web, Chủ vận hành website); `npm run build:release -- --profile full` xuất `dist/` sạch sẵn sàng triển khai tĩnh.
@@ -587,9 +749,10 @@ npm run build -- --mode core
   1. Chạy `DEV01` trước (`medium`, ngắn ~1 phiên), đồng thời bật 1 agent nền làm `LAW01` (`high`, soạn dự thảo 118 dòng `data/legal-review.csv` để người thật duyệt).
   2. Chạy `DATA01` (`xhigh`) để khóa mốc `M1` và có bộ kiểm thử tự động `node qa/verify-preview.mjs`.
   3. Tách **3 git worktree chạy 3 agent song song** ở Wave 2: Worktree A làm `DEV02` (`policy/`, khóa `xhigh`), Worktree B làm `WEB01` (`web/src/`, khóa `high`), Worktree C làm `WEB03` (`web/src/pdf.ts`, khóa `high`).
-  4. Gộp Wave 2, tiếp tục chạy song song Worktree A (`DEV03` → `DEV04`, giữ nguyên `xhigh`) với Worktree B (`WEB02` → `QA01a`, giữ `high`) và Worktree C (`OPS01`, `medium` → `high`), cuối cùng hội tụ ở `QA02` (`high`) trước khi đưa cho chuyên gia pháp lý & 15 người dùng nghiệm thu `LAW03`.
-  5. **Vệ sinh ngữ cảnh & cache:** Cố định model + mức reasoning ngay từ đầu mỗi worktree (không bật/tắt đổi mức giữa phiên để tránh mất prompt cache); khi phiên chạm ~150k token hoặc xong một mốc lớn (`M1`, `M2`, `M4`), đóng phiên/mở phiên mới sạch theo thẻ task kế tiếp.
+  4. Gộp Wave 2, hoàn tất Wave 3 (`DEV03` ∥ `WEB02` ∥ `OPS01`, đã gộp tại `bf58017`).
+  5. **Bước hiện tại (Wave 3.5 ∥ `DEV04`):** Mở tối đa **4 worktree song song** hoàn toàn không đụng tệp: Worktree A làm `WEB04` (`web/index.html`, `app.css`, `ui/{app,dom,home,glossary,results}.ts`, khóa `high`), Worktree B làm `WEB05` (`web/src/ui/pages/*`, `pages.css`, khóa `high`), Worktree C làm `WEB06` (`export.ts`, `pdf.ts`, `print.css`, 2 mẫu PDF, khóa `high`) và Worktree D làm `DEV04` (`policy/`, khóa `xhigh`). Sau khi gộp Wave 3.5 vào `main`, chạy `QA01a` → `QA02` (`high`) rồi chuyển chuyên gia pháp lý & 15 người dùng nghiệm thu `LAW03`.
+  6. **Vệ sinh ngữ cảnh & cache:** Cố định model + mức reasoning ngay từ đầu mỗi worktree (không bật/tắt đổi mức giữa phiên để tránh mất prompt cache); khi phiên chạm ~150k token hoặc xong một mốc lớn (`M1`, `M2`, `M4`, Wave 3.5), đóng phiên/mở phiên mới sạch theo thẻ task kế tiếp.
 - **Mô hình nhóm 3–4 người (1 Pháp chế + 1 Kỹ sư Lean/Data + 1–2 Kỹ sư Frontend/QA):**
-  - **Pháp chế:** `LAW01` → `LAW02` → phối hợp `OPS01` → chủ trì `LAW03`.
-  - **Kỹ sư Lean/Data:** `DEV01` → `DATA01` → `DEV02` → `DEV03` → `DEV04`.
-  - **Kỹ sư Frontend/PDF & QA:** Nhận `fixtures` ngay sau `DATA01` → tách `WEB01` ∥ `WEB03` → `WEB02` → `QA01a` → `QA02`.
+  - **Pháp chế:** `LAW01` → `LAW02` → phối hợp `OPS01` & soát chữ `WEB04`/`WEB05` → chủ trì `LAW03`.
+  - **Kỹ sư Lean/Data:** `DEV01` → `DATA01` → `DEV02` → `DEV03` → `DEV04` *(song song Wave 3.5)*.
+  - **Kỹ sư Frontend/PDF & QA:** Nhận `fixtures` ngay sau `DATA01` → tách `WEB01` ∥ `WEB03` → `WEB02` → tách `WEB04` ∥ `WEB05` ∥ `WEB06` (Wave 3.5) → `QA01a` → `QA02`.
