@@ -1,6 +1,7 @@
 # HANDOFF · Kế hoạch bàn giao triển khai Tự đánh giá tuân thủ số (Phiên bản 1.3)
 
-**Ngày lập:** 14/12/2026 · **Commit cơ sở:** `1266e14` (`main`) · **Cập nhật tiến độ:** 14/12/2026 (`main` tại `f6ce555` — đã chốt `DEV01`, `LAW01`, `LAW02`, `DATA01` `M1` draft)  
+**Ngày lập:** 14/12/2026 · **Commit cơ sở:** `1266e14` (`main`) · **Cập nhật tiến độ:** 14/12/2026 (đã gộp `WEB01` vào `main` tại `d9fd7fc`)
+
 **Đồng bộ với:** [ADR-001](ADR-001.md) · [ADR-002](ADR-002.md) · [PRD 1.3](PRD-Tuan-thu-so.md) · [SPEC 1.3](SPEC-Tuan-thu-so.md)  
 **Gói mục tiêu:** `vn-2026.12.14-draft.4` (`schemaVersion=3`, `manifestVersion=3`, `guidance` v2)
 
@@ -22,14 +23,16 @@
 | [Bao-cao-mau.pdf](Bao-cao-mau.pdf) | Bản 1.2 cũ | Mẫu minh họa `T01` của bản 1.2 (48 thẻ); **phải sinh lại** ở bản 1.3 (49 thẻ) kèm mẫu `T101` (`PRE_BETA`). |
 | `graphify-out/` | Đã đồng bộ v1.3 | Đồ thị tri thức ngữ nghĩa (191 nút, 450 cạnh, 8 cụm) để tra cứu nhanh quan hệ giữa điều khoản, tiêu chí và mô-đun. |
 
-### Hiện trạng trên `main` (đã chốt Wave 0 + Wave 1 / `M1` draft)
+### Hiện trạng trên `main` (đã chốt `M1` draft và gộp `WEB01`)
 
-- **Đã commit trên `main` (`f6ce555`):**
+- **Đã tích hợp trên `main`:**
   - `DEV01` (gộp tại `95fb20c`): khung toolchain & schema v3, `data/decision-81.json`, `data/abc-34.json`, `qa/validate-catalog.mjs`.
   - `LAW02` (gộp tại `d58e991`): biên bản `docs/legal-notes/v13-review-findings.md` và khung sổ rà 118 dòng.
   - `LAW01` (`0532752`): `docs/legal-notes/sources-sha256.md`, `docs/legal-notes/data-transfer-cluster-review.md`, cập nhật `data/legal-review.csv` (118 dòng, đóng 9/9 `pending_law01`, giữ `approvalStatus=pending` chờ Luật sư duyệt ở `LAW03`).
   - `DATA01` (`f6ce555`, `M1` draft): `data/{catalog,phase1,guidance,cases,core-cases,boundaries}.json`, `fixtures/{policy.preview,manifest.preview,report.T01,report.T101}.json`, `qa/verify-preview.mjs` (`validate:catalog`, `validate:scaffold`, `typecheck`, `verify-preview`, `--random` 10.000 lượt đều xanh).
-- **Chưa khởi tạo:** mã nguồn `policy/*.lean` (`DEV02–DEV04`), `web/*` (`WEB01–WEB03`), `docs/website-self-audit.md` / `docs/privacy-notice-draft.md` / `web/public/_headers` (`OPS01`), `tests/*` (`QA01a–QA02`) và bản phát hành `dist/`.
+  - `DEV02` (`584bcb8`): lõi mô hình Lean 4, chứng minh và các lệnh xuất bảng, chạy ca kiểm thử.
+  - `WEB01` (`9bd5fbe`, gộp tại `d9fd7fc`): bộ đánh giá TypeScript, khảo sát 7 bước và báo cáo nội bộ dùng gói mẫu v3.
+- **Chưa tích hợp trên `main`:** trình xuất PDF (`WEB03`), phần tích hợp và nghiệm thu giao diện của `WEB02`, tài liệu và cấu hình triển khai `OPS01`, bộ kiểm thử tích hợp `QA01a–QA02` và bản phát hành công khai.
 
 ### Trạng thái triển khai 14 Task (Cập nhật 14/12/2026)
 
@@ -39,9 +42,12 @@
 | **`LAW01`** | W0 | Đã commit `main` (`0532752`) | **Hoàn thành (chờ duyệt `LAW03`)** | Đạt DoD: kiểm chứng HTTP 200 cho 15/15 nguồn Phụ lục A + 6 đường dẫn bổ sung, khóa SHA-256 14/14 PDF gốc + ảnh chụp HTML `Z` tại `docs/legal-notes/sources-sha256.md`; biên bản giao thoa cụm `XB01, DL06, DL07, AN03` (+ `DL03`, `Z`) tại `docs/legal-notes/data-transfer-cluster-review.md` (`LAW01-F01`–`F03`); cập nhật 19 dòng `LAW01` và đóng 9/9 `pending_law01` trong `data/legal-review.csv` (`80` `verified_pass`, `16` `pass_with_note`, `21` `change_requested`, `0` `pending_law01`, `1` `pending_z_text`; `118/118` giữ `approvalStatus=pending`). |
 | **`LAW02`** | W1–2 | Đã gộp `main` (`d58e991`) | **Hoàn thành rà (chờ cổng duyệt người)** | Đã rà 14 văn bản gốc và lập 10 phiếu `CR-01`–`CR-10` trong `docs/legal-notes/v13-review-findings.md` (đồng bộ 118 dòng `data/legal-review.csv` cùng `LAW01`). Cần Luật sư / Chủ sản phẩm chốt `CR-01`–`CR-10` và ghi nhận `LAW01-F01`–`F03` trước `DEV03`/`WEB02`/`M5`. |
 | **`DATA01`** | W1 | Đã commit `main` (`f6ce555`) | **Hoàn thành (`M1` draft)** | Đạt DoD: đủ 11 tệp đúng phạm vi (`catalog`: 15 nguồn, 45 điều kiện, 74 câu, 4 mâu thuẫn, 49 tiêu chí; `guidance` v2: 4 flows, 13 biến thể, 2 dossiers, 8 tips; 120 ca `full` + `core`: 113 `REPORT` / 5 `CONFLICT` / 1 `OUT` / 1 `UNSURE`; 20 ca biên `B01–B20`; `T01`/`T101`/`T102`/`T108` khớp đặc tả). `npm run validate:catalog`, `npm run validate:scaffold`, `npm run typecheck`, `node qa/verify-preview.mjs` và `--random` (10.000 lượt, seed `14122026`, `49/49` luật) đều thoát `0`. Giữ `state="draft"`, `reviewed=false`; `CR-02` (`Mẫu số 01b`) và ghi chú 24h/6h ở `AN05` đã đưa vào dữ liệu, còn `CR-01`/`CR-03`/`CR-04`/`LAW01-F01`–`F03` chưa áp hết (chốt ở Wave 3 trước `M5`). |
-| **`DEV02` ∥ `WEB01` ∥ `WEB03`** | W2 | Chưa bắt đầu | **Sẵn sàng tách worktree chạy song song** | Đã đủ mốc `M1` sạch trên `main` (`f6ce555`); tách 3 nhánh/worktree độc lập (`policy/` ∥ `web/src/` ∥ `web/src/pdf.ts`). |
+| **`DEV02`** | W2 | Đã commit trên `main` (`584bcb8`) | **Đã tích hợp mã** | Lõi Lean 4, chứng minh và các lệnh xuất bảng, chạy ca kiểm thử đã có trong kho. |
+| **`WEB01`** | W2 | Đã gộp `main` (`d9fd7fc`) | **Hoàn thành** | Đạt 120 ca `full`, 120 ca `core`, 20 ca `B01–B20` và 81 hàng quyết định. Báo cáo `T01` và `T101` khớp toàn bộ. Các luồng trình duyệt bắt buộc và `QA03` đã đạt. |
+| **`WEB03`** | W2 | Chưa tích hợp | **Mở khóa** | Đã có kiểu `Report` trong `web/src/types.ts` và hai báo cáo mẫu. |
 | **`OPS01`** | W3 | Chưa bắt đầu | **Mở khóa (có thể chạy song song từ Wave 2)** | Chỉ phụ thuộc `LAW01`; vùng tệp độc lập (`docs/website-self-audit.md`, `docs/privacy-notice-draft.md`, `web/public/_headers`). |
-| **`DEV03`, `WEB02`, `QA01a`–`LAW03`** | W3–5 | Chưa bắt đầu | **Chờ mở khóa** | Phụ thuộc các task Wave 2 và cổng Wave tương ứng. |
+| **`WEB02`** | W3 | Chưa tích hợp | **Chờ `WEB03`** | Đã có giao diện và bộ đánh giá từ `WEB01`. |
+| **`DEV03`, `QA01a`–`LAW03`** | W3–5 | Chưa tích hợp | **Theo cổng của từng task** | Xem các phụ thuộc và điều kiện nghiệm thu ở thẻ tương ứng. |
 
 ### 10 bất biến bắt buộc cho mọi thành viên / Agent nhận task
 
@@ -320,7 +326,13 @@ Chọn đúng tầng model và mức suy luận (`reasoning effort`) ngay từ l
 
 #### `WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`
 
-- **Trạng thái (14/12/2026):** **Mở khóa (sẵn sàng tách worktree từ `f6ce555`)**
+- **Trạng thái (14/12/2026):** **Hoàn thành**. Commit triển khai `9bd5fbe` đã gộp vào `main` tại `d9fd7fc`.
+- **Kết quả nghiệm thu**
+  - `npm run typecheck`, `npm run validate:scaffold`, `npm run validate:catalog` và `node qa/verify-preview.mjs` đều đạt.
+  - `npx vitest run --root web src/ui/web01.test.ts` đạt 266/266 kiểm thử, gồm 240 ca chuẩn, 20 ca biên, đối chiếu 81 hàng quyết định và toàn bộ hai báo cáo mẫu.
+  - Playwright trên Chrome xác minh `T01`, `T101`, `T31`, `T03`, `T04`, `T34` và `QA03`. Đổi `X06` sang “Chưa rõ” vô hiệu hóa báo cáo cũ và bỏ chỉ dẫn chế tài của `XB01` khi tính lại.
+  - Bản dựng mặc định chặn gói chưa duyệt. Bản thử nội bộ trên loopback được dựng bằng `npm run build -- --mode internal` và phục vụ bằng `npm run preview -- --host 127.0.0.1`.
+- **Phần việc chuyển tiếp** gồm xuất PDF trong `WEB03`, tích hợp PDF và nghiệm thu WCAG toàn diện trong `WEB02`.
 
 - **Mốc / Wave:** Phần cốt lõi `M3` · **Wave 2** · **Làm song song với:** `DEV02`, `WEB03`, `LAW02`
 - **Model & Reasoning khuyến cáo:** `Claude Sonnet 4.6` / `GPT-5.4 (Codex)` / `Gemini Pro` · **Reasoning: `high`** *(máy trạng thái nhiều nhánh xóa dữ liệu ẩn, cổng thời gian/SHA-256 `B01–B20`, truy vết câu gốc `U` và giao diện HTML/CSS ngữ nghĩa không lưu trữ bền)*
