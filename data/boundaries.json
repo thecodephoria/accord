@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 3,
+  "release": "vn-2026.12.14-draft.4",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "cutoffZ": "2027-07-01",
+  "maxReliefWindowDate": "2030-12-31",
+  "maxSessionAgeMinutes": 480,
+  "note": "20 tình huống biên B01–B20 kiểm tra cổng trạng thái duyệt, SHA-256, khoảng ngày [from, until), tuổi phiên 480 phút và cổng chặn nguồn Z trước/sau 01/07/2027. Dữ liệu duyệt giả trong base chỉ dùng ở kiểm thử.",
+  "base": {
+    "schemaVersion": 3,
+    "manifestVersion": 3,
+    "guidanceVersion": 2,
+    "release": "vn-2026.12.14",
+    "edition": "full",
+    "state": "approved",
+    "reviewed": true,
+    "integrity": true,
+    "from": "2026-12-14",
+    "until": "2027-01-14",
+    "today": "2026-12-14",
+    "sessionAgeMinutes": 0,
+    "enableZ": false,
+    "reconciledZ": false
+  },
+  "cases": [
+    {
+      "id": "B01",
+      "description": "Gói đã duyệt hợp lệ tại đúng ngày đầu tiên validFrom (tuổi phiên 0 phút ở HOME).",
+      "overrides": {},
+      "expected": { "mode": "BASE" }
+    },
+    {
+      "id": "B02",
+      "description": "Gói đã duyệt hợp lệ tại ngày cuối cùng trước validUntilExclusive (2027-01-13) và tuổi phiên 479 phút.",
+      "overrides": { "today": "2027-01-13", "sessionAgeMinutes": 479 },
+      "expected": { "mode": "BASE" }
+    },
+    {
+      "id": "B03",
+      "description": "Chặn gói đang ở trạng thái draft trên cổng phát hành công khai.",
+      "overrides": { "state": "draft" },
+      "expected": { "mode": "BLOCKED", "reason": "UNAPPROVED_STATE" }
+    },
+    {
+      "id": "B04",
+      "description": "Chặn gói đã bị thu hồi (state=withdrawn).",
+      "overrides": { "state": "withdrawn" },
+      "expected": { "mode": "BLOCKED", "reason": "WITHDRAWN" }
+    },
+    {
+      "id": "B05",
+      "description": "Chặn gói mang nhãn draft trong mã release dù cờ state ghi approved.",
+      "overrides": { "release": "vn-2026.12.14-draft.4" },
+      "expected": { "mode": "BLOCKED", "reason": "DRAFT_RELEASE" }
+    },
+    {
+      "id": "B06",
+      "description": "Chặn gói thiếu phê duyệt đầy đủ các nguồn và chỉ dẫn đang dùng (reviewed=false).",
+      "overrides": { "reviewed": false },
+      "expected": { "mode": "BLOCKED", "reason": "UNREVIEWED" }
+    },
+    {
+      "id": "B07",
+      "description": "Chặn gói không khớp mã băm SHA-256 thực tế (integrity=false).",
+      "overrides": { "integrity": false },
+      "expected": { "mode": "BLOCKED", "reason": "INTEGRITY_MISMATCH" }
+    },
+    {
+      "id": "B08",
+      "description": "Chặn gói ghép sai phiên bản lược đồ/tệp kê khai (manifestVersion=2 thay vì 3).",
+      "overrides": { "manifestVersion": 2 },
+      "expected": { "mode": "BLOCKED", "reason": "VERSION_MISMATCH" }
+    },
+    {
+      "id": "B09",
+      "description": "Chặn khi ngày Việt Nam sớm hơn validFrom (2026-12-13 < 2026-12-14).",
+      "overrides": { "today": "2026-12-13" },
+      "expected": { "mode": "BLOCKED", "reason": "BEFORE_VALID_FROM" }
+    },
+    {
+      "id": "B10",
+      "description": "Chặn khi ngày Việt Nam chạm đúng mốc loại trừ validUntilExclusive (2027-01-14).",
+      "overrides": { "today": "2027-01-14" },
+      "expected": { "mode": "BLOCKED", "reason": "EXPIRED" }
+    },
+    {
+      "id": "B11",
+      "description": "Chặn khi ngày địa phương không phải ngày lịch hợp lệ (2027-02-29).",
+      "overrides": { "today": "2027-02-29" },
+      "expected": { "mode": "BLOCKED", "reason": "INVALID_DATE" }
+    },
+    {
+      "id": "B12",
+      "description": "Trước mốc Z đúng một ngày (2027-06-30) với enableZ=false vẫn chạy chế độ BASE hợp lệ.",
+      "overrides": { "from": "2027-06-01", "until": "2027-07-01", "today": "2027-06-30", "enableZ": false, "reconciledZ": false },
+      "expected": { "mode": "BASE" }
+    },
+    {
+      "id": "B13",
+      "description": "Trước mốc 01/07/2027 nhưng bật sớm enableZ=true phải bị chặn.",
+      "overrides": { "from": "2027-06-01", "until": "2027-07-15", "today": "2027-06-30", "enableZ": true, "reconciledZ": true },
+      "expected": { "mode": "BLOCKED", "reason": "PREMATURE_Z" }
+    },
+    {
+      "id": "B14",
+      "description": "Đúng mốc 01/07/2027, bản Phase 1 cũ (enableZ=false, reconciledZ=false) phải bị chặn dù còn trong khoảng [from, until).",
+      "overrides": { "from": "2027-06-15", "until": "2027-07-15", "today": "2027-07-01", "enableZ": false, "reconciledZ": false },
+      "expected": { "mode": "BLOCKED", "reason": "Z_REQUIRED" }
+    },
+    {
+      "id": "B15",
+      "description": "Đúng mốc 01/07/2027, đã rà quan hệ Z (reconciledZ=true) nhưng chưa bật kích hoạt (enableZ=false) vẫn bị chặn.",
+      "overrides": { "from": "2027-07-01", "until": "2027-08-01", "today": "2027-07-01", "enableZ": false, "reconciledZ": true },
+      "expected": { "mode": "BLOCKED", "reason": "Z_REQUIRED" }
+    },
+    {
+      "id": "B16",
+      "description": "Đúng mốc 01/07/2027, bật enableZ=true nhưng thiếu phiếu rà đối chiếu quan hệ (reconciledZ=false) phải bị chặn.",
+      "overrides": { "from": "2027-07-01", "until": "2027-08-01", "today": "2027-07-01", "enableZ": true, "reconciledZ": false },
+      "expected": { "mode": "BLOCKED", "reason": "Z_UNRECONCILED" }
+    },
+    {
+      "id": "B17",
+      "description": "Đúng mốc 01/07/2027 với bản thay thế đã duyệt có cả enableZ=true và reconciledZ=true cho phép chạy chế độ Z_ACTIVE.",
+      "overrides": { "release": "vn-2027.07.01", "from": "2027-07-01", "until": "2027-08-01", "today": "2027-07-01", "enableZ": true, "reconciledZ": true },
+      "expected": { "mode": "Z_ACTIVE" }
+    },
+    {
+      "id": "B18",
+      "description": "Chặn khi tuổi phiên chạm đúng giới hạn 480 phút (8 giờ).",
+      "overrides": { "sessionAgeMinutes": 480 },
+      "expected": { "mode": "BLOCKED", "reason": "SESSION_EXPIRED" }
+    },
+    {
+      "id": "B19",
+      "description": "Chặn khi tuổi phiên âm (đồng hồ bị sai lệch hoặc dữ liệu không hợp lệ).",
+      "overrides": { "sessionAgeMinutes": -1 },
+      "expected": { "mode": "BLOCKED", "reason": "INVALID_SESSION_AGE" }
+    },
+    {
+      "id": "B20",
+      "description": "Chặn khi tuổi phiên không hữu hạn hoặc rỗng (null).",
+      "overrides": { "sessionAgeMinutes": null },
+      "expected": { "mode": "BLOCKED", "reason": "INVALID_SESSION_AGE" }
+    }
+  ]
+}

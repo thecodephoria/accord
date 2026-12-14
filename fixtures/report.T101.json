@@ -1,0 +1,1924 @@
+{
+  "release": "vn-2026.12.14-draft.4",
+  "asOf": "2026-12-14",
+  "generatedAt": "2026-12-14T16:00:00+07:00",
+  "profile": [
+    "Tư cách chủ thể: Cá nhân / Nhóm chưa lập pháp nhân",
+    "Giai đoạn sản phẩm: Chuẩn bị mở beta",
+    "Vai trò dữ liệu số: Cả hai",
+    "Phân loại dữ liệu số: Chưa phân loại",
+    "Dữ liệu cá nhân: Có (Chúng tôi quyết định và trực tiếp xử lý)",
+    "Điện toán đám mây: Có sử dụng dịch vụ cloud",
+    "Trí tuệ nhân tạo: Có xử lý dữ liệu bằng AI (Cung cấp hoặc đưa vào sử dụng dưới tên, thương hiệu của mình (kể cả cá nhân hoặc nhóm nhỏ đóng gói ứng dụng AI dùng API mô hình của bên thứ ba))",
+    "Chuyển xuyên biên giới: Có yếu tố lưu trữ, chuyển giao hoặc xử lý ngoài Việt Nam",
+    "Dịch vụ mạng: Có cung cấp dịch vụ trực tuyến cho người dùng tại Việt Nam"
+  ],
+  "edition": "full",
+  "entityKind": "INDIV",
+  "stage": "PRE_BETA",
+  "flowKind": "CONTENT",
+  "sanctionRefs": [],
+  "counts": {
+    "GAP": 12,
+    "UNKNOWN": 0,
+    "REVIEW": 6,
+    "OK": 7,
+    "EXEMPT": 0,
+    "NA": 24
+  },
+  "firstThree": [
+    "AI01",
+    "AI02",
+    "AI03"
+  ],
+  "findings": [
+    {
+      "id": "SC01",
+      "status": "NA",
+      "title": "Sự cố cần xử lý ngay",
+      "trace": {
+        "decisive": [
+          "S02"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (S02: Không). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "N",
+          "pin": "Điều 40 khoản 1 điểm c, Điều 41 khoản 3"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 23 khoản 1–4"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 28 khoản 1, Điều 29 khoản 1"
+        }
+      ],
+      "owner": "Phụ trách sự cố",
+      "action": "Kích hoạt ứng cứu, ghi nhận thời điểm phát hiện và liên hệ ngay đầu mối an ninh, pháp chế. Xác định vai trò, thiệt hại, nghĩa vụ báo cáo và kênh phù hợp.",
+      "evidence": "Biên bản và dấu thời gian thông báo.",
+      "completion": "Đầu mối đã tiếp nhận, ghi mốc phát hiện, phân loại và quyết định việc thông báo theo từng chế độ. Tiếp tục quy trình ứng cứu đến khi đóng sự cố.",
+      "tipIds": [],
+      "note": "Nhà cung cấp thuộc Điều 41 phải ứng cứu và báo cáo ngay khi có sự cố an ninh mạng. Bên xử lý khi phát hiện vi phạm dữ liệu cá nhân phải báo kịp thời cho bên kiểm soát hoặc bên kiểm soát và xử lý. Mốc tối đa 72 giờ từ khi phát hiện chỉ gắn với chủ thể và điều kiện tại khoản 1 Điều 23. Xét riêng khoản 3. Không chờ hết thời hạn.",
+      "priority": 0
+    },
+    {
+      "id": "DL01",
+      "status": "GAP",
+      "title": "Phân loại dữ liệu số",
+      "trace": {
+        "decisive": [
+          "D01",
+          "D02"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (D01: Cả hai; D02: Chưa phân loại).",
+      "cites": [
+        {
+          "source": "D",
+          "pin": "Điều 3 khoản 13–14, Điều 13 khoản 1 điểm b và khoản 2"
+        },
+        {
+          "source": "Q",
+          "pin": "Điều 1 và Phụ lục mục I, II"
+        }
+      ],
+      "owner": "Phụ trách dữ liệu",
+      "action": "Đối chiếu danh mục theo từng tập dữ liệu và ghi lại lý do xếp nhóm.",
+      "evidence": "Bảng phân loại kèm mục đã đối chiếu.",
+      "completion": "Từng tập dữ liệu có người chịu trách nhiệm, căn cứ phân loại và ngày rà lại.",
+      "tipIds": [],
+      "note": "Kiểm tra việc đã phân loại. Công cụ không xác nhận phân loại chính xác.",
+      "priority": 1
+    },
+    {
+      "id": "DL02",
+      "status": "OK",
+      "title": "Quy trình quản trị đang vận hành",
+      "trace": {
+        "decisive": [
+          "D01",
+          "D03"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "T"
+        ]
+      },
+      "why": "Người dùng tự khai đã thực hiện nội dung được hỏi (D01: Cả hai; D03: Có). Công cụ không xác minh tài liệu hoặc cấu hình thực tế.",
+      "cites": [
+        {
+          "source": "D",
+          "pin": "Điều 15 khoản 1, 2, 4"
+        }
+      ],
+      "owner": "Phụ trách dữ liệu",
+      "action": "Xác định người quản lý, quy tắc chất lượng và bước sửa dữ liệu sai phù hợp thực tế.",
+      "evidence": "Quy trình và một lần kiểm tra gần nhất.",
+      "completion": "Quy trình được giao người phụ trách và có kết quả kiểm tra chất lượng của một kỳ thực tế.",
+      "tipIds": [],
+      "note": "Đây là chỉ dấu thực hiện quản trị. Cách tổ chức cụ thể tùy điều kiện của chủ thể vận hành.",
+      "priority": 3
+    },
+    {
+      "id": "DL03",
+      "status": "OK",
+      "title": "Đánh giá và xử lý rủi ro dữ liệu",
+      "trace": {
+        "decisive": [
+          "D01",
+          "D04"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "T"
+        ]
+      },
+      "why": "Người dùng tự khai đã thực hiện nội dung được hỏi (D01: Cả hai; D04: Có). Công cụ không xác minh tài liệu hoặc cấu hình thực tế.",
+      "cites": [
+        {
+          "source": "D",
+          "pin": "Điều 25 khoản 3–4"
+        },
+        {
+          "source": "H",
+          "pin": "Điều 16 khoản 2"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 42 khoản 3"
+        }
+      ],
+      "owner": "Chủ quản dữ liệu",
+      "action": "Ghi nhận rủi ro, biện pháp giảm thiểu và đầu mối thông báo khi phát sinh. Kiểm tra quy định riêng nếu dữ liệu thuộc danh mục.",
+      "evidence": "Bảng rủi ro và việc đã xử lý.",
+      "completion": "Có bản đánh giá rủi ro cho đúng nhóm dữ liệu và bằng chứng triển khai biện pháp tương ứng.",
+      "tipIds": [],
+      "note": "Không tự suy ra phải lập thêm một hồ sơ theo NĐ 165 cho dữ liệu đồng thời là dữ liệu cá nhân.",
+      "priority": 2
+    },
+    {
+      "id": "DL04",
+      "status": "OK",
+      "title": "Tiếp nhận yêu cầu thu hồi, xóa, hủy",
+      "trace": {
+        "decisive": [
+          "D01",
+          "D05"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "T"
+        ]
+      },
+      "why": "Người dùng tự khai đã thực hiện nội dung được hỏi (D01: Cả hai; D05: Có). Công cụ không xác minh tài liệu hoặc cấu hình thực tế.",
+      "cites": [
+        {
+          "source": "D",
+          "pin": "Điều 26 khoản 1"
+        }
+      ],
+      "owner": "Chủ quản dữ liệu",
+      "action": "Thiết lập kênh xác minh yêu cầu và thử quy trình thu hồi, xóa hoặc hủy với dữ liệu giả. Kiểm tra căn cứ phải lưu.",
+      "evidence": "Kết quả thử xử lý yêu cầu.",
+      "completion": "Thử một yêu cầu giả từ lúc tiếp nhận đến khi ghi kết quả thu hồi, xóa, hủy hoặc lý do giữ lại.",
+      "tipIds": [],
+      "note": "Không kiểm tra thay lịch lưu trữ bắt buộc theo pháp luật chuyên ngành.",
+      "priority": 2
+    },
+    {
+      "id": "DL05",
+      "status": "REVIEW",
+      "title": "Phạm vi dữ liệu quan trọng hoặc cốt lõi",
+      "trace": {
+        "decisive": [
+          "D02"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí có dấu hiệu cần rà soát riêng với người phụ trách hoặc tư vấn pháp lý (D02: Chưa phân loại).",
+      "cites": [
+        {
+          "source": "D",
+          "pin": "Điều 13 khoản 1 điểm b và khoản 2, Điều 25 khoản 4, Điều 27 khoản 3"
+        },
+        {
+          "source": "Q",
+          "pin": "Điều 1 và Phụ lục mục I, II"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 42 khoản 3"
+        }
+      ],
+      "owner": "Pháp chế và chủ quản",
+      "action": "Xác nhận nhóm dữ liệu trước khi quyết định chuyển hoặc thay đổi cơ chế bảo vệ. Nếu thuộc danh mục, đối chiếu chế độ riêng theo vai trò.",
+      "evidence": "Đối chiếu danh mục và ý kiến người chịu trách nhiệm.",
+      "completion": "Đã nhận diện chính xác mục danh mục hoặc ghi căn cứ loại trừ và chuyển việc cho người có thẩm quyền.",
+      "tipIds": [],
+      "note": "Khi chưa phân loại, cần làm rõ trước. Chưa thể xác định nghĩa vụ riêng cho nhóm này.",
+      "priority": 1
+    },
+    {
+      "id": "DL06",
+      "status": "NA",
+      "title": "Chuyển dữ liệu quan trọng hoặc cốt lõi phi cá nhân",
+      "trace": {
+        "decisive": [
+          "D02",
+          "P01"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (D02: Chưa phân loại; P01: Có). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "D",
+          "pin": "Điều 23 khoản 2–3"
+        },
+        {
+          "source": "H",
+          "pin": "Điều 12 khoản 1, 4–6, 8"
+        },
+        {
+          "source": "Q",
+          "pin": "Điều 1 và Phụ lục mục I, II"
+        }
+      ],
+      "owner": "Pháp chế và chủ quản",
+      "action": "Kiểm tra ngay thủ tục trước chuyển. Với dữ liệu cốt lõi, kiểm tra kết quả đánh giá đạt trước quyết định chuyển. Với dữ liệu quan trọng, kiểm tra hồ sơ và mốc gửi trước 15 ngày theo khoản 6.",
+      "evidence": "Hồ sơ và mốc gửi hoặc kết quả đánh giá.",
+      "completion": "Người phụ trách xác nhận chế độ áp dụng cho phần phi cá nhân và các bước hồ sơ, thẩm định hoặc thông báo tương ứng.",
+      "tipIds": [],
+      "note": "Chỉ xét tập thuần phi cá nhân. Nếu chưa biết có thuộc danh mục hay không, xem DL05 trước.",
+      "priority": 1
+    },
+    {
+      "id": "DL07",
+      "status": "NA",
+      "title": "Dữ liệu cá nhân đồng thời thuộc danh mục",
+      "trace": {
+        "decisive": [
+          "D02"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (D02: Chưa phân loại). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "D",
+          "pin": "Điều 23 khoản 2"
+        },
+        {
+          "source": "H",
+          "pin": "Điều 16 khoản 2"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 42 khoản 3"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 20 khoản 1–2, Điều 21 khoản 1, 3"
+        }
+      ],
+      "owner": "Pháp chế và chủ quản",
+      "action": "Xác minh phần giao nhau và vai trò chủ quản. Đối chiếu hồ sơ dữ liệu cá nhân cho phần thuộc khoản 2 Điều 16 đã sửa. Tách phần phi cá nhân.",
+      "evidence": "Bản đồ phân tách tập dữ liệu và hồ sơ liên quan.",
+      "completion": "Bản đồ chỉ ra phần giao thoa và việc nào thực hiện theo từng chế độ, không tính lặp hồ sơ.",
+      "tipIds": [],
+      "note": "Không cộng thêm đánh giá rủi ro hoặc đánh giá tác động chuyển, xử lý theo NĐ 165 cho phần thuộc quy định này. Không suy ra miễn mọi nghĩa vụ khác.",
+      "priority": 1
+    },
+    {
+      "id": "CN01",
+      "status": "OK",
+      "title": "Mục đích và phạm vi xử lý",
+      "trace": {
+        "decisive": [
+          "P01",
+          "P04"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "T"
+        ]
+      },
+      "why": "Người dùng tự khai đã thực hiện nội dung được hỏi (P01: Có; P04: Có). Công cụ không xác minh tài liệu hoặc cấu hình thực tế.",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 3 khoản 2, Điều 30 khoản 1"
+        }
+      ],
+      "owner": "Chủ sản phẩm",
+      "action": "Gắn từng trường với mục đích cụ thể. Loại phần không cần khỏi biểu mẫu, nhật ký và đầu vào AI.",
+      "evidence": "Bảng trường dữ liệu theo mục đích.",
+      "completion": "Mỗi trường dữ liệu có mục đích cụ thể và luồng đã bỏ các trường không cần thiết.",
+      "tipIds": [],
+      "note": "Không thẩm định tính hợp pháp nội dung từng mục đích kinh doanh cụ thể.",
+      "priority": 1
+    },
+    {
+      "id": "CN02",
+      "status": "NA",
+      "title": "Kiểm soát dữ liệu nhạy cảm",
+      "trace": {
+        "decisive": [
+          "P03"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "F",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (P03: Không). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 2 khoản 3"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 4 khoản 1–2"
+        }
+      ],
+      "owner": "An toàn thông tin",
+      "action": "Giới hạn người truy cập và ghi nhận biện pháp bảo mật, quy trình xử lý riêng.",
+      "evidence": "Ma trận quyền và quy trình xử lý.",
+      "completion": "Người có quyền, biện pháp bảo vệ và quy trình cho từng nhóm nhạy cảm đã được kiểm tra.",
+      "tipIds": [],
+      "note": "Chỉ ghi nhận tự khai; không kiểm toán kỹ thuật phân quyền thực tế.",
+      "priority": 1
+    },
+    {
+      "id": "CN03",
+      "status": "OK",
+      "title": "Thực hiện quyền của cá nhân",
+      "trace": {
+        "decisive": [
+          "P01",
+          "P02",
+          "P06"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "T"
+        ]
+      },
+      "why": "Người dùng tự khai đã thực hiện nội dung được hỏi (P01: Có; P02: Chúng tôi quyết định và trực tiếp xử lý; P06: Có). Công cụ không xác minh tài liệu hoặc cấu hình thực tế.",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 4 khoản 1, Điều 37 khoản 1 điểm e và khoản 3"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 5 khoản 1"
+        }
+      ],
+      "owner": "Phụ trách bảo vệ dữ liệu",
+      "action": "Công bố cách gửi yêu cầu, phân công xử lý, chuẩn hóa biểu mẫu và thử một yêu cầu giả.",
+      "evidence": "Hướng dẫn công khai và kết quả thử.",
+      "completion": "Có kênh công bố, người xử lý và kết quả thử một yêu cầu đến bước trả lời.",
+      "tipIds": [],
+      "note": "Chưa đánh giá toàn bộ thời hạn xử lý từng yêu cầu quyền theo Điều 5 NĐ 356.",
+      "priority": 2
+    },
+    {
+      "id": "CN04",
+      "status": "OK",
+      "title": "Căn cứ trước khi thu thập",
+      "trace": {
+        "decisive": [
+          "P01",
+          "P02",
+          "P07",
+          "P08"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "T"
+        ]
+      },
+      "why": "Người dùng tự khai đã thực hiện nội dung được hỏi (P01: Có; P02: Chúng tôi quyết định và trực tiếp xử lý; P07: Có; P08: Đã xin và nhận đồng ý trước khi thu thập). Công cụ không xác minh tài liệu hoặc cấu hình thực tế.",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 11 khoản 1, Điều 19 khoản 1–2, Điều 39 khoản 1"
+        }
+      ],
+      "owner": "Pháp chế",
+      "action": "Đối chiếu căn cứ theo từng mục đích. Nếu dựa vào ngoại lệ, xác định đúng điều khoản, lưu lý do và kiểm tra cơ chế giám sát.",
+      "evidence": "Bảng mục đích, căn cứ và tài liệu đối chiếu.",
+      "completion": "Căn cứ thu thập được xác nhận cho đúng chủ thể, mục đích và thời điểm trước thu thập.",
+      "tipIds": [],
+      "note": "Chỉ kiểm tra căn cứ tự khai. Xét riêng hoạt động đã có đồng ý hoặc thỏa thuận hợp lệ theo chế độ chuyển tiếp.",
+      "priority": 1
+    },
+    {
+      "id": "CN05",
+      "status": "GAP",
+      "title": "Lựa chọn tự nguyện, đủ thông tin",
+      "trace": {
+        "decisive": [
+          "P01",
+          "P02",
+          "P07",
+          "P08",
+          "P09"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (P01: Có; P02: Chúng tôi quyết định và trực tiếp xử lý; P07: Có; P08: Đã xin và nhận đồng ý trước khi thu thập; P09: Không).",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 9 khoản 2, khoản 4 điểm a, b, d"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 6 khoản 3"
+        }
+      ],
+      "owner": "Thiết kế sản phẩm",
+      "action": "Hiển thị đủ thông tin, bỏ lựa chọn mặc định và tách mục đích. Kiểm thử cả đường từ chối.",
+      "evidence": "Ảnh giao diện và kịch bản kiểm thử.",
+      "completion": "Thử biểu mẫu mới thấy lựa chọn để trống, đủ thông tin, có thể từ chối và tách mục đích.",
+      "tipIds": [
+        "TIP_VC_DEFAULTS"
+      ],
+      "note": "Không kiểm tra giao diện thực tế; chỉ dẫn tra cứu chế tài V chỉ hiển thị khi S04=LIVE.",
+      "priority": 1
+    },
+    {
+      "id": "CN06",
+      "status": "GAP",
+      "title": "Lưu bằng chứng đồng ý",
+      "trace": {
+        "decisive": [
+          "P01",
+          "P02",
+          "P07",
+          "P08",
+          "P10"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (P01: Có; P02: Chúng tôi quyết định và trực tiếp xử lý; P07: Có; P08: Đã xin và nhận đồng ý trước khi thu thập; P10: Không).",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 9 khoản 3"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 6 khoản 1–2"
+        }
+      ],
+      "owner": "Kỹ thuật",
+      "action": "Lưu nội dung, người xác nhận, thời điểm và phiên bản theo cách có thể kiểm chứng. Giới hạn truy cập.",
+      "evidence": "Bản ghi đồng ý mẫu đã ẩn danh.",
+      "completion": "Có thể truy lại đúng người, thời điểm và phiên bản nội dung đã đồng ý trong nguồn nội bộ.",
+      "tipIds": [
+        "TIP_VC_DEFAULTS"
+      ],
+      "note": "Không tải lên bản ghi mẫu; chỉ dẫn tra cứu chế tài V chỉ hiển thị khi S04=LIVE.",
+      "priority": 2
+    },
+    {
+      "id": "CN07",
+      "status": "NA",
+      "title": "Thông tin khi xin đồng ý với dữ liệu nhạy cảm",
+      "trace": {
+        "decisive": [
+          "P03"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "F",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (P03: Không). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "G",
+          "pin": "Điều 6 khoản 4"
+        }
+      ],
+      "owner": "Chủ sản phẩm",
+      "action": "Nêu rõ tính nhạy cảm của dữ liệu khi xin đồng ý và kiểm tra lại giao diện.",
+      "evidence": "Phiên bản thông báo.",
+      "completion": "Bản thông báo trước lúc đồng ý nhận diện rõ dữ liệu nhạy cảm đang xử lý.",
+      "tipIds": [],
+      "note": "Chỉ áp dụng cho luồng thu thập dựa trên đồng ý và có dữ liệu nhạy cảm.",
+      "priority": 1
+    },
+    {
+      "id": "CN08",
+      "status": "NA",
+      "title": "Nhận và xử lý dữ liệu theo thỏa thuận",
+      "trace": {
+        "decisive": [
+          "P02"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "F",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (P02: Chúng tôi quyết định và trực tiếp xử lý). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 2 khoản 8, Điều 37 khoản 2 điểm a–b"
+        }
+      ],
+      "owner": "Pháp chế hợp đồng",
+      "action": "Đối chiếu ngày thỏa thuận với lần nhận đầu tiên. Làm rõ chỉ dẫn và xử lý sai lệch với bên giao.",
+      "evidence": "Hợp đồng và mốc tiếp nhận đầu tiên.",
+      "completion": "Có thỏa thuận trước tiếp nhận và luồng thực tế nằm trong phạm vi được giao.",
+      "tipIds": [],
+      "note": "Nếu chủ thể vận hành vừa kiểm soát vừa xử lý, vẫn cần đối chiếu khoản 3 Điều 37. Câu này chỉ xét bên thuần xử lý.",
+      "priority": 1
+    },
+    {
+      "id": "CN09",
+      "status": "NA",
+      "title": "Vai trò bên thứ ba",
+      "trace": {
+        "decisive": [
+          "P02"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (P02: Chúng tôi quyết định và trực tiếp xử lý). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 2 khoản 7–10, Điều 23 khoản 1"
+        }
+      ],
+      "owner": "Pháp chế",
+      "action": "Đối chiếu vai trò theo từng hoạt động và rà riêng căn cứ tham gia, nghĩa vụ liên quan.",
+      "evidence": "Sơ đồ các bên và thỏa thuận.",
+      "completion": "Có kết luận về vai trò, quyền sử dụng và trách nhiệm đối với từng mục đích của bên nhận.",
+      "tipIds": [],
+      "note": "Vai trò bên thứ ba luôn chuyển rà soát riêng theo quan hệ pháp lý thực tế.",
+      "priority": 2
+    },
+    {
+      "id": "CN10",
+      "status": "NA",
+      "title": "Bảo vệ dữ liệu nhạy cảm khi chuyển giao",
+      "trace": {
+        "decisive": [
+          "P03"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "U",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (P03: Không). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "G",
+          "pin": "Điều 7 khoản 1–2"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 17"
+        }
+      ],
+      "owner": "Pháp chế và an toàn thông tin",
+      "action": "Xác định bên giao, bên nhận, nghiệp vụ và phạm vi Điều 7. Nếu thuộc diện, kiểm tra từng nhóm biện pháp trong quá trình chuyển giao.",
+      "evidence": "Bảng phân vai, căn cứ chuyển giao và biên bản kiểm tra các nhóm biện pháp.",
+      "completion": "Đã chốt phạm vi chuyển giao. Nếu thuộc diện, có bằng chứng kiểm tra bảo mật vật lý, mã hóa, ẩn danh và các biện pháp liên quan.",
+      "tipIds": [],
+      "note": "Xét độc lập với việc qua biên giới. Trạng thái REVIEW yêu cầu xác định phạm vi trước khi kết luận. Chỉ mã hóa chưa đủ để trả lời Có. Thỏa thuận chuyển giao 7 nội dung tại khoản 1 Điều 7 NĐ 356 cần rà riêng.",
+      "priority": 1
+    },
+    {
+      "id": "HS01",
+      "status": "NA",
+      "title": "Điều kiện cung cấp dịch vụ xử lý dữ liệu",
+      "trace": {
+        "decisive": [
+          "E02"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (E02: Không). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "G",
+          "pin": "Điều 21 khoản 1–9, Điều 22, Điều 25 khoản 1, 3"
+        },
+        {
+          "source": "M",
+          "pin": "Điều 46 khoản 1–2"
+        }
+      ],
+      "owner": "Pháp chế",
+      "action": "Đối chiếu dịch vụ thực tế với danh mục, điều kiện kinh doanh và thủ tục chứng nhận có liên quan.",
+      "evidence": "Mô tả dịch vụ và hồ sơ điều kiện.",
+      "completion": "Đã đối chiếu hoạt động thực tế với danh mục và xử lý thủ tục thuộc diện hoặc lưu căn cứ loại trừ.",
+      "tipIds": [],
+      "note": "Không kết luận nghĩa vụ cấp phép từ tên gọi SaaS hoặc việc sử dụng AI. Lưu ý Điều 22 khoản 1 NĐ 356 yêu cầu chủ thể kinh doanh dịch vụ xử lý dữ liệu cá nhân phải là tổ chức, doanh nghiệp thành lập và hoạt động theo pháp luật Việt Nam.",
+      "priority": 1
+    },
+    {
+      "id": "HS02",
+      "status": "REVIEW",
+      "title": "Hồ sơ đánh giá tác động xử lý",
+      "trace": {
+        "decisive": [
+          "S03",
+          "P01",
+          "P02"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "T",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí có dấu hiệu cần rà soát riêng với người phụ trách hoặc tư vấn pháp lý (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh; P01: Có; P02: Chúng tôi quyết định và trực tiếp xử lý).",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 21 khoản 1–2, 5"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 19 khoản 1, 4"
+        },
+        {
+          "source": "M",
+          "pin": "Điều 44 khoản 1"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 38 khoản 2–3"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 41 khoản 1–2"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 39 khoản 2"
+        },
+        {
+          "source": "M",
+          "pin": "Điều 48, Điều 49 khoản 3"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 19 khoản 2 và Phụ lục, Mẫu số 10, 02a"
+        }
+      ],
+      "owner": "Phụ trách bảo vệ dữ liệu",
+      "action": "Điều 21 Luật 91 (cùng Báo cáo Mẫu số 10 và Thông báo Mẫu số 02b tại NĐ 356/392) áp dụng cho cả cá nhân là bên kiểm soát hoặc bên kiểm soát và xử lý dữ liệu; cá nhân và nhóm nhỏ chưa đăng ký hộ kinh doanh không tự hưởng miễn trừ tại khoản 3 Điều 38. Rà ngay với tư vấn pháp lý để xác định người đứng tên và chuẩn bị hồ sơ theo Mẫu số 10 + 02b (nếu xử lý dữ liệu thật), hoặc đánh giá nhu cầu đăng ký hộ kinh doanh/doanh nghiệp trước khi mở rộng.",
+      "evidence": "Mốc đầu, hồ sơ có phạm vi liên quan, tài liệu đính kèm và bằng chứng gửi hoặc tiếp nhận.",
+      "completion": "Đã có kết luận rà soát pháp lý về tư cách chủ thể đứng tên, phạm vi áp dụng Điều 21 và kế hoạch lập hồ sơ hoặc đăng ký kinh doanh phù hợp.",
+      "tipIds": [
+        "TIP_VC_TRACKING"
+      ],
+      "note": "Hồ sơ theo NĐ 13 được tiếp nhận trước 01/01/2026 có thể tiếp tục sử dụng theo Điều 39. Hồ sơ tiếp nhận trước 15/11/2026 cần đối chiếu chuyển tiếp theo NĐ 392. Đã gửi chưa chứng minh đúng hạn hay được thẩm định đạt. Với hộ kinh doanh (S03=HOUSEHOLD), được miễn khi không thuộc ba trường hợp loại trừ tại khoản 3 Điều 38. Với cá nhân/nhóm chưa lập pháp nhân (S03=INDIV), chuyển REVIEW để rà phạm vi áp dụng Điều 21, người đứng tên và nhu cầu đăng ký kinh doanh. Khi S04=PRE_BETA, chưa phát sinh mốc 60 ngày cho tới ngày đầu xử lý dữ liệu người dùng thật.",
+      "priority": 1
+    },
+    {
+      "id": "HS03",
+      "status": "NA",
+      "title": "Hồ sơ của bên chỉ xử lý theo yêu cầu",
+      "trace": {
+        "decisive": [
+          "P02"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (P02: Chúng tôi quyết định và trực tiếp xử lý). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 21 khoản 3, 5"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 19 khoản 1, 4"
+        },
+        {
+          "source": "M",
+          "pin": "Điều 44 khoản 1"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 38 khoản 2–3"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 41 khoản 1–2"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 39 khoản 2"
+        },
+        {
+          "source": "M",
+          "pin": "Điều 48, Điều 49 khoản 3"
+        }
+      ],
+      "owner": "Pháp chế hợp đồng",
+      "action": "Kiểm tra thỏa thuận về lập, lưu hồ sơ và đối chiếu quy định về việc gửi theo vai trò cụ thể. Không gán tự động thủ tục của bên kiểm soát.",
+      "evidence": "Thỏa thuận, hồ sơ và xác nhận trách nhiệm.",
+      "completion": "Phân công trách nhiệm trong thỏa thuận đã được đối chiếu với việc bên xử lý thực sự phải lập và giữ.",
+      "tipIds": [],
+      "note": "Chỉ áp dụng cho vai trò thuần xử lý (P02=PROC).",
+      "priority": 1
+    },
+    {
+      "id": "HS04",
+      "status": "REVIEW",
+      "title": "Đầu mối bảo vệ dữ liệu cá nhân",
+      "trace": {
+        "decisive": [
+          "S03",
+          "P01"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "T",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí có dấu hiệu cần rà soát riêng với người phụ trách hoặc tư vấn pháp lý (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh; P01: Có).",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 33 khoản 2"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 13, Điều 15–16"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 38 khoản 2–3"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 41 khoản 1–2"
+        }
+      ],
+      "owner": "Lãnh đạo doanh nghiệp",
+      "action": "Khoản 2 Điều 33 Luật 91 ghi chủ thể là cơ quan, tổ chức; cá nhân hoặc nhóm nhỏ chưa lập pháp nhân không tự áp chế độ miễn khoản 3 Điều 38. Rà phạm vi áp dụng khi chuyển đổi sang hộ kinh doanh/doanh nghiệp và tối thiểu phân công rõ một thành viên trong nhóm làm đầu mối bảo vệ dữ liệu cá nhân.",
+      "evidence": "Quyết định hoặc hợp đồng và hồ sơ năng lực.",
+      "completion": "Đã rà phạm vi khoản 2 Điều 33 theo tư cách thực tế và ghi nhận rõ thành viên làm đầu mối bảo vệ dữ liệu trong nhóm.",
+      "tipIds": [
+        "TIP_VC_OWNERSHIP"
+      ],
+      "note": "Hộ kinh doanh được miễn có điều kiện theo khoản 3 Điều 38 giống doanh nghiệp siêu nhỏ. Với cá nhân hoặc nhóm nhỏ chưa lập pháp nhân (S03=INDIV), chuyển REVIEW để đối chiếu phạm vi khoản 2 Điều 33 và tối thiểu phân công rõ một người trong nhóm làm đầu mối bảo vệ dữ liệu.",
+      "priority": 2
+    },
+    {
+      "id": "HS05",
+      "status": "NA",
+      "title": "Cập nhật hồ sơ đã gửi",
+      "trace": {
+        "decisive": [
+          "S03",
+          "X06"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh; X06: Chưa hoàn tất việc lập, giữ sẵn hoặc gửi). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 22 khoản 1–3, Điều 39 khoản 2"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 20 khoản 3"
+        },
+        {
+          "source": "M",
+          "pin": "Điều 45"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 38 khoản 2–3"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 41 khoản 1–2"
+        }
+      ],
+      "owner": "Phụ trách bảo vệ dữ liệu",
+      "action": "Xem có thuộc diện phải cập nhật không. Nếu có, tách trường hợp cập nhật ngay tại khoản 2 khỏi cập nhật định kỳ 6 tháng khi có thay đổi.",
+      "evidence": "Bảng thay đổi, ngày phát sinh và bản cập nhật.",
+      "completion": "Đã xác định hồ sơ bị ảnh hưởng, thời điểm cập nhật và bằng chứng hoàn tất bước áp dụng cho từng bộ.",
+      "tipIds": [],
+      "note": "Chỉ rà thay đổi với hồ sơ đã khai. Tách hồ sơ xử lý và hồ sơ chuyển khi kiểm tra thực tế.",
+      "priority": 1
+    },
+    {
+      "id": "CL01",
+      "status": "GAP",
+      "title": "Mã hóa khi lưu trên cloud",
+      "trace": {
+        "decisive": [
+          "P01",
+          "C01",
+          "C02"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (P01: Có; C01: Có; C02: Không).",
+      "cites": [
+        {
+          "source": "G",
+          "pin": "Điều 12 khoản 1, 4"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 30 khoản 3"
+        }
+      ],
+      "owner": "Kỹ thuật hạ tầng",
+      "action": "Kiểm tra từng kho chính, bản sao và bản sao lưu. Bật mã hóa cho phần còn thiếu và kiểm tra lại.",
+      "evidence": "Cấu hình lưu trữ và sao lưu.",
+      "completion": "Đã kiểm tra việc mã hóa của kho chính, bản sao và bản sao lưu có dữ liệu của luồng.",
+      "tipIds": [
+        "TIP_BACKUP_RESTORE",
+        "TIP_VC_DEFAULTS"
+      ],
+      "note": "Phân biệt mã hóa kho lưu cloud với mã hóa ổ đĩa thiết bị đầu cuối.",
+      "priority": 1
+    },
+    {
+      "id": "CL02",
+      "status": "OK",
+      "title": "Mã hóa khi truyền trên cloud",
+      "trace": {
+        "decisive": [
+          "P01",
+          "C01",
+          "C03"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "T"
+        ]
+      },
+      "why": "Người dùng tự khai đã thực hiện nội dung được hỏi (P01: Có; C01: Có; C03: Có). Công cụ không xác minh tài liệu hoặc cấu hình thực tế.",
+      "cites": [
+        {
+          "source": "G",
+          "pin": "Điều 12 khoản 1, 4"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 30 khoản 3"
+        }
+      ],
+      "owner": "Kỹ thuật hạ tầng",
+      "action": "Kiểm tra mọi kết nối mang dữ liệu cá nhân và xác nhận cơ chế mã hóa khi truyền.",
+      "evidence": "Sơ đồ kết nối và cấu hình mã hóa.",
+      "completion": "Đã kiểm tra việc mã hóa tại từng chặng truyền dữ liệu đi và về.",
+      "tipIds": [],
+      "note": "Không tự kiểm tra chứng chỉ số hay cấu hình TLS thực tế.",
+      "priority": 1
+    },
+    {
+      "id": "CL03",
+      "status": "GAP",
+      "title": "Quyền truy cập cloud",
+      "trace": {
+        "decisive": [
+          "P01",
+          "C01",
+          "C04"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (P01: Có; C01: Có; C04: Không).",
+      "cites": [
+        {
+          "source": "G",
+          "pin": "Điều 12 khoản 1, 4"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 30 khoản 3"
+        }
+      ],
+      "owner": "Kỹ thuật hạ tầng",
+      "action": "Rà quyền theo công việc, thu hồi quyền thừa và thử truy cập bằng tài khoản mẫu.",
+      "evidence": "Bảng quyền và biên bản rà soát.",
+      "completion": "Quyền thừa được gỡ và phép thử tài khoản không có quyền bị từ chối.",
+      "tipIds": [
+        "TIP_VC_DEFAULTS"
+      ],
+      "note": "Không quét cấu hình IAM hoặc RLS tự động; chỉ ghi nhận tự khai.",
+      "priority": 1
+    },
+    {
+      "id": "CL04",
+      "status": "GAP",
+      "title": "Vai trò và điều khoản bảo mật cloud",
+      "trace": {
+        "decisive": [
+          "P01",
+          "C01",
+          "C05",
+          "C06"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (P01: Có; C01: Có; C05: Có; C06: Không).",
+      "cites": [
+        {
+          "source": "G",
+          "pin": "Điều 12 khoản 2 điểm b–c"
+        }
+      ],
+      "owner": "Pháp chế và hạ tầng",
+      "action": "Lập sơ đồ các bên, ghi trách nhiệm và yêu cầu bảo mật vào thỏa thuận với nhà cung cấp.",
+      "evidence": "Sơ đồ luồng và điều khoản hợp đồng.",
+      "completion": "Điều khoản có hiệu lực mô tả các bên, luồng, trách nhiệm và yêu cầu bảo mật, kỹ thuật, tổ chức.",
+      "tipIds": [
+        "TIP_VENDOR_FOLLOWUP",
+        "TIP_VC_OWNERSHIP"
+      ],
+      "note": "Chỉ xét điểm b và c. Xem riêng CL05–CL07 cho điểm a. Chưa đánh giá trọn khoản 2 (các điểm d, đ, e, g) hoặc toàn bộ nghĩa vụ nhà cung cấp tại khoản 3.",
+      "priority": 2
+    },
+    {
+      "id": "CL05",
+      "status": "GAP",
+      "title": "Điều khoản chấp hành pháp luật Việt Nam",
+      "trace": {
+        "decisive": [
+          "P01",
+          "C01",
+          "C05",
+          "C07"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (P01: Có; C01: Có; C05: Có; C07: Không).",
+      "cites": [
+        {
+          "source": "G",
+          "pin": "Điều 12 khoản 2 điểm a"
+        }
+      ],
+      "owner": "Pháp chế và mua sắm",
+      "action": "Đọc điều khoản hiện hành. Nếu thiếu, đề nghị nhà cung cấp bổ sung nội dung về pháp luật Việt Nam trong hợp đồng hoặc phụ lục có hiệu lực.",
+      "evidence": "Điều khoản, phiên bản hợp đồng và phụ lục có hiệu lực.",
+      "completion": "Bản hợp đồng hoặc phụ lục có hiệu lực nêu rõ việc chấp hành pháp luật Việt Nam về bảo vệ dữ liệu cá nhân.",
+      "tipIds": [
+        "TIP_VENDOR_FOLLOWUP",
+        "TIP_VC_OWNERSHIP"
+      ],
+      "note": "Chỉ xét phần chấp hành pháp luật về bảo vệ dữ liệu cá nhân. Đề nghị đã gửi và biện pháp bù chưa chứng minh rằng điều khoản đã được bổ sung.",
+      "priority": 2
+    },
+    {
+      "id": "CL06",
+      "status": "GAP",
+      "title": "Cung cấp thông tin đầu mối trong quan hệ cloud",
+      "trace": {
+        "decisive": [
+          "P01",
+          "C01",
+          "C05",
+          "C08"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (P01: Có; C01: Có; C05: Có; C08: Không).",
+      "cites": [
+        {
+          "source": "G",
+          "pin": "Điều 12 khoản 2 điểm a"
+        }
+      ],
+      "owner": "Phụ trách bảo vệ dữ liệu",
+      "action": "Xác định thông tin đầu mối cần cung cấp và kiểm tra việc chuyển thông tin cho bên liên quan.",
+      "evidence": "Điều khoản hoặc bản ghi cung cấp thông tin đầu mối.",
+      "completion": "Có bằng chứng thông tin đúng đầu mối đã được cung cấp tới bên liên quan.",
+      "tipIds": [
+        "TIP_VENDOR_FOLLOWUP"
+      ],
+      "note": "HS04 xét bố trí đầu mối. CL06 xét việc cung cấp thông tin theo điểm a. Không tự suy diễn quan hệ miễn trừ. Với cá nhân hoặc chủ thể miễn HS04, rà việc ghi nhận thông tin liên hệ của người chịu trách nhiệm bảo vệ dữ liệu trong tài khoản/DPA.",
+      "priority": 2
+    },
+    {
+      "id": "CL07",
+      "status": "REVIEW",
+      "title": "Thủ tục liên quan đến hợp đồng cloud",
+      "trace": {
+        "decisive": [
+          "P01",
+          "C01",
+          "C05",
+          "C09"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí có dấu hiệu cần rà soát riêng với người phụ trách hoặc tư vấn pháp lý (P01: Có; C01: Có; C05: Có; C09: Cần rà phạm vi hoặc chưa phát sinh thủ tục).",
+      "cites": [
+        {
+          "source": "G",
+          "pin": "Điều 12 khoản 2 điểm a"
+        }
+      ],
+      "owner": "Pháp chế",
+      "action": "Xác minh riêng xem hợp đồng cloud đang xét có làm phát sinh thủ tục hành chính cụ thể nào về bảo vệ dữ liệu cá nhân hay không (tách biệt với HS02, HS05 và XB01); không mặc định phát sinh thủ tục mới chỉ vì ký hợp đồng hoặc chấp nhận điều khoản cloud.",
+      "evidence": "Bảng thủ tục, căn cứ và chứng từ tương ứng.",
+      "completion": "Đã có kết luận xác minh về việc có hay không phát sinh thủ tục hành chính liên quan đến hợp đồng cloud này.",
+      "tipIds": [
+        "TIP_VENDOR_FOLLOWUP"
+      ],
+      "note": "Chỉ ghi nhận lời khai. Cần rà riêng nếu chưa xác định phạm vi. Xem độc lập HS02, HS05 và XB01. Không mặc định phát sinh thủ tục mới chỉ vì ký hợp đồng.",
+      "priority": 2
+    },
+    {
+      "id": "AI01",
+      "status": "GAP",
+      "title": "Rủi ro khi AI xử lý dữ liệu cá nhân",
+      "trace": {
+        "decisive": [
+          "P01",
+          "A01",
+          "A02"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (P01: Có; A01: Có; A02: Không).",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 30 khoản 1, 4"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 10 khoản 2"
+        }
+      ],
+      "owner": "Phụ trách AI và dữ liệu",
+      "action": "Xem dữ liệu gửi đi, dữ liệu được suy luận và hậu quả với từng nhóm cá nhân. Phân loại rủi ro để chọn cách bảo vệ.",
+      "evidence": "Bản phân loại rủi ro xử lý dữ liệu.",
+      "completion": "Rủi ro với cá nhân được phân loại theo luồng và gắn với biện pháp bảo vệ đã chọn.",
+      "tipIds": [
+        "TIP_TRAINING",
+        "TIP_AI_INPUT",
+        "TIP_VC_PROMPT"
+      ],
+      "note": "Chỉ xét phân loại rủi ro xử lý dữ liệu cá nhân bằng AI, tách biệt với phân loại hệ thống AI theo Luật 134.",
+      "priority": 1
+    },
+    {
+      "id": "AI02",
+      "status": "GAP",
+      "title": "Thông tin và lựa chọn khi AI xử lý tự động",
+      "trace": {
+        "decisive": [
+          "P01",
+          "P02",
+          "A01",
+          "A03",
+          "A04"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (P01: Có; P02: Chúng tôi quyết định và trực tiếp xử lý; A01: Có; A03: Có; A04: Không).",
+      "cites": [
+        {
+          "source": "G",
+          "pin": "Điều 10 khoản 3"
+        }
+      ],
+      "owner": "Chủ sản phẩm",
+      "action": "Giải thích nguyên tắc xử lý và ảnh hưởng. Cung cấp rồi thử phương án không tham gia.",
+      "evidence": "Thông báo và kết quả thử từ chối.",
+      "completion": "Đã kiểm tra thông báo, giải thích ảnh hưởng và khả năng từ chối tham gia trong thực tế.",
+      "tipIds": [
+        "TIP_AI_INPUT"
+      ],
+      "note": "Không thẩm định chất lượng nội dung giải thích thuật toán thực tế.",
+      "priority": 1
+    },
+    {
+      "id": "AI08",
+      "status": "REVIEW",
+      "title": "Đánh giá tuân thủ hằng năm khi AI xử lý dữ liệu cá nhân",
+      "trace": {
+        "decisive": [
+          "S04",
+          "P01",
+          "A01"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí có dấu hiệu cần rà soát riêng với người phụ trách hoặc tư vấn pháp lý (S04: Sắp mở beta cho người dùng thật (đã chốt luồng dữ liệu dự kiến, chuẩn bị đưa người dùng thật bên ngoài nhóm phát triển vào sử dụng); P01: Có; A01: Có).",
+      "cites": [
+        {
+          "source": "G",
+          "pin": "Điều 10 khoản 5 điểm đ"
+        }
+      ],
+      "owner": "Phụ trách bảo vệ dữ liệu và AI",
+      "action": "Chưa phát sinh kỳ đánh giá tuân thủ hằng năm do sản phẩm chưa mở cho người dùng thật. Ghi nhận mốc ngày dự kiến mở beta, phân công người phụ trách và đặt lịch thực hiện đánh giá tuân thủ định kỳ 01 năm/lần kể từ ngày bắt đầu xử lý dữ liệu thật.",
+      "evidence": "Biên bản hoặc kết quả đánh giá có kỳ, phạm vi và đầu mối.",
+      "completion": "Đã ghi mốc mở beta dự kiến, người phụ trách và lịch nhắc rà tuân thủ hằng năm sau khi vận hành thật. Đây là bước chuẩn bị, chưa thay cho biên bản đánh giá kỳ đầu.",
+      "tipIds": [
+        "TIP_TRAINING"
+      ],
+      "note": "Chu kỳ một năm một lần. Khi đang chuẩn bị mở beta (S04=PRE_BETA) hoặc chưa đến kỳ đầu thì đặt lịch kiểm tra từ ngày mở beta/vận hành. Nếu vướng phạm vi thì xác minh riêng. Không tự kết luận trễ hạn hoặc miễn. Đã đánh giá không đồng nghĩa mọi vấn đề đã được khắc phục.",
+      "priority": 2
+    },
+    {
+      "id": "AI03",
+      "status": "GAP",
+      "title": "Nhà cung cấp tự phân loại hệ thống",
+      "trace": {
+        "decisive": [
+          "A01",
+          "A05",
+          "A06",
+          "A07",
+          "A09"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (A01: Có; A05: Cung cấp hoặc đưa vào sử dụng dưới tên, thương hiệu của mình (kể cả cá nhân hoặc nhóm nhỏ đóng gói ứng dụng AI dùng API mô hình của bên thứ ba); A06: Từ 15/08/2026 đến ngày đánh giá, hoặc chuẩn bị đưa vào sử dụng (mở beta); A07: Không; A09: Đã đối chiếu và không thấy mục phù hợp).",
+      "cites": [
+        {
+          "source": "A",
+          "pin": "Điều 10 khoản 1, Điều 35 khoản 1–2"
+        },
+        {
+          "source": "I",
+          "pin": "Điều 6 khoản 1–3"
+        },
+        {
+          "source": "J",
+          "pin": "Điều 4 khoản 1–3"
+        }
+      ],
+      "owner": "Nhà cung cấp AI",
+      "action": "Xác định hệ thống, phiên bản và căn cứ phân loại trước khi đưa vào sử dụng. Xem riêng lộ trình áp dụng.",
+      "evidence": "Kết quả phân loại và thời điểm vận hành.",
+      "completion": "Có kết quả tự phân loại đúng phiên bản, căn cứ và thời điểm trước sử dụng khi thuộc diện.",
+      "tipIds": [],
+      "note": "Không tự gán mức rủi ro. Lưu ý Điều 11 Luật 134 (minh bạch và gắn nhãn nội dung AI) cần rà riêng; nhà cung cấp tích hợp API bên thứ ba xem thêm Điều 12 khoản 3 và khoản 7 NĐ 142.",
+      "priority": 1
+    },
+    {
+      "id": "AI04",
+      "status": "NA",
+      "title": "Thông báo kết quả phân loại trung bình hoặc cao",
+      "trace": {
+        "decisive": [
+          "A07"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "U",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (A07: Không). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "A",
+          "pin": "Điều 10 khoản 3, Điều 35 khoản 1–2"
+        },
+        {
+          "source": "I",
+          "pin": "Điều 14 khoản 1–3, Điều 46 khoản 1"
+        },
+        {
+          "source": "J",
+          "pin": "Điều 4 khoản 1–3"
+        }
+      ],
+      "owner": "Nhà cung cấp AI",
+      "action": "Đối chiếu hồ sơ và kênh thông báo với Bộ Khoa học và Công nghệ, kiểm tra mốc chuyển tiếp.",
+      "evidence": "Xác nhận thông báo và ngày đưa vào sử dụng.",
+      "completion": "Kết quả thông báo có bằng chứng gửi đúng nơi, đúng hệ thống và mốc áp dụng đã xác minh.",
+      "tipIds": [],
+      "note": "Chưa đánh giá chi tiết nội dung hồ sơ Điều 12 NĐ 142 hay nghĩa vụ minh bạch tại Điều 11 Luật 134.",
+      "priority": 1
+    },
+    {
+      "id": "AI05",
+      "status": "NA",
+      "title": "Phân loại lại sau khi thay đổi rủi ro",
+      "trace": {
+        "decisive": [
+          "A05"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "F",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (A05: Cung cấp hoặc đưa vào sử dụng dưới tên, thương hiệu của mình (kể cả cá nhân hoặc nhóm nhỏ đóng gói ứng dụng AI dùng API mô hình của bên thứ ba)). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "A",
+          "pin": "Điều 10 khoản 2, Điều 35"
+        },
+        {
+          "source": "I",
+          "pin": "Điều 6 khoản 4"
+        },
+        {
+          "source": "J",
+          "pin": "Điều 4"
+        }
+      ],
+      "owner": "Bên triển khai AI",
+      "action": "Phối hợp nhà cung cấp kiểm tra lại rủi ro mới và ghi nhận kết quả.",
+      "evidence": "Biên bản rà soát thay đổi và kết quả phân loại lại.",
+      "completion": "Có kết quả phối hợp phân loại lại gắn với thay đổi đã nhận diện.",
+      "tipIds": [],
+      "note": "Không đánh giá mức độ thay đổi kỹ thuật cụ thể hoặc nghĩa vụ minh bạch tại Điều 11 Luật 134.",
+      "priority": 1
+    },
+    {
+      "id": "AI06",
+      "status": "NA",
+      "title": "Đối chiếu danh mục hệ thống AI rủi ro cao",
+      "trace": {
+        "decisive": [
+          "A07",
+          "A09"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (A07: Không; A09: Đã đối chiếu và không thấy mục phù hợp). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "J",
+          "pin": "Điều 1–2, Phụ lục"
+        },
+        {
+          "source": "I",
+          "pin": "Điều 6 khoản 3, Điều 8 khoản 1–2, 5, Điều 13"
+        },
+        {
+          "source": "A",
+          "pin": "Điều 9 khoản 1, Điều 10 khoản 1–4"
+        }
+      ],
+      "owner": "Pháp chế và phụ trách AI",
+      "action": "Đối chiếu đúng dòng danh mục, tiêu chí, căn cứ loại trừ và yêu cầu đánh giá sự phù hợp. Chuyển chuyên gia khi có tín hiệu hoặc kết quả trái nhau.",
+      "evidence": "Mục danh mục, hồ sơ chức năng và ý kiến về loại trừ.",
+      "completion": "Đã đối chiếu dòng danh mục, trường hợp loại trừ và yêu cầu đánh giá sự phù hợp với người phụ trách.",
+      "tipIds": [],
+      "note": "Không tự gắn rủi ro cao hoặc tự miễn theo câu trả lời về giám sát con người.",
+      "priority": 1
+    },
+    {
+      "id": "AI07",
+      "status": "NA",
+      "title": "Thời điểm áp dụng nghĩa vụ hệ thống AI",
+      "trace": {
+        "decisive": [
+          "A06",
+          "A09"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (A06: Từ 15/08/2026 đến ngày đánh giá, hoặc chuẩn bị đưa vào sử dụng (mở beta); A09: Đã đối chiếu và không thấy mục phù hợp). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "A",
+          "pin": "Điều 35 khoản 1–2"
+        },
+        {
+          "source": "J",
+          "pin": "Điều 3 khoản 1, Điều 4 khoản 1–3"
+        },
+        {
+          "source": "I",
+          "pin": "Điều 46 khoản 1"
+        }
+      ],
+      "owner": "Pháp chế và phụ trách AI",
+      "action": "Đối chiếu ngày vận hành, lĩnh vực, danh mục và yêu cầu tạm dừng riêng nếu có. Xác nhận hạn theo đúng nhánh trước khi kết luận.",
+      "evidence": "Mốc vận hành và bảng đối chiếu chuyển tiếp.",
+      "completion": "Đã đối chiếu ngày vận hành, lĩnh vực, phạm vi chuyển tiếp và mốc thực hiện cho chính phiên bản này.",
+      "tipIds": [],
+      "note": "Chưa xác định thời hạn cá biệt. Chuyển tiếp của hệ thống AI không xóa các kiểm tra dữ liệu cá nhân.",
+      "priority": 2
+    },
+    {
+      "id": "XB01",
+      "status": "GAP",
+      "title": "Hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
+      "trace": {
+        "decisive": [
+          "S03",
+          "P01",
+          "X01",
+          "X03",
+          "X05",
+          "X06"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "F",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh; P01: Có; X01: Dữ liệu đang lưu tại Việt Nam được chuyển tới nơi lưu ngoài Việt Nam (ví dụ BaaS/cloud chọn vùng Singapore, Mỹ, châu Âu), kể cả khi đồng thời dùng cloud nước ngoài; X03: Có; X05: Không; X06: Chưa hoàn tất việc lập, giữ sẵn hoặc gửi).",
+      "cites": [
+        {
+          "source": "P",
+          "pin": "Điều 20 khoản 1 điểm a–c, khoản 2–3, khoản 6 điểm a–d"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 17 khoản 1, 3, Điều 18 khoản 4"
+        },
+        {
+          "source": "M",
+          "pin": "Điều 43 khoản 1"
+        },
+        {
+          "source": "P",
+          "pin": "Điều 39 khoản 2"
+        },
+        {
+          "source": "M",
+          "pin": "Điều 48, Điều 49 khoản 3"
+        },
+        {
+          "source": "G",
+          "pin": "Điều 18 khoản 2 và Phụ lục, Mẫu số 09, 01a"
+        }
+      ],
+      "owner": "Phụ trách bảo vệ dữ liệu",
+      "action": "Điều 20 Luật 91 áp dụng cho cả tổ chức, hộ kinh doanh và cá nhân và không được miễn theo Điều 38. Trước khi mở beta, rà lại kiến trúc lưu trữ/gọi API ngoài Việt Nam xem có cần chuyển dữ liệu cá nhân ra nước ngoài hay không; nếu giữ luồng chuyển, chuẩn bị sẵn Báo cáo Mẫu số 09, Thông báo Mẫu số 01a (tổ chức) hoặc Mẫu số 01b (cá nhân) cùng thỏa thuận chuyển giao liên quan. Lưu ý: chưa phát sinh mốc 60 ngày cho tới ngày đầu tiên chuyển dữ liệu người dùng thật.",
+      "evidence": "Mốc đầu, hồ sơ có phạm vi liên quan, tài liệu đính kèm và bằng chứng gửi hoặc tiếp nhận.",
+      "completion": "Đã chốt kiến trúc trước mở beta (loại bỏ đường chuyển không cần thiết hoặc chuẩn bị sẵn thành phần hồ sơ Mẫu số 09 + 01a/01b) và đặt kế hoạch gửi trong 60 ngày kể từ ngày đầu chuyển dữ liệu thật.",
+      "tipIds": [
+        "TIP_VC_TRACKING"
+      ],
+      "dossier": {
+        "kind": "Hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
+        "question": "X06",
+        "trigger": "Ngày đầu tiên chuyển dữ liệu cá nhân xuyên biên giới, đối chiếu mốc 60 ngày (khi S04=PRE_BETA chưa phát sinh mốc 60 ngày cho tới ngày đầu chuyển dữ liệu người dùng thật)",
+        "report": "09",
+        "notice": "01a",
+        "attachments": [
+          "Báo cáo đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới (Mẫu số 09)",
+          "Thông báo gửi hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới (Mẫu số 01a đối với tổ chức; đối chiếu Mẫu số 01b theo Phụ lục NĐ 356 và Điều 43 NĐ 392 nếu là cá nhân hoặc hộ kinh doanh)",
+          "Bản sao hợp đồng hoặc văn bản chuyển giao ràng buộc trách nhiệm hai bên",
+          "Tài liệu bảo vệ dữ liệu cá nhân liên quan của bên chuyển"
+        ],
+        "pins": [
+          "P Điều 20 khoản 2",
+          "G Điều 18 khoản 2, 4 và Phụ lục",
+          "M Điều 43 khoản 1"
+        ]
+      },
+      "note": "Hồ sơ theo NĐ 13 được tiếp nhận trước 01/01/2026 có thể tiếp tục sử dụng theo Điều 39. Hồ sơ tiếp nhận trước 15/11/2026 cần đối chiếu chuyển tiếp theo NĐ 392. Đã gửi chưa chứng minh đúng hạn hay được thẩm định đạt. Ngoại lệ lưu trên cloud (employeeOnly) chỉ bật tự động cho cơ quan, tổ chức (S03=ORG) đối với dữ liệu người lao động của chính đơn vị trong luồng đang xét. Doanh nghiệp nhỏ, siêu nhỏ, hộ kinh doanh và cá nhân không được miễn hồ sơ chuyển theo Điều 38. Khi S04=PRE_BETA, chưa phát sinh mốc 60 ngày cho tới ngày đầu chuyển dữ liệu người dùng thật.",
+      "priority": 1
+    },
+    {
+      "id": "AN01",
+      "status": "NA",
+      "title": "Phương án ứng cứu khẩn cấp",
+      "trace": {
+        "decisive": [
+          "S03"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "F",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "N",
+          "pin": "Điều 41 khoản 2–3, 7"
+        }
+      ],
+      "owner": "Phụ trách an ninh",
+      "action": "Lập phương án, ghi đầu mối xử lý và báo cáo ngay khi có sự cố. Thử với tình huống giả.",
+      "evidence": "Phương án ứng cứu và đầu mối.",
+      "completion": "Phương án được giao người phụ trách, có đầu mối liên lạc và kết quả thử luồng ứng cứu.",
+      "tipIds": [],
+      "note": "Chỉ áp dụng cho doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam (S03=ORG, N01=Y).",
+      "priority": 1
+    },
+    {
+      "id": "AN02",
+      "status": "NA",
+      "title": "Cảnh báo và hướng dẫn người dùng",
+      "trace": {
+        "decisive": [
+          "S03"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "F",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "N",
+          "pin": "Điều 41 khoản 2, 7"
+        }
+      ],
+      "owner": "Chủ dịch vụ",
+      "action": "Cảnh báo rủi ro trong quá trình sử dụng và công bố cách phòng ngừa.",
+      "evidence": "Hướng dẫn đang công khai.",
+      "completion": "Có hướng dẫn, kênh cảnh báo và kết quả thử gửi thông tin tới đúng nhóm người dùng.",
+      "tipIds": [],
+      "note": "Chỉ áp dụng cho doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam (S03=ORG, N01=Y).",
+      "priority": 2
+    },
+    {
+      "id": "AN03",
+      "status": "NA",
+      "title": "Nơi lưu dữ liệu người dùng tại Việt Nam",
+      "trace": {
+        "decisive": [
+          "S03"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "F",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "N",
+          "pin": "Điều 25 khoản 3, Điều 41 khoản 7"
+        },
+        {
+          "source": "K",
+          "pin": "Điều 19 khoản 1–2, 4–5, Điều 20 khoản 1"
+        }
+      ],
+      "owner": "Kỹ thuật hạ tầng và pháp chế",
+      "action": "Đối chiếu từng loại dữ liệu phải lưu với vị trí lưu tại Việt Nam và khả năng truy xuất. Rà yêu cầu cụ thể và thời hạn riêng.",
+      "evidence": "Bảng vị trí lưu theo loại và kiểm tra truy xuất.",
+      "completion": "Đã xác minh vị trí lưu tại Việt Nam cho từng loại thuộc diện của dịch vụ.",
+      "tipIds": [],
+      "note": "Mốc tối thiểu 24 tháng ở khoản 1 Điều 20 gắn với quy định về yêu cầu lưu trữ. Công cụ chỉ xét vị trí và khả năng truy xuất, không tính thời hạn hay kết luận cấm dùng cloud ngoài nước.",
+      "priority": 1
+    },
+    {
+      "id": "AN04",
+      "status": "NA",
+      "title": "Xác nhận danh mục khi chỉ xử lý một phần",
+      "trace": {
+        "decisive": [
+          "S03"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "F",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "K",
+          "pin": "Điều 19 khoản 4"
+        }
+      ],
+      "owner": "Pháp chế và chủ dịch vụ",
+      "action": "Phối hợp với đầu mối có thẩm quyền để xác nhận dữ liệu thực có. Khi bổ sung, rà nghĩa vụ phối hợp, thông báo và cập nhật. Không thu thêm chỉ để đủ danh mục.",
+      "evidence": "Danh sách thực tế và tài liệu phối hợp.",
+      "completion": "Có hồ sơ phối hợp xác nhận phạm vi danh mục đối với phần dữ liệu thực tế xử lý.",
+      "tipIds": [],
+      "note": "Chỉ áp dụng cho doanh nghiệp xử lý một phần danh mục khoản 1 Điều 19 NĐ 333.",
+      "priority": 2
+    },
+    {
+      "id": "AN05",
+      "status": "NA",
+      "title": "Nhật ký phục vụ điều tra, xử lý vi phạm",
+      "trace": {
+        "decisive": [
+          "S03"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "U",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "N",
+          "pin": "Điều 25 khoản 2 điểm b, Điều 41 khoản 7"
+        },
+        {
+          "source": "K",
+          "pin": "Điều 20 khoản 3"
+        }
+      ],
+      "owner": "Phụ trách an ninh",
+      "action": "Phân định đúng nhật ký thuộc phạm vi, kiểm tra chính sách lưu tối thiểu 12 tháng và bảo vệ truy cập.",
+      "evidence": "Phân loại nhật ký, cấu hình, kết quả kiểm tra lịch sử và kho lưu.",
+      "completion": "Đã xác định đúng loại nhật ký và đối chiếu được cơ chế lưu cùng lịch sử thực tế đủ 12 tháng.",
+      "tipIds": [],
+      "note": "Chỉ xét nhật ký thuộc diện. Hệ thống mới chưa đủ thời gian quan sát thì rà lại, không suy là thiếu hay đủ từ cấu hình. Không áp mốc này cho mọi log. Nghĩa vụ gỡ bỏ thông tin vi phạm trong 24 giờ (06 giờ khẩn cấp) tại cùng điểm b khoản 2 Điều 25 chưa được mô hình hóa tự động.",
+      "priority": 1
+    },
+    {
+      "id": "AN06",
+      "status": "NA",
+      "title": "Dữ liệu chưa khớp danh mục lưu trữ",
+      "trace": {
+        "decisive": [
+          "S03"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "N",
+          "pin": "Điều 25 khoản 2 điểm d, khoản 3"
+        },
+        {
+          "source": "K",
+          "pin": "Điều 19 khoản 1, 4"
+        }
+      ],
+      "owner": "Pháp chế",
+      "action": "So sánh dữ liệu quan hệ, dữ liệu người dùng tạo và danh mục trong nghị định. Xác nhận phạm vi thực tế trước khi loại trừ nghĩa vụ.",
+      "evidence": "Đối chiếu các trường thuộc dịch vụ.",
+      "completion": "Có kết quả đối chiếu dữ liệu thực tế với danh mục và căn cứ giải quyết phần chưa khớp.",
+      "tipIds": [],
+      "note": "Không tự loại trừ nghĩa vụ lưu trữ tại Việt Nam khi còn chênh lệch phạm vi danh mục.",
+      "priority": 2
+    },
+    {
+      "id": "AN07",
+      "status": "REVIEW",
+      "title": "Nghĩa vụ an ninh mạng và tư cách cung cấp dịch vụ trực tuyến của cá nhân, hộ kinh doanh",
+      "trace": {
+        "decisive": [
+          "S03",
+          "N01"
+        ],
+        "missing": [],
+        "values": [
+          "T",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí có dấu hiệu cần rà soát riêng với người phụ trách hoặc tư vấn pháp lý (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh; N01: Có).",
+      "cites": [
+        {
+          "source": "N",
+          "pin": "Điều 25 khoản 2–3, Điều 41 khoản 2–3, 7"
+        },
+        {
+          "source": "K",
+          "pin": "Điều 19 khoản 1–2, Điều 20 khoản 1, 3"
+        }
+      ],
+      "owner": "Người phụ trách sản phẩm và pháp chế",
+      "action": "Rà soát phạm vi áp dụng của Luật An ninh mạng đối với mô hình mở beta hoặc vận hành dưới tư cách cá nhân, nhóm nhỏ hay hộ kinh doanh; xác định thời điểm cần chuyển đổi sang pháp nhân doanh nghiệp hoặc thủ tục chuyên ngành liên quan; đồng thời thiết lập kênh báo sự cố và cảnh báo an toàn cơ bản cho người dùng.",
+      "evidence": "Biên bản rà soát tư cách vận hành, kênh tiếp nhận sự cố và hướng dẫn an toàn công khai.",
+      "completion": "Đã xác nhận phạm vi áp dụng theo tư cách chủ thể thực tế, mốc chuyển đổi pháp nhân (nếu có) và đầu mối xử lý sự cố an ninh cho sản phẩm.",
+      "tipIds": [
+        "TIP_VC_OWNERSHIP"
+      ],
+      "note": "Điều 25, 41 Luật 116 và Điều 19–20 NĐ 333 dùng chủ thể là doanh nghiệp. Tiêu chí này chỉ chuyển rà riêng khi S03 thuộc HOUSEHOLD hoặc INDIV và N01=Y, không tự kết luận áp hay miễn toàn bộ nghĩa vụ an ninh mạng.",
+      "priority": 2
+    },
+    {
+      "id": "HT01",
+      "status": "NA",
+      "title": "Nhân sự an ninh mạng của chủ quản",
+      "trace": {
+        "decisive": [
+          "S03",
+          "H01"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "F",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh; H01: Không). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "R",
+          "pin": "Điều 2, Điều 31 khoản 1 điểm b–c"
+        },
+        {
+          "source": "N",
+          "pin": "Điều 40 khoản 1–2"
+        }
+      ],
+      "owner": "Lãnh đạo chủ quản",
+      "action": "Xác định cấp độ và giao trách nhiệm theo đúng quy mô, thẩm quyền.",
+      "evidence": "Văn bản phân công và căn cứ về cấp độ.",
+      "completion": "Phân công nhân sự hoặc bộ phận có hiệu lực phù hợp cấp độ và vai trò chủ quản.",
+      "tipIds": [],
+      "note": "Chỉ áp dụng cho chủ quản là doanh nghiệp/tổ chức (S03=ORG, H01=Y, H02∈{OWNER, BOTH}).",
+      "priority": 2
+    },
+    {
+      "id": "HT02",
+      "status": "NA",
+      "title": "Hồ sơ đề xuất cấp độ khi đang vận hành",
+      "trace": {
+        "decisive": [
+          "S03",
+          "H01"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "F",
+          "U"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (S03: Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh; H01: Không). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "R",
+          "pin": "Điều 2, Điều 20 khoản 1 điểm a, Điều 21"
+        }
+      ],
+      "owner": "Đơn vị vận hành",
+      "action": "Lập hồ sơ và kiểm tra trình tự thẩm định tương ứng. Phân biệt lập với phê duyệt.",
+      "evidence": "Hồ sơ đề xuất cấp độ.",
+      "completion": "Đã lập hồ sơ đề xuất đúng hệ thống, đúng thủ tục và lưu tình trạng trình duyệt riêng.",
+      "tipIds": [],
+      "note": "Chỉ kiểm tra bước lập hồ sơ đề xuất cấp độ, chưa thẩm định phê duyệt hay biện pháp theo từng cấp độ.",
+      "priority": 1
+    },
+    {
+      "id": "HT03",
+      "status": "NA",
+      "title": "Thủ tục đặc thù, chuyển tiếp hoặc vai trò khác",
+      "trace": {
+        "decisive": [
+          "H01"
+        ],
+        "missing": [],
+        "values": [
+          "F",
+          "F",
+          "T",
+          "F"
+        ]
+      },
+      "why": "Tiêu chí không kích hoạt trong lượt đánh giá này (H01: Không). Xem lại nếu thay đổi vai trò, luồng dữ liệu hoặc phạm vi dịch vụ.",
+      "cites": [
+        {
+          "source": "N",
+          "pin": "Điều 45 khoản 1"
+        },
+        {
+          "source": "R",
+          "pin": "Điều 2, Điều 25, Điều 39 khoản 1"
+        }
+      ],
+      "owner": "Chủ quản và pháp chế",
+      "action": "Xác định tình trạng đầu tư, hồ sơ cũ và thẩm quyền. Rà thủ tục, mốc chuyển tiếp và biện pháp tương ứng.",
+      "evidence": "Quyết định cũ và lịch sử thay đổi.",
+      "completion": "Đã xác nhận thẩm quyền, chế độ chuyển tiếp và trình tự áp dụng cho hệ thống hiện hữu.",
+      "tipIds": [],
+      "note": "Với cá nhân, nhóm nhỏ hoặc hộ kinh doanh có hệ thống đặt tại Việt Nam (H01=Y, S03 thuộc HOUSEHOLD hoặc INDIV), tiêu chí này dùng biến thể rà riêng tư cách chủ quản, trách nhiệm của đơn vị cho thuê hạ tầng và thủ tục cấp độ (nếu phát sinh). Lưu ý mốc chuyển tiếp 01/01/2027 tại khoản 1 Điều 39 NĐ 331 cho hệ thống đang đầu tư trước 01/07/2026.",
+      "priority": 1
+    }
+  ],
+  "disclaimer": "Báo cáo dựa trên thông tin tự khai và các quy định đã được mô hình hóa tại phiên bản ghi trên báo cáo. Công cụ không xác minh mã nguồn, hạ tầng hay hồ sơ thực tế. Kết quả không thay thế chứng nhận, tư vấn hoặc thẩm định pháp lý chính thức."
+}

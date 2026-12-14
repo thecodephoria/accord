@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 3,
+  "release": "vn-2026.12.14-draft.4",
+  "asOf": "2026-12-14",
+  "validFrom": "2026-12-14",
+  "validUntilExclusive": "2027-01-14",
+  "maxReliefWindowDate": "2030-12-31",
+  "sessionMaxAgeMinutes": 480,
+  "timezone": "Asia/Ho_Chi_Minh",
+  "state": "draft",
+  "reviewed": false,
+  "sourceGroups": {
+    "p0Criteria": ["D", "H", "Q", "P", "G", "M", "N", "K", "R"],
+    "p0Sanction": ["V", "W"],
+    "p1Criteria": ["A", "I", "J"],
+    "pending": ["Z"]
+  },
+  "profiles": {
+    "core": {
+      "label": "Phase 1 · P0 · Bản lõi (core)",
+      "disclosure": "Chưa đánh giá phân loại và thông báo của hệ thống AI theo Luật Trí tuệ nhân tạo 134/2025/QH15, Nghị định 142/2026/NĐ-CP và Quyết định 33/2026/QĐ-TTg.",
+      "sources": ["D", "H", "Q", "P", "G", "M", "N", "K", "R", "V", "W"],
+      "criteriaSources": ["D", "H", "Q", "P", "G", "M", "N", "K", "R"],
+      "sanctionSources": ["V", "W"],
+      "excludedQuestions": ["A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12"],
+      "excludedRules": ["AI03", "AI04", "AI05", "AI06", "AI07"],
+      "questions": [
+        "S01", "S02", "S03", "S04",
+        "D01", "D02", "D03", "D04", "D05", "D06",
+        "P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09", "P10", "P11", "P12", "P13", "P14",
+        "E01", "E02", "E03", "E04", "E05", "E06", "E07",
+        "C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09",
+        "A01", "A02", "A03", "A04", "A13", "A14",
+        "X01", "X02", "X03", "X04", "X05", "X06", "X07",
+        "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08",
+        "H01", "H02", "H03", "H04", "H05"
+      ],
+      "rules": [
+        "SC01",
+        "DL01", "DL02", "DL03", "DL04", "DL05", "DL06", "DL07",
+        "CN01", "CN02", "CN03", "CN04", "CN05", "CN06", "CN07", "CN08", "CN09", "CN10",
+        "HS01", "HS02", "HS03", "HS04", "HS05",
+        "CL01", "CL02", "CL03", "CL04", "CL05", "CL06", "CL07",
+        "AI01", "AI02", "AI08",
+        "XB01",
+        "AN01", "AN02", "AN03", "AN04", "AN05", "AN06", "AN07",
+        "HT01", "HT02", "HT03"
+      ]
+    },
+    "full": {
+      "label": "Phase 1 · P1 · Bản đầy đủ (full)",
+      "disclosure": "Đánh giá đầy đủ Phase 1 gồm dữ liệu số, dữ liệu cá nhân, cloud, chuyển xuyên biên giới, an ninh mạng, hệ thống thông tin và vai trò/phân loại/thông báo hệ thống AI. Vẫn cần rà riêng rủi ro cao, chuyển tiếp, nghĩa vụ đăng ký kinh doanh/thuế và quy định chuyên ngành.",
+      "sources": ["D", "H", "Q", "P", "G", "M", "N", "K", "R", "V", "W", "A", "I", "J"],
+      "criteriaSources": ["D", "H", "Q", "P", "G", "M", "N", "K", "R", "A", "I", "J"],
+      "sanctionSources": ["V", "W"],
+      "excludedQuestions": [],
+      "excludedRules": [],
+      "questions": [
+        "S01", "S02", "S03", "S04",
+        "D01", "D02", "D03", "D04", "D05", "D06",
+        "P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09", "P10", "P11", "P12", "P13", "P14",
+        "E01", "E02", "E03", "E04", "E05", "E06", "E07",
+        "C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09",
+        "A01", "A02", "A03", "A04", "A13", "A14", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12",
+        "X01", "X02", "X03", "X04", "X05", "X06", "X07",
+        "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08",
+        "H01", "H02", "H03", "H04", "H05"
+      ],
+      "rules": [
+        "SC01",
+        "DL01", "DL02", "DL03", "DL04", "DL05", "DL06", "DL07",
+        "CN01", "CN02", "CN03", "CN04", "CN05", "CN06", "CN07", "CN08", "CN09", "CN10",
+        "HS01", "HS02", "HS03", "HS04", "HS05",
+        "CL01", "CL02", "CL03", "CL04", "CL05", "CL06", "CL07",
+        "AI01", "AI02", "AI08", "AI03", "AI04", "AI05", "AI06", "AI07",
+        "XB01",
+        "AN01", "AN02", "AN03", "AN04", "AN05", "AN06", "AN07",
+        "HT01", "HT02", "HT03"
+      ]
+    }
+  },
+  "reviewSummary": {
+    "ledgerFile": "data/legal-review.csv",
+    "totalRows": 118,
+    "criterionRows": 112,
+    "sanctionRows": 5,
+    "scheduledRows": 1,
+    "approvalStatus": "pending"
+  },
+  "sanctionOrder": ["CN05", "CN06", "HS02", "XB01", "DL01"],
+  "sanctionRule": {
+    "requireStatus": "GAP",
+    "requireStage": "LIVE",
+    "hiddenWhenStages": ["PRE_BETA", "UNKNOWN"]
+  },
+  "sanctions": [
+    {
+      "rule": "CN05",
+      "source": "V",
+      "pin": "Điều 43 khoản 1 điểm b, c, đ",
+      "guide": "Xác định cụ thể việc ép đồng ý, cài mặc định hoặc thiếu thông tin. Kết quả tự khai chưa xác định vi phạm.",
+      "requireStatus": "GAP",
+      "requireStage": "LIVE"
+    },
+    {
+      "rule": "CN06",
+      "source": "V",
+      "pin": "Điều 43 khoản 1 điểm d",
+      "guide": "Phân biệt cơ chế xin đồng ý không kiểm chứng được với việc thất lạc một bản ghi. Kết quả tự khai chưa xác định vi phạm.",
+      "requireStatus": "GAP",
+      "requireStage": "LIVE"
+    },
+    {
+      "rule": "HS02",
+      "source": "V",
+      "pin": "Điều 55 khoản 1 điểm a–b",
+      "guide": "Tách việc lập, duy trì và gửi. Đối chiếu ngày xử lý đầu tiên, ngoại lệ và chuyển tiếp. Kết quả tự khai chưa xác định vi phạm hay trễ hạn.",
+      "requireStatus": "GAP",
+      "requireStage": "LIVE"
+    },
+    {
+      "rule": "XB01",
+      "source": "V",
+      "pin": "Điều 56 khoản 1 điểm a, b, đ",
+      "guide": "Phân biệt chưa lập, chưa sẵn sàng và chưa gửi. Xác nhận ngày đầu chuyển và ngoại lệ. Kết quả tự khai chưa xác định vi phạm hay trễ hạn.",
+      "requireStatus": "GAP",
+      "requireStage": "LIVE"
+    },
+    {
+      "rule": "DL01",
+      "source": "W",
+      "pin": "Điều 1 khoản 2, Điều 2 khoản 2, Điều 9 khoản 1 điểm a, Điều 35",
+      "guide": "Xác nhận hành vi, chủ thể có nghĩa vụ và thời điểm. Loại trừ phần thuộc nghị định xử phạt về an ninh mạng, bảo vệ dữ liệu cá nhân. Kết quả tự khai chưa xác định vi phạm.",
+      "requireStatus": "GAP",
+      "requireStage": "LIVE"
+    }
+  ],
+  "scheduleZ": {
+    "sourceId": "Z",
+    "title": "Luật An ninh dữ liệu 39/2026/QH16",
+    "effectiveDate": "2027-07-01",
+    "cutoffDate": "2027-07-01",
+    "enableZ": false,
+    "reconciledZ": false,
+    "rule": "Trước 01/07/2027 bắt buộc enableZ=false. Từ 01/07/2027 chặn mọi bản Phase 1 cũ; chỉ chạy bản thay thế đã duyệt có enableZ=true và reconciledZ=true. Không tự kích hoạt theo đồng hồ thiết bị.",
+    "impactedSources": ["D", "N", "H", "P", "G", "K", "R"],
+    "impactedRules": ["DL06", "DL07", "AN03", "HT01", "HT02", "HT03"],
+    "checkpoints": [
+      {
+        "pin": "Điều 26 khoản 1–2 (dự kiến)",
+        "summary": "Rà sửa Luật 116 (N) và phần bãi bỏ Điều 23 Luật Dữ liệu (D), kiểm tra mọi dẫn chiếu tới DL06 và DL07."
+      },
+      {
+        "pin": "Điều 27 khoản 1–2 (dự kiến)",
+        "summary": "Tách mốc chuyển tiếp 24/36 tháng theo cấp độ hệ thống 3 và 4–5 cùng tình trạng doanh nghiệp nhỏ và vừa; không suy từ E01."
+      },
+      {
+        "pin": "Điều 28 khoản 1 (dự kiến)",
+        "summary": "Tách văn bản chấp thuận còn hạn, hết hạn và hồ sơ mới gửi khi thay đổi mục đích, loại dữ liệu, bên nhận hoặc quốc gia."
+      },
+      {
+        "pin": "Điều 28 khoản 2 (dự kiến)",
+        "summary": "Tách hồ sơ đã tiếp nhận còn chờ giải quyết trước mốc 01/07/2027 khỏi hồ sơ mới."
+      }
+    ]
+  }
+}

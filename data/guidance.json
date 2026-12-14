@@ -1,0 +1,310 @@
+{
+  "guidanceVersion": 2,
+  "schemaVersion": 3,
+  "release": "vn-2026.12.14-draft.4",
+  "asOf": "2026-12-14",
+  "disclaimer": "Báo cáo dựa trên thông tin tự khai và các quy định đã được mô hình hóa tại phiên bản ghi trên báo cáo. Công cụ không xác minh mã nguồn, hạ tầng hay hồ sơ thực tế. Kết quả không thay thế chứng nhận, tư vấn hoặc thẩm định pháp lý chính thức.",
+  "entityLabels": {
+    "ORG": "Doanh nghiệp / Tổ chức ngoài nhà nước",
+    "HOUSEHOLD": "Hộ kinh doanh",
+    "INDIV": "Cá nhân / Nhóm chưa lập pháp nhân",
+    "UNKNOWN": "Chưa xác định tư cách chủ thể"
+  },
+  "stageLabels": {
+    "LIVE": "Đã có người dùng thật",
+    "PRE_BETA": "Chuẩn bị mở beta",
+    "UNKNOWN": "Chưa xác định giai đoạn người dùng thật"
+  },
+  "priorityHeadings": {
+    "LIVE": "Việc nên làm trước",
+    "PRE_BETA": "Việc nên hoàn tất trước khi mở beta",
+    "UNKNOWN": "Việc nên làm trước"
+  },
+  "preBetaSanctionNote": "Chỉ dẫn tra cứu chế tài hành chính (NĐ 330, NĐ 363) không hiển thị vì hoạt động đang ở giai đoạn chuẩn bị mở beta hoặc chưa xác nhận giai đoạn đã có người dùng thật.",
+  "smallTeamRoleNote": {
+    "appliesToEntities": ["HOUSEHOLD", "INDIV"],
+    "title": "Cách đọc vai trò phụ trách cho hộ kinh doanh, cá nhân và nhóm nhỏ",
+    "body": "Khi chưa có phòng ban chuyên trách, các nhãn vai trò như “Lãnh đạo doanh nghiệp”, “Phụ trách bảo vệ dữ liệu”, “Kỹ thuật hạ tầng” hay “Chủ sản phẩm” được hiểu là chủ hộ kinh doanh hoặc thành viên chịu trách nhiệm chính trong nhóm. Hãy tự xử lý trước các đầu việc kỹ thuật và giao diện (đồng ý, phân quyền, mã hóa, tách SDK theo dõi), đồng thời gom các mục “Cần rà soát riêng” để trao đổi một lần với tư vấn pháp lý."
+  },
+  "excludedFromPhase1": [
+    "Nghĩa vụ đăng ký kinh doanh, thành lập hộ kinh doanh hoặc doanh nghiệp, thuế, hóa đơn và trung gian thanh toán.",
+    "Bản quyền mã nguồn AI, quyền sở hữu trí tuệ và dữ liệu huấn luyện của công cụ vibe coding.",
+    "Giấy phép và quy định chuyên ngành (ngân hàng, y tế, trẻ em, thương mại điện tử, mạng xã hội, trò chơi điện tử, viễn thông chuyên biệt, bí mật nhà nước).",
+    "Kiểm toán mã nguồn tự động (SAST/DAST), quét lỗ hổng, kiểm tra cấu hình thực tế của cloud/BaaS/RLS hoặc thẩm định chất lượng hồ sơ nộp cơ quan nhà nước.",
+    "Luật An ninh dữ liệu 39/2026/QH16 (mã Z, hiệu lực dự kiến 01/07/2027) — đang ở trạng thái chờ hiệu lực và không tính vào kết quả hiện hành."
+  ],
+  "flows": [
+    {
+      "id": "CONTENT",
+      "label": "Nội dung gửi và nhận",
+      "summary": "Tệp tải lên, phiếu hỗ trợ khách hàng, prompt gửi tới API AI, kết quả suy luận và nội dung người dùng nhập trong ứng dụng.",
+      "examples": [
+        "Doanh nghiệp SaaS: khách hàng gửi yêu cầu hỗ trợ hoặc tài liệu đính kèm được chuyển qua mô hình AI để tóm tắt.",
+        "Vibe coding: web app trợ lý học tập gửi prompt người dùng từ giao diện lên API LLM đặt tại Mỹ và lưu lịch sử hội thoại trên BaaS Singapore (tách khỏi bước chỉ dùng AI viết mã bằng dữ liệu giả)."
+      ],
+      "focus": ["P01", "P03", "A01", "X02", "X03"],
+      "hints": {
+        "P01": "Kiểm tra prompt, tệp đính kèm và kết quả suy luận AI có chứa tên, email, mã khách hàng hay thông tin có thể liên kết lại cá nhân không.",
+        "P03": "Lưu ý nội dung sức khỏe, tài chính, định vị hoặc lịch sử hành vi người dùng có thể thuộc nhóm dữ liệu cá nhân nhạy cảm.",
+        "A01": "Chọn Có nếu sản phẩm gọi API AI xử lý dữ liệu người dùng hoặc bạn đưa dữ liệu thật vào công cụ AI lập trình; chỉ viết mã bằng dữ liệu giả chọn Không.",
+        "X02": "Xác minh xem nội dung có được chuyển cho bên hỗ trợ, đối tác hoặc nhà cung cấp ở ngoài Việt Nam hay không.",
+        "X03": "Gọi API LLM có máy chủ xử lý ngoài Việt Nam vẫn tính là xử lý trên nền tảng ngoài Việt Nam dù nhà cung cấp cam kết không lưu lâu dài."
+      }
+    },
+    {
+      "id": "ACCOUNT",
+      "label": "Tài khoản và định danh",
+      "summary": "Tên, email đăng nhập/OAuth, số điện thoại, mã người dùng hoặc hồ sơ nhân sự trên hệ thống quản lý định danh và BaaS.",
+      "examples": [
+        "Doanh nghiệp: tài khoản nhân viên nội bộ hoặc danh bạ khách hàng doanh nghiệp quản lý trên CRM và dịch vụ đăng nhập cloud.",
+        "Vibe coding: đăng nhập bằng email/Google OAuth lưu trên dịch vụ Auth/BaaS (như vùng Singapore/Mỹ) kèm bảng hồ sơ người dùng."
+      ],
+      "focus": ["P01", "P07", "P08", "P09", "C04", "X01"],
+      "hints": {
+        "P01": "Email công việc gắn tên cá nhân, số điện thoại và mã tài khoản gắn bảng đối chiếu đều là dữ liệu cá nhân.",
+        "P07": "Biểu mẫu đăng ký tài khoản hoặc nút đăng nhập bên thứ ba do bạn tích hợp được tính là khâu thu thập dữ liệu.",
+        "P08": "Tách căn cứ đồng ý với căn cứ hợp đồng/ngoại lệ pháp luật; điều khoản sử dụng chung chưa tự chứng minh ngoại lệ.",
+        "P09": "Kiểm tra kỹ giao diện đăng ký do AI sinh ra để loại bỏ ô đồng ý chọn sẵn (pre-checked) và tách riêng từng mục đích.",
+        "C04": "Với BaaS/cloud, rà quyền theo hàng (RLS/security rules) để người dùng này không đọc được bản ghi tài khoản của người khác.",
+        "X01": "Kiểm tra vùng lưu thực tế của dịch vụ Auth/BaaS và pháp nhân đứng tên nhà cung cấp cloud."
+      }
+    },
+    {
+      "id": "LOG",
+      "label": "Nhật ký và đo sử dụng",
+      "summary": "Mã phiên, địa chỉ IP, thời điểm truy cập, thông tin thiết bị, nhật ký lỗi và dữ liệu theo dõi hành vi từ công cụ phân tích.",
+      "examples": [
+        "Doanh nghiệp: nhật ký hệ thống phục vụ xác minh an ninh mạng, nhật ký truy cập ứng dụng và báo lỗi trên cloud.",
+        "Vibe coding: SDK analytics, session replay, theo dõi lỗi cài sẵn trong bộ khung khởi tạo (template) gửi sự kiện hành vi ra ngoài Việt Nam."
+      ],
+      "focus": ["P01", "P03", "C01", "N01", "N07", "N08"],
+      "hints": {
+        "P01": "Nhật ký có địa chỉ IP, mã phiên hoặc ID thiết bị có thể liên kết với tài khoản người dùng vẫn có thể nhận diện cá nhân.",
+        "P03": "Dữ liệu theo dõi hành vi, hoạt động sử dụng dịch vụ trên không gian mạng thuộc nhóm dữ liệu cá nhân nhạy cảm (điểm l khoản 1 Điều 4 NĐ 356).",
+        "C01": "Tính cả nền tảng thu thập log, công cụ giám sát lỗi và công cụ phân tích đặt trên cloud.",
+        "N01": "Nếu sản phẩm cung cấp dịch vụ trực tuyến cho người dùng tại Việt Nam, chọn Có để rà đúng nhánh doanh nghiệp hoặc nhánh rà riêng AN07.",
+        "N07": "Chỉ xét loại nhật ký phục vụ điều tra, xử lý vi phạm an ninh mạng với mốc tối thiểu 12 tháng; không áp chung cho mọi log kỹ thuật.",
+        "N08": "Cấu hình lưu 12 tháng chưa thay thế việc kiểm tra lịch sử lưu thực tế; hệ thống mới chưa đủ 12 tháng chọn phương án hệ thống mới."
+      }
+    },
+    {
+      "id": "OTHER",
+      "label": "Hoạt động khác",
+      "summary": "Hướng dẫn chung cho các luồng riêng lẻ khác như email giao dịch, webhook tích hợp, thanh toán hoặc luồng gỡ lỗi nội bộ.",
+      "examples": [
+        "Doanh nghiệp: gửi email thông báo tự động qua dịch vụ SMTP nước ngoài hoặc đồng bộ dữ liệu sang đối tác vận hành.",
+        "Vibe coding: luồng gửi webhook sang công cụ tự động hóa hoặc rà riêng tình huống đưa log gỡ lỗi vào công cụ lập trình AI."
+      ],
+      "focus": ["S01", "P01", "P02", "C05", "X01"],
+      "hints": {
+        "S01": "Giữ phạm vi một mục đích, một vai trò và một đường đi dữ liệu trong mỗi lượt đánh giá.",
+        "P01": "Rà từng trường dữ liệu trong payload webhook, email hoặc tệp gỡ lỗi để xác định khả năng nhận diện cá nhân.",
+        "P02": "Xác định bạn đang tự quyết định mục đích xử lý hay chỉ xử lý thay cho khách hàng theo hợp đồng.",
+        "C05": "Xác định ai đứng tên tài khoản hoặc chấp nhận điều khoản điện tử (ToS/DPA) với nhà cung cấp hạ tầng.",
+        "X01": "Kiểm tra nơi lưu trữ và xử lý thực tế của dịch vụ trung gian, không suy từ tên thương hiệu."
+      }
+    }
+  ],
+  "variants": [
+    {
+      "id": "VAR_AI08_PRE_BETA",
+      "rule": "AI08",
+      "status": "REVIEW",
+      "when": { "S04": "PRE_BETA" },
+      "action": "Chưa phát sinh kỳ đánh giá tuân thủ hằng năm do sản phẩm chưa mở cho người dùng thật. Ghi nhận mốc ngày dự kiến mở beta, phân công người phụ trách và đặt lịch thực hiện đánh giá tuân thủ định kỳ 01 năm/lần kể từ ngày bắt đầu xử lý dữ liệu thật.",
+      "completion": "Đã ghi mốc mở beta dự kiến, người phụ trách và lịch nhắc rà tuân thủ hằng năm sau khi vận hành thật. Đây là bước chuẩn bị, chưa thay cho biên bản đánh giá kỳ đầu."
+    },
+    {
+      "id": "VAR_AI08_FIRST",
+      "rule": "AI08",
+      "status": "REVIEW",
+      "when": { "S04": "LIVE", "A13": "FIRST" },
+      "action": "Ghi căn cứ xác định chưa tới kỳ đánh giá đầu tiên, phân công người theo dõi và đặt lịch rà lại trước mốc đến hạn 01 năm.",
+      "completion": "Đã xác minh mốc tính kỳ đầu và lập lịch theo dõi. Đây chỉ là bước chuẩn bị, chưa xác nhận đã hoàn thành đánh giá tuân thủ hằng năm."
+    },
+    {
+      "id": "VAR_AI08_CHECK",
+      "rule": "AI08",
+      "status": "REVIEW",
+      "when": { "S04": "LIVE", "A13": "CHECK" },
+      "action": "Trao đổi với pháp chế hoặc người phụ trách sản phẩm để chốt phạm vi áp dụng, chủ thể chịu trách nhiệm và mốc tính kỳ đánh giá tuân thủ 01 năm/lần; không tự suy miễn hoặc trễ hạn.",
+      "completion": "Đã chốt phạm vi áp dụng, chủ thể thực hiện và mốc kỳ đánh giá định kỳ 01 năm/lần bằng văn bản nội bộ."
+    },
+    {
+      "id": "VAR_AN05_PRE_BETA",
+      "rule": "AN05",
+      "status": "REVIEW",
+      "when": { "S04": "PRE_BETA", "N07": "Y" },
+      "action": "Đã thiết lập cơ chế lưu tối thiểu 12 tháng cho nhật ký thuộc diện nhưng chưa có dữ liệu vận hành thật để kiểm tra lịch sử. Lập lịch đối chiếu bằng chứng lưu trữ thực tế và kiểm tra không mất log sớm sau khi mở beta.",
+      "completion": "Đã xác nhận cấu hình lưu tối thiểu 12 tháng trước mở beta và có lịch kiểm tra bằng chứng lưu trữ thực tế sau khi có người dùng thật."
+    },
+    {
+      "id": "VAR_AN05_EARLY",
+      "rule": "AN05",
+      "status": "REVIEW",
+      "when": { "S04": "LIVE", "N07": "Y", "N08": "EARLY" },
+      "action": "Hệ thống mới chưa đủ thời gian quan sát 12 tháng. Kiểm tra xác nhận nhật ký thuộc diện không bị ghi đè hay mất sớm và đặt mốc kiểm tra định kỳ cho đến khi đủ 12 tháng.",
+      "completion": "Có biên bản kiểm tra không mất nhật ký sớm ở thời điểm hiện tại và lịch rà lại tới khi đạt đủ 12 tháng lịch sử."
+    },
+    {
+      "id": "VAR_HS02_INDIV",
+      "rule": "HS02",
+      "status": "REVIEW",
+      "when": { "S03": "INDIV" },
+      "action": "Điều 21 Luật 91 (cùng Báo cáo Mẫu số 10 và Thông báo Mẫu số 02b tại NĐ 356/392) áp dụng cho cả cá nhân là bên kiểm soát hoặc bên kiểm soát và xử lý dữ liệu; cá nhân và nhóm nhỏ chưa đăng ký hộ kinh doanh không tự hưởng miễn trừ tại khoản 3 Điều 38. Rà ngay với tư vấn pháp lý để xác định người đứng tên và chuẩn bị hồ sơ theo Mẫu số 10 + 02b (nếu xử lý dữ liệu thật), hoặc đánh giá nhu cầu đăng ký hộ kinh doanh/doanh nghiệp trước khi mở rộng.",
+      "completion": "Đã có kết luận rà soát pháp lý về tư cách chủ thể đứng tên, phạm vi áp dụng Điều 21 và kế hoạch lập hồ sơ hoặc đăng ký kinh doanh phù hợp."
+    },
+    {
+      "id": "VAR_HS02_PRE_BETA",
+      "rule": "HS02",
+      "status": "GAP",
+      "when": { "S04": "PRE_BETA" },
+      "action": "Chuẩn bị sẵn thành phần hồ sơ đánh giá tác động xử lý dữ liệu cá nhân (Báo cáo Mẫu số 10, Thông báo Mẫu số 02a đối với tổ chức hoặc đối chiếu Mẫu số 02a/02b đối với hộ kinh doanh, bản sao hợp đồng/thỏa thuận xử lý và tài liệu bảo vệ dữ liệu liên quan). Lưu ý: chưa phát sinh mốc 60 ngày cho tới ngày đầu tiên xử lý dữ liệu của người dùng thật.",
+      "completion": "Đã chuẩn bị sẵn dự thảo hồ sơ xử lý bao phủ luồng dự kiến và ghi nhận quy trình hoàn tất, gửi trong vòng 60 ngày kể từ ngày mở beta xử lý dữ liệu thật."
+    },
+    {
+      "id": "VAR_HS04_INDIV",
+      "rule": "HS04",
+      "status": "REVIEW",
+      "when": { "S03": "INDIV" },
+      "action": "Khoản 2 Điều 33 Luật 91 ghi chủ thể là cơ quan, tổ chức; cá nhân hoặc nhóm nhỏ chưa lập pháp nhân không tự áp chế độ miễn khoản 3 Điều 38. Rà phạm vi áp dụng khi chuyển đổi sang hộ kinh doanh/doanh nghiệp và tối thiểu phân công rõ một thành viên trong nhóm làm đầu mối bảo vệ dữ liệu cá nhân.",
+      "completion": "Đã rà phạm vi khoản 2 Điều 33 theo tư cách thực tế và ghi nhận rõ thành viên làm đầu mối bảo vệ dữ liệu trong nhóm."
+    },
+    {
+      "id": "VAR_XB01_PRE_BETA",
+      "rule": "XB01",
+      "status": "GAP",
+      "when": { "S04": "PRE_BETA" },
+      "action": "Điều 20 Luật 91 áp dụng cho cả tổ chức, hộ kinh doanh và cá nhân và không được miễn theo Điều 38. Trước khi mở beta, rà lại kiến trúc lưu trữ/gọi API ngoài Việt Nam xem có cần chuyển dữ liệu cá nhân ra nước ngoài hay không; nếu giữ luồng chuyển, chuẩn bị sẵn Báo cáo Mẫu số 09, Thông báo Mẫu số 01a (tổ chức) hoặc Mẫu số 01b (cá nhân) cùng thỏa thuận chuyển giao liên quan. Lưu ý: chưa phát sinh mốc 60 ngày cho tới ngày đầu tiên chuyển dữ liệu người dùng thật.",
+      "completion": "Đã chốt kiến trúc trước mở beta (loại bỏ đường chuyển không cần thiết hoặc chuẩn bị sẵn thành phần hồ sơ Mẫu số 09 + 01a/01b) và đặt kế hoạch gửi trong 60 ngày kể từ ngày đầu chuyển dữ liệu thật."
+    },
+    {
+      "id": "VAR_HT03_HOUSEHOLD",
+      "rule": "HT03",
+      "status": "REVIEW",
+      "when": { "S03": "HOUSEHOLD" },
+      "action": "Nghị định 331/2026/NĐ-CP quy định dịch vụ trực tuyến tại Điều 3 khoản 5 do doanh nghiệp hoặc cơ quan nhà nước cung cấp và gắn trách nhiệm chủ quản tại Điều 31 khoản 1 với người đứng đầu cơ quan, tổ chức (trong khi Điều 2 khoản 8 Luật 116 và Điều 2 NĐ 331 có nhắc đến cá nhân). Với hộ kinh doanh có hệ thống đặt tại Việt Nam, rà tư cách chủ quản, phân định trách nhiệm với đơn vị cho thuê hạ tầng/hosting tại Việt Nam và đối chiếu thủ tục cấp độ nếu phát sinh.",
+      "completion": "Đã xác định rõ phạm vi áp dụng NĐ 331 đối với hộ kinh doanh, ranh giới trách nhiệm với nhà cung cấp hạ tầng tại Việt Nam và thủ tục cần thiết (nếu có)."
+    },
+    {
+      "id": "VAR_HT03_INDIV",
+      "rule": "HT03",
+      "status": "REVIEW",
+      "when": { "S03": "INDIV" },
+      "action": "Nghị định 331/2026/NĐ-CP quy định dịch vụ trực tuyến tại Điều 3 khoản 5 do doanh nghiệp hoặc cơ quan nhà nước cung cấp và gắn trách nhiệm chủ quản tại Điều 31 khoản 1 với người đứng đầu cơ quan, tổ chức (trong khi Điều 2 khoản 8 Luật 116 và Điều 2 NĐ 331 có nhắc đến cá nhân). Với cá nhân hoặc nhóm nhỏ đặt máy chủ/VPS hoặc hệ thống tại Việt Nam, phân định rõ vai trò giữa người thuê hạ tầng với nhà cung cấp máy chủ và rà phạm vi áp dụng NĐ 331 khi thương mại hóa.",
+      "completion": "Đã phân định rõ vai trò với nhà cung cấp hạ tầng tại Việt Nam và chốt phạm vi áp dụng NĐ 331 theo tư cách vận hành thực tế."
+    },
+    {
+      "id": "VAR_CN10_CHECK",
+      "rule": "CN10",
+      "status": "REVIEW",
+      "when": { "P13": "CHECK" },
+      "action": "Rà bản chất giao dịch xem việc đưa dữ liệu nhạy cảm lên cloud hoặc gửi cho đối tác có cấu thành chuyển giao dữ liệu cá nhân theo Điều 17 Luật 91 và Điều 7 NĐ 356 hay không (loại trừ trường hợp cung cấp theo từng yêu cầu cụ thể của chính chủ thể dữ liệu tại khoản 6 Điều 7). Nếu thuộc diện chuyển giao, đối chiếu cả thỏa thuận chuyển giao 07 nội dung tại khoản 1 và đủ nhóm biện pháp bảo mật tại khoản 2 Điều 7.",
+      "completion": "Đã chốt bằng văn bản việc luồng này có thuộc diện chuyển giao theo Điều 7 NĐ 356 hay không; nếu có, lập kế hoạch đáp ứng đủ thỏa thuận khoản 1 và biện pháp bảo mật khoản 2."
+    },
+    {
+      "id": "VAR_CL07_CHECK",
+      "rule": "CL07",
+      "status": "REVIEW",
+      "when": { "C09": "CHECK" },
+      "action": "Xác minh riêng xem hợp đồng cloud đang xét có làm phát sinh thủ tục hành chính cụ thể nào về bảo vệ dữ liệu cá nhân hay không (tách biệt với HS02, HS05 và XB01); không mặc định phát sinh thủ tục mới chỉ vì ký hợp đồng hoặc chấp nhận điều khoản cloud.",
+      "completion": "Đã có kết luận xác minh về việc có hay không phát sinh thủ tục hành chính liên quan đến hợp đồng cloud này."
+    }
+  ],
+  "dossiers": {
+    "HS02": {
+      "kind": "Hồ sơ đánh giá tác động xử lý dữ liệu cá nhân",
+      "question": "E06",
+      "trigger": "Ngày đầu tiên xử lý dữ liệu cá nhân, đối chiếu mốc 60 ngày (khi S04=PRE_BETA chưa phát sinh mốc 60 ngày cho tới ngày đầu xử lý dữ liệu người dùng thật)",
+      "report": "10",
+      "notice": "02a",
+      "attachments": [
+        "Báo cáo đánh giá tác động xử lý dữ liệu cá nhân (Mẫu số 10)",
+        "Thông báo gửi hồ sơ đánh giá tác động xử lý (Mẫu số 02a đối với tổ chức; đối chiếu Mẫu số 02b theo Phụ lục NĐ 356 và Điều 44 NĐ 392 nếu là cá nhân hoặc hộ kinh doanh)",
+        "Bản sao hợp đồng hoặc thỏa thuận xử lý dữ liệu cá nhân liên quan",
+        "Tài liệu chính sách, quy trình và biện pháp bảo vệ dữ liệu cá nhân liên quan"
+      ],
+      "pins": [
+        "P Điều 21 khoản 1",
+        "G Điều 19 khoản 2, 4 và Phụ lục",
+        "M Điều 44 khoản 1"
+      ]
+    },
+    "XB01": {
+      "kind": "Hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
+      "question": "X06",
+      "trigger": "Ngày đầu tiên chuyển dữ liệu cá nhân xuyên biên giới, đối chiếu mốc 60 ngày (khi S04=PRE_BETA chưa phát sinh mốc 60 ngày cho tới ngày đầu chuyển dữ liệu người dùng thật)",
+      "report": "09",
+      "notice": "01a",
+      "attachments": [
+        "Báo cáo đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới (Mẫu số 09)",
+        "Thông báo gửi hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới (Mẫu số 01a đối với tổ chức; đối chiếu Mẫu số 01b theo Phụ lục NĐ 356 và Điều 43 NĐ 392 nếu là cá nhân hoặc hộ kinh doanh)",
+        "Bản sao hợp đồng hoặc văn bản chuyển giao ràng buộc trách nhiệm hai bên",
+        "Tài liệu bảo vệ dữ liệu cá nhân liên quan của bên chuyển"
+      ],
+      "pins": [
+        "P Điều 20 khoản 2",
+        "G Điều 18 khoản 2, 4 và Phụ lục",
+        "M Điều 43 khoản 1"
+      ]
+    }
+  },
+  "operationalTips": [
+    {
+      "id": "TIP_BACKUP_RESTORE",
+      "label": "Gợi ý vận hành",
+      "title": "Sao lưu và khôi phục",
+      "appliesTo": ["CL01", "DL02", "DL04"],
+      "body": "Thử khôi phục một bản sao lưu với dữ liệu giả, ghi nhận tệp mở được, phần còn thiếu và thời gian thực tế. Kiểm tra mã hóa bản sao và thử khôi phục là hai việc độc lập."
+    },
+    {
+      "id": "TIP_TRAINING",
+      "label": "Gợi ý vận hành",
+      "title": "Đào tạo nhận thức theo vai trò",
+      "appliesTo": ["AI01", "AI08", "CN02"],
+      "body": "Hướng dẫn nhân sự và thành viên dự án về phân loại dữ liệu, nhận diện dữ liệu nhạy cảm và quy tắc sử dụng công cụ AI. Đào tạo hỗ trợ vận hành, không thay thế đánh giá tuân thủ hằng năm AI08."
+    },
+    {
+      "id": "TIP_AI_INPUT",
+      "label": "Gợi ý vận hành",
+      "title": "Kiểm tra đầu vào AI và xử lý nhập nhầm",
+      "appliesTo": ["AI01", "AI02", "SC01"],
+      "body": "Quy định rõ loại dữ liệu không được nhập vào công cụ AI và cách xử lý khi có người nhập nhầm dữ liệu cá nhân hoặc tài liệu nội bộ. Đánh giá tài khoản và nhật ký trong các lượt riêng."
+    },
+    {
+      "id": "TIP_VENDOR_FOLLOWUP",
+      "label": "Gợi ý vận hành",
+      "title": "Theo dõi phản hồi từ nhà cung cấp",
+      "appliesTo": ["CL04", "CL05", "CL06", "CL07"],
+      "body": "Lưu đề nghị sửa hợp đồng hoặc phụ lục DPA, xem xét biện pháp bù và đặt mốc kiểm tra lại. Chỉ thay câu trả lời về điều khoản khi đã có căn cứ mới có hiệu lực; hạn theo dõi nội bộ không gia hạn nghĩa vụ pháp lý."
+    },
+    {
+      "id": "TIP_VC_PROMPT",
+      "label": "Gợi ý vận hành",
+      "title": "Tách dữ liệu thật khỏi công cụ AI viết mã",
+      "appliesTo": ["AI01", "CN01", "SC01"],
+      "body": "Tách dữ liệu thật, nhật ký có định danh và dump cơ sở dữ liệu khỏi công cụ AI viết mã; dùng dữ liệu giả khi tạo mã và gỡ lỗi."
+    },
+    {
+      "id": "TIP_VC_DEFAULTS",
+      "label": "Gợi ý vận hành",
+      "title": "Rà cấu hình mặc định do AI sinh ra",
+      "appliesTo": ["CL03", "CL01", "CN05", "CN06"],
+      "body": "Rà các cấu hình mặc định do AI sinh ra trước khi mở beta (phân quyền theo hàng RLS/security rules, khóa truy cập lộ ở trình duyệt, thư mục công khai, ô đồng ý đánh dấu sẵn và lưu phiên bản chính sách đã đồng ý)."
+    },
+    {
+      "id": "TIP_VC_TRACKING",
+      "label": "Gợi ý vận hành",
+      "title": "Kiểm kê SDK đo lường và theo dõi hành vi",
+      "appliesTo": ["CN01", "CN02", "HS02", "XB01"],
+      "body": "Kiểm kê các SDK đo lường, ghi lại phiên và theo dõi hành vi cài sẵn trong template để tắt phần không cần thiết, tránh phát sinh dữ liệu nhạy cảm và chuyển xuyên biên giới ngoài ý muốn."
+    },
+    {
+      "id": "TIP_VC_OWNERSHIP",
+      "label": "Gợi ý vận hành",
+      "title": "Chốt người đứng tên tài khoản trong nhóm nhỏ",
+      "appliesTo": ["CL04", "CL05", "AN07", "HS04"],
+      "body": "Với nhóm nhỏ chưa lập pháp nhân, ghi rõ một tài liệu nội bộ liệt kê người đứng tên từng tài khoản cloud/domain/AI, vùng lưu trữ và cách thu hồi quyền khi thay đổi thành viên."
+    }
+  ]
+}
