@@ -1,0 +1,46 @@
+name = "tuanthuso"
+version = "0.1.0"
+defaultTargets = ["Policy"]
+
+[[lean_lib]]
+name = "Policy"
+srcDir = "policy"
+
+[[lean_lib]]
+name = "Model"
+srcDir = "policy"
+
+[[lean_lib]]
+name = "Sources"
+srcDir = "policy"
+
+[[lean_lib]]
+name = "Decide"
+srcDir = "policy"
+
+[[lean_lib]]
+name = "Law"
+srcDir = "policy"
+globs = ["Law.+"]
+
+[[lean_lib]]
+name = "Profiles"
+srcDir = "policy"
+
+[[lean_lib]]
+name = "Proofs"
+srcDir = "policy"
+
+[[lean_lib]]
+name = "Export"
+srcDir = "policy"
+
+[[lean_exe]]
+name = "evalCases"
+srcDir = "policy"
+root = "EvalCases"
+
+[[lean_exe]]
+name = "exportPolicy"
+srcDir = "policy"
+root = "ExportPolicy"

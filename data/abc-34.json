@@ -1,0 +1,511 @@
+{
+  "internalOnly": true,
+  "publishToDist": false,
+  "isLegalSource": false,
+  "sourceDocument": "Hồ sơ đào tạo Công ty Luật TNHH ABC (126 trang, rà soát 03/12/2026)",
+  "sourceCsv": "abc-34.csv",
+  "note": "Bảng đối chiếu 34 mục nghiệp vụ nội bộ theo Phụ lục F của SPEC. Không thuộc 15 nguồn pháp lý (ADR-001) và tuyệt đối không đóng gói vào thư mục công khai hoặc bản phân phối dist/.",
+  "summary": {
+    "total": 34,
+    "byHandling": {
+      "Bao phủ một phần": 16,
+      "Gợi ý vận hành": 12,
+      "Có tiêu chí trực tiếp": 2,
+      "Ngoài phần tự động": 4
+    }
+  },
+  "items": [
+    {
+      "id": 1,
+      "pdfPage": 123,
+      "topic": "Phân công người bảo vệ dữ liệu",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "HS04"
+      ],
+      "referenceCases": [
+        "T14",
+        "T17"
+      ],
+      "limitsAndDecision": "Phân biệt chỉ định và thuê dịch vụ. Chưa thẩm định hồ sơ năng lực."
+    },
+    {
+      "id": 2,
+      "pdfPage": 123,
+      "topic": "Quy chế, lưu trữ và thực hiện quyền",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "DL04",
+        "CN03"
+      ],
+      "referenceCases": [
+        "T02",
+        "T41"
+      ],
+      "limitsAndDecision": "Kiểm tra cách thực hiện quyền. Tài liệu nội bộ là gợi ý đối chiếu."
+    },
+    {
+      "id": 3,
+      "pdfPage": 123,
+      "topic": "Cam kết bảo mật của toàn bộ nhân sự",
+      "handling": "Gợi ý vận hành",
+      "relatedRules": [
+        "CN02"
+      ],
+      "referenceCases": [
+        "T11"
+      ],
+      "limitsAndDecision": "Đối chiếu trách nhiệm nội bộ khi cấp quyền. Không áp tỷ lệ ký của ABC."
+    },
+    {
+      "id": 4,
+      "pdfPage": 123,
+      "topic": "Đào tạo khi nhân viên gia nhập",
+      "handling": "Gợi ý vận hành",
+      "relatedRules": [
+        "AI01",
+        "AI08"
+      ],
+      "referenceCases": [
+        "T75"
+      ],
+      "limitsAndDecision": "Gợi ý đào tạo theo vai trò. Không chấm số người đã học."
+    },
+    {
+      "id": 5,
+      "pdfPage": 123,
+      "topic": "Căn cứ xử lý cho từng hoạt động",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "CN01",
+        "CN04"
+      ],
+      "referenceCases": [
+        "T09",
+        "T10"
+      ],
+      "limitsAndDecision": "Rà mục đích, căn cứ thu thập và các phần cần pháp chế kiểm tra."
+    },
+    {
+      "id": 6,
+      "pdfPage": 123,
+      "topic": "Thông báo theo nhóm người liên quan",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "CN05",
+        "AI02"
+      ],
+      "referenceCases": [
+        "T11",
+        "T75"
+      ],
+      "limitsAndDecision": "Chỉ hỏi thông tin khi xin đồng ý và xử lý tự động thuộc diện."
+    },
+    {
+      "id": 7,
+      "pdfPage": 123,
+      "topic": "Không chọn sẵn và có bằng chứng đồng ý",
+      "handling": "Có tiêu chí trực tiếp",
+      "relatedRules": [
+        "CN05",
+        "CN06"
+      ],
+      "referenceCases": [
+        "T11"
+      ],
+      "limitsAndDecision": "Kiểm tra hai việc riêng, gồm khả năng truy lại nội dung đã đồng ý."
+    },
+    {
+      "id": 8,
+      "pdfPage": 123,
+      "topic": "Căn cứ đối với người ngoài hợp đồng dịch vụ luật",
+      "handling": "Ngoài phần tự động",
+      "relatedRules": [
+        "CN04"
+      ],
+      "referenceCases": [
+        "T09"
+      ],
+      "limitsAndDecision": "Nghiệp vụ luật sư chưa thuộc phạm vi. Chỉ dùng kiểm tra căn cứ chung."
+    },
+    {
+      "id": 9,
+      "pdfPage": 123,
+      "topic": "Xác nhận của đầu mối khách hàng và liên hệ khẩn cấp",
+      "handling": "Ngoài phần tự động",
+      "relatedRules": [
+        "CN04"
+      ],
+      "referenceCases": [
+        "T09"
+      ],
+      "limitsAndDecision": "Không suy đồng ý cho người liên quan từ hợp đồng của khách hàng."
+    },
+    {
+      "id": 10,
+      "pdfPage": 123,
+      "topic": "Kênh thực hiện quyền",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "CN03"
+      ],
+      "referenceCases": [
+        "T02",
+        "T35"
+      ],
+      "limitsAndDecision": "Rà quy trình, thử một yêu cầu. Chưa chấm đầy đủ thời hạn."
+    },
+    {
+      "id": 11,
+      "pdfPage": 123,
+      "topic": "Lịch lưu và căn cứ chuyên ngành",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "DL04",
+        "CN03"
+      ],
+      "referenceCases": [
+        "T41"
+      ],
+      "limitsAndDecision": "Gợi ý ghi sự kiện bắt đầu và lý do giữ lại. Chưa xác định hạn ngành."
+    },
+    {
+      "id": 12,
+      "pdfPage": 123,
+      "topic": "Xóa đến hạn và ghi nhận kết quả",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "DL04"
+      ],
+      "referenceCases": [
+        "T05",
+        "T41"
+      ],
+      "limitsAndDecision": "Rà đầu mối, cách xóa và chứng cứ. Chưa kiểm tra từng hồ sơ đến hạn."
+    },
+    {
+      "id": 13,
+      "pdfPage": 123,
+      "topic": "Bản tải từ phòng dữ liệu thương vụ",
+      "handling": "Ngoài phần tự động",
+      "relatedRules": [
+        "CN08"
+      ],
+      "referenceCases": [
+        "T07"
+      ],
+      "limitsAndDecision": "Giữ ví dụ về thỏa thuận khi nhận xử lý. Để quy chế phòng dữ liệu cho phần ngành."
+    },
+    {
+      "id": 14,
+      "pdfPage": 123,
+      "topic": "Chu kỳ ghi đè bản sao",
+      "handling": "Gợi ý vận hành",
+      "relatedRules": [
+        "CL01"
+      ],
+      "referenceCases": [
+        "T19"
+      ],
+      "limitsAndDecision": "Xác minh cơ chế xóa và sao lưu. Không gán chu kỳ mẫu cho mọi doanh nghiệp."
+    },
+    {
+      "id": 15,
+      "pdfPage": 123,
+      "topic": "Xác thực nhiều yếu tố",
+      "handling": "Gợi ý vận hành",
+      "relatedRules": [
+        "CL03"
+      ],
+      "referenceCases": [
+        "T35"
+      ],
+      "limitsAndDecision": "Gợi ý kiểm tra xác thực theo rủi ro. Không suy bắt buộc cho mọi hệ thống từ ABC."
+    },
+    {
+      "id": 16,
+      "pdfPage": 123,
+      "topic": "Mã hóa ổ đĩa thiết bị",
+      "handling": "Gợi ý vận hành",
+      "relatedRules": [
+        "CL01"
+      ],
+      "referenceCases": [
+        "T01"
+      ],
+      "limitsAndDecision": "Phân biệt thiết bị đầu cuối với mã hóa khi lưu trên cloud."
+    },
+    {
+      "id": 17,
+      "pdfPage": 123,
+      "topic": "Rà phân quyền theo công việc",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "CL03",
+        "CN02"
+      ],
+      "referenceCases": [
+        "T35",
+        "T11"
+      ],
+      "limitsAndDecision": "Kiểm tra giới hạn truy cập, thu hồi quyền thừa. Chưa kiểm toán cấu hình."
+    },
+    {
+      "id": 18,
+      "pdfPage": 124,
+      "topic": "Kiểm soát liên kết và chuyển tiếp tự động",
+      "handling": "Gợi ý vận hành",
+      "relatedRules": [
+        "CL03"
+      ],
+      "referenceCases": [
+        "T35"
+      ],
+      "limitsAndDecision": "Xem quyền chia sẻ và tự chuyển tiếp khi thử phân quyền."
+    },
+    {
+      "id": 19,
+      "pdfPage": 124,
+      "topic": "Cấu hình và lịch sử nhật ký",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "AN05"
+      ],
+      "referenceCases": [
+        "T88",
+        "T89",
+        "T90",
+        "T91",
+        "T92"
+      ],
+      "limitsAndDecision": "Chỉ áp cho đúng nhật ký. Hệ thống mới cần rà lại, không suy đủ lịch sử từ cấu hình."
+    },
+    {
+      "id": 20,
+      "pdfPage": 124,
+      "topic": "Sao lưu và bảo vệ bản sao",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "CL01"
+      ],
+      "referenceCases": [
+        "T01",
+        "T87"
+      ],
+      "limitsAndDecision": "Kiểm tra mã hóa bản sao cloud. Tần suất của ABC là lựa chọn nội bộ."
+    },
+    {
+      "id": 21,
+      "pdfPage": 124,
+      "topic": "Diễn tập khôi phục",
+      "handling": "Gợi ý vận hành",
+      "relatedRules": [
+        "CL01"
+      ],
+      "referenceCases": [
+        "T87"
+      ],
+      "limitsAndDecision": "Tạo bài thử riêng, ghi kết quả. Mã hóa không chứng minh khôi phục được."
+    },
+    {
+      "id": 22,
+      "pdfPage": 124,
+      "topic": "Quản lý công cụ AI được cấp phép nội bộ",
+      "handling": "Gợi ý vận hành",
+      "relatedRules": [
+        "AI01"
+      ],
+      "referenceCases": [
+        "T93",
+        "T94"
+      ],
+      "limitsAndDecision": "Nêu trong quy chế sử dụng và phân tách luồng. Không phán xét theo thương hiệu."
+    },
+    {
+      "id": 23,
+      "pdfPage": 124,
+      "topic": "Kiểm tra đầu vào và xử lý nhập nhầm",
+      "handling": "Gợi ý vận hành",
+      "relatedRules": [
+        "AI01",
+        "SC01"
+      ],
+      "referenceCases": [
+        "T44",
+        "T97"
+      ],
+      "limitsAndDecision": "Hướng dẫn xử lý sự cố. Không yêu cầu gửi prompt hoặc bản ghi cho website."
+    },
+    {
+      "id": 24,
+      "pdfPage": 124,
+      "topic": "Đào tạo người dùng AI",
+      "handling": "Gợi ý vận hành",
+      "relatedRules": [
+        "AI08"
+      ],
+      "referenceCases": [
+        "T75",
+        "T76"
+      ],
+      "limitsAndDecision": "Đào tạo hỗ trợ vận hành. Không thay cho đánh giá hằng năm."
+    },
+    {
+      "id": 25,
+      "pdfPage": 124,
+      "topic": "Thiết lập cho phép huấn luyện",
+      "handling": "Gợi ý vận hành",
+      "relatedRules": [
+        "AI01",
+        "CN01"
+      ],
+      "referenceCases": [
+        "T97"
+      ],
+      "limitsAndDecision": "Đối chiếu mục đích và hợp đồng theo phiên bản. Không mặc định theo tên gói."
+    },
+    {
+      "id": 26,
+      "pdfPage": 124,
+      "topic": "Sổ theo dõi bên nhận ngoài nước",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "XB01",
+        "HS05"
+      ],
+      "referenceCases": [
+        "T94",
+        "T99"
+      ],
+      "limitsAndDecision": "Xác định bên nhận và thay đổi. Không thu tên thực tế trên web."
+    },
+    {
+      "id": 27,
+      "pdfPage": 124,
+      "topic": "Thỏa thuận ràng buộc trước chuyển",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "XB01",
+        "CN08",
+        "CL04"
+      ],
+      "referenceCases": [
+        "T07",
+        "T73"
+      ],
+      "limitsAndDecision": "Phân biệt các vai trò và hợp đồng kèm theo. Không xác nhận hợp đồng bên thứ ba."
+    },
+    {
+      "id": 28,
+      "pdfPage": 124,
+      "topic": "Nội dung và trách nhiệm hợp đồng cloud",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "CL04",
+        "CL05",
+        "CL06",
+        "CL07"
+      ],
+      "referenceCases": [
+        "T69",
+        "T70",
+        "T71",
+        "T72",
+        "T73",
+        "T74"
+      ],
+      "limitsAndDecision": "Tách điểm a khỏi b và c. Các điểm d, đ, e, g cần rà thêm theo hoàn cảnh."
+    },
+    {
+      "id": 29,
+      "pdfPage": 124,
+      "topic": "Xác minh nơi lưu và bên nhận",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "XB01",
+        "AN03"
+      ],
+      "referenceCases": [
+        "T01",
+        "T20",
+        "T37"
+      ],
+      "limitsAndDecision": "Căn cứ vị trí, bên nhận và hoạt động thực tế. Lưu trong nước không loại trừ chuyển."
+    },
+    {
+      "id": 30,
+      "pdfPage": 124,
+      "topic": "Xóa tài liệu sau khi ký điện tử",
+      "handling": "Gợi ý vận hành",
+      "relatedRules": [
+        "DL04"
+      ],
+      "referenceCases": [
+        "T96"
+      ],
+      "limitsAndDecision": "Xác định lịch lưu theo nghiệp vụ. Không biến số ngày của dịch vụ mẫu thành luật."
+    },
+    {
+      "id": 31,
+      "pdfPage": 124,
+      "topic": "Thông tin cho cá nhân về việc chuyển ra ngoài nước",
+      "handling": "Ngoài phần tự động",
+      "relatedRules": [
+        "XB01",
+        "CN05"
+      ],
+      "referenceCases": [
+        "T94"
+      ],
+      "limitsAndDecision": "Tách thông báo cho chủ thể khỏi hồ sơ chuyển. Chưa tự động đánh giá nghĩa vụ này."
+    },
+    {
+      "id": 32,
+      "pdfPage": 124,
+      "topic": "Kiểm soát trước gửi và mã hóa",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "CL02",
+        "CN10"
+      ],
+      "referenceCases": [
+        "T19",
+        "T83"
+      ],
+      "limitsAndDecision": "Kiểm tra mã hóa đúng hoàn cảnh. Bước kiểm tra chéo của ABC chỉ là gợi ý."
+    },
+    {
+      "id": 33,
+      "pdfPage": 124,
+      "topic": "Biện pháp khi chuyển giao dữ liệu nhạy cảm",
+      "handling": "Có tiêu chí trực tiếp",
+      "relatedRules": [
+        "CN10"
+      ],
+      "referenceCases": [
+        "T82",
+        "T83",
+        "T84",
+        "T85",
+        "T86",
+        "T98"
+      ],
+      "limitsAndDecision": "Nếu còn tranh luận có phải chuyển giao, yêu cầu rà phạm vi. Không gộp với XB01."
+    },
+    {
+      "id": 34,
+      "pdfPage": 125,
+      "topic": "Nhật ký sự cố, yêu cầu và chuẩn bị thông báo",
+      "handling": "Bao phủ một phần",
+      "relatedRules": [
+        "SC01",
+        "CN03"
+      ],
+      "referenceCases": [
+        "T30",
+        "T44"
+      ],
+      "limitsAndDecision": "Nhắc ứng cứu và xử lý quyền. Không suy phải dùng cùng một mẫu cho mọi sự cố."
+    }
+  ]
+}

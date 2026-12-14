@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  node-and-schema:
+    name: Node, TypeScript & Catalog Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Verify abc-34 is excluded from public web assets
+        run: |
+          if [ -d web/public ] && find web/public -name '*abc-34*' | grep -q .; then
+            echo "ERROR: abc-34 training files must never be placed in web/public"
+            exit 1
+          fi
+
+      - name: TypeScript strict typecheck
+        run: npm run typecheck
+
+      - name: Run DEV01 scaffold & QA06 validator self-tests
+        run: npm run validate:scaffold
+
+      - name: Validate data/catalog.json (when present)
+        run: |
+          if [ -f data/catalog.json ]; then
+            npm run validate:catalog
+          else
+            echo "Skipping data/catalog.json check until DATA01 populates it."
+          fi
+
+      - name: Run preview verifier (when present)
+        run: |
+          if [ -f qa/verify-preview.mjs ]; then
+            node qa/verify-preview.mjs
+          fi
+
+  lean-policy:
+    name: Lean 4 Policy Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan and locked Lean 4 toolchain
+        run: |
+          TOOLCHAIN="$(tr -d '[:space:]' < lean-toolchain)"
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$TOOLCHAIN"
+          "$HOME/.elan/bin/elan" default "$TOOLCHAIN"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build Lean 4 policy library
+        run: lake build
