@@ -1,41 +1,41 @@
 # SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số
 
-**Hợp đồng phiên bản 1.2 · 13/12/2026 · Tiếng Việt · Múi giờ Asia/Ho_Chi_Minh**  
-**Đồng bộ với** [PRD 1.2](PRD-Tuan-thu-so.md), [ADR-001](ADR-001.md), danh mục `vn-2026.12.13-draft.3` và báo cáo minh họa T01.
+**Hợp đồng phiên bản 1.3 · 14/12/2026 · Tiếng Việt · Múi giờ Asia/Ho_Chi_Minh**  
+**Đồng bộ với** [PRD 1.3](PRD-Tuan-thu-so.md), [ADR-001](ADR-001.md), [ADR-002](ADR-002.md), danh mục `vn-2026.12.14-draft.4` và báo cáo minh họa T01 (bản 1.2; cần dựng lại cho bản 1.3 kèm ca mẫu vibe coding T101).
 
 > Có thể bắt đầu lập trình với bộ dữ liệu này. Trạng thái hiện tại là dự thảo. Chưa có mã sản phẩm, chứng minh Lean 4 đã chạy, đánh giá hồ sơ doanh nghiệp hoặc phê duyệt pháp lý. Chỉ cho phép bản nội bộ hiển thị dữ liệu mẫu cho đến khi đạt mục 10.
 
 ## 1. Bắt đầu từ một ca chạy được
 
-### Chuyển từ 1.1 sang 1.2
+### Chuyển từ 1.2 sang 1.3
 
-Gói `vn-2026.12.13-draft.3` dùng `schemaVersion=2`. Giữ mã cũ, thêm P13–P14, C07–C09, A13–A14 và N08. Thêm CN10, CL05–CL07, AI08. N07 nay chỉ xét cơ chế lưu. AN05 chỉ có thể OK khi N08 xác nhận đã kiểm tra lịch sử. Dùng nguyên gói mới. Không ghép câu trả lời hoặc bảng v1 vào bản v2, không di chuyển dữ liệu phiên và không tự chọn đáp án cho câu mới. Giữ cấu trúc tĩnh, bảy bước, sáu trạng thái và danh mục 15 văn bản.
+Gói `vn-2026.12.14-draft.4` dùng `schemaVersion=3` (kèm `manifestVersion=3` và `guidance` phiên bản cấu trúc 2). Giữ nguyên toàn bộ mã câu, điều kiện và tiêu chí của bản 1.2 (vốn mở rộng từ 1.1 bằng P13–P14, C07–C09, A13–A14, N08 và CN10, CL05–CL07, AI08). Bản 1.3 thực hiện [ADR-002](ADR-002.md): thêm `S03` (tư cách chủ thể vận hành: doanh nghiệp, hộ kinh doanh, cá nhân/nhóm chưa lập pháp nhân) và `S04` (giai đoạn sản phẩm: đã có người dùng thật hoặc sắp mở beta) ngay sau `S02`; thêm tiêu chí rà soát riêng `AN07` trong cả `core` và `full`. Cập nhật điều kiện hiện cho `E01, E05–E07, A13–A14, X04, N02–N08, H02–H05`, mở rộng 9 điều kiện dùng lại và khóa tương thích ngược cho doanh nghiệp đang vận hành (`S03=ORG, S04=LIVE`, định lý `L16`). Dùng nguyên gói mới. Không ghép câu trả lời, bảng hay tệp kê khai v2 vào bản v3, không di chuyển dữ liệu phiên và không tự chọn đáp án cho câu mới. Giữ cấu trúc tĩnh, bảy bước, sáu trạng thái và danh mục 15 văn bản.
 
 | Phần việc | Điểm vào | Điều kiện nghiệm thu đầu tiên |
 |---|---|---|
-| Giao diện báo cáo | `fixtures/report.T01.json` và PDF mẫu | Đủ 48 thẻ ở full, bảy việc mở, ba ưu tiên và hai nhánh cần rà riêng. |
-| Câu hỏi | `data/catalog.json` và `data/guidance.json` | Hiển thị theo thứ tự mảng, không sắp xếp theo số ID. Có thể đi từ T69 đến T70 bằng sửa đáp án. |
-| Quy tắc Lean | Mục 4–5 và Phụ lục B–D | Viết các biểu thức theo kiểu hữu hạn, sau đó kiểm tra trực tiếp và qua bảng. |
-| Nghiệp vụ | `data/legal-review.csv` và Phụ lục F | Kiểm tra văn bản gốc, phần áp dụng và diễn giải riêng từng mục. |
-| Kiểm thử | `node qa/verify-preview.mjs` | Chạy trên gói đã giải nén, không cần API, mạng hay dữ liệu công ty. |
+| Giao diện báo cáo | `fixtures/report.T01.json`, `fixtures/report.T101.json` và PDF mẫu | T01 đủ 49 thẻ ở full (7 việc mở, 3 ưu tiên, 2 nhánh rà riêng, `AN07=NA`); T101 đủ 49 thẻ ở full với nhãn `PRE_BETA`, 18 việc mở và 0 liên kết chế tài. |
+| Câu hỏi | `data/catalog.json` và `data/guidance.json` | Hiển thị theo thứ tự mảng, không sắp xếp theo số ID. Có thể đi từ T69 đến T70 bằng sửa đáp án và đổi `S03`/`S04` xóa đúng nhánh ẩn. |
+| Quy tắc Lean | Mục 4–5 và Phụ lục B–D | Viết các biểu thức theo kiểu hữu hạn, chứng minh `L1–L18`, sau đó kiểm tra trực tiếp và qua bảng. |
+| Nghiệp vụ | `data/legal-review.csv` và Phụ lục F | Kiểm tra văn bản gốc, phần áp dụng và diễn giải riêng từng mục, kể cả ranh giới hộ kinh doanh, cá nhân và `PRE_BETA`. |
+| Kiểm thử | `node qa/verify-preview.mjs` | Chạy trên gói đã giải nén, không cần API, mạng hay dữ liệu người dùng thật. |
 
-### Quyết định triển khai theo ADR-001
+### Quyết định triển khai theo ADR-001 và ADR-002
 
 | Phạm vi | Văn bản | Câu hỏi | Tiêu chí | Kết quả phải giao |
 |---|---|---:|---:|---|
-| Phase 1 · P0 · `core` | 11 nguồn, gồm 9 nguồn lập tiêu chí và 2 nguồn tra cứu chế tài | 64 | 43 | Đánh giá một hoạt động, tra cứu căn cứ, xếp việc và xuất PDF. Bao gồm đánh giá hằng năm khi AI xử lý dữ liệu cá nhân. |
-| Phase 1 · P1 · `full` | 14 nguồn, gồm 11 nguồn P0 và 3 nguồn chuyên về AI | 72 | 48 | Bổ sung vai trò, phân loại, thông báo, thay đổi rủi ro và chuyển tiếp của hệ thống AI. |
+| Phase 1 · P0 · `core` | 11 nguồn, gồm 9 nguồn lập tiêu chí và 2 nguồn tra cứu chế tài | 66 | 44 | Đánh giá một hoạt động cho doanh nghiệp, hộ kinh doanh, cá nhân và nhóm nhỏ (sắp mở beta hoặc đã có người dùng thật), tra cứu căn cứ, xếp việc và xuất PDF. Bao gồm đánh giá hằng năm khi AI xử lý dữ liệu cá nhân và rà riêng `AN07`. |
+| Phase 1 · P1 · `full` | 14 nguồn, gồm 11 nguồn P0 và 3 nguồn chuyên về AI | 74 | 49 | Bổ sung vai trò, phân loại, thông báo, thay đổi rủi ro và chuyển tiếp của hệ thống AI cho cả tổ chức và cá nhân. |
 | Phase 1 · Chuẩn bị hiệu lực | 1 nguồn chờ hiệu lực, mã Z | 0 thêm | 0 thêm | Ghi nguồn, ngày, quan hệ sửa đổi, tình huống chuyển tiếp và điều kiện chặn bản cũ. |
-| Phase 2 · Mở rộng | Chọn sau khi có kết quả Phase 1 | Chưa chốt | Chưa chốt | Mở rộng theo nghiệp vụ và ngành có nhu cầu, giữ cách truy xuất và kiểm chứng của Phase 1. |
+| Phase 2 · Mở rộng | Chọn sau khi có kết quả Phase 1 | Chưa chốt | Chưa chốt | Mở rộng theo nghiệp vụ, ngành hoặc nghĩa vụ thương mại/thuế có nhu cầu, giữ cách truy xuất và kiểm chứng của Phase 1. |
 
-Hai dòng đầu là **số lũy kế**. P0 và P1 là thứ tự giao việc trong cùng Phase 1. Toàn bộ danh mục có 15 văn bản. Tại mốc thiết kế, 12 văn bản gắn với các tiêu chí, 2 văn bản cung cấp chỉ dẫn tra cứu chế tài, 1 văn bản chờ áp dụng. Mỗi lượt chỉ hiện câu phù hợp với dữ kiện đã khai.
+Hai dòng đầu là **số lũy kế**. P0 và P1 là thứ tự giao việc trong cùng Phase 1. Toàn bộ danh mục có 15 văn bản. Tại mốc thiết kế, 12 văn bản gắn với các tiêu chí, 2 văn bản cung cấp chỉ dẫn tra cứu chế tài, 1 văn bản chờ áp dụng. Mỗi lượt chỉ hiện câu phù hợp với tư cách chủ thể, giai đoạn và dữ kiện đã khai.
 
-**Cấu hình là lựa chọn khi dựng bản.** Không đặt bộ chọn giai đoạn cho doanh nghiệp. `core` gồm D, H, Q, P, G, M, N, K, R, V, W. `full` thêm A, I, J. Chỉ phát hành một cấu hình đã duyệt trong một bản web. Z chỉ có trên trang lộ trình và trong mục ghi chú nguồn chờ hiệu lực. Không tính Z vào số nguồn đang xét, số kết quả, dấu vết hoặc ưu tiên.
+**Cấu hình là lựa chọn khi dựng bản.** Không đặt bộ chọn giai đoạn triển khai cho người dùng. `core` gồm D, H, Q, P, G, M, N, K, R, V, W. `full` thêm A, I, J. Chỉ phát hành một cấu hình đã duyệt trong một bản web. Z chỉ có trên trang lộ trình và trong mục ghi chú nguồn chờ hiệu lực. Không tính Z vào số nguồn đang xét, số kết quả, dấu vết hoặc ưu tiên.
 
-1. Giải nén gói, chạy `node qa/verify-preview.mjs` tại thư mục có README. Lệnh không cần cài gói phụ thuộc. Bộ mẫu phải qua 100 ca trên mỗi cấu hình, 81 tổ hợp và 20 ca kiểm tra phiên bản.
-2. Giao đội giao diện dựng T01 từ `fixtures/report.T01.json` rồi nối với `fixtures/policy.preview.json`, `data/phase1.json` và `data/guidance.json`. Đội quy tắc bắt đầu với chủ thể, luồng dữ liệu và các ngoại lệ của XB01 tại mục 5. Người rà nguồn mở `data/legal-review.csv` và kiểm tra các dòng XB01 trước.
-3. Khi làm `core`, lấy `profiles.core.questions` và `profiles.core.rules` làm danh sách cho phép. Bỏ A05–A12 và AI03–AI07, giữ A01–A04, A13–A14 cùng AI01, AI02, AI08. Lấy nguyên thứ tự từ danh mục. Giữ các điều kiện có thể đi tới từ câu hỏi, xung đột và tiêu chí còn lại. Nếu có tham chiếu ngoài tập thì dừng dựng. Bảng mẫu dùng chung đồ thị full cho cả hai để đối chiếu. Bản sinh từ Lean loại bỏ nút không truy cập được và đánh số lại ổn định.
-4. Sau khi hoàn thành `core`, thêm nhánh AI và chạy lại cả hai cấu hình. Với các lượt hợp lệ giống nhau ở phần chung, trạng thái 43 mã chung phải giống nhau. Ba ưu tiên và tổng các nhóm được tính lại trên tập thực tế. Không giả định thứ tự ưu tiên giống nhau sau khi bổ sung tiêu chí.
+1. Giải nén gói, chạy `node qa/verify-preview.mjs` tại thư mục có README. Lệnh không cần cài gói phụ thuộc. Bộ mẫu phải qua 120 ca trên mỗi cấu hình, 81 tổ hợp và 20 ca kiểm tra phiên bản.
+2. Giao đội giao diện dựng T01 từ `fixtures/report.T01.json` và T101 từ `fixtures/report.T101.json` rồi nối với `fixtures/policy.preview.json`, `data/phase1.json` và `data/guidance.json`. Đội quy tắc bắt đầu với chủ thể (`S03`), giai đoạn (`S04`), luồng dữ liệu và các ngoại lệ của XB01 tại mục 5. Người rà nguồn mở `data/legal-review.csv` và kiểm tra các dòng XB01, HS02, HS04 và AN07 trước.
+3. Khi làm `core`, lấy `profiles.core.questions` và `profiles.core.rules` làm danh sách cho phép. Giữ `S03–S04` và `AN07`, bỏ `A05–A12` và `AI03–AI07`, giữ `A01–A04, A13–A14` cùng `AI01, AI02, AI08`. Lấy nguyên thứ tự từ danh mục. Giữ các điều kiện có thể đi tới từ câu hỏi, xung đột và tiêu chí còn lại. Nếu có tham chiếu ngoài tập thì dừng dựng. Bảng mẫu dùng chung đồ thị full cho cả hai để đối chiếu. Bản sinh từ Lean loại bỏ nút không truy cập được và đánh số lại ổn định.
+4. Sau khi hoàn thành `core`, thêm nhánh AI và chạy lại cả hai cấu hình. Với các lượt hợp lệ giống nhau ở phần chung, trạng thái 44 mã chung phải giống nhau. Ba ưu tiên và tổng các nhóm được tính lại trên tập thực tế. Không giả định thứ tự ưu tiên giống nhau sau khi bổ sung tiêu chí.
 
 ### Ca khởi đầu
 
@@ -43,20 +43,20 @@ Mốc đầu tiên là tái hiện T01 từ dữ liệu có sẵn, sau đó thay
 
 | Tệp trong gói | Vai trò và cách sử dụng |
 |---|---|
-| `data/catalog.json` | Hợp đồng để khởi tạo mô hình Lean và nội dung hiển thị cho 72 câu, 36 điều kiện dùng lại, 4 kiểm tra mâu thuẫn, 48 tiêu chí và 15 nguồn. Mảng câu hỏi xác định thứ tự. |
-| `data/phase1.json` | Danh sách mã cho từng cấu hình, nhóm nguồn, trạng thái rà soát, 5 liên kết chế tài và mốc Z. |
-| `data/guidance.json` | Bốn nhóm ví dụ, năm biến thể lời khuyên, hai bộ hồ sơ và bốn gợi ý vận hành. Chỉ dùng để trình bày. |
+| `data/catalog.json` | Hợp đồng để khởi tạo mô hình Lean và nội dung hiển thị cho 74 câu, 45 điều kiện dùng lại, 4 kiểm tra mâu thuẫn, 49 tiêu chí và 15 nguồn. Mảng câu hỏi xác định thứ tự. |
+| `data/phase1.json` | Danh sách mã cho từng cấu hình, nhóm nguồn, trạng thái rà soát, 5 liên kết chế tài (gắn điều kiện `S04=LIVE`) và mốc Z. |
+| `data/guidance.json` | Bốn nhóm ví dụ luồng (gồm ngữ cảnh doanh nghiệp và vibe coding), 13 biến thể lời khuyên, hai bộ hồ sơ, 8 gợi ý vận hành (4 bản 1.2 + 4 cho vibe coding) và ghi chú vai trò cho nhóm nhỏ. Chỉ dùng để trình bày. |
 | `data/abc-34.json` và `data/abc-34.csv` | 34 dòng đối chiếu tài liệu đào tạo. Chỉ dùng để rà nội dung, không phát cùng ứng dụng. |
-| `fixtures/report.T01.json` | Đối tượng Report hoàn chỉnh của ca T01 full, gồm dấu vết, căn cứ, việc cần làm, minh chứng và điều kiện hoàn thành. |
-| `data/legal-review.csv` | 116 dòng rà nguồn, gồm 110 liên kết tiêu chí với vị trí trích dẫn, 5 liên kết chế tài và 1 dòng chờ rà soát Z. Một dòng có thể ghi nhiều khoản. Mọi dòng ban đầu là `pending`. |
-| `data/core-cases.json` | 100 lượt chuẩn đã bỏ nhánh AI chuyên biệt và tính lại kết quả cho core. |
+| `fixtures/report.T01.json` và `fixtures/report.T101.json` | Đối tượng Report hoàn chỉnh của ca doanh nghiệp T01 full và ca cá nhân vibe coding sắp mở beta T101 full, gồm dấu vết, căn cứ, việc cần làm, minh chứng và điều kiện hoàn thành. |
+| `data/legal-review.csv` | 118 dòng rà nguồn, gồm 112 liên kết tiêu chí với vị trí trích dẫn, 5 liên kết chế tài và 1 dòng chờ rà soát Z. Một dòng có thể ghi nhiều khoản. Mọi dòng ban đầu hoặc thay đổi diễn giải bản 1.3 là `pending`. |
+| `data/core-cases.json` | 120 lượt chuẩn (`T01–T100` gắn `S03=ORG, S04=LIVE` và `T101–T120`) đã bỏ nhánh AI chuyên biệt và tính lại kết quả cho core. |
 | `data/boundaries.json` | 20 tình huống B01–B20. Mỗi lượt lấy `base` rồi ghi đè các trường trong `overrides` và đối chiếu `expected`. Dữ liệu duyệt giả chỉ dùng ở kiểm thử. |
-| `data/catalog.schema.json` | JSON Schema 2020-12 để kiểm tra cấu trúc. Bổ sung kiểm tra ngữ nghĩa tại mục 3. |
+| `data/catalog.schema.json` | JSON Schema 2020-12 để kiểm tra cấu trúc v3. Bổ sung kiểm tra ngữ nghĩa tại mục 3. |
 | `data/decision-81.json` | Kết quả tham chiếu cho mọi tổ hợp bốn giá trị ba ngôi. Không dùng làm đầu vào định nghĩa hàm quyết định của Lean. |
-| `data/cases.json` | 100 tình huống đầu cuối của full. Mỗi `answers` là toàn bộ đáp án hiện, `assertions` là kỳ vọng trọng tâm, `expected` là kết quả chuẩn đầy đủ. |
-| `fixtures/policy.preview.json` | Bảng tra mẫu 310 nút do mô phỏng Python tạo. Đội giao diện có thể đọc ngay ở bản thử. Không dùng tệp này trong bản công khai hoặc coi là đầu ra đã được chứng minh bằng Lean. |
-| `qa/verify-preview.mjs` | Chạy `node qa/verify-preview.mjs` từ thư mục đã giải nén để đối chiếu bảng tra mẫu với 81 tổ hợp, 100 ca trên từng cấu hình và 20 ca phiên bản. Chỉ đọc tệp cục bộ, dùng thư viện chuẩn của Node.js. |
-| `Bao-cao-mau.pdf` | Minh họa T01. Đối chiếu nghĩa, số liệu và cách trình bày. Không so sánh nhị phân PDF. |
+| `data/cases.json` | 120 tình huống đầu cuối của full (`T01–T120`). Mỗi `answers` là toàn bộ đáp án hiện, `assertions` là kỳ vọng trọng tâm, `expected` là kết quả chuẩn đầy đủ. |
+| `fixtures/policy.preview.json` | Bảng tra mẫu do mô phỏng tạo theo định dạng v3. Đội giao diện có thể đọc ngay ở bản thử. Không dùng tệp này trong bản công khai hoặc coi là đầu ra đã được chứng minh bằng Lean. |
+| `qa/verify-preview.mjs` | Chạy `node qa/verify-preview.mjs` từ thư mục đã giải nén để đối chiếu bảng tra mẫu với 81 tổ hợp, 120 ca trên từng cấu hình và 20 ca phiên bản. Chỉ đọc tệp cục bộ, dùng thư viện chuẩn của Node.js. |
+| `Bao-cao-mau.pdf` | Minh họa T01 bản 1.2 (cần sinh lại cho bản 1.3 cùng mẫu T101 khi dựng giao diện). Đối chiếu nghĩa, số liệu và cách trình bày. Không so sánh nhị phân PDF. |
 
 Các phụ lục cuối tài liệu cung cấp bản đọc cho người triển khai và người rà luật. Nếu tài liệu, dữ liệu hay kiểm thử không khớp, dừng phát hành và xử lý sai khác bằng một thay đổi có người duyệt. Không tự cập nhật đáp án chuẩn để làm kiểm thử đạt.
 
@@ -98,7 +98,7 @@ Một kho mã, một thư mục tĩnh để triển khai. Đề xuất Vite, Typ
 | HOME | Chọn nhóm ví dụ | Giữ `flowKind` trong RAM. Khi bỏ qua, chọn OTHER. Không ghi đáp án. Nhóm này không tính vào số câu. |
 | FORM, SUMMARY, REPORT | Muốn đánh giá luồng khác | Xác nhận xóa. Nếu đồng ý, loại toàn bộ dữ liệu và tác vụ của phiên trước rồi về HOME. Nếu hủy, giữ nguyên phiên. |
 | FORM | S01=N hoặc U | OUT hoặc UNSURE. Giải thích phạm vi, cho sửa S01. Không sinh PDF. |
-| FORM | S01=Y hoặc thay một đáp án hợp lệ | Tính lại toàn bộ câu hiện, loại dữ liệu cũ không còn hợp lệ. Hiện cảnh báo ngay nếu S02=Y. |
+| FORM | S01=Y hoặc thay một đáp án hợp lệ (kể cả S03, S04) | Tính lại toàn bộ câu hiện, loại dữ liệu cũ không còn hợp lệ (gồm nhánh `E`, `A13–A14`, `X04`, `N02–N08`, `H02–H05` khi ẩn). Hiện cảnh báo ngay nếu S02=Y. |
 | FORM | Tiếp tục, còn câu trống ở bước | Giữ bước, báo số câu trống và tập trung vào câu đầu. Nếu đủ, sang bước hiện tiếp theo hoặc SUMMARY. |
 | SUMMARY | Có mâu thuẫn | CONFLICT. Hiện tất cả mã lỗi theo thứ tự danh mục, liên kết về các câu còn hiện. Không đánh giá. |
 | SUMMARY | Hợp lệ và bấm Xem kết quả | REPORT sau kiểm tra hiệu lực lần nữa. |
@@ -126,6 +126,8 @@ interface Trace {
   values: [Tri, Tri, Tri, Tri] // scope, exempt, review, check
 }
 type Edition = 'core' | 'full'
+type EntityKind = 'ORG' | 'HOUSEHOLD' | 'INDIV' | 'UNKNOWN'
+type ProductStage = 'LIVE' | 'PRE_BETA' | 'UNKNOWN'
 interface Reference { source: 'V' | 'W', pin: string, guide: string }
 type FlowKind = 'CONTENT' | 'ACCOUNT' | 'LOG' | 'OTHER'
 interface Dossier {
@@ -160,6 +162,8 @@ interface Report {
   generatedAt: string
   profile: string[]         // nhãn mô tả hoạt động
   edition: Edition
+  entityKind: EntityKind
+  stage: ProductStage
   flowKind: FlowKind
   sanctionRefs: string[]    // mã tiêu chí, không phải mã nghị định
   counts: Record<Status, number>
@@ -185,7 +189,7 @@ Mỗi câu có `id, title, when, options, help`. Mọi lựa chọn là mã chu�
 
 - `Y` và `N` là Có và Không. `NO` là một mã riêng trong X01 và A09. `U` luôn là Chưa rõ. Khi không có khóa là chưa trả lời hoặc câu bị ẩn. Phân biệt hai trường hợp bằng danh sách câu hiện.
 - Câu ẩn không được lưu. Khi đọc biểu thức, khóa vắng và `U` đều cho giá trị logic U. Trước khi xuất kết quả, mọi câu đang hiện phải có lựa chọn tường minh. Không tự ghi U thay người dùng.
-- `D02=UNSET` là biết chắc chưa phân loại, khác với `D02=U`. Trong E06 và X06, `OLD` chỉ dùng nếu xác nhận hồ sơ đúng loại đã được tiếp nhận trước 01/01/2026 và bao phủ hoạt động. `SENT` ghi nhận việc lập, giữ sẵn và gửi theo cơ chế mới. `MISSING` là còn thiếu một trong các việc đó.
+- `S03` dùng miền riêng `ORG | HOUSEHOLD | INDIV | U` cho tư cách chủ thể vận hành. `S04` dùng miền riêng `LIVE | PRE_BETA | U` cho giai đoạn đối với người dùng thật. `D02=UNSET` là biết chắc chưa phân loại, khác với `D02=U`. Trong E06 và X06, `OLD` chỉ dùng nếu xác nhận hồ sơ đúng loại đã được tiếp nhận trước 01/01/2026 và bao phủ hoạt động. `SENT` ghi nhận việc lập, giữ sẵn và gửi theo cơ chế mới. `MISSING` là còn thiếu một trong các việc đó.
 - Ở A06, `OLD` chỉ thời điểm hệ thống AI hoạt động trước 01/03/2026. Không dùng chung kiểu enum cho các câu khác nghĩa dù trùng nhãn mã. Các bước hiển thị lần lượt là S, D, P, E, C cùng A, X, N cùng H.
 - Một tiêu chí có `id, title, scope, exempt, review, check, cites, owner, action, evidence, completion, priority, note`. Các tham chiếu `{source,pin}` ghép với `sources[source]` để hiện tên, số hiệu, điều, khoản, điểm nếu có và URL. Không tự tách số từ văn bản để tính kết quả.
 
@@ -209,11 +213,11 @@ Chỉ nhận sáu dạng trên. Không `eval`, không biểu thức JavaScript, 
 3. Tính `when` với bản đồ mới. Chỉ T mới hiện. Sao chép lựa chọn còn hợp lệ của câu hiện vào bản đồ. F và U đều ẩn, không sao chép. Thứ tự phụ thuộc chặt nên một lượt là đủ. Tính lại từ đầu khi sửa để tránh dùng bộ nhớ đệm cũ.
 4. Nếu quay lại nhánh đã xóa, bắt đầu từ trống. Khi thay đổi một dữ kiện nhưng giữ cùng câu con, giữ đáp án và cho người dùng kiểm tra trên SUMMARY. Đánh dấu những câu con phụ thuộc câu vừa sửa để dễ soát.
 5. Trước đánh giá, kiểm tra cổng S01, câu hiện còn trống rồi tới mâu thuẫn. Chỉ một điều kiện mâu thuẫn T mới chặn. U không phải mâu thuẫn đã xác lập. Toàn bộ lỗi được sắp theo V1, V2, V3, V4.
-6. Đánh giá tất cả tiêu chí của cấu hình từ cùng bản đồ chuẩn hóa. Không dừng ở tiêu chí đầu tiên. Sau khi gom kết quả, nếu tổng sáu nhóm khác `profiles[edition].rules.length` (43 hoặc 48) hay một mã bị lặp, dừng hiển thị và báo lỗi nội dung.
+6. Đánh giá tất cả tiêu chí của cấu hình từ cùng bản đồ chuẩn hóa. Không dừng ở tiêu chí đầu tiên. Sau khi gom kết quả, nếu tổng sáu nhóm khác `profiles[edition].rules.length` (44 hoặc 49) hay một mã bị lặp, dừng hiển thị và báo lỗi nội dung.
 
 | Mã | Tình huống bị chặn | Cách xử lý trên giao diện |
 |---|---|---|
-| V1 | P03=Y, P02 là BOTH hoặc PROC, trong khi E03=N | Kiểm tra lại khai báo xử lý trực tiếp dữ liệu nhạy cảm ở cấp doanh nghiệp. |
+| V1 | P03=Y, P02 là BOTH hoặc PROC, trong khi E03=N | Kiểm tra lại khai báo xử lý trực tiếp dữ liệu nhạy cảm ở cấp doanh nghiệp hoặc hộ kinh doanh (khi E03 đang hiện). |
 | V2 | D06=N nhưng X01=ABROAD hoặc X03=Y | Đối chiếu cùng tập dữ liệu. Không áp V2 chỉ từ X02 vì tiêu chí người nhận của hai luật không hoàn toàn giống nhau. |
 | V3 | X04=Y và A01=Y | Tách hoạt động chỉ lưu dữ liệu người lao động khỏi xử lý bằng AI. |
 | V4 | C01=N và X01=FZONE | Xác minh lại việc dùng cloud. Nếu chỉ lưu trên máy chủ riêng ở nước ngoài thì X01=ABROAD có thể cùng đúng với C01=N. |
@@ -263,6 +267,22 @@ Bảng dưới dùng với cổng chung mục 4. Chỉ xét các nhánh khi `sco
 
 **Phản ví dụ bắt buộc.** T69 cho CL04=OK, CL05=GAP. T75 cho AI01=OK, AI02=OK, AI08=GAP. T83 cho CN10=GAP, XB01=OK. T88 cho AN05=REVIEW dù N07=Y. T100 cho HS04=EXEMPT nhưng CL06=GAP và AI08=GAP. Bất kỳ cách rút gọn nào làm mất khác biệt này phải bị từ chối.
 
+### Hợp đồng mở rộng chủ thể và giai đoạn ở bản 1.3
+
+Các quy tắc sau áp cùng cổng chung mục 4 cho cả `core` và `full`. Khi `S03=ORG` và `S04=LIVE`, toàn bộ 48 tiêu chí bản 1.2 (43 ở `core`) giữ nguyên trạng thái và `AN07=NA`.
+
+| Yếu tố | Điều kiện áp dụng | Kết quả và câu bị ẩn |
+|---|---|---|
+| `S03=HOUSEHOLD` | Hộ kinh doanh đã đăng ký tại Việt Nam | Ẩn `E01, E05, X04, N02–N08, H02–H05`. Vẫn hỏi `E02–E04` để xét loại trừ khoản 3 Điều 38 (`HS02–HS05` được `EXEMPT` khi `¬excluded`, mất miễn trừ ngay khi `E02/E03/E04=Y`). `XB01` không hưởng miễn trừ `relief` và không tự dùng `employeeOnly`. `AN01–AN06=NA`, `HT01–HT02=NA`; `N01=Y → AN07=REVIEW`, `H01=Y → HT03=REVIEW`. |
+| `S03=INDIV` | Cá nhân hoặc nhóm nhỏ chưa lập pháp nhân / chưa đăng ký hộ kinh doanh | Ẩn `E01, E03–E07, X04, N02–N08, H02–H05`. `relief=F` và `employeeOnly=F` (không tự miễn `HS02–HS05` hay `XB01`). `HS02` (khi `controller`) và `HS04` (khi `personal`) trả `REVIEW`. `anyFile` loại nhánh `E06` bằng `¬isIndiv` để không tạo `HS05=UNKNOWN` giả khi không có hồ sơ chuyển. `AN01–AN06=NA`, `HT01–HT02=NA`; `N01=Y → AN07=REVIEW`, `H01=Y → HT03=REVIEW`. `DL01–DL07, CN01–CN10, CL01–CL07, AI01–AI08, XB01, SC01` vẫn đánh giá đầy đủ. |
+| `S03=U` | Chưa xác định tư cách chủ thể | Ẩn các câu phụ thuộc `isOrg`, `smallGroup`, `¬isIndiv`. Các tiêu chí phụ thuộc chủ thể (`HS02, HS04, AN01–AN07, HT01–HT03`, và `XB01` khi `cloud=T`) trả `UNKNOWN` với câu gốc `S03`. Không tự suy `ORG`, `HOUSEHOLD` hay `EXEMPT`. |
+| `S04=PRE_BETA` | Sắp mở beta cho người dùng thật | Ẩn `A13–A14` và `N08`. `AI08` (khi `personalAI`) trả `REVIEW`. Với `ORG` và `N01=Y`, `N07=N → AN05=GAP`, `N07=Y → AN05=REVIEW`. Các yêu cầu cần chuẩn bị trước ra mắt (`CN01–CN10, CL01–CL07, AI01–AI04, XB01, DL01–DL04`) vẫn giữ trạng thái `GAP` nếu chưa làm, gắn biến thể trước ra mắt và `sanctionRefs=[]`. |
+| `S04=U` | Chưa rõ giai đoạn người dùng thật | Ẩn `A13–A14` và `N08`. `AI08` (khi `personalAI`) và `AN05` (khi `ORG, N01=Y, N07=Y`) trả `UNKNOWN` với câu gốc `S04`. Không gắn `sanctionRefs` khi chưa xác nhận `LIVE`. |
+
+**Giới hạn pháp lý và diễn giải bản 1.3.** Điều 1, 2 và 20 Luật 91, Điều 3 Luật 60, Điều 3 Luật 134 và Điều 10, 12 NĐ 356 áp dụng cho cả tổ chức và cá nhân. Khoản 3 Điều 38 Luật 91 và Điều 41 NĐ 356 nêu đích danh “Hộ kinh doanh, doanh nghiệp siêu nhỏ” nên không mở rộng tự động sang cá nhân hoặc nhóm chưa đăng ký (`S03=INDIV`). Điểm b khoản 6 Điều 20 Luật 91 dùng chữ “Cơ quan, tổ chức” nên `employeeOnly` chỉ bật cho `S03=ORG` (hộ kinh doanh muốn đối chiếu chọn `X05=Y` để rà riêng). Điều 25, 41 Luật 116 và Điều 19–20 NĐ 333 dùng chủ thể “doanh nghiệp”, còn Điều 31 NĐ 331 gắn chủ quản hệ thống thông tin với người đứng đầu cơ quan, tổ chức; vì vậy cá nhân và hộ kinh doanh được chuyển rà riêng tại `AN07` và `HT03` thay vì tự áp nghĩa vụ của doanh nghiệp hoặc bỏ trống.
+
+**Phản ví dụ bắt buộc bản 1.3.** `T101` (`PRE_BETA`) và `T102` (`LIVE`) chứng minh `sanctionRefs` tắt khi `PRE_BETA` và bật khi `LIVE` trên cùng cấu hình. `T103` và `T104` chứng minh hộ kinh doanh được `HS02=EXEMPT, HS04=EXEMPT` nhưng vẫn `XB01=GAP`, và mất ngay miễn trừ khi dính dữ liệu nhạy cảm `E03=Y`. `T109` và `T110` chứng minh chỉ dùng AI viết mã không kích hoạt nhánh AI, còn đưa dữ liệu thật của người dùng beta vào công cụ AI kích hoạt `SC01`, `AI01`, `XB01`. `T118` chứng minh cá nhân không chuyển xuyên biên giới cho `HS05=NA`, không trả `UNKNOWN` giả.
+
 ## 5. Kiểm chứng bằng Lean 4
 
 ### Mô hình hóa quy định trong Lean
@@ -298,14 +318,14 @@ inductive Result where | na | unknown | exempt | review | gap | ok
 -- run     : Env → TableGraph → Tri
 ```
 
-Phần triển khai tối thiểu dùng các bảng nhỏ, tránh duyệt tích tất cả 72 miền đáp án.
+Phần triển khai tối thiểu dùng các bảng nhỏ, tránh duyệt tích tất cả 74 miền đáp án.
 
 1. Lean sinh một nút hằng hoặc bảng theo từng phép thử `in`. Miền đầu vào của nút đọc câu là các mã lựa chọn, gồm U. Thiếu khóa khi đánh giá biểu thức đi cùng hàng U, nhưng vẫn phải kiểm tra hoàn tất riêng trước đó.
 2. Tham chiếu dùng lại một nút đã sinh. Thu gọn `all` và `any` thành chuỗi nút nhị phân theo thứ tự trái sang phải. Với mỗi phép NOT có 3 hàng, AND hoặc OR có 9 hàng. Dùng lại cùng bảng toán tử khi được. Mọi tham chiếu chỉ trỏ tới nút trước.
 3. Sinh bảng quyết định 81 hàng từ chính hàm `decide` và danh sách bốn nút đầu ra của mỗi tiêu chí. Cũng sinh nút điều khiển `when` và các mâu thuẫn. Mã web chỉ đọc nút, ánh xạ mã đáp án, tra bảng và định dạng kết quả.
 4. Đóng cùng nội dung đã duyệt, URL và thông tin phiên bản. Chỉ xuất một bản để trình duyệt sử dụng. Không đưa mã Lean, bộ dữ liệu thử hay một bộ quy tắc viết tay khác vào trang.
 
-**Hợp đồng bảng dùng trên web.** Định dạng bảng mẫu là v2. Khi dựng bản thật, ghép bảng v2 với một tệp kê khai cùng phiên bản theo hợp đồng bên dưới. Mọi chỉ số bắt đầu từ 0. Mã logic có thứ tự `F=0, T=1, U=2`. Bảng một chiều dùng chỉ số đầu vào, hai chiều dùng `3*left+right`. Bảng kết quả dùng `27*scope + 9*exempt + 3*review + check`. Bản ghi có `schemaVersion, release, asOf, validFrom, validUntilExclusive, state, timezone, sources, statusLabels, tables, nodes, questions, conflicts, rules`. Các vị trí chứa biểu thức trong câu hỏi, lỗi và tiêu chí trở thành chỉ số nút. Đối tượng `predicates` không cần phát hành. Thay vào đó, giữ liên kết từ nút về mã câu để giải thích.
+**Hợp đồng bảng dùng trên web.** Định dạng bảng mẫu là v3 (`schemaVersion=3`). Khi dựng bản thật, ghép bảng v3 với một tệp kê khai cùng phiên bản (`manifestVersion=3`) và tệp hướng dẫn (`guidance` phiên bản cấu trúc 2) theo hợp đồng bên dưới. Mọi chỉ số bắt đầu từ 0. Mã logic có thứ tự `F=0, T=1, U=2`. Bảng một chiều dùng chỉ số đầu vào, hai chiều dùng `3*left+right`. Bảng kết quả dùng `27*scope + 9*exempt + 3*review + check`. Bản ghi có `schemaVersion, release, asOf, validFrom, validUntilExclusive, state, timezone, sources, statusLabels, tables, nodes, questions, conflicts, rules`. Các vị trí chứa biểu thức trong câu hỏi, lỗi và tiêu chí trở thành chỉ số nút. Đối tượng `predicates` không cần phát hành. Thay vào đó, giữ liên kết từ nút về mã câu để giải thích.
 
 | Thành phần | Dạng dữ liệu cụ thể |
 |---|---|
@@ -316,7 +336,7 @@ Phần triển khai tối thiểu dùng các bảng nhỏ, tránh duyệt tích 
 | Nút hai đầu vào | `{"op":"and","left":2,"right":5}` hoặc `or`. Giữ thứ tự toán hạng để giải thích ổn định. |
 | Đầu ra | Mỗi câu có `when` là ID nút. Mỗi lỗi có `when`. Mỗi tiêu chí có bốn ID nút như mục 4. Các trường văn bản giữ nguyên. |
 
-**Tệp kê khai phát hành.** Sinh cùng một lần với bảng. Gồm `manifestVersion=2`, `release`, `edition`, `asOf`, `validFrom`, `validUntilExclusive`, `state`, `reviewed`, `enableZ`, `reconciledZ`, `sources`, `ruleIds`, `questionIds`, `sanctions` và hai trường `policySha256`, `guidanceSha256`. Các trường nguồn, mã, ánh xạ lấy từ mô hình đã lọc. `sources` ở đây là danh sách ID, còn bảng chứa dữ liệu nguồn theo ID. `policySha256` là SHA-256 của byte bảng cuối cùng, không tự băm chính tệp kê khai. Đối chiếu nội dung trùng giữa hai tệp trước khi chạy. Đóng bảng, tệp kê khai và guidance cùng phiên bản vào bản web. Dùng `integrity` là kết quả kiểm tra thực tế, cấm tin một cờ tự khai từ gói.
+**Tệp kê khai phát hành.** Sinh cùng một lần với bảng. Gồm `manifestVersion=3`, `release`, `edition`, `asOf`, `validFrom`, `validUntilExclusive`, `state`, `reviewed`, `enableZ`, `reconciledZ`, `sources`, `ruleIds`, `questionIds`, `sanctions` và hai trường `policySha256`, `guidanceSha256`. Các trường nguồn, mã, ánh xạ lấy từ mô hình đã lọc. `sources` ở đây là danh sách ID, còn bảng chứa dữ liệu nguồn theo ID. `policySha256` là SHA-256 của byte bảng cuối cùng, không tự băm chính tệp kê khai. Đối chiếu nội dung trùng giữa hai tệp trước khi chạy. Đóng bảng, tệp kê khai và guidance cùng phiên bản vào bản web. Dùng `integrity` là kết quả kiểm tra thực tế, cấm tin một cờ tự khai từ gói.
 
 Trình đọc phải từ chối chỉ số âm, trỏ sai miền, mã trạng thái không biết, đồ thị vòng hoặc bảng thiếu hàng. Dùng phép thử tại chỉ số 27, 28 và 29, lần lượt phải ra GAP, OK, UNKNOWN. Không dùng phép ép kiểu đúng hoặc sai của JavaScript cho chuỗi `"F"`.
 
@@ -331,14 +351,17 @@ Trình đọc phải từ chối chỉ số âm, trỏ sai miền, mã trạng t
 | L5 | Nếu hai môi trường trùng trên tập câu mà biểu thức đọc, kết quả bằng nhau. | Quy nạp trên biểu thức. Áp dụng cho XB01 với thay đổi chỉ ở E01–E05 trên cùng dữ liệu chuyển. |
 | L6 | Với danh mục cụ thể, ngoại lệ doanh nghiệp chỉ có thể tác động đến HS02–HS05. Câu trả lời về lưu trong nước không quyết định XB01. | Kiểm tra tập phụ thuộc đã mở rộng của từng tiêu chí, kể cả điều kiện hiện. Chứng minh trên dữ liệu danh mục được sinh cùng phiên bản. |
 | L7 | Mọi quy tắc đang chạy đều dùng nguồn đúng cấu hình và nằm trong khoảng hiệu lực đã định. Z không thể hoạt động trước ngày hẹn. | Chứng minh điều kiện lọc theo ngày, tách ngày hiệu lực khỏi cờ phê duyệt. |
-| L8 | Chiếu full xuống core giữ kết quả từng mã chung trên đầu vào hợp lệ tương ứng. | Kiểm tra tập phụ thuộc rồi áp dụng L5 cho bốn cây của từng mã. Tách số đếm và thứ tự ưu tiên. |
-| L9 | Liên kết chế tài chỉ tồn tại cho mã có ánh xạ và kết quả GAP. Bỏ liên kết không thay kết quả. | Chứng minh trên hàm gắn liên kết sau quyết định. |
+| L8 | Chiếu full xuống core giữ kết quả từng mã chung (44 mã) trên đầu vào hợp lệ tương ứng. | Kiểm tra tập phụ thuộc rồi áp dụng L5 cho bốn cây của từng mã. Tách số đếm và thứ tự ưu tiên. |
+| L9 | Liên kết chế tài chỉ tồn tại cho mã có ánh xạ, kết quả GAP và `S04=LIVE` (không gắn khi `S04=PRE_BETA` hoặc `S04=U`). Bỏ liên kết không thay kết quả. | Chứng minh trên hàm gắn liên kết sau quyết định và kiểm tra biên `T101`, `T102`, `T116`. |
 | L10 | Trên tập đã xác định là dữ liệu cá nhân, DL06 không cùng kích hoạt với DL07. Đổi vai trò AI không tạo ngoại lệ hồ sơ chuyển. | Giải các biểu thức thực tế của phiên bản và xét các trường hợp có thể đạt. |
-| L11 | Với `personalAI=T`, AI08 là OK khi và chỉ khi A13=DUE và A14=Y. Một kỳ FIRST không thể cho GAP. | Khai triển điều kiện. Chứng minh thay đổi A02, A06 độc lập với AI08 khi giữ dữ kiện liên quan. |
+| L11 | Với `personalAI=T`, AI08 là OK khi và chỉ khi `S04=LIVE`, `A13=DUE` và `A14=Y`. Cả `S04=PRE_BETA` và `A13=FIRST` đều cho REVIEW, không thể cho GAP. | Khai triển điều kiện. Chứng minh thay đổi A02, A06 độc lập với AI08 khi giữ dữ kiện liên quan. |
 | L12 | Với cùng `cloudSigner=T`, kết quả CL04 không quyết định CL05. Thay đổi một trong C06–C09 không đổi ba mã còn lại. | L5, phụ thuộc sau khi giải tham chiếu và phản ví dụ T69, T71. |
-| L13 | AN05=OK kéo theo N01=Y, N07=Y, N08=Y. N08=EARLY khi N01=N07=Y chỉ cho REVIEW. | Phân trường hợp và chứng minh không suy lịch sử từ cấu hình. |
+| L13 | AN05=OK kéo theo `S03=ORG`, `S04=LIVE`, `N01=Y`, `N07=Y`, `N08=Y`. Khi `S03=ORG, N01=Y, N07=Y`, cả `S04=PRE_BETA` và `N08=EARLY` chỉ cho REVIEW. | Phân trường hợp và chứng minh không suy lịch sử từ cấu hình. |
 | L14 | Khi dữ liệu nhạy cảm đã xác định và P13=CHECK, CN10=REVIEW. X04 không quyết định CN10, P13 không quyết định XB01. | Chứng minh độc lập khi các dữ kiện chung được giữ nguyên. |
-| L15 | Xóa toàn bộ dữ liệu trình bày không thay đổi các trạng thái, số đếm, thứ tự ưu tiên hoặc liên kết chế tài của mô hình thuần. | Tách tham số đánh giá khỏi mô hình hiển thị. Kiểm thử tích hợp TypeScript để xác nhận phần ngoài Lean. |
+| L15 | Xóa toàn bộ dữ liệu trình bày (gồm 4 nhóm luồng, 13 biến thể và 8 gợi ý vận hành) không thay đổi các trạng thái, số đếm, thứ tự ưu tiên hoặc liên kết chế tài của mô hình thuần. | Tách tham số đánh giá khỏi mô hình hiển thị. Kiểm thử tích hợp TypeScript để xác nhận phần ngoài Lean. |
+| L16 | Với mọi môi trường hợp lệ có `S03=ORG` và `S04=LIVE`, trạng thái toàn bộ 48 tiêu chí bản 1.2 (43 ở `core`) giữ nguyên như bản 1.2 và `AN07=NA`. | Khai triển trực tiếp trên `S03=ORG, S04=LIVE` và đối chiếu hồi quy 100 ca cũ `T01–T100`. |
+| L17 | Với `S03=INDIV`: `relief=F`, `employeeOnly=F`, `HS02` (khi `controller`) và `HS04` (khi `personal`) là REVIEW. Với `S03=HOUSEHOLD`: `relief=T ↔ ¬excluded` và `XB01` độc lập với `relief`. Với `S03 ∈ {HOUSEHOLD, INDIV}`: `AN01–AN06=NA`, `HT01–HT02=NA`, `N01=Y → AN07=REVIEW`, `H01=Y → HT03=REVIEW`. | Phân trường hợp trên `S03`, kiểm tra tập phụ thuộc sau giải tham chiếu và đối chứng `T103–T109`, `T118`. |
+| L18 | Với `S04=PRE_BETA`: `sanctionRefs=[]`; `personalAI=T → AI08=REVIEW`; `(S03=ORG ∧ N01=Y ∧ N07=Y) → AN05=REVIEW`; đồng thời không tự xóa `GAP` của `CN01–CN10`, `CL01–CL07`, `AI01–AI04`, `XB01`, `DL01–DL04`. | Phân trường hợp trên `S04` và đối chứng `T101`, `T111`, `T113–T114`. |
 
 Kiểm tra L6 theo nghĩa **ngoại lệ**. E02 còn trực tiếp kích hoạt HS01 về kinh doanh dịch vụ. Mệnh đề chỉ giới hạn ảnh hưởng của điều kiện `relief`, không giới hạn mọi đáp án của nhóm E. So sánh môi trường hợp lệ, giữ nguyên các trường liên quan khác. Điều kiện P03, P02 và E03 có thể tạo V1 trước khi được phép đi tới bảng kết quả.
 
@@ -369,7 +392,7 @@ Nếu gặp một lá không hiện, lần ngược `when` về câu cha đang h
 
 ### Chỉ dẫn tra cứu chế tài
 
-Duyệt theo thứ tự cố định CN05, CN06, HS02, XB01, DL01. Lọc các mã có `status=GAP`, giữ thứ tự trên trong `sanctionRefs`. Với từng mã đó gắn `reference` vào thẻ, hiển thị “Điều khoản cần đối chiếu thêm” cùng nội dung `guide`, nguồn và vị trí. PDF giữ cùng ý nghĩa. Không thêm thẻ kết quả, không đổi thứ tự ưu tiên, không tính mức phạt, không suy đoán đối tượng bị xử phạt. Mọi trạng thái khác đều bỏ trường `reference`.
+Duyệt theo thứ tự cố định CN05, CN06, HS02, XB01, DL01. **Chỉ khi `S04=LIVE`**, lọc các mã có `status=GAP`, giữ thứ tự trên trong `sanctionRefs`. Khi `S04=PRE_BETA` hoặc `S04=U`, đặt `sanctionRefs=[]` và không gắn trường `reference` cho bất kỳ thẻ nào (hiển thị một dòng ghi chú ở phần phạm vi rằng tra cứu chế tài chỉ bật khi đã có người dùng thật). Với từng mã trong `sanctionRefs`, gắn `reference` vào thẻ, hiển thị “Điều khoản cần đối chiếu thêm” cùng nội dung `guide`, nguồn và vị trí. PDF giữ cùng ý nghĩa. Không thêm thẻ kết quả, không đổi thứ tự ưu tiên, không tính mức phạt, không suy đoán đối tượng bị xử phạt. Mọi trạng thái khác đều bỏ trường `reference`.
 
 | Mã | Nguồn | Vị trí | Việc xác minh |
 |---|---|---|---|
@@ -381,29 +404,43 @@ Duyệt theo thứ tự cố định CN05, CN06, HS02, XB01, DL01. Lọc các m�
 
 ### Hợp đồng hướng dẫn thực hiện
 
-`data/guidance.json` có phiên bản cấu trúc 1, thuộc cùng bản phát hành với bảng v2. Trong bản thật, `guidanceSha256` kiểm tra đúng byte UTF-8 đã duyệt. Tệp kê khai ghép sai phiên bản, thiếu mã câu hay có hai biến thể cùng khớp phải chặn dựng. Các trường của nguồn hướng dẫn không thay đổi kết quả. Không có đường gọi mạng, biểu thức thực thi hay giá trị tự do trong hướng dẫn.
+`data/guidance.json` có phiên bản cấu trúc 2, thuộc cùng bản phát hành với bảng v3. Trong bản thật, `guidanceSha256` kiểm tra đúng byte UTF-8 đã duyệt. Tệp kê khai ghép sai phiên bản, thiếu mã câu hay có hai biến thể cùng khớp phải chặn dựng. Các trường của nguồn hướng dẫn không thay đổi kết quả. Không có đường gọi mạng, biểu thức thực thi hay giá trị tự do trong hướng dẫn.
 
-1. Tạo `status`, `trace`, `counts`, `firstThree` và `sanctionRefs` từ bảng. Chỉ gắn nội dung sau khi hoàn tất bước này. Sao chép `owner, evidence, action, completion, note` theo ID. Xây `why` bằng nhãn câu và câu trả lời quyết định theo thứ tự hiển thị. Kèm nút sửa cho câu đang hiện. Không hiển thị mã U, T hay F như câu chữ người dùng.
-2. Lọc `variants` theo `rule`, `status` và toàn bộ cặp câu/đáp án ở `when` trên bản đồ đã chuẩn hóa. Chỉ thay `action` và `completion` nếu có đúng một biến thể. Không thay trạng thái. Bản mẫu ghi đè cho AI08 FIRST/CHECK, CN10 CHECK, CL07 CHECK và AN05 EARLY. Tổ hợp khác giữ lời khuyên cơ sở.
-3. Với GAP hiện “Việc cần làm” và “Khi nào coi là xong?”. Với REVIEW hiện “Việc cần xác minh” kèm mốc rà lại nếu đã biết. Với UNKNOWN đưa câu thiếu lên trước và nêu hướng khắc phục dưới điều kiện. Trạng thái OK hiển thị minh chứng nên giữ. EXEMPT chỉ nêu phạm vi ngoại lệ và các nghĩa vụ độc lập. NA chỉ nêu lý do. Không kết xuất hành động mặc định thành yêu cầu cho EXEMPT hoặc NA.
-4. Với ba trạng thái đang mở, đặt `tipIds` bằng các mục `operationalTips` có `appliesTo` chứa mã thẻ, theo thứ tự mảng. Các trạng thái khác dùng `[]`. Khi in nhóm gợi ý, gộp theo ID và nêu các mã liên quan. Gắn nhãn “Gợi ý vận hành”. Không phát sinh nguồn, cảnh báo vi phạm, thời hạn hoặc tiêu chí mới.
+1. Tạo `status`, `trace`, `counts`, `firstThree` và `sanctionRefs` từ bảng. Chỉ gắn nội dung sau khi hoàn tất bước này. Sao chép `owner, evidence, action, completion, note` theo ID. Xây `why` bằng nhãn câu và câu trả lời quyết định theo thứ tự hiển thị. Kèm nút sửa cho câu đang hiện. Không hiển thị mã U, T hay F như câu chữ người dùng. Với `entityKind ∈ {HOUSEHOLD, INDIV}`, hiển thị thêm ghi chú hướng dẫn cách đọc vai trò chủ trì cho cá nhân hoặc nhóm nhỏ chưa có phòng ban riêng.
+2. Lọc `variants` theo `rule`, `status` và toàn bộ cặp câu/đáp án ở `when` trên bản đồ đã chuẩn hóa. Chỉ thay `action` và `completion` nếu có đúng một biến thể. Không thay trạng thái. Bản 1.3 có **13 biến thể đôi một loại trừ nhau**:
+   - `AI08` (`REVIEW`): `{S04: PRE_BETA}`, `{S04: LIVE, A13: FIRST}`, `{S04: LIVE, A13: CHECK}`.
+   - `AN05` (`REVIEW`): `{S04: PRE_BETA, N07: Y}`, `{S04: LIVE, N07: Y, N08: EARLY}`.
+   - `HS02`: (`REVIEW`, `{S03: INDIV}`) và (`GAP`, `{S04: PRE_BETA}`).
+   - `HS04`: (`REVIEW`, `{S03: INDIV}`).
+   - `XB01`: (`GAP`, `{S04: PRE_BETA}`).
+   - `HT03` (`REVIEW`): `{S03: HOUSEHOLD}` và `{S03: INDIV}`.
+   - `CN10`: (`REVIEW`, `{P13: CHECK}`).
+   - `CL07`: (`REVIEW`, `{C09: CHECK}`).
+   Tổ hợp khác giữ lời khuyên cơ sở.
+3. Với GAP hiện “Việc cần làm” (khi `PRE_BETA` nhấn mạnh hoàn tất trước ngày mở beta) và “Khi nào coi là xong?”. Với REVIEW hiện “Việc cần xác minh” kèm mốc rà lại nếu đã biết. Với UNKNOWN đưa câu thiếu lên trước và nêu hướng khắc phục dưới điều kiện. Trạng thái OK hiển thị minh chứng nên giữ. EXEMPT chỉ nêu phạm vi ngoại lệ và các nghĩa vụ độc lập. NA chỉ nêu lý do. Không kết xuất hành động mặc định thành yêu cầu cho EXEMPT hoặc NA.
+4. Với ba trạng thái đang mở, đặt `tipIds` bằng các mục `operationalTips` có `appliesTo` chứa mã thẻ, theo thứ tự mảng. Các trạng thái khác dùng `[]`. Bản 1.3 có **8 gợi ý vận hành**, gồm 4 mục từ bản 1.2 (sao lưu/khôi phục, đào tạo, kiểm tra đầu vào AI, trao đổi nhà cung cấp) và 4 mục dành cho nhóm làm sản phẩm bằng vibe coding:
+   - `TIP_VC_PROMPT` (gắn `AI01, CN01, SC01`): Tách dữ liệu thật, nhật ký có định danh và dump cơ sở dữ liệu khỏi công cụ AI viết mã; dùng dữ liệu giả khi tạo mã và gỡ lỗi.
+   - `TIP_VC_DEFAULTS` (gắn `CL03, CL01, CN05, CN06`): Rà các cấu hình mặc định do AI sinh ra trước khi mở beta (phân quyền theo hàng RLS/security rules, khóa truy cập lộ ở trình duyệt, thư mục công khai, ô đồng ý đánh dấu sẵn và lưu phiên bản chính sách đã đồng ý).
+   - `TIP_VC_TRACKING` (gắn `CN01, CN02, HS02, XB01`): Kiểm kê các SDK đo lường, ghi lại phiên và theo dõi hành vi cài sẵn trong template để tắt phần không cần thiết, tránh phát sinh dữ liệu nhạy cảm và chuyển xuyên biên giới ngoài ý muốn.
+   - `TIP_VC_OWNERSHIP` (gắn `CL04, CL05, AN07, HS04`): Với nhóm nhỏ chưa lập pháp nhân, ghi rõ một tài liệu nội bộ liệt kê người đứng tên từng tài khoản cloud/domain/AI, vùng lưu trữ và cách thu hồi quyền khi thay đổi thành viên.
+   Khi in nhóm gợi ý, gộp theo ID và nêu các mã liên quan. Gắn nhãn “Gợi ý vận hành”. Không phát sinh nguồn, cảnh báo vi phạm, thời hạn hoặc tiêu chí mới.
 5. `completion` mô tả điều kiện để người phụ trách kiểm tra lại. Thiếu ảnh hoặc không tải tệp lên trang không phải lý do đổi trạng thái. Người dùng muốn cập nhật phải sửa đáp án và đánh giá lại. Không tạo nút “Đã xong” tự sửa trạng thái. Thời điểm theo dõi nội bộ phải ghi riêng với mốc pháp luật. Không gán thời hạn của ABC cho người dùng.
 
-### Hai bộ hồ sơ dành cho tổ chức
+### Hai bộ hồ sơ
 
 | Đích | Mốc cần xác minh khi thuộc diện | Thành phần hướng dẫn | Căn cứ |
 |---|---|---|---|
 | HS02, E06 | Ngày đầu xử lý, đối chiếu mốc 60 ngày | Báo cáo 10, thông báo 02a, bản sao hợp đồng hoặc thỏa thuận xử lý và tài liệu bảo vệ dữ liệu liên quan | P Điều 21 khoản 1, G Điều 19 khoản 2, 4 và Phụ lục, M Điều 44 khoản 1 |
 | XB01, X06 | Ngày đầu chuyển, đối chiếu mốc 60 ngày | Báo cáo 09, thông báo 01a, bản sao hợp đồng hoặc văn bản chuyển giao ràng buộc trách nhiệm hai bên và tài liệu liên quan của bên chuyển | P Điều 20 khoản 2, G Điều 18 khoản 2, 4 và Phụ lục, M Điều 43 khoản 1 |
 
-Chỉ gắn `dossier` từ `guidance.dossiers[ruleId]` khi mã ở bảng này có trạng thái GAP với MISSING hoặc OK với SENT. Với MISSING dùng động từ “kiểm tra phần còn thiếu”, không mặc định phải làm lại tất cả. Với SENT hiển thị để đối chiếu những gì đã gửi, giữ riêng biên nhận và kết quả thẩm định. Với OLD, kể cả khi OK, ẩn chỉ dẫn lập mới và hiện giải thích chuyển tiếp. Với UNKNOWN, REVIEW, EXEMPT và NA, không ra lệnh nộp. HS05 tách riêng cập nhật sau khi có thay đổi. Không tự lập hồ sơ thay người dùng. Đọc điều khoản nhận hồ sơ trước ngày 15/11/2026 tại M Điều 49 khoản 3 nếu liên quan.
+Chỉ gắn `dossier` từ `guidance.dossiers[ruleId]` khi mã ở bảng này có trạng thái GAP với MISSING hoặc OK với SENT. Khi `S04=PRE_BETA` và trạng thái GAP với MISSING, vẫn hiển thị thành phần hồ sơ để chuẩn bị trước nhưng biến thể hướng dẫn ghi rõ chưa phát sinh mốc 60 ngày cho tới ngày đầu xử lý hoặc chuyển dữ liệu người dùng thật. Với `S03=INDIV`, `HS02` ở trạng thái REVIEW nên không gắn `dossier` và không ra lệnh nộp tự động; `XB01` vẫn gắn `dossier` bình thường vì Điều 20 áp dụng cho cả cá nhân. Với MISSING dùng động từ “kiểm tra phần còn thiếu”, không mặc định phải làm lại tất cả. Với SENT hiển thị để đối chiếu những gì đã gửi, giữ riêng biên nhận và kết quả thẩm định. Với OLD, kể cả khi OK, ẩn chỉ dẫn lập mới và hiện giải thích chuyển tiếp. Với UNKNOWN, REVIEW, EXEMPT và NA, không ra lệnh nộp. HS05 tách riêng cập nhật sau khi có thay đổi. Không tự lập hồ sơ thay người dùng. Đọc điều khoản nhận hồ sơ trước ngày 15/11/2026 tại M Điều 49 khoản 3 nếu liên quan.
 
 Đầu mối nội bộ nên đối chiếu sáu bước riêng gồm lập, giữ sẵn, gửi, tiếp nhận, xử lý phản hồi và cập nhật. Chỉ ghi nhận những gì E06, X06 và X07 thật sự hỏi. Không gán tình trạng của bộ này cho bộ kia hoặc nội suy thời hạn xử lý phản hồi khi chưa có văn bản tiếp nhận. Phiên bản đầu chưa hỏi ngày thực và không tính hạn cá biệt.
 
 ### Hợp đồng xuất báo cáo
 
-- Tệp A4 dọc, lề tối thiểu 15 mm, cỡ chữ nội dung tối thiểu 10 pt, dòng chú thích từ 8,5 pt. Nhúng phông hỗ trợ tiếng Việt, giữ văn bản tìm kiếm và sao chép được. Có số trang, ngày giờ tại Việt Nam, mã phiên bản, cấu hình đánh giá và nhãn “Tự đánh giá”. Tên mặc định `tu-danh-gia-YYYY-MM-DD.pdf`.
-- Trang đầu có hồ sơ tóm tắt, sáu số đếm, tối đa ba việc đầu, giới hạn và cảnh báo khẩn nếu có. Các trang sau có đầy đủ việc còn lại, người phụ trách gợi ý, minh chứng, điều kiện và căn cứ. Nhóm OK, EXEMPT, NA có thể trình bày dạng bảng ngắn. Mỗi mã xuất hiện trong phần chi tiết đúng một lần. Có bảng giải nghĩa mã nguồn và liên kết văn bản. Không in toàn bộ câu trả lời thô.
+- Tệp A4 dọc, lề tối thiểu 15 mm, cỡ chữ nội dung tối thiểu 10 pt, dòng chú thích từ 8,5 pt. Nhúng phông hỗ trợ tiếng Việt, giữ văn bản tìm kiếm và sao chép được. Có số trang, ngày giờ tại Việt Nam, mã phiên bản, cấu hình đánh giá, nhãn tư cách chủ thể (`entityKind`), nhãn giai đoạn (`Chuẩn bị mở beta` hoặc `Đã có người dùng thật`) và nhãn “Tự đánh giá”. Tên mặc định `tu-danh-gia-YYYY-MM-DD.pdf`.
+- Trang đầu có hồ sơ tóm tắt (gồm tư cách chủ thể và giai đoạn), sáu số đếm, tối đa ba việc đầu (tiêu đề “Việc nên hoàn tất trước khi mở beta” khi `stage=PRE_BETA`), giới hạn (gồm phần ngoài phạm vi với cá nhân/nhóm nhỏ) và cảnh báo khẩn nếu có. Không in khối tra cứu chế tài khi `stage ≠ LIVE`. Các trang sau có đầy đủ việc còn lại, người phụ trách gợi ý (kèm ghi chú vai trò cho nhóm nhỏ khi cần), minh chứng, điều kiện và căn cứ. Nhóm OK, EXEMPT, NA có thể trình bày dạng bảng ngắn. Mỗi mã xuất hiện trong phần chi tiết đúng một lần. Có bảng giải nghĩa mã nguồn và liên kết văn bản. Không in toàn bộ câu trả lời thô.
 - Tính ngắt dòng bằng độ rộng phông thực tế. Đo chiều cao trước khi vẽ. Nếu thẻ không vừa, sang trang mới. Nếu thẻ dài hơn trang, ngắt theo đoạn, in lại mã và tiêu đề. Lặp đầu bảng, không tách một dòng dữ liệu qua hai trang. Tránh chỉ dùng màu để diễn đạt.
 - Tạo bytes cục bộ bằng [PDFDocument](https://pdf-lib.js.org/docs/api/classes/pdfdocument) và phông nhúng đã đóng gói. Dùng Blob `application/pdf` và liên kết tải. Không tải phông hay thư viện khi nhấn nút. Nếu trình duyệt buộc mở xem trước, cho “Mở PDF để lưu”. Nếu gặp lỗi tạo tệp, giữ kết quả, hiện “Thử lại” và “In để lưu PDF” bằng CSS in. Không tự mở hộp thoại chia sẻ.
 - Tạo trực tiếp từ `Report`, không từ ảnh chụp DOM. Loại liên kết chứa dữ liệu phiên và metadata có danh tính. Hủy URL khi thay báo cáo, xóa phiên hoặc rời trang và sau khi tác vụ tải đã có đủ thời gian nhận tệp. Với tác vụ cũ hoàn thành sau khi sửa, kiểm tra mã thế hệ phiên rồi bỏ kết quả. Không được ghi tệp cũ.
@@ -420,7 +457,7 @@ Chỉ gắn `dossier` từ `guidance.dossiers[ruleId]` khi mã ở bảng này c
 | Địa chỉ IP, thời điểm và nhật ký kỹ thuật của hosting | Phụ thuộc nhà cung cấp và nghĩa vụ áp dụng cho đơn vị vận hành | Kiểm kê trước vận hành. Không ghi nội dung khảo sát. Cấu hình tối thiểu hóa, phân quyền và thời hạn theo từng loại. |
 | Truy cập văn bản nguồn | Chỉ khi người dùng chủ động mở trang của bên xuất bản | Hiển thị cảnh báo chuyển trang, không kèm dữ liệu phiên. Đường dẫn cố định, `rel="noopener noreferrer"`, không tự tải trước. |
 
-Không hứa xóa vật lý RAM, tệp, nhật ký bắt buộc hoặc dữ liệu mà trình duyệt và hệ điều hành kiểm soát. Không dùng trình theo dõi, ghi lại phiên, dịch vụ báo lỗi từ xa, phông từ nhà cung cấp ngoài, quảng cáo hay tiện ích xã hội. Không ghi đáp án vào console hoặc thông báo lỗi. Không nhận văn bản tự do, tệp, tên người, số điện thoại, tên công ty, khóa truy cập hay địa chỉ hệ thống.
+Không hứa xóa vật lý RAM, tệp, nhật ký bắt buộc hoặc dữ liệu mà trình duyệt và hệ điều hành kiểm soát. Không dùng trình theo dõi, ghi lại phiên, dịch vụ báo lỗi từ xa, phông từ nhà cung cấp ngoài, quảng cáo hay tiện ích xã hội. Không ghi đáp án vào console hoặc thông báo lỗi. Không nhận văn bản tự do, tệp, tên người, số điện thoại, tên công ty, mã nguồn, khóa truy cập/API key hay địa chỉ hệ thống.
 
 **Cấu hình sản xuất đề xuất** khi phông PDF và gói bảng đã nhúng vào JS. Ứng dụng không gọi fetch khi chạy. Dùng HTTPS, tài nguyên và đường dẫn cố định. Kiểm thử trên bản dựng thật vì máy chủ phát triển có thể có kết nối riêng.
 
@@ -456,12 +493,14 @@ Công khai đúng tên, đầu mối của đơn vị vận hành, thông báo q
 
 ### Mốc kiểm tra
 
-Hồ sơ thiết kế đối chiếu tới 13/12/2026. Đây là mốc nội dung, không phải cam kết toàn bộ luật áp dụng cho từng doanh nghiệp đã được rà đủ. Phụ lục A liệt kê văn bản gốc. Kiểm tra lại văn bản mới, sửa đổi, bãi bỏ, chuyển tiếp và phạm vi chuyên ngành trước mỗi lần duyệt.
+Hồ sơ thiết kế đối chiếu tới 14/12/2026. Đây là mốc nội dung, không phải cam kết toàn bộ luật áp dụng cho từng sản phẩm hoặc chủ thể đã được rà đủ. Phụ lục A liệt kê văn bản gốc. Kiểm tra lại văn bản mới, sửa đổi, bãi bỏ, chuyển tiếp và phạm vi chuyên ngành trước mỗi lần duyệt.
 
 | Trường hợp dễ nhầm | Quy tắc xử lý bắt buộc |
 |---|---|
-| Lựa chọn cho doanh nghiệp nhỏ, khởi nghiệp và quy định cho siêu nhỏ | Khoản 2–3 Điều 38 Luật 91 và Điều 41 NĐ 356. Nhóm nhỏ hoặc khởi nghiệp có khoảng lựa chọn 5 năm từ ngày luật có hiệu lực. Nhóm siêu nhỏ có chế độ riêng. Xét cả kinh doanh dịch vụ xử lý, trực tiếp xử lý dữ liệu nhạy cảm và mốc tích lũy từ 100.000 chủ thể. Không suy từ doanh thu hay số nhân viên. |
-| Phạm vi ngoại lệ | Trong thiết kế chỉ HS02–HS05 dùng `relief`. Không miễn Điều 20 về chuyển xuyên biên giới theo quy mô. Ngoại lệ lưu cloud dữ liệu lao động tại điểm b khoản 6 Điều 20 chỉ liên quan đánh giá tác động chuyển trong đúng tình huống. Các trường hợp còn lại tại khoản 6 và khoản 3 Điều 17 NĐ 356 chuyển rà soát. |
+| Lựa chọn cho doanh nghiệp nhỏ, khởi nghiệp và quy định cho siêu nhỏ, hộ kinh doanh | Khoản 2–3 Điều 38 Luật 91 và Điều 41 NĐ 356. Nhóm nhỏ hoặc khởi nghiệp có khoảng lựa chọn 5 năm từ ngày luật có hiệu lực. Nhóm siêu nhỏ và **hộ kinh doanh** (`S03=HOUSEHOLD`) có chế độ miễn có điều kiện riêng. Xét cả kinh doanh dịch vụ xử lý (`E02`), trực tiếp xử lý dữ liệu nhạy cảm (`E03`, gồm dữ liệu theo dõi hành vi dùng dịch vụ trên mạng) và mốc tích lũy từ 100.000 chủ thể (`E04`). Không suy từ doanh thu hay số nhân viên. |
+| Cá nhân hoặc nhóm nhỏ chưa lập pháp nhân (`S03=INDIV`) | Luật 91 Điều 1, 2, 20, Luật 60 Điều 3, Luật 134 Điều 3 và NĐ 356 Điều 10, 12 áp dụng cho cả tổ chức và cá nhân. Tuy nhiên khoản 3 Điều 38 chỉ ghi “hộ kinh doanh, doanh nghiệp siêu nhỏ”, khoản 2 Điều 33 ghi “cơ quan, tổ chức”, điểm b khoản 6 Điều 20 ghi “cơ quan, tổ chức”, còn Điều 25, 41 Luật 116 và Điều 19–20 NĐ 333 dùng chủ thể “doanh nghiệp”. Không tự miễn `HS02–HS05` hay `XB01`; chuyển `HS02`, `HS04`, `AN07`, `HT03` sang `REVIEW` và công bố rõ nghĩa vụ đăng ký kinh doanh, thuế nằm ngoài Phase 1. |
+| Giai đoạn chuẩn bị mở beta (`S04=PRE_BETA`) và vibe coding | Dự án chạy thử cục bộ bằng dữ liệu giả chưa chốt luồng mở beta dừng tại `S01=N`. Khi đã chốt luồng mở beta (`PRE_BETA`), vẫn kiểm tra đầy đủ yêu cầu cần chuẩn bị trước ra mắt nhưng ẩn `A13–A14`, `N08` và tắt `sanctionRefs`. Chỉ dùng AI viết mã trên dữ liệu giả không bật `A01`; đưa dữ liệu thật của người dùng beta vào công cụ AI viết mã là luồng xử lý riêng (và có thể kích hoạt `SC01`). |
+| Phạm vi ngoại lệ | Trong thiết kế chỉ HS02–HS05 dùng `relief`. Không miễn Điều 20 về chuyển xuyên biên giới theo quy mô hay tư cách hộ kinh doanh. Ngoại lệ lưu cloud dữ liệu lao động tại điểm b khoản 6 Điều 20 chỉ áp tự động cho `S03=ORG` trong đúng tình huống. Các trường hợp còn lại tại khoản 6 và khoản 3 Điều 17 NĐ 356 (kể cả khi hộ kinh doanh muốn đối chiếu điểm b) chuyển rà soát qua `X05=Y`. |
 | Mốc hồ sơ | Khoản 2 Điều 39 Luật 91 xét hồ sơ đã tiếp nhận trước 01/01/2026. Điều 43–45 NĐ 392 sửa phần thủ tục của NĐ 356 từ 15/11/2026, xem khoản 3 Điều 49 cho hồ sơ nhận trước mốc này. Không dùng ngày tự khai gửi để thay ngày cơ quan tiếp nhận. V1 không kết luận kết quả thẩm định. |
 | Hợp nhất và giao thoa | Đọc Luật Dữ liệu đã được Luật 116 sửa. Áp dụng bản sửa khoản 2 Điều 16 NĐ 165 tại khoản 3 Điều 42 NĐ 356 cho tập đồng thời là dữ liệu cá nhân và thuộc danh mục. Chuyển chuyên gia khi không tách được tập hỗn hợp. |
 | An ninh mạng | Điều 44 Luật 116 xác định hiệu lực từ 01/07/2026. Dùng Điều 25 và 41 cùng NĐ 333. Vị trí lưu, thời gian lưu theo yêu cầu và thời gian lưu nhật ký thuộc diện là ba kiểm tra khác nhau. Không suy ngược từ “cloud trong nước” hay từ câu trả lời X01. |
@@ -484,7 +523,7 @@ Khi thay đổi nhà cung cấp, gửi hồ sơ chưa chắc đã giải quyết
 3. Trước 01/07/2027 bắt buộc `enableZ=false`. Từ 01/07/2027, chỉ cho chạy bản thay thế khi cả `enableZ` và `reconciledZ` đúng, có mô hình thay thế đã duyệt và phiếu rà quan hệ. Mọi bản Phase 1 hiện tại phải bị chặn tại mốc đó hoặc sớm hơn nếu khoảng hiệu lực đã hết. Không tự động chuyển trạng thái khi tới ngày.
 4. B01–B20 chỉ giả lập cờ và thời gian. `BASE` là cho phép kiểm tra bản trước mốc, `Z_ACTIVE` là cho phép kiểm tra bản thay thế giả định sau mốc. Cả hai còn phải vượt các kiểm tra cấu trúc, nội dung, phiên và câu trả lời. Không có đánh giá doanh nghiệp theo Z trong bộ mẫu.
 
-**Việc chuẩn bị Z thuộc Phase 1.** Ghi ngày từ [thông tin công bố của Bộ Công an](https://mps.gov.vn/chinh-sach-phap-luat/bai-viet/quoc-hoi-thong-qua-luat-an-ninh-du-lieu-1795173003). Các dòng sau là đặc tả kiểm tra cho đợt cập nhật, dựa trên [bản tra cứu để đối chiếu Điều 26–28](https://thuvienphapluat.vn/van-ban/Cong-nghe-thong-tin/Luat-An-ninh-du-lieu-2026-so-39-2026-QH16-716278.aspx). Trước khi viết quy tắc sử dụng công khai phải đối chiếu lại bản chính thức và hướng dẫn áp dụng. Chưa đưa các trường dự kiến này vào 64 câu.
+**Việc chuẩn bị Z thuộc Phase 1.** Ghi ngày từ [thông tin công bố của Bộ Công an](https://mps.gov.vn/chinh-sach-phap-luat/bai-viet/quoc-hoi-thong-qua-luat-an-ninh-du-lieu-1795173003). Các dòng sau là đặc tả kiểm tra cho đợt cập nhật, dựa trên [bản tra cứu để đối chiếu Điều 26–28](https://thuvienphapluat.vn/van-ban/Cong-nghe-thong-tin/Luat-An-ninh-du-lieu-2026-so-39-2026-QH16-716278.aspx). Trước khi viết quy tắc sử dụng công khai phải đối chiếu lại bản chính thức và hướng dẫn áp dụng. Chưa đưa các trường dự kiến này vào 66 câu.
 
 | Mốc cần kiểm tra | Dữ kiện bổ sung và ca bắt buộc trước kích hoạt |
 |---|---|
@@ -498,7 +537,7 @@ Khi thay đổi nhà cung cấp, gửi hồ sơ chưa chắc đã giải quyết
 1. Người rà pháp lý ghi cho từng thay đổi mã, bản gốc, vị trí điều khoản, ngày áp dụng, đối tượng, điều kiện, loại trừ, cách diễn giải, phần chưa mô hình hóa và ví dụ ngược. Kiểm tra từng liên kết, lưu bản đối chiếu và dấu SHA-256 của bản nguồn có thể tải trong kho duyệt nội bộ. Bản danh mục hiện chỉ có liên kết.
 2. Người triển khai sửa mô hình Lean cùng nội dung liên quan, thêm ít nhất một ca đúng và một ca sát ranh giới. Người rà pháp lý duyệt câu hỏi, lời giải thích và đáp án kỳ vọng. Người phụ trách kỹ thuật kiểm tra kết quả Lean, bảng xuất, giao diện, PDF và quyền riêng tư. Ghi người duyệt, ngày, mã thay đổi và phiên bản đã duyệt trong kho. Không thu thông tin người dùng để phục vụ việc này.
 3. Dùng phiên bản mới khi có bất kỳ thay đổi nào ảnh hưởng nội dung hoặc logic. Ghi `state=approved` chỉ sau duyệt, gắn bản ghi duyệt với mã băm chính xác của tệp sẽ phát hành. `draft` chỉ chạy ở bản nội bộ với nhãn rõ. `withdrawn` luôn chặn. Phiên bản có hậu tố draft không được lên môi trường công khai.
-4. Gói có `asOf` là ngày nội dung được đối chiếu, `validFrom` bao gồm ngày đầu và `validUntilExclusive` loại ngày cuối. Bản nháp giả định từ 13/12/2026 đến trước 13/01/2027. Chế độ kiểm thử dùng ngày cố định 13/12/2026 để vẫn tái hiện được các ca chuẩn sau mốc này. Không cho phép thay đồng hồ kiểm thử ở bản công khai. Đây là lịch rà soát do sản phẩm đặt, không phải ngày luật hết hiệu lực. Không tự gia hạn. Dùng ngày địa phương Việt Nam tạo bằng `Intl.DateTimeFormat` với `timeZone` cố định và `formatToParts`. Chặn nếu không đọc được ngày, ngày nằm ngoài khoảng, thiếu bản duyệt hoặc sai gói.
+4. Gói có `asOf` là ngày nội dung được đối chiếu, `validFrom` bao gồm ngày đầu và `validUntilExclusive` loại ngày cuối. Bản nháp giả định từ 14/12/2026 đến trước 14/01/2027. Chế độ kiểm thử dùng ngày cố định 14/12/2026 để vẫn tái hiện được các ca chuẩn sau mốc này. Không cho phép thay đồng hồ kiểm thử ở bản công khai. Đây là lịch rà soát do sản phẩm đặt, không phải ngày luật hết hiệu lực. Không tự gia hạn. Dùng ngày địa phương Việt Nam tạo bằng `Intl.DateTimeFormat` với `timeZone` cố định và `formatToParts`. Chặn nếu không đọc được ngày, ngày nằm ngoài khoảng, thiếu bản duyệt hoặc sai gói.
 5. Tạo gói JSON đã kiểm tra, băm trên bytes UTF-8 đầu ra, nhúng bytes cùng giá trị băm mong đợi vào bản web. Kiểm tra lại trước khi nhận đáp án. So khớp băm phát hiện ghép sai tài nguyên, không chứng minh máy chủ an toàn trước việc thay cả mã và tệp. Đẩy bản tĩnh nguyên bộ. HTML kiểm tra lại khi tải mới, tài nguyên có tên theo mã băm có thể lưu lâu. Không cache đáp án.
 6. Rà nguồn hằng tuần và khi có thông báo thay đổi. Nếu có sai sót trọng yếu, thay trang đầu bằng thông báo dừng xuất và đánh dấu thu hồi trong lịch sử. Chỉ quay về bản đã duyệt nếu còn phù hợp. Phiên đang mở ngoại tuyến không nhận được lệnh thu hồi tức thì. Kiểm tra lại thời hạn khi xem và tải, giới hạn tuổi phiên 8 giờ kể từ lúc vào khảo sát, sau đó yêu cầu tải lại. Không gửi yêu cầu ngầm trong phiên. Công bố rõ giới hạn này.
 
@@ -506,26 +545,26 @@ Khi thay đổi nhà cung cấp, gửi hồ sơ chưa chắc đã giải quyết
 
 **Bốn tầng kiểm tra độc lập.** Soát điều khoản với người có chuyên môn. Chứng minh các tính chất ở mục 5. Đối chiếu kết quả trực tiếp của Lean với bảng đã tuần tự hóa, rồi với trình đọc TypeScript. Cuối cùng thao tác trên trình duyệt và đọc lại PDF. Không cho hai triển khai tự sinh kỳ vọng cho nhau khi chạy CI.
 
-Bộ mẫu full hiện có 100 tình huống với 266 kỳ vọng trọng tâm, 94 báo cáo, 4 mâu thuẫn và 2 trường hợp dừng ở phạm vi. Với `mode=REPORT`, chuyển `findings` thành `byRule` theo mã, so tất cả trạng thái, sáu số đếm, thứ tự `firstThree` và `sanctionRefs`. Với CONFLICT, so danh sách lỗi. Tập mã câu hiện phải khớp khóa `answers` theo thứ tự danh mục. Các tình huống dùng dữ liệu giả, không chứng minh đúng về pháp lý.
+Bộ mẫu full hiện có 120 tình huống (`T01–T100` kế thừa bản 1.2 gắn `S03=ORG, S04=LIVE` và `T101–T120` mở rộng cho cá nhân, hộ kinh doanh, nhóm nhỏ vibe coding và giai đoạn `PRE_BETA`), gồm 113 báo cáo, 5 mâu thuẫn (`T31–T33, T49, T108`) và 2 trường hợp dừng ở phạm vi (`T03–T04`). Với `mode=REPORT`, chuyển `findings` thành `byRule` theo mã, so tất cả trạng thái, sáu số đếm, thứ tự `firstThree` và `sanctionRefs`. Với CONFLICT, so danh sách lỗi. Tập mã câu hiện phải khớp khóa `answers` theo thứ tự danh mục. Các tình huống dùng dữ liệu giả, không chứng minh đúng về pháp lý.
 
 | Bài kiểm thử bổ sung | Thao tác | Kết quả bắt buộc |
 |---|---|---|
 | QA01 | Dùng T01, đổi C01 thành N rồi Y | C02–C09 và X04 bị xóa khi ẩn. Khi hiện lại phải trống, chưa thể xuất. |
 | QA02 | T01 đổi P01 thành N | Bỏ đáp án P02–P14, E, C và X. A01 và các nhóm N, H được xét riêng. Giữ câu về vai trò AI nếu còn phù hợp trong full. Không còn thông tin về hồ sơ xử lý ở báo cáo mới. |
-| QA03 | T01 đổi X06 thành U | XB01 thành UNKNOWN, HS05 vẫn NA vì X07=N và E06=SENT. Tổng vẫn 43 ở full và 38 ở core. Gỡ liên kết chế tài của XB01. |
+| QA03 | T01 đổi X06 thành U | XB01 thành UNKNOWN, HS05 vẫn NA vì X07=N và E06=SENT. Tổng vẫn 49 ở full và 44 ở core. Gỡ liên kết chế tài của XB01. |
 | QA04 | Bỏ một khóa đang hiện, sau đó đặt U | Lần đầu INCOMPLETE, sau đó có thể xét. Từ chối mã ngoài miền, không tự đổi thành U. |
 | QA05 | Đổi X01, X02, X03 thành đường không chuyển ở T01 | X04–X06 bị xóa, XB01 thành NA. X07 còn hiện do E06. Không đổi AN03. |
 | QA06 | Tạo vòng tham chiếu, nguồn rỗng, bảng thiếu hàng hoặc tráo bản JS | Ba lỗi đầu chặn dựng hoặc nạp, lỗi cuối chặn xuất. Không dùng mặc định hợp lệ. |
-| QA07 | Dùng bản thử đã giả lập duyệt. Đặt đồng hồ 12/01/2027 23:59:59 rồi 13/01/2027 00:00:00 tại Việt Nam | Trước mốc còn dùng được, đúng mốc thì chặn. Kiểm tra cả lúc bấm PDF và khi tác vụ vừa hoàn tất. |
+| QA07 | Dùng bản thử đã giả lập duyệt. Đặt đồng hồ 13/01/2027 23:59:59 rồi 14/01/2027 00:00:00 tại Việt Nam | Trước mốc còn dùng được, đúng mốc thì chặn. Kiểm tra cả lúc bấm PDF và khi tác vụ vừa hoàn tất. |
 | QA08 | Chạy T01 và T34 sau HOME, ghi mọi yêu cầu mạng và vùng lưu trữ | Không có yêu cầu mới, không có đáp án trong URL, bộ nhớ bền, console, cookie hoặc form submit. Bấm nguồn bên ngoài được kiểm tra riêng. |
 | QA09 | Xóa phiên khi PDF đang dựng, bấm quay lại, dùng bộ nhớ trang trước, tải lại, mở tab mới | Không tải tệp cũ, không phục hồi đáp án. Lượt khác không đọc được phiên trước. |
 | QA10 | Chặn thư viện PDF, làm hỏng phông và mô phỏng trình duyệt không tự tải | Báo lỗi rõ, kết quả còn nguyên, có đường in hoặc lưu phù hợp. Không gửi lên máy chủ. |
-| QA11 | Mở PDF T01, T19, T34, T42 và báo cáo có nội dung dài nhất | Trích xuất được dấu tiếng Việt, đủ 43 hoặc 48 mã tùy cấu hình trong phần chi tiết, đúng tổng và nguồn. Không cắt dòng, mất tiêu đề hay sinh tệp có thông tin định danh. |
+| QA11 | Mở PDF T01, T19, T34, T42, T101, T102 và báo cáo có nội dung dài nhất | Trích xuất được dấu tiếng Việt, đủ 44 hoặc 49 mã tùy cấu hình trong phần chi tiết, đúng nhãn chủ thể/giai đoạn, tổng và nguồn. Không cắt dòng, mất tiêu đề hay sinh tệp có thông tin định danh. |
 | QA12 | Ẩn hết câu của bước, đổi vai trò, sửa nhiều bước bằng bàn phím | Không kẹt bước, focus đúng, đọc được thông báo, không có nút chỉ dùng biểu tượng thiếu nhãn. |
 | QA13 | Sinh tối thiểu 10.000 lượt theo nhánh với hạt giống cố định, gồm U | So Lean trực tiếp với trình đọc web cho từng lượt. Kiểm tra chuẩn hóa hai lần không đổi, mọi UNKNOWN có câu gốc, không tiêu chí trùng, không phát hành khi có xung đột. |
 | QA14 | Kiểm tra ô ranh của E04, nhật ký và hồ sơ | 99.999 / 100.000 được phân nhánh khác nhau. Cơ chế 11 tháng không đạt N07. Cơ chế 12 tháng vẫn cần kiểm tra N08. Hồ sơ chỉ “đã gửi” trước năm 2026 chưa đủ chọn OLD. |
 | QA15 | Chạy T51–T55, đổi H02 từ BOTH sang OWNER rồi OP | Chỉ giữ câu còn hiện, không tái dùng H03 hoặc H05 bị ẩn. HT03 không được xác nhận là đã làm. |
-| QA16 | T01, T11, T12, T13, T27, T35, T48. Kiểm tra thêm khi đổi câu từ N sang U hoặc Y | Đủ 5 ánh xạ. T11 chỉ có CN05, CN06. T48 có HS02, XB01. Không có liên kết cho UNKNOWN hoặc trạng thái khác GAP. Không sinh thêm tiêu chí. |
+| QA16 | T01, T11, T12, T13, T27, T35, T48, T101, T102, T116. Kiểm tra thêm khi đổi câu từ N sang U hoặc Y và đổi S04 | Đủ 5 ánh xạ. T11 chỉ có CN05, CN06. T48 có HS02, XB01. T101 (`PRE_BETA`) và T116 (`S04=U`) có `sanctionRefs=[]`; T102 (`LIVE`) có đủ 4 mã. Không có liên kết cho UNKNOWN hoặc trạng thái khác GAP. Không sinh thêm tiêu chí. |
 | QA17 | Chạy B01–B20 và thử thiết bị qua ngày Việt Nam khi đang xuất | Chỉ bản hợp lệ mới được hoàn tất. B12–B17 kiểm tra Z trước và sau mốc, kể cả trường hợp đã rà nhưng chưa bật. |
 | QA18 | Chạy T56–T68 trên hai cấu hình | Loại 8 câu và 5 tiêu chí đúng khi dùng core. Các trạng thái chung giống nhau. Trên full, T60 chuyển rà danh mục, T63 giữ nhánh dữ liệu cá nhân. |
 | QA19 | Dựng thử bản thay thế Z trong đợt cập nhật | Đạt các ca chuyển tiếp ở mục 8. Nếu chưa có bản đã duyệt thì chặn báo cáo tại mốc. Kiểm thử này là điều kiện kích hoạt Z. |
@@ -535,20 +574,26 @@ Bộ mẫu full hiện có 100 tình huống với 266 kỳ vọng trọng tâm,
 | QA23 | T75–T81. Sửa từ DUE sang FIRST, CHECK, U rồi lại DUE | A14 bị xóa. Rà riêng, thiếu thông tin và chưa thực hiện tách biệt. AI08 có trong cả hai cấu hình. |
 | QA24 | T82–T87, T98. Đổi P13 từ Y sang CHECK | Xóa P14, trả REVIEW khi có dữ liệu nhạy cảm. Không áp cùng trạng thái cho XB01. |
 | QA25 | T88–T92. Đổi N07 sang N hoặc U | Xóa N08. Không trả OK nếu lịch sử chưa được kiểm. Không áp thời hạn này cho mọi nhật ký. |
-| QA26 | Đối chiếu T01 với report.T01.json và PDF | 48 mã, 7 việc mở, 3 ưu tiên. Có điều kiện hoàn thành và giới hạn. Gợi ý vận hành không được tính thêm. |
+| QA26 | Đối chiếu T01 với `report.T01.json` và T101 với `report.T101.json` và PDF | T01 đủ 49 mã, 7 việc mở, 3 ưu tiên, `AN07=NA`; T101 đủ 49 mã, 18 việc mở, 3 ưu tiên, `sanctionRefs=[]`. Có điều kiện hoàn thành và giới hạn. Gợi ý vận hành không được tính thêm. |
 | QA27 | T18, T19, T23, T48, T97, T99 | Mẫu 10/02a và 09/01a đúng bộ. OLD không bị yêu cầu lập mới. Chỉ SENT không chứng minh đã được chấp thuận. |
 | QA28 | Đổi release trong guidance, sửa trùng biến thể hoặc thêm tham chiếu tới ABC | Từng thay đổi sai phải chặn phát hành. ABC, gợi ý vận hành và ca thử không có quyền tạo nghĩa vụ. |
 | QA29 | Kiểm tra đường sửa trong T34 và T70, thẻ dài tiếng Việt và khóa trùng | Mỗi UNKNOWN trỏ tới ít nhất một câu hiện có giá trị U. Bản PDF không mất chữ, không mở liên kết chứa dữ liệu phiên. |
+| QA30 | Chạy toàn bộ 100 ca cũ `T01–T100` với `S03=ORG, S04=LIVE` trên bản 1.3 | Toàn bộ 48 tiêu chí bản 1.2 (43 ở `core`) giữ nguyên trạng thái, `AN07=NA` và khớp định lý `L16`. |
+| QA31 | Đổi `S03` lần lượt `ORG → HOUSEHOLD → INDIV → ORG` sau khi đã nhập đáp án | Xóa ngay dữ liệu các nhánh bị ẩn (`E01, E03–E07, X04, N02–N08, H02–H05`). Khi bật lại phải để trống, không tái dùng đáp án cũ. |
+| QA32 | Đổi `S04` lần lượt `LIVE → PRE_BETA → U → LIVE` | Xóa ngay `A13–A14` và `N08` khi ẩn; gỡ toàn bộ `sanctionRefs` khi `S04 ≠ LIVE`; đổi nhãn giai đoạn và tiêu đề ưu tiên khớp giữa màn hình và PDF. |
+| QA33 | Chạy `T103–T108` cho hộ kinh doanh | `T103` cho `HS02=EXEMPT, HS04=EXEMPT, XB01=GAP`; `T104–T106` hủy miễn trừ khi `E02/E03/E04=Y`; `T107` trả `UNKNOWN`; `T108` chặn `V1`. |
+| QA34 | Chạy `T101, T109, T110, T117, T118` cho cá nhân và nhóm nhỏ | Không tự miễn `HS02/HS04/XB01`; `T118` cho `HS05=NA` (không `UNKNOWN` giả); `T109` dùng AI viết mã cho `AI01–AI08=NA`; `T110` lộ dữ liệu vào AI bật `SC01` ưu tiên 0. |
+| QA35 | Kiểm tra 13 biến thể lời khuyên và 4 gợi ý vận hành vibe coding (`TIP_VC_*`) | Không có hai biến thể nào cùng khớp trên mọi tổ hợp. Xóa toàn bộ `operationalTips` và `variants` không đổi trạng thái, số đếm, ưu tiên hay chế tài (`L15`). |
 
 ## 10. Thứ tự thực hiện và điều kiện bàn giao
 
 | Mốc | Phần việc | Chứng cứ hoàn thành |
 |---|---|---|
-| M1 · Dữ liệu và T01 | Kiểm tra lược đồ, kiểm tra ID, nguồn, chu trình. Đọc bảng tra mẫu trong fixtures và hiển thị báo cáo T01 giả lập. | Người phụ trách sản phẩm và pháp lý có thể duyệt một ca từ đầu đến cuối. |
-| M2 · P0 | Viết kiểu, quy tắc core, bộ đánh giá và lệnh sinh bảng bằng Lean. Chứng minh L1–L7, L9–L15 cho phần liên quan. | Các lệnh chạy sạch, không tiên đề ngoài danh sách, khớp 81 tổ hợp, 100 ca core và 20 ca phiên bản. |
-| M3 · Trang đánh giá P0 | Hoàn thành điều hướng, xóa nhánh, lỗi, sửa câu, dấu vết và trạng thái. | Có thể tái hiện T01, T19, T31, T34, T42 từ trình duyệt. Kiểm thử ngẫu nhiên đạt. |
-| M4 · PDF và riêng tư P0 | Xuất PDF, in dự phòng, kiểm tra mạng, thiết bị, đọc màn hình và nội dung dài. | Đạt FR01–FR11, FR13 và các phần P0 của QA. Có biên bản kiểm thử và đối chiếu PDF. |
-| M5 · P1 trong Phase 1 | Thêm A, I, J cùng AI03–AI07, hoàn thành L1–L15 và lịch theo dõi Z. | So sánh cả hai cấu hình. Đạt FR01–FR22, QA01–QA18 và QA20–QA29. QA19 phải đạt trước khi kích hoạt Z. |
+| M1 · Dữ liệu và T01/T101 | Kiểm tra lược đồ v3, kiểm tra ID, nguồn, chu trình. Đọc bảng tra mẫu trong fixtures và hiển thị báo cáo T01 (doanh nghiệp) cùng T101 (vibe coding sắp mở beta). | Người phụ trách sản phẩm và pháp lý có thể duyệt cả hai ca từ đầu đến cuối. |
+| M2 · P0 | Viết kiểu, quy tắc core (66 câu, 44 tiêu chí), bộ đánh giá và lệnh sinh bảng bằng Lean. Chứng minh L1–L7, L9–L18 cho phần liên quan. | Các lệnh chạy sạch, không tiên đề ngoài danh sách, khớp 81 tổ hợp, 120 ca core và 20 ca phiên bản. |
+| M3 · Trang đánh giá P0 | Hoàn thành điều hướng, xóa nhánh (kể cả khi đổi S03, S04), lỗi, sửa câu, dấu vết và trạng thái. | Có thể tái hiện T01, T19, T31, T34, T42, T101, T103, T108 từ trình duyệt. Kiểm thử ngẫu nhiên đạt. |
+| M4 · PDF và riêng tư P0 | Xuất PDF (gồm nhãn chủ thể và giai đoạn), in dự phòng, kiểm tra mạng, thiết bị, đọc màn hình và nội dung dài. | Đạt FR01–FR11, FR13, FR23–FR26 phần P0 và các mục P0 của QA. Có biên bản kiểm thử và đối chiếu PDF. |
+| M5 · P1 trong Phase 1 | Thêm A, I, J cùng AI03–AI07, hoàn thành L1–L18 và lịch theo dõi Z. | So sánh cả hai cấu hình. Đạt FR01–FR26, QA01–QA18 và QA20–QA35. QA19 phải đạt trước khi kích hoạt Z. |
 | M6 · Phát hành | Rà nguồn hiện hành, duyệt từng tiêu chí, kiểm tra chính website và quy trình thu hồi. | Chỉ phát hành gói được duyệt, có thông báo thật và bản quay lui còn hiệu lực hoặc trang dừng an toàn. |
 
 Các lệnh sau là giao diện cần tạo cho kho triển khai. Đây không phải các lệnh đã có sẵn trong gói tài liệu.
@@ -579,10 +624,10 @@ Quy ước `test:browser` dựng bản thử cục bộ và chạy kiểm thử 
 | LAW01 · Rà cụm chuyển dữ liệu | Có thể song song DEV01 | Rà các dòng XB01, DL06, DL07, AN03. Ghi phạm vi, sửa đổi, ngoại lệ, ví dụ đối chứng và trạng thái thực tế. |
 | DEV02 · Mô hình đầu tiên | DEV01 | Làm `Tri`, `decide`, biểu thức và XB01, AN03. Chạy 81 tổ hợp cùng T01, T12, T19 và ca X06=U trên phần đã làm. Chưa công bố kết quả hoàn chỉnh. |
 | WEB01 · Mẫu đầu cuối | DEV01 | Dựng BOOT đến REPORT từ dữ liệu thử, sửa X06, xem căn cứ, gỡ chế tài, dựng PDF từ cùng Report. Không cần chờ Lean để bắt đầu giao diện. |
-| WEB02 · Hoàn thiện hướng dẫn | WEB01 | Nạp guidance, gắn nhãn luồng, biến thể, mốc, hướng dẫn hồ sơ và điều kiện hoàn thành. Chạy QA21–QA29. |
-| LAW02 · Kiểm tra các nhánh mới | LAW01 | Đọc G Điều 7, 10, 12, 18, 19, M Điều 43–44, P Điều 17, 20–21, N Điều 25 và K Điều 20. Xác nhận phần còn thiếu và nhãn dùng trong PDF. |
-| DEV03 · Quy tắc mới | DEV02 | Chuyển tám câu và năm tiêu chí mới, cập nhật AN05 và các điều kiện phụ thuộc. Chạy T69–T100 và L11–L15. |
-| QA01a · Chống sai lệch | DEV02 và WEB01 | So đầu ra Lean, bảng và trình đọc cho từng mã đã triển khai. Ghi rõ mã còn thiếu. Chỉ đánh dấu P0 hoàn tất khi đủ 43 tiêu chí. |
+| WEB02 · Hoàn thiện hướng dẫn | WEB01 | Nạp guidance v2, gắn nhãn luồng, nhãn chủ thể/giai đoạn, 13 biến thể, 8 gợi ý vận hành (gồm 4 mục vibe coding), mốc, hướng dẫn hồ sơ và điều kiện hoàn thành. Chạy QA21–QA29, QA31–QA32, QA35. |
+| LAW02 · Kiểm tra các nhánh mới | LAW01 | Đọc P Điều 1–2, 17, 20–21, 33, 38, G Điều 4, 7, 10, 12, 18–19, 41, M Điều 43–44, N Điều 25, 41, K Điều 19–20, R Điều 2, 20, 31 và A Điều 3. Xác nhận ranh giới hộ kinh doanh, cá nhân, `AN07`, `PRE_BETA` và nhãn dùng trong PDF. |
+| DEV03 · Quy tắc mới | DEV02 | Chuyển tám câu và năm tiêu chí bản 1.2 cùng `S03`, `S04`, `AN07` và điều kiện mở rộng bản 1.3. Chạy T69–T120 và chứng minh L11–L18. |
+| QA01a · Chống sai lệch | DEV02 và WEB01 | So đầu ra Lean, bảng và trình đọc cho từng mã đã triển khai. Ghi rõ mã còn thiếu. Chỉ đánh dấu P0 hoàn tất khi đủ 44 tiêu chí và qua QA30–QA35. |
 
 **Phase 2.** Tạo một quyết định phạm vi mới cho nhóm nghiệp vụ được chọn sau thử nghiệm. Mỗi đề xuất phải liệt kê nguồn, ngày, chủ thể, dữ kiện mới, quan hệ với mã cũ và ca hồi quy. Mặc định giữ kiến trúc tĩnh. Không thu thêm câu trả lời để phục vụ việc chọn ngành. Cập nhật điều khoản trong phạm vi hiện hành theo quy trình mục 8 ngay cả khi Phase 2 chưa bắt đầu.
 
@@ -616,6 +661,12 @@ Ký hiệu ∧ là và, ∨ là hoặc, ¬ là phủ định, ∈ là thuộc m�
 
 | Tên trong dữ liệu | Biểu thức |
 |---|---|
+| `isOrg` | `S03=ORG` |
+| `isHousehold` | `S03=HOUSEHOLD` |
+| `isIndiv` | `S03=INDIV` |
+| `nonOrg` | `S03 ∈ {HOUSEHOLD, INDIV}` |
+| `liveStage` | `S04=LIVE` |
+| `preBeta` | `S04=PRE_BETA` |
 | `hasDataRole` | `D01 ∈ {OWNER, MANAGER, BOTH}` |
 | `manages` | `D01 ∈ {MANAGER, BOTH}` |
 | `specialData` | `D02 ∈ {CORE, IMPORTANT}` |
@@ -625,22 +676,25 @@ Ký hiệu ∧ là và, ∨ là hoặc, ¬ là phủ định, ∈ là thuộc m�
 | `sensitive` | `(personal ∧ P03=Y)` |
 | `collects` | `(controller ∧ P07=Y)` |
 | `consent` | `(collects ∧ P08=CONSENT)` |
-| `smallGroup` | `E01 ∈ {MICRO, SMALL}` |
+| `smallGroup` | `((isOrg ∧ E01 ∈ {MICRO, SMALL}) ∨ isHousehold)` |
 | `excluded` | `(E02=Y ∨ E03=Y ∨ E04=Y)` |
 | `eligible` | `(smallGroup ∧ ¬excluded)` |
-| `relief` | `(eligible ∧ (E01=MICRO ∨ E05=Y))` |
+| `relief` | `(eligible ∧ (isHousehold ∨ (isOrg ∧ E01=MICRO) ∨ E05=Y))` |
 | `cloud` | `(personal ∧ C01=Y)` |
 | `personalAI` | `(personal ∧ A01=Y)` |
 | `autoAI` | `(personalAI ∧ controller ∧ A03=Y)` |
 | `xBorder` | `(personal ∧ (X01 ∈ {ABROAD, FZONE} ∨ X02=Y ∨ X03=Y))` |
-| `employeeOnly` | `(cloud ∧ X04=Y)` |
+| `employeeOnly` | `(cloud ∧ isOrg ∧ X04=Y)` |
 | `otherException` | `X05=Y` |
-| `anyFile` | `((controller ∧ ¬relief ∧ E06 ∈ {OLD, SENT}) ∨ (xBorder ∧ ¬employeeOnly ∧ ¬otherException ∧ X06 ∈ {OLD, SENT}))` |
+| `anyFile` | `((controller ∧ ¬isIndiv ∧ ¬relief ∧ E06 ∈ {OLD, SENT}) ∨ (xBorder ∧ ¬employeeOnly ∧ ¬otherException ∧ X06 ∈ {OLD, SENT}))` |
 | `provider` | `N01=Y` |
-| `localData` | `(provider ∧ N04 ∈ {ALL, PART})` |
+| `enterpriseProvider` | `(provider ∧ isOrg)` |
+| `nonOrgProvider` | `(provider ∧ nonOrg)` |
+| `localData` | `(enterpriseProvider ∧ N04 ∈ {ALL, PART})` |
 | `systemVN` | `H01=Y` |
-| `systemOwner` | `(systemVN ∧ H02 ∈ {OWNER, BOTH})` |
-| `systemOperator` | `(systemVN ∧ H02 ∈ {OP, BOTH})` |
+| `systemOrg` | `(systemVN ∧ isOrg)` |
+| `systemOwner` | `(systemOrg ∧ H02 ∈ {OWNER, BOTH})` |
+| `systemOperator` | `(systemOrg ∧ H02 ∈ {OP, BOTH})` |
 | `aiVendor` | `(A01=Y ∧ A05 ∈ {VENDOR, BOTH})` |
 | `aiDeployer` | `(A01=Y ∧ A05 ∈ {DEPLOY, BOTH})` |
 | `aiRegulatedRole` | `(aiVendor ∨ aiDeployer)` |
@@ -649,9 +703,9 @@ Ký hiệu ∧ là và, ∨ là hoặc, ¬ là phủ định, ∈ là thuộc m�
 | `aiClassified` | `(aiVendor ∧ A07=Y)` |
 | `aiNotify` | `(aiClassified ∧ A08 ∈ {MED, HIGH})` |
 | `cloudSigner` | `(cloud ∧ C05=Y)` |
-| `aiYearDue` | `(personalAI ∧ A13=DUE)` |
+| `aiYearDue` | `(personalAI ∧ liveStage ∧ A13=DUE)` |
 | `sensitiveTransfer` | `(sensitive ∧ P13=Y)` |
-| `logPlan` | `(provider ∧ N07=Y)` |
+| `logPlan` | `(enterpriseProvider ∧ N07=Y)` |
 
 ## Phụ lục C · Nội dung câu hỏi và điều kiện hiện
 
@@ -661,14 +715,16 @@ Cấu hình full dùng bảng dưới đây. Cấu hình core loại A05–A12 v
 
 | Câu | Hiện khi | Nội dung | Đáp án riêng và gợi ý |
 |---|---|---|---|
-| S01 | `T` | Đây có phải một hoạt động đang vận hành của doanh nghiệp trong nước tại Việt Nam, ngoài khối cơ quan nhà nước? | Mỗi lượt chọn một mục đích, một vai trò, một nhóm dữ liệu và một đường đi. Ví dụ chỉ xét việc gửi yêu cầu hỗ trợ tới AI. Tách nhân viên khỏi khách hàng. Nếu là kế hoạch tương lai hoặc có nhiều luồng chưa tách, chọn Không. |
-| S02 | `T` | Đang có sự cố an ninh mạng hoặc dấu hiệu vi phạm về dữ liệu cá nhân liên quan đến hoạt động này? | Chỉ chọn tình trạng. Không nhập mô tả. Nếu có, kích hoạt xử lý sự cố ngay, không chờ kết quả đánh giá. |
+| S01 | `T` | Đây có phải một hoạt động sản phẩm hoặc dịch vụ tại Việt Nam (của doanh nghiệp trong nước, hộ kinh doanh, nhóm làm sản phẩm hoặc cá nhân — ngoài khối cơ quan nhà nước) đã có người dùng thật hoặc đang chuẩn bị mở beta? | Mỗi lượt chọn một mục đích, một vai trò, một nhóm dữ liệu và một đường đi. Ví dụ chỉ xét việc gửi prompt người dùng tới API AI hoặc luồng tài khoản đăng nhập. Tách nhân viên khỏi khách hàng. Nếu dự án mới ở mức ý tưởng, chỉ chạy thử cục bộ bằng dữ liệu giả chưa chốt luồng mở beta, chỉ dùng cá nhân phi thương mại hoặc gồm nhiều luồng chưa tách, chọn Không. |
+| S02 | `T` | Đang có sự cố an ninh mạng, lộ khóa truy cập hoặc dấu hiệu rò rỉ, vi phạm dữ liệu cá nhân liên quan đến hoạt động này? | Chỉ chọn tình trạng. Không nhập mô tả, khóa API hay dữ liệu mẫu. Tính cả trường hợp để công khai cơ sở dữ liệu, lộ khóa truy cập hoặc đưa nhầm dữ liệu thật của người dùng beta vào công cụ AI viết mã. Nếu có, kích hoạt xử lý sự cố ngay, không chờ kết quả đánh giá. |
+| S03 | `T` | Chủ thể nào đang hoặc sẽ trực tiếp đứng tên vận hành sản phẩm hoặc hoạt động này tại Việt Nam? | `ORG` Doanh nghiệp trong nước hoặc tổ chức ngoài nhà nước đã thành lập hợp pháp tại Việt Nam. `HOUSEHOLD` Hộ kinh doanh đã đăng ký tại Việt Nam. `INDIV` Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh. Xét chủ thể thực tế đứng tên tài khoản hạ tầng, tên miền, hợp đồng hoặc nhận trách nhiệm với người dùng. Nhóm 2–5 người làm chung bằng vibe coding chưa lập pháp nhân thì chọn Cá nhân hoặc nhóm chưa đăng ký pháp nhân và cần thống nhất người chịu trách nhiệm chính. Không suy tư cách doanh nghiệp từ tên sản phẩm. |
+| S04 | `T` | Hoạt động này đang ở giai đoạn nào đối với người dùng thật? | `LIVE` Đã có người dùng thật (đang chạy beta mở, phát hành công khai hoặc đang xử lý dữ liệu thật của người ngoài nhóm phát triển, khách hàng hay nhân sự). `PRE_BETA` Sắp mở beta cho người dùng thật (đã chốt luồng dữ liệu dự kiến, chuẩn bị đưa người dùng thật bên ngoài nhóm phát triển vào sử dụng). Tính là Đã có người dùng thật ngay khi có người thử nghiệm beta bên ngoài hoặc người dùng miễn phí phát sinh dữ liệu thật. Với Sắp mở beta, trả lời các câu phía sau theo cấu hình và quy trình hiện đã sẵn sàng trước ngày mở beta. |
 
 ### D · Quản trị dữ liệu số
 
 | Câu | Hiện khi | Nội dung | Đáp án riêng và gợi ý |
 |---|---|---|---|
-| D01 | `T` | Doanh nghiệp có quyền quyết định đối với dữ liệu số hay quản lý dữ liệu theo yêu cầu của chủ sở hữu? | `OWNER` Chỉ chủ sở hữu. `MANAGER` Chỉ chủ quản. `BOTH` Cả hai. `NEITHER` Không thuộc hai vai trò. Chủ sở hữu có quyền quyết định đối với dữ liệu của mình. Chủ quản xây dựng, vận hành, quản lý hoặc khai thác theo yêu cầu của chủ sở hữu. Khác vai trò xử lý dữ liệu cá nhân. |
+| D01 | `T` | Đơn vị, nhóm hoặc cá nhân vận hành có quyền quyết định đối với dữ liệu số hay quản lý dữ liệu theo yêu cầu của chủ sở hữu? | `OWNER` Chỉ chủ sở hữu. `MANAGER` Chỉ chủ quản. `BOTH` Cả hai. `NEITHER` Không thuộc hai vai trò. Theo Luật Dữ liệu, cả tổ chức và cá nhân đều có thể là chủ sở hữu (có quyền quyết định đối với dữ liệu của mình) hoặc chủ quản (xây dựng, vận hành, quản lý, khai thác theo yêu cầu của chủ sở hữu). Khác vai trò xử lý dữ liệu cá nhân. |
 | D02 | `T` | Nhóm dữ liệu này đã được phân loại theo mức độ quan trọng chưa? | `CORE` Đã xếp cốt lõi. `IMPORTANT` Đã xếp quan trọng, ngoài nhóm cốt lõi. `OTHER` Đã đối chiếu và xếp dữ liệu khác. `UNSET` Chưa phân loại. Đối chiếu từng mục trong danh mục của Quyết định 20/2025/QĐ-TTg. Chọn cốt lõi nếu thuộc cả hai. Dữ liệu cá nhân nhạy cảm không tự động là dữ liệu cốt lõi. |
 | D03 | `hasDataRole` | Đã có quy trình quản trị và đang kiểm tra chất lượng, tính toàn vẹn của dữ liệu? | Ví dụ quy định người được thay đổi dữ liệu và cách xử lý bản ghi sai. |
 | D04 | `manages` | Đã đánh giá rủi ro xử lý và triển khai biện pháp bảo vệ tương ứng? | Kiểm tra sổ rủi ro và tình trạng thực hiện các biện pháp. |
@@ -679,59 +735,59 @@ Cấu hình full dùng bảng dưới đây. Cấu hình core loại A05–A12 v
 
 | Câu | Hiện khi | Nội dung | Đáp án riêng và gợi ý |
 |---|---|---|---|
-| P01 | `T` | Nhóm dữ liệu này có thể xác định hoặc giúp xác định một người cụ thể? | Xét dữ liệu có thể liên kết lại, bản sao, định danh tài khoản, nhật ký và suy luận AI. Thay tên bằng mã khi còn bảng đối chiếu chưa loại trừ khả năng nhận diện. Đánh giá riêng nội dung, tài khoản và nhật ký. |
-| P02 | `personal` | Ai quyết định mục đích, phương tiện và trực tiếp xử lý dữ liệu cá nhân? | `CTRL` Chúng tôi quyết định và giao bên khác xử lý. `BOTH` Chúng tôi quyết định và trực tiếp xử lý. `PROC` Chỉ xử lý thay bên khác theo yêu cầu. `THIRD` Bên thứ ba khác. Đối chiếu công việc thực tế với hợp đồng. Mỗi lượt chỉ chọn một vai trò. |
-| P03 | `personal` | Hoạt động này có dữ liệu cá nhân nhạy cảm? | Ví dụ sức khỏe, sinh trắc học, định vị, theo dõi hành vi dùng dịch vụ trên mạng. Xem đầy đủ Điều 4 NĐ 356. |
-| P04 | `personal` | Đã xác định mục đích cụ thể và giới hạn xử lý trong đúng phạm vi đó? | Đối chiếu từng trường dữ liệu với mục đích, kể cả nhật ký và nội dung gửi sang nhà cung cấp. |
+| P01 | `T` | Nhóm dữ liệu này có thể xác định hoặc giúp xác định một người cụ thể? | Xét dữ liệu có thể liên kết lại, bản sao, email đăng nhập/OAuth, định danh tài khoản BaaS, nhật ký có IP/thiết bị, dữ liệu công cụ phân tích/ghi lại phiên và prompt hoặc kết quả suy luận AI. Thay tên bằng mã khi còn bảng đối chiếu chưa loại trừ khả năng nhận diện. Đánh giá riêng nội dung, tài khoản và nhật ký. |
+| P02 | `personal` | Ai quyết định mục đích, phương tiện và trực tiếp xử lý dữ liệu cá nhân? | `CTRL` Chúng tôi quyết định và giao bên khác xử lý. `BOTH` Chúng tôi quyết định và trực tiếp xử lý. `PROC` Chỉ xử lý thay bên khác theo yêu cầu. `THIRD` Bên thứ ba khác. Đối chiếu công việc thực tế với hợp đồng. Nhóm làm sản phẩm quyết định tính năng và cấu trúc dữ liệu thường thuộc nhóm tự quyết định (`BOTH` hoặc `CTRL`). Mỗi lượt chỉ chọn một vai trò. |
+| P03 | `personal` | Hoạt động này có dữ liệu cá nhân nhạy cảm? | Ví dụ sức khỏe, sinh trắc học, tài chính, định vị, **theo dõi hành vi dùng dịch vụ trên mạng** (gồm nhiều công cụ analytics/session replay cài sẵn trong template vibe coding). Xem đầy đủ Điều 4 NĐ 356. Lưu ý: trực tiếp xử lý dữ liệu nhạy cảm làm hộ kinh doanh và doanh nghiệp siêu nhỏ/nhỏ mất miễn trừ tại Điều 38 Luật 91. |
+| P04 | `personal` | Đã xác định mục đích cụ thể và giới hạn xử lý trong đúng phạm vi đó? | Đối chiếu từng trường dữ liệu với mục đích, kể cả nhật ký, SDK đo lường và nội dung gửi sang nhà cung cấp AI/cloud. |
 | P05 | `sensitive` | Đã giới hạn người được truy cập, quy định cách xử lý và áp dụng biện pháp bảo mật cho dữ liệu nhạy cảm? | Chỉ chọn Có nếu đã làm cả ba. |
-| P06 | `controller` | Đã có quy trình, biểu mẫu, người phụ trách và đã hướng dẫn cá nhân thực hiện quyền của họ? | Ví dụ người dùng biết nơi gửi yêu cầu chỉnh sửa và bộ phận nào sẽ xử lý. |
-| P07 | `controller` | Trong hoạt động này có khâu thu thập dữ liệu cá nhân do doanh nghiệp quyết định? | Tính cả trường hợp thuê một bên khác thu thập theo yêu cầu. |
-| P08 | `collects` | Trước khi thu thập, doanh nghiệp dựa vào căn cứ nào? | `CONSENT` Đã xin và nhận đồng ý trước khi thu thập. `OTHER` Dựa vào trường hợp pháp luật không yêu cầu đồng ý. `NONE` Chưa có đồng ý và chưa xác định căn cứ khác. Nếu mỗi mục đích có căn cứ khác nhau, đánh giá riêng. Việc có hợp đồng chưa đủ để tự xác nhận ngoại lệ. |
-| P09 | `consent` | Người dùng được biết loại dữ liệu, mục đích, bên kiểm soát, quyền và nghĩa vụ, rồi tự chọn riêng từng mục đích? | Chọn Không nếu có ô chọn sẵn, ép đồng ý việc khác, chỉ dẫn gây nhầm lẫn hoặc coi im lặng là đồng ý. |
-| P10 | `consent` | Có lưu bằng chứng kiểm chứng được ai đồng ý, khi nào và đồng ý nội dung gì? | Ví dụ bản ghi gắn phiên bản nội dung và thao tác xác nhận. Không tải lên đây. |
+| P06 | `controller` | Đã có quy trình, biểu mẫu, người phụ trách và đã hướng dẫn cá nhân thực hiện quyền của họ? | Ví dụ người dùng biết email hoặc biểu mẫu gửi yêu cầu xem, chỉnh sửa, xóa tài khoản/dữ liệu và có người trong nhóm thực hiện được thật trên cơ sở dữ liệu và bản sao. |
+| P07 | `controller` | Trong hoạt động này có khâu thu thập dữ liệu cá nhân do bên vận hành quyết định? | Tính cả trường hợp thuê một bên khác hoặc dùng tiện ích đăng nhập/thu thập bên thứ ba theo yêu cầu. |
+| P08 | `collects` | Trước khi thu thập, bên vận hành dựa vào căn cứ nào? | `CONSENT` Đã xin và nhận đồng ý trước khi thu thập. `OTHER` Dựa vào trường hợp pháp luật không yêu cầu đồng ý. `NONE` Chưa có đồng ý và chưa xác định căn cứ khác. Nếu mỗi mục đích có căn cứ khác nhau, đánh giá riêng. Việc có hợp đồng hoặc điều khoản sử dụng chung chưa đủ để tự xác nhận ngoại lệ. |
+| P09 | `consent` | Người dùng được biết loại dữ liệu, mục đích, bên kiểm soát, quyền và nghĩa vụ, rồi tự chọn riêng từng mục đích? | Chọn Không nếu biểu mẫu (kể cả giao diện do AI sinh ra) có ô đánh dấu sẵn (`checked`), gộp đồng ý vào nút “Tiếp tục”, ép đồng ý việc khác, chỉ dẫn gây nhầm lẫn hoặc coi im lặng là đồng ý. |
+| P10 | `consent` | Có lưu bằng chứng kiểm chứng được ai đồng ý, khi nào và đồng ý nội dung gì? | Ví dụ bản ghi trong cơ sở dữ liệu gắn mã người dùng, dấu thời gian, phiên bản chính sách và thao tác xác nhận. Không tải lên đây. |
 | P11 | `(consent ∧ sensitive)` | Khi xin đồng ý, đã thông báo rõ đây là dữ liệu nhạy cảm? | Y / N / U |
 | P12 | `processor` | Đã có thỏa thuận xử lý với bên giao dữ liệu trước khi nhận và chỉ xử lý trong phạm vi thỏa thuận? | Nếu đã nhận trước khi ký, chọn Không dù hiện đã ký. |
 | P13 | `sensitive` | Đã xác định có chuyển giao dữ liệu cá nhân nhạy cảm theo Điều 7 NĐ 356 trong luồng này? | `Y` Có chuyển giao. `N` Đã xác minh không có chuyển giao. `CHECK` Cần rà phạm vi áp dụng. Chuyển giao có thể diễn ra trong nước. Nếu chỉ biết có dùng cloud mà chưa xác định được bản chất giao dịch, chọn Cần rà phạm vi. Nếu thiếu thông tin luồng thì chọn Chưa rõ. |
 | P14 | `sensitiveTransfer` | Khi chuyển giao đã áp dụng đủ biện pháp bảo mật vật lý cho thiết bị lưu và truyền, mã hóa, ẩn danh dữ liệu và các biện pháp bảo mật khác cần thiết? | Có đủ các nhóm mới chọn Có. Biết chắc thiếu một nhóm thì chọn Không. Nếu chưa xác minh, chọn Chưa rõ. Không gửi bằng chứng cho website. |
 
-### E · Toàn doanh nghiệp
+### E · Quy mô và chủ thể
 
 | Câu | Hiện khi | Nội dung | Đáp án riêng và gợi ý |
 |---|---|---|---|
-| E01 | `personal` | Doanh nghiệp đã xác định thuộc nhóm nào theo hồ sơ pháp lý hiện tại? | `MICRO` Siêu nhỏ. `SMALL` Nhỏ hoặc khởi nghiệp đủ điều kiện, ngoài nhóm siêu nhỏ. `OTHER` Không thuộc các nhóm trên. Câu E01–E05 xét toàn doanh nghiệp. Không suy từ số nhân viên, tuổi công ty hay tên gọi startup. Nếu chưa xác nhận, chọn Chưa rõ. |
-| E02 | `personal` | Doanh nghiệp có kinh doanh dịch vụ xử lý dữ liệu cá nhân thuộc danh mục tại Điều 21 NĐ 356? | Ví dụ có thể gồm vận hành phần mềm tự động xử lý dữ liệu thay khách hàng. Kiểm tra dịch vụ bán cho khách, không suy từ việc công ty sử dụng phần mềm. |
-| E03 | `(personal ∧ smallGroup)` | Trên toàn doanh nghiệp có trực tiếp xử lý dữ liệu cá nhân nhạy cảm? | Kể cả luồng khác như nhân sự, hồ sơ sức khỏe hoặc dữ liệu theo dõi hành vi. |
-| E04 | `(personal ∧ smallGroup)` | Tính từ khi bắt đầu hoạt động, doanh nghiệp đã xử lý dữ liệu cá nhân của ít nhất 100.000 người khác nhau? | Đếm chủ thể trên toàn doanh nghiệp, không đếm lượt gọi, số bản ghi hay chỉ người dùng hiện tại. |
-| E05 | `(personal ∧ E01=SMALL ∧ eligible)` | Trong thời gian được lựa chọn, doanh nghiệp đã chọn không thực hiện nhóm nghĩa vụ tại khoản 2 Điều 38? | Gồm Điều 21, Điều 22 và khoản 2 Điều 33 của Luật 91. Nếu chưa xác nhận lựa chọn, chọn Chưa rõ. |
-| E06 | `(controller ∧ ¬relief)` | Tình trạng hồ sơ đánh giá tác động xử lý dữ liệu cá nhân của doanh nghiệp là gì? | `OLD` Hồ sơ theo NĐ 13 đã được cơ quan chuyên trách tiếp nhận trước 01/01/2026 và bao phủ hoạt động này. `SENT` Đã lập, giữ sẵn và gửi theo cơ chế từ 01/01/2026. `MISSING` Chưa hoàn tất việc lập, giữ sẵn hoặc gửi. Xét hồ sơ của doanh nghiệp có bao phủ hoạt động này. Gửi hồ sơ và được thẩm định đạt là hai việc khác nhau. |
-| E07 | `(personal ∧ ¬relief)` | Đã chỉ định bộ phận hoặc nhân sự đủ năng lực, hoặc thuê bên cung cấp dịch vụ bảo vệ dữ liệu cá nhân đủ điều kiện? | Đối chiếu văn bản chỉ định, năng lực hoặc hợp đồng dịch vụ. |
+| E01 | `(personal ∧ isOrg)` | Doanh nghiệp đã xác định thuộc nhóm nào theo hồ sơ pháp lý hiện tại? | `MICRO` Siêu nhỏ. `SMALL` Nhỏ hoặc khởi nghiệp đủ điều kiện, ngoài nhóm siêu nhỏ. `OTHER` Không thuộc các nhóm trên. Câu E01–E05 xét toàn doanh nghiệp. Không suy từ số nhân viên, tuổi công ty hay tên gọi startup. Nếu chưa xác nhận, chọn Chưa rõ. |
+| E02 | `personal` | Chủ thể vận hành có kinh doanh dịch vụ xử lý dữ liệu cá nhân thuộc danh mục tại Điều 21 NĐ 356? | Ví dụ có thể gồm vận hành phần mềm tự động xử lý dữ liệu thay khách hàng. Kiểm tra dịch vụ bán cho khách, không suy từ việc mình sử dụng phần mềm hay công cụ bên ngoài. |
+| E03 | `(personal ∧ smallGroup)` | Trên toàn doanh nghiệp hoặc hộ kinh doanh có trực tiếp xử lý dữ liệu cá nhân nhạy cảm? | Kể cả luồng khác như nhân sự, hồ sơ sức khỏe hoặc dữ liệu theo dõi hành vi dùng dịch vụ trên mạng. Nếu có, doanh nghiệp nhỏ/siêu nhỏ và hộ kinh doanh không được áp dụng miễn trừ Điều 38. |
+| E04 | `(personal ∧ smallGroup)` | Tính từ khi bắt đầu hoạt động, doanh nghiệp hoặc hộ kinh doanh đã xử lý dữ liệu cá nhân của ít nhất 100.000 người khác nhau? | Đếm chủ thể trên toàn đơn vị, không đếm lượt gọi, số bản ghi hay chỉ người dùng hiện tại. |
+| E05 | `(personal ∧ isOrg ∧ E01=SMALL ∧ eligible)` | Trong thời gian được lựa chọn, doanh nghiệp đã chọn không thực hiện nhóm nghĩa vụ tại khoản 2 Điều 38? | Gồm Điều 21, Điều 22 và khoản 2 Điều 33 của Luật 91. Nếu chưa xác nhận lựa chọn, chọn Chưa rõ. |
+| E06 | `(controller ∧ ¬isIndiv ∧ ¬relief)` | Tình trạng hồ sơ đánh giá tác động xử lý dữ liệu cá nhân của doanh nghiệp hoặc hộ kinh doanh là gì? | `OLD` Hồ sơ theo NĐ 13 đã được cơ quan chuyên trách tiếp nhận trước 01/01/2026 và bao phủ hoạt động này. `SENT` Đã lập, giữ sẵn và gửi theo cơ chế từ 01/01/2026. `MISSING` Chưa hoàn tất việc lập, giữ sẵn hoặc gửi. Xét hồ sơ có bao phủ hoạt động này. Với giai đoạn sắp mở beta chưa chuẩn bị hồ sơ, chọn Chưa hoàn tất để nhận hướng dẫn chuẩn bị trước ra mắt. Gửi hồ sơ và được thẩm định đạt là hai việc khác nhau. |
+| E07 | `(personal ∧ ¬isIndiv ∧ ¬relief)` | Đã chỉ định bộ phận hoặc nhân sự đủ năng lực, hoặc thuê bên cung cấp dịch vụ bảo vệ dữ liệu cá nhân đủ điều kiện? | Đối chiếu văn bản chỉ định, năng lực hoặc hợp đồng dịch vụ. |
 
 ### C · Cloud
 
 | Câu | Hiện khi | Nội dung | Đáp án riêng và gợi ý |
 |---|---|---|---|
-| C01 | `personal` | Dữ liệu cá nhân của luồng này có được xử lý trên dịch vụ điện toán đám mây? | Xét cả bản sao lưu và dịch vụ phần mềm chạy trên đám mây khi đã xác định kiến trúc. |
-| C02 | `cloud` | Dữ liệu cá nhân được mã hóa khi lưu, kể cả bản sao lưu trên cloud? | Y / N / U |
-| C03 | `cloud` | Dữ liệu cá nhân được mã hóa khi truyền qua các kết nối của dịch vụ cloud? | Y / N / U |
-| C04 | `cloud` | Đã phân quyền chặt chẽ và kiểm soát truy cập trái phép vào dữ liệu trên cloud? | Y / N / U |
-| C05 | `cloud` | Doanh nghiệp là bên ký hợp đồng xử lý dữ liệu cá nhân với đơn vị cung cấp cloud? | Xét hợp đồng liên quan đến xử lý dữ liệu, kể cả điều khoản điện tử. Xác minh pháp nhân ký và từng mục đích. Nếu khách hàng chỉ định nền tảng hoặc dùng trung gian mà chưa rõ bên ký, chọn Chưa rõ. |
-| C06 | `cloudSigner` | Đã làm rõ luồng dữ liệu, vai trò, trách nhiệm và ghi yêu cầu bảo mật, kỹ thuật, tổ chức vào hợp đồng? | Đối chiếu cả các phụ lục. Đây chỉ là một phần nội dung cần rà soát. |
-| C07 | `cloudSigner` | Hợp đồng có nêu rõ việc chấp hành pháp luật Việt Nam về bảo vệ dữ liệu cá nhân? | Xem bản đang áp dụng và phụ lục. Điều khoản chọn luật chung hoặc tên quốc gia nơi đặt máy chủ chưa tự trả lời câu hỏi này. Nếu nghĩa của điều khoản chưa rõ, chọn Chưa rõ. |
-| C08 | `cloudSigner` | Đã cung cấp thông tin về bộ phận hoặc nhân sự bảo vệ dữ liệu cá nhân theo yêu cầu liên quan đến hợp đồng cloud? | Kiểm tra hợp đồng, phụ lục hoặc trao đổi có thể đối chiếu. Không nhập thông tin liên hệ. Không suy từ việc đã chỉ định người phụ trách ở E07. |
+| C01 | `personal` | Dữ liệu cá nhân của luồng này có được xử lý trên dịch vụ điện toán đám mây? | Xét cả nền tảng BaaS/PaaS/serverless, cơ sở dữ liệu đám mây, dịch vụ đăng nhập, lưu tệp, gửi email, nhật ký/đo lường trên cloud và bản sao lưu khi đã xác định kiến trúc. |
+| C02 | `cloud` | Dữ liệu cá nhân được mã hóa khi lưu, kể cả bản sao lưu trên cloud? | Kiểm tra cả cơ sở dữ liệu chính, kho tệp và bản sao lưu/export. |
+| C03 | `cloud` | Dữ liệu cá nhân được mã hóa khi truyền qua các kết nối của dịch vụ cloud? | Kiểm tra HTTPS/TLS ở mọi chặng giữa trình duyệt, API, cơ sở dữ liệu, webhook và dịch vụ bên ngoài. |
+| C04 | `cloud` | Đã phân quyền chặt chẽ và kiểm soát truy cập trái phép vào dữ liệu trên cloud? | Với sản phẩm làm bằng vibe coding, kiểm tra thêm quyền theo hàng (RLS/security rules), khóa truy cập đặc quyền không lộ phía trình duyệt, thư mục lưu tệp không mở công khai và quản lý tài khoản quản trị trong nhóm nhỏ. |
+| C05 | `cloud` | Đơn vị, hộ kinh doanh hoặc cá nhân vận hành là bên ký hợp đồng xử lý dữ liệu cá nhân với đơn vị cung cấp cloud? | Xét hợp đồng liên quan đến xử lý dữ liệu, kể cả điều khoản điện tử (ToS/DPA trực tuyến) mà người sáng lập hoặc thành viên nhóm chấp nhận khi tạo tài khoản cloud/BaaS cho sản phẩm. Xác minh chủ thể đứng tên và từng mục đích. Nếu khách hàng chỉ định nền tảng hoặc dùng trung gian mà chưa rõ bên ký, chọn Chưa rõ. |
+| C06 | `cloudSigner` | Đã làm rõ luồng dữ liệu, vai trò, trách nhiệm và ghi yêu cầu bảo mật, kỹ thuật, tổ chức vào hợp đồng? | Đối chiếu cả các phụ lục (DPA). Đây chỉ là một phần nội dung cần rà soát. |
+| C07 | `cloudSigner` | Hợp đồng có nêu rõ việc chấp hành pháp luật Việt Nam về bảo vệ dữ liệu cá nhân? | Xem bản đang áp dụng và phụ lục. Điều khoản mẫu của nền tảng cloud nước ngoài, điều khoản chọn luật chung hoặc tên quốc gia đặt máy chủ chưa tự trả lời câu hỏi này. Nếu thiếu, chọn Không; nếu chưa rõ cách hiểu, chọn Chưa rõ. |
+| C08 | `cloudSigner` | Đã cung cấp thông tin về bộ phận hoặc nhân sự bảo vệ dữ liệu cá nhân theo yêu cầu liên quan đến hợp đồng cloud? | Kiểm tra hợp đồng, phụ lục, cấu hình đầu mối liên hệ trong tài khoản/DPA hoặc trao đổi có thể đối chiếu. Không nhập thông tin liên hệ. Không suy từ việc đã chỉ định người phụ trách ở E07 hay ngoại lệ ở HS04. |
 | C09 | `cloudSigner` | Tình trạng thực hiện thủ tục hành chính về bảo vệ dữ liệu cá nhân liên quan tới hợp đồng cloud này? | `DONE` Đã xác định và thực hiện các thủ tục áp dụng. `MISSING` Đã xác định có thủ tục cần làm nhưng còn thiếu. `CHECK` Cần rà phạm vi hoặc chưa phát sinh thủ tục. Dựa vào đối chiếu của người phụ trách. Nếu chưa phát sinh thủ tục, chưa xác định được phạm vi hoặc có tranh luận, chọn Cần rà phạm vi. Nếu đơn thuần thiếu thông tin, chọn Chưa rõ. |
 
 ### A · Trí tuệ nhân tạo
 
 | Câu | Hiện khi | Nội dung | Đáp án riêng và gợi ý |
 |---|---|---|---|
-| A01 | `T` | Có dùng hệ thống AI để xử lý nhóm dữ liệu này? | Xét chính luồng này, gồm đầu vào, truy xuất, huấn luyện hoặc kết quả suy luận. Có tài khoản AI không đủ để kết luận AI xử lý dữ liệu tài khoản hay nhật ký. Chưa biết cách dịch vụ dùng dữ liệu thì chọn Chưa rõ. |
+| A01 | `T` | Có dùng hệ thống AI để xử lý nhóm dữ liệu này? | Xét chính luồng dữ liệu người dùng này, gồm đầu vào/prompt, truy xuất RAG, huấn luyện hoặc kết quả suy luận. **Chỉ dùng công cụ AI để viết mã nguồn (vibe coding) bằng dữ liệu giả không làm câu này là Có.** Ngược lại, nếu sản phẩm gọi API AI xử lý dữ liệu người dùng hoặc bạn đang đánh giá luồng đưa dữ liệu thật của người dùng beta vào công cụ AI lập trình, chọn Có. Chưa biết cách dịch vụ dùng dữ liệu thì chọn Chưa rõ. |
 | A02 | `personalAI` | Đã phân loại rủi ro của việc xử lý dữ liệu cá nhân bằng AI để chọn biện pháp bảo vệ? | Cần xem rủi ro với cá nhân. Việc phân loại cả hệ thống theo Luật Trí tuệ nhân tạo là bước riêng. |
-| A03 | `(personalAI ∧ controller)` | AI có tự động xử lý dữ liệu cá nhân trong luồng này? | Ví dụ tự động phân tích nội dung, xếp hạng hoặc tạo hồ sơ. Nếu chưa xác định, chọn Chưa rõ. |
+| A03 | `(personalAI ∧ controller)` | AI có tự động xử lý dữ liệu cá nhân trong luồng này? | Ví dụ tự động phân tích nội dung, xếp hạng, chấm điểm hoặc tạo hồ sơ. Nếu chưa xác định, chọn Chưa rõ. |
 | A04 | `autoAI` | Đã thông báo việc xử lý tự động, giải thích nguyên tắc và ảnh hưởng, đồng thời cho phép không tham gia? | Chọn Có khi có đủ ba yếu tố. Kiểm tra thử lựa chọn từ chối bằng dữ liệu giả. |
-| A13 | `personalAI` | Đã xác định kỳ đánh giá tuân thủ bảo vệ dữ liệu cá nhân hằng năm đối với hoạt động xử lý bằng hệ thống AI này chưa? | `DUE` Đã xác định có kỳ cần hoàn thành. `FIRST` Đã xác định chưa tới kỳ đầu. `CHECK` Có vướng mắc về phạm vi hoặc mốc áp dụng. Đối chiếu phạm vi, mốc bắt đầu và kỳ gần nhất với người phụ trách. Không tự tính từ ngày mua tài khoản, ngày dùng website hoặc năm dương lịch. Nếu chỉ thiếu thông tin, chọn Chưa rõ. |
+| A13 | `(personalAI ∧ liveStage)` | Đã xác định kỳ đánh giá tuân thủ bảo vệ dữ liệu cá nhân hằng năm đối với hoạt động xử lý bằng hệ thống AI này chưa? | `DUE` Đã xác định có kỳ cần hoàn thành. `FIRST` Đã xác định chưa tới kỳ đầu. `CHECK` Có vướng mắc về phạm vi hoặc mốc áp dụng. Câu này chỉ hiện khi đã có người dùng thật (`LIVE`). Đối chiếu phạm vi, mốc bắt đầu và kỳ gần nhất với người phụ trách. Không tự tính từ ngày mua tài khoản, ngày dùng website hoặc năm dương lịch. Nếu chỉ thiếu thông tin, chọn Chưa rõ. |
 | A14 | `aiYearDue` | Đã hoàn thành đánh giá tuân thủ cho kỳ cần kiểm tra, bao phủ luồng này? | Chỉ lập lịch hoặc phân công thực hiện thì chưa hoàn thành. Kết quả đánh giá rủi ro khi dùng AI ở A02 không thay thế việc rà tuân thủ này. |
-| A05 | `A01=Y` | Doanh nghiệp làm gì với hệ thống AI này? | `VENDOR` Cung cấp hoặc đưa vào sử dụng dưới tên của mình. `DEPLOY` Triển khai hệ thống trong phạm vi kiểm soát để kinh doanh hoặc làm việc. `BOTH` Cả hai vai trò. `USER` Chỉ sử dụng kết quả hoặc tương tác, không cung cấp hay triển khai. Đối chiếu Điều 3 Luật 134. Chỉ mua quyền truy cập không đủ để xác định vai trò. Nếu đang xét một mô hình riêng lẻ, kiểm tra xem nó đã là một phần của hệ thống cụ thể chưa. |
-| A06 | `aiRegulatedRole` | Hệ thống AI bắt đầu hoạt động khi nào? | `OLD` Trước 01/03/2026. `MID` Từ 01/03 đến hết 14/08/2026. `NEW` Từ 15/08/2026 đến ngày đánh giá. Mốc của chính hệ thống đang xét. Nếu thay đổi lớn và chưa xác định được phiên bản, chọn Chưa rõ. |
+| A05 | `A01=Y` | Chủ thể vận hành làm gì với hệ thống AI này? | `VENDOR` Cung cấp hoặc đưa vào sử dụng dưới tên, thương hiệu của mình (kể cả cá nhân hoặc nhóm nhỏ đóng gói ứng dụng AI dùng API mô hình của bên thứ ba). `DEPLOY` Triển khai hệ thống trong phạm vi kiểm soát để kinh doanh, cung cấp dịch vụ hoặc làm việc nghề nghiệp (không gồm sử dụng cá nhân phi thương mại). `BOTH` Cả hai vai trò. `USER` Chỉ sử dụng kết quả hoặc tương tác, không cung cấp hay triển khai. Đối chiếu Điều 3 Luật 134. Chỉ mua quyền truy cập không đủ để xác định vai trò. |
+| A06 | `aiRegulatedRole` | Hệ thống AI bắt đầu hoạt động khi nào? | `OLD` Trước 01/03/2026. `MID` Từ 01/03 đến hết 14/08/2026. `NEW` Từ 15/08/2026 đến ngày đánh giá, hoặc chuẩn bị đưa vào sử dụng (mở beta). Mốc của chính hệ thống đang xét. Nếu thay đổi lớn và chưa xác định được phiên bản, chọn Chưa rõ. |
 | A07 | `aiVendor` | Nhà cung cấp đã tự phân loại rủi ro của hệ thống trước khi đưa vào sử dụng? | Kiểm tra kết quả phân loại và mốc đưa hệ thống vào sử dụng. |
 | A08 | `aiClassified` | Kết quả phân loại do nhà cung cấp xác định là gì? | `HIGH` Cao. `MED` Trung bình. `LOW` Thấp. Đây là thông tin tự khai. Hệ thống không tự phân loại thay doanh nghiệp. |
 | A09 | `aiRegulatedRole` | Khi đối chiếu Phụ lục Quyết định 33, hệ thống có khớp mô tả nào không? | `MATCH` Có dấu hiệu khớp danh mục. `EXCLUSION` Có dấu hiệu khớp nhưng có thể thuộc trường hợp loại trừ. `NO` Đã đối chiếu và không thấy mục phù hợp. Mở danh mục chính thức, xét mục đích và cách vận hành. Nếu có thể thuộc khoản 2 Điều 8 NĐ 142, chuyển rà soát. Không suy từ tên sản phẩm. |
@@ -743,33 +799,33 @@ Cấu hình full dùng bảng dưới đây. Cấu hình core loại A05–A12 v
 
 | Câu | Hiện khi | Nội dung | Đáp án riêng và gợi ý |
 |---|---|---|---|
-| X01 | `personal` | Dữ liệu cá nhân được chuyển đến nơi lưu trữ nào? | `ABROAD` Dữ liệu đang lưu tại Việt Nam được chuyển tới nơi lưu ngoài Việt Nam, kể cả khi đồng thời dùng cloud nước ngoài. `FZONE` Có chuyển giao dữ liệu thu thập, lưu ở Việt Nam lên cloud của nhà cung cấp ở nước ngoài, kể cả khi vùng lưu tại Việt Nam, ngoài trường hợp trên. `NO` Đã loại trừ cả hai. Xác minh nơi lưu ban đầu, máy chủ đích, bản sao và pháp nhân cung cấp cloud cho từng đường lưu trữ. Nếu chỉ biết thương hiệu, chọn Chưa rõ. |
-| X02 | `personal` | Từ Việt Nam, doanh nghiệp có chuyển dữ liệu cá nhân cho tổ chức hoặc cá nhân ở nước ngoài? | Rà bên nhận, hỗ trợ kỹ thuật và bên xử lý phụ. Nếu chỉ biết có thể truy cập mà chưa xác định thực tế chuyển, chọn Chưa rõ. |
-| X03 | `personal` | Dữ liệu cá nhân thu thập tại Việt Nam có được đưa lên nền tảng ngoài Việt Nam để xử lý? | Ví dụ gọi API AI có máy chủ xử lý ngoài Việt Nam, kể cả khi không lưu lâu dài. |
-| X04 | `(xBorder ∧ cloud)` | Toàn bộ hoạt động chuyển đang xét chỉ là lưu trên cloud dữ liệu của chính người lao động thuộc doanh nghiệp? | Chỉ chọn Có khi toàn bộ luồng chỉ lưu dữ liệu người lao động của chính đơn vị. Tách việc tạo tài khoản, ghi nhật ký, ký điện tử, gửi thư, ứng viên, người góp vốn không có quan hệ lao động và xử lý bằng AI. |
-| X05 | `(xBorder ∧ ¬employeeOnly)` | Có dấu hiệu thuộc ngoại lệ khác đối với đánh giá tác động chuyển xuyên biên giới? | Kiểm tra khoản 6 Điều 20 Luật 91 và khoản 3 Điều 17 NĐ 356. Ví dụ cá nhân tự chuyển, báo chí, công khai theo luật, khẩn cấp, nhân sự xuyên biên giới theo quy định, một số hợp đồng hoặc thủ tục quốc tế. Nếu chỉ nghi ngờ, chọn Có để rà soát. |
-| X06 | `(xBorder ∧ ¬employeeOnly ∧ ¬otherException)` | Tình trạng hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới là gì? | `OLD` Hồ sơ theo NĐ 13 đã được cơ quan chuyên trách tiếp nhận trước 01/01/2026 và bao phủ hoạt động này. `SENT` Đã lập, giữ sẵn và gửi theo cơ chế từ 01/01/2026. `MISSING` Chưa hoàn tất việc lập, giữ sẵn hoặc gửi. Xét hồ sơ chuyển của doanh nghiệp, riêng với hồ sơ xử lý. Chọn Chưa rõ nếu không biết hồ sơ cũ bao phủ luồng này hay chưa. |
-| X07 | `anyFile` | Nội dung của ít nhất một hồ sơ đã gửi có thay đổi hoặc xuất hiện sự kiện phải cập nhật? | Ví dụ đổi đơn vị bảo vệ dữ liệu, tổ chức lại hoặc thay đổi ngành, nghề, dịch vụ đã đăng ký liên quan. Xét cả các thay đổi khác trong hồ sơ. |
+| X01 | `personal` | Dữ liệu cá nhân được chuyển đến nơi lưu trữ nào? | `ABROAD` Dữ liệu đang lưu tại Việt Nam được chuyển tới nơi lưu ngoài Việt Nam (ví dụ BaaS/cloud chọn vùng Singapore, Mỹ, châu Âu), kể cả khi đồng thời dùng cloud nước ngoài. `FZONE` Có chuyển giao dữ liệu thu thập, lưu ở Việt Nam lên cloud của nhà cung cấp ở nước ngoài, kể cả khi vùng lưu tại Việt Nam, ngoài trường hợp trên. `NO` Đã loại trừ cả hai. Xác minh nơi lưu ban đầu, máy chủ đích, bản sao và pháp nhân cung cấp cloud cho từng đường lưu trữ. Nếu chỉ biết thương hiệu, chọn Chưa rõ. |
+| X02 | `personal` | Từ Việt Nam, bên vận hành có chuyển dữ liệu cá nhân cho tổ chức hoặc cá nhân ở nước ngoài? | Rà bên nhận, dịch vụ email giao dịch/xác thực, hỗ trợ kỹ thuật, công cụ đo lường và bên xử lý phụ ngoài nước. Nếu chỉ biết có thể truy cập mà chưa xác định thực tế chuyển, chọn Chưa rõ. |
+| X03 | `personal` | Dữ liệu cá nhân thu thập tại Việt Nam có được đưa lên nền tảng ngoài Việt Nam để xử lý? | Ví dụ gọi API AI/LLM hoặc công cụ phân tích có máy chủ xử lý ngoài Việt Nam, kể cả khi nhà cung cấp nêu không lưu prompt lâu dài. |
+| X04 | `(xBorder ∧ cloud ∧ isOrg)` | Toàn bộ hoạt động chuyển đang xét chỉ là lưu trên cloud dữ liệu của chính người lao động thuộc cơ quan, tổ chức? | Chỉ hiện với `S03=ORG` (điểm b khoản 6 Điều 20 ghi “cơ quan, tổ chức”). Chỉ chọn Có khi toàn bộ luồng chỉ lưu dữ liệu người lao động của chính đơn vị. Tách việc tạo tài khoản, ghi nhật ký, ký điện tử, gửi thư, ứng viên, người góp vốn không có quan hệ lao động và xử lý bằng AI. |
+| X05 | `(xBorder ∧ ¬employeeOnly)` | Có dấu hiệu thuộc ngoại lệ khác đối với đánh giá tác động chuyển xuyên biên giới? | Kiểm tra khoản 6 Điều 20 Luật 91 và khoản 3 Điều 17 NĐ 356. Ví dụ cá nhân tự chuyển, báo chí, công khai theo luật, khẩn cấp, nhân sự xuyên biên giới theo quy định, một số hợp đồng, thủ tục quốc tế hoặc trường hợp hộ kinh doanh muốn đối chiếu điểm b khoản 6 Điều 20. Nếu chỉ nghi ngờ, chọn Có để rà soát. |
+| X06 | `(xBorder ∧ ¬employeeOnly ∧ ¬otherException)` | Tình trạng hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới là gì? | `OLD` Hồ sơ theo NĐ 13 đã được cơ quan chuyên trách tiếp nhận trước 01/01/2026 và bao phủ hoạt động này. `SENT` Đã lập, giữ sẵn và gửi theo cơ chế từ 01/01/2026. `MISSING` Chưa hoàn tất việc lập, giữ sẵn hoặc gửi. Xét hồ sơ chuyển của chủ thể (áp dụng cho cả doanh nghiệp, hộ kinh doanh và cá nhân), riêng với hồ sơ xử lý. Với giai đoạn sắp mở beta chưa chuẩn bị, chọn Chưa hoàn tất để nhận hướng dẫn chuẩn bị trước ra mắt. Chọn Chưa rõ nếu không biết hồ sơ cũ bao phủ luồng này hay chưa. |
+| X07 | `anyFile` | Nội dung của ít nhất một hồ sơ đã gửi có thay đổi hoặc xuất hiện sự kiện phải cập nhật? | Ví dụ đổi nhà cung cấp cloud/AI, đổi đơn vị bảo vệ dữ liệu, tổ chức lại hoặc thay đổi ngành, nghề, dịch vụ đã đăng ký liên quan. Xét cả các thay đổi khác trong hồ sơ. |
 
 ### N · Cấp dịch vụ mạng
 
 | Câu | Hiện khi | Nội dung | Đáp án riêng và gợi ý |
 |---|---|---|---|
-| N01 | `T` | Doanh nghiệp có cung cấp cho người dùng tại Việt Nam dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng? | Xét vai trò nhà cung cấp dịch vụ đang rà soát. Chỉ mua cloud để dùng nội bộ chưa đủ để chọn Có. Nếu chưa phân định, chọn Chưa rõ. |
-| N02 | `provider` | Đã có phương án ứng cứu khẩn cấp cho dịch vụ khi gặp sự cố an ninh mạng? | Xem phương án thực tế, đầu mối và kênh báo cáo. |
-| N03 | `provider` | Đã cảnh báo người dùng về rủi ro và hướng dẫn biện pháp phòng ngừa khi sử dụng dịch vụ? | Y / N / U |
-| N04 | `provider` | Dịch vụ xử lý nhóm dữ liệu nào của người dùng tại Việt Nam trong khoản 1 Điều 19 NĐ 333? | `ALL` Đầy đủ nhóm và trường nêu trong quy định. `PART` Chỉ một phần danh mục. `NONE` Không có mục nào trong danh mục. `REL` Chỉ có dữ liệu quan hệ hoặc trường hợp chưa khớp danh mục. Đối chiếu thông tin cá nhân và dữ liệu do người dùng tạo như tên tài khoản, thời gian dùng, thẻ tín dụng, email, IP đăng nhập và đăng xuất gần nhất, số điện thoại đăng ký. Xét cả dịch vụ, ngoài luồng riêng tại P01. |
+| N01 | `T` | Sản phẩm hoặc hoạt động này có cung cấp cho người dùng tại Việt Nam dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng? | Xét vai trò bên cung cấp dịch vụ đang rà soát (gồm web app, ứng dụng di động, SaaS, công cụ trực tuyến sắp mở beta hoặc đã có người dùng tại Việt Nam). Chỉ mua cloud để dùng nội bộ chưa đủ để chọn Có. Nếu chưa phân định, chọn Chưa rõ. |
+| N02 | `enterpriseProvider` | Đã có phương án ứng cứu khẩn cấp cho dịch vụ khi gặp sự cố an ninh mạng? | Xem phương án thực tế, đầu mối và kênh báo cáo. Chỉ hiện với `S03=ORG`. |
+| N03 | `enterpriseProvider` | Đã cảnh báo người dùng về rủi ro và hướng dẫn biện pháp phòng ngừa khi sử dụng dịch vụ? | Y / N / U |
+| N04 | `enterpriseProvider` | Dịch vụ xử lý nhóm dữ liệu nào của người dùng tại Việt Nam trong khoản 1 Điều 19 NĐ 333? | `ALL` Đầy đủ nhóm và trường nêu trong quy định. `PART` Chỉ một phần danh mục. `NONE` Không có mục nào trong danh mục. `REL` Chỉ có dữ liệu quan hệ hoặc trường hợp chưa khớp danh mục. Đối chiếu thông tin cá nhân và dữ liệu do người dùng tạo như tên tài khoản, thời gian dùng, thẻ tín dụng, email, IP đăng nhập và đăng xuất gần nhất, số điện thoại đăng ký. Xét cả dịch vụ, ngoài luồng riêng tại P01. |
 | N05 | `localData` | Các dữ liệu đã xác định trong danh mục có được lưu tại Việt Nam và có thể truy xuất kịp thời? | Đối chiếu sơ đồ lưu trữ và thử truy xuất. Không suy từ nơi đặt trụ sở nhà cung cấp. |
-| N06 | `(provider ∧ N04=PART)` | Đã phối hợp với lực lượng chuyên trách thuộc Bộ Công an để xác nhận các loại dữ liệu thực tế đang xử lý? | Không tự thu thêm dữ liệu để lấp đầy danh mục. |
-| N07 | `provider` | Đã thiết lập cơ chế lưu ít nhất 12 tháng cho loại nhật ký phục vụ điều tra, xử lý vi phạm thuộc điểm b khoản 2 Điều 25 Luật An ninh mạng? | Chỉ xét nhật ký thuộc diện của dịch vụ, không áp cho tất cả log. Đối chiếu thời gian lưu và cơ chế lưu trữ thay thế. Nếu chưa phân định được loại nhật ký, chọn Chưa rõ. |
-| N08 | `logPlan` | Đã kiểm tra được việc lưu thực tế đối với loại nhật ký này chưa? | `Y` Có bằng chứng lưu đủ ít nhất 12 tháng. `N` Đã phát hiện thiếu hoặc mất trước hạn. `EARLY` Hệ thống mới, chưa thể quan sát đủ 12 tháng. Kiểm tra toàn bộ nơi lưu hợp lệ. Nếu hệ thống mới và đã có bằng chứng mất sớm, chọn Đã phát hiện thiếu. Thiếu chứng cứ thì chọn Chưa rõ. |
+| N06 | `(enterpriseProvider ∧ N04=PART)` | Đã phối hợp với lực lượng chuyên trách thuộc Bộ Công an để xác nhận các loại dữ liệu thực tế đang xử lý? | Không tự thu thêm dữ liệu để lấp đầy danh mục. |
+| N07 | `enterpriseProvider` | Đã thiết lập cơ chế lưu ít nhất 12 tháng cho loại nhật ký phục vụ điều tra, xử lý vi phạm thuộc điểm b khoản 2 Điều 25 Luật An ninh mạng? | Chỉ xét nhật ký thuộc diện của dịch vụ, không áp cho tất cả log. Đối chiếu thời gian lưu và cơ chế lưu trữ thay thế. Nếu chưa phân định được loại nhật ký, chọn Chưa rõ. |
+| N08 | `(logPlan ∧ liveStage)` | Đã kiểm tra được việc lưu thực tế đối với loại nhật ký này chưa? | `Y` Có bằng chứng lưu đủ ít nhất 12 tháng. `N` Đã phát hiện thiếu hoặc mất trước hạn. `EARLY` Hệ thống mới, chưa thể quan sát đủ 12 tháng. Chỉ hiện khi `S04=LIVE`. Kiểm tra toàn bộ nơi lưu hợp lệ. Nếu hệ thống mới và đã có bằng chứng mất sớm, chọn Đã phát hiện thiếu. Thiếu chứng cứ thì chọn Chưa rõ. |
 
 ### H · Vai trò đối với hệ thống
 
 | Câu | Hiện khi | Nội dung | Đáp án riêng và gợi ý |
 |---|---|---|---|
-| H01 | `T` | Hệ thống tại Việt Nam có phục vụ ứng dụng CNTT trong hoạt động cơ quan, tổ chức nhà nước hoặc cung cấp dịch vụ trực tuyến phục vụ người dân, doanh nghiệp? | Xét đúng hệ thống của hoạt động này theo Điều 2 NĐ 331. Trường hợp chỉ sử dụng dịch vụ của bên khác hoặc chưa xác định địa điểm, chọn Chưa rõ nếu chưa đủ căn cứ. |
-| H02 | `systemVN` | Doanh nghiệp giữ vai trò nào với hệ thống này? | `OWNER` Chủ quản. `OP` Đơn vị vận hành. `BOTH` Cả hai. `OTHER` Vai trò liên quan khác. Đối chiếu quyết định đầu tư, thẩm quyền quản lý và thỏa thuận vận hành. Vai trò chủ quản hệ thống khác với chủ quản dữ liệu. |
+| H01 | `T` | Hệ thống thông tin đặt tại Việt Nam có phục vụ ứng dụng CNTT trong hoạt động cơ quan, tổ chức nhà nước hoặc cung cấp dịch vụ trực tuyến phục vụ người dân, doanh nghiệp? | Xét đúng hệ thống của hoạt động này theo Điều 2 NĐ 331. Nếu sản phẩm chỉ chạy hoàn toàn trên nền tảng cloud/PaaS đặt máy chủ ngoài Việt Nam (chưa có hệ thống đặt tại Việt Nam), chọn Không. Trường hợp chỉ dùng dịch vụ bên khác tại Việt Nam hoặc chưa xác định địa điểm, chọn Chưa rõ nếu chưa đủ căn cứ. |
+| H02 | `systemOrg` | Doanh nghiệp giữ vai trò nào với hệ thống này? | `OWNER` Chủ quản. `OP` Đơn vị vận hành. `BOTH` Cả hai. `OTHER` Vai trò liên quan khác. Chỉ hiện với `S03=ORG` (hộ kinh doanh và cá nhân có `H01=Y` chuyển trực tiếp sang rà riêng `HT03`). Đối chiếu quyết định đầu tư, thẩm quyền quản lý và thỏa thuận vận hành. Vai trò chủ quản hệ thống khác với chủ quản dữ liệu. |
 | H03 | `systemOwner` | Đã bố trí bộ phận hoặc nhân sự chuyên trách về an ninh mạng phù hợp với cấp độ hệ thống? | Kiểm tra quyết định giao việc. Nếu chưa xác định được cấp độ để so sánh, chọn Chưa rõ. |
 | H04 | `systemOperator` | Việc xác định cấp độ của hệ thống đang vận hành thuộc trường hợp nào? | `NORMAL` Đã xác minh thuộc thủ tục tại Điều 20 NĐ 331, không có vấn đề chuyển tiếp. `SPECIAL` Đã có cấp độ theo quy định cũ, có thể chuyển tiếp, cần xác định lại hoặc có thủ tục riêng. Xét cả lịch sử đầu tư, thời điểm xác định cấp độ và thay đổi hệ thống. |
 | H05 | `(systemOperator ∧ H04=NORMAL)` | Đơn vị vận hành đã lập hồ sơ đề xuất cấp độ cho hệ thống đang vận hành? | Câu này chỉ xét việc lập hồ sơ. Thẩm quyền, gửi, phê duyệt và biện pháp từng cấp độ phải kiểm tra riêng. |
@@ -980,9 +1036,9 @@ Xét độc lập với việc qua biên giới. Trạng thái REVIEW yêu cầu
 | Mã · Ưu tiên | Kích hoạt | Ngoại lệ | Rà riêng | Đã làm |
 |---|---|---|---|---|
 | HS01 · 1 | `(personal ∧ E02=Y)` | `F` | `T` | `F` |
-| HS02 · 1 | `controller` | `relief` | `F` | `E06 ∈ {OLD, SENT}` |
+| HS02 · 1 | `controller` | `relief` | `isIndiv` | `E06 ∈ {OLD, SENT}` |
 | HS03 · 1 | `processor` | `relief` | `T` | `F` |
-| HS04 · 2 | `personal` | `relief` | `F` | `E07=Y` |
+| HS04 · 2 | `personal` | `relief` | `isIndiv` | `E07=Y` |
 | HS05 · 1 | `(anyFile ∧ X07=Y)` | `relief` | `T` | `F` |
 
 **HS01 · Điều kiện cung cấp dịch vụ xử lý dữ liệu**
@@ -1003,7 +1059,7 @@ Căn cứ theo **P** Điều 21 khoản 1–2, 5 · **G** Điều 19 khoản 1, 
 
 **Khi nào coi là xong?** Hồ sơ xử lý bao phủ luồng, có tài liệu kèm và bằng chứng gửi hoặc căn cứ chuyển tiếp. Lưu riêng tình trạng thẩm định.
 
-Hồ sơ theo NĐ 13 được tiếp nhận trước 01/01/2026 có thể tiếp tục sử dụng theo Điều 39. Hồ sơ tiếp nhận trước 15/11/2026 cần đối chiếu chuyển tiếp theo NĐ 392. Đã gửi chưa chứng minh đúng hạn hay được thẩm định đạt.
+Hồ sơ theo NĐ 13 được tiếp nhận trước 01/01/2026 có thể tiếp tục sử dụng theo Điều 39. Hồ sơ tiếp nhận trước 15/11/2026 cần đối chiếu chuyển tiếp theo NĐ 392. Đã gửi chưa chứng minh đúng hạn hay được thẩm định đạt. Với hộ kinh doanh (`S03=HOUSEHOLD`), được miễn khi không thuộc ba trường hợp loại trừ tại khoản 3 Điều 38. Với cá nhân/nhóm chưa lập pháp nhân (`S03=INDIV`), chuyển `REVIEW` để rà phạm vi áp dụng Điều 21, người đứng tên và nhu cầu đăng ký kinh doanh. Khi `S04=PRE_BETA`, chưa phát sinh mốc 60 ngày cho tới ngày đầu xử lý dữ liệu người dùng thật.
 
 **HS03 · Hồ sơ của bên chỉ xử lý theo yêu cầu**
 
@@ -1020,6 +1076,8 @@ Căn cứ theo **P** Điều 33 khoản 2 · **G** Điều 13, Điều 15–16 �
 **Lãnh đạo doanh nghiệp** — Kiểm tra điều kiện năng lực và văn bản chỉ định hoặc hợp đồng thuê dịch vụ. Minh chứng gợi ý gồm quyết định hoặc hợp đồng và hồ sơ năng lực.
 
 **Khi nào coi là xong?** Có văn bản giao nhiệm vụ hoặc dịch vụ phù hợp, đủ bằng chứng năng lực và đầu mối hoạt động được.
+
+Hộ kinh doanh được miễn có điều kiện theo khoản 3 Điều 38 giống doanh nghiệp siêu nhỏ. Với cá nhân hoặc nhóm nhỏ chưa lập pháp nhân (`S03=INDIV`), chuyển `REVIEW` để đối chiếu phạm vi khoản 2 Điều 33 và tối thiểu phân công rõ một người trong nhóm làm đầu mối bảo vệ dữ liệu.
 
 **HS05 · Cập nhật hồ sơ đã gửi**
 
@@ -1113,7 +1171,7 @@ Chỉ ghi nhận lời khai. Cần rà riêng nếu chưa xác định phạm vi
 |---|---|---|---|---|
 | AI01 · 1 | `personalAI` | `F` | `F` | `A02=Y` |
 | AI02 · 1 | `autoAI` | `F` | `F` | `A04=Y` |
-| AI08 · 2 | `personalAI` | `F` | `A13 ∈ {FIRST, CHECK}` | `A14=Y` |
+| AI08 · 2 | `personalAI` | `F` | `(preBeta ∨ A13 ∈ {FIRST, CHECK})` | `(liveStage ∧ A14=Y)` |
 | AI03 · 1 | `aiVendor` | `F` | `aiTransition` | `A07=Y` |
 | AI04 · 1 | `aiNotify` | `F` | `(aiTransition ∨ A08=HIGH)` | `A10=Y` |
 | AI05 · 1 | `(aiDeployer ∧ A11=Y)` | `F` | `aiTransition` | `A12=Y` |
@@ -1144,7 +1202,7 @@ Căn cứ theo **G** Điều 10 khoản 5 điểm đ.
 
 **Khi nào coi là xong?** Với kỳ phải thực hiện, có kết quả đánh giá bao phủ luồng và ghi nhận việc cần khắc phục. Lịch hẹn riêng chưa đủ.
 
-Chu kỳ một năm một lần. Chưa đến kỳ đầu thì đặt lịch kiểm tra. Nếu vướng phạm vi thì xác minh riêng. Không tự kết luận trễ hạn hoặc miễn. Đã đánh giá không đồng nghĩa mọi vấn đề đã được khắc phục.
+Chu kỳ một năm một lần. Khi đang chuẩn bị mở beta (`S04=PRE_BETA`) hoặc chưa đến kỳ đầu thì đặt lịch kiểm tra từ ngày mở beta/vận hành. Nếu vướng phạm vi thì xác minh riêng. Không tự kết luận trễ hạn hoặc miễn. Đã đánh giá không đồng nghĩa mọi vấn đề đã được khắc phục.
 
 **AI03 · Nhà cung cấp tự phân loại hệ thống**
 
@@ -1204,18 +1262,19 @@ Căn cứ theo **P** Điều 20 khoản 1 điểm a–c, khoản 2–3, khoản 
 
 **Khi nào coi là xong?** Hồ sơ chuyển khớp bên nhận, luồng và ngày chuyển đầu, có tài liệu kèm và bằng chứng gửi hoặc căn cứ chuyển tiếp. Ghi riêng kết quả thẩm định.
 
-Hồ sơ theo NĐ 13 được tiếp nhận trước 01/01/2026 có thể tiếp tục sử dụng theo Điều 39. Hồ sơ tiếp nhận trước 15/11/2026 cần đối chiếu chuyển tiếp theo NĐ 392. Đã gửi chưa chứng minh đúng hạn hay được thẩm định đạt. Ngoại lệ lưu trên cloud chỉ áp cho dữ liệu người lao động của chính tổ chức trong luồng đang xét. Nhóm doanh nghiệp nhỏ không tự động được miễn hồ sơ chuyển.
+Hồ sơ theo NĐ 13 được tiếp nhận trước 01/01/2026 có thể tiếp tục sử dụng theo Điều 39. Hồ sơ tiếp nhận trước 15/11/2026 cần đối chiếu chuyển tiếp theo NĐ 392. Đã gửi chưa chứng minh đúng hạn hay được thẩm định đạt. Ngoại lệ lưu trên cloud (`employeeOnly`) chỉ bật tự động cho cơ quan, tổ chức (`S03=ORG`) đối với dữ liệu người lao động của chính đơn vị trong luồng đang xét. Doanh nghiệp nhỏ, siêu nhỏ, hộ kinh doanh và cá nhân không được miễn hồ sơ chuyển theo Điều 38. Khi `S04=PRE_BETA`, chưa phát sinh mốc 60 ngày cho tới ngày đầu chuyển dữ liệu người dùng thật.
 
 ### AN · An ninh mạng
 
 | Mã · Ưu tiên | Kích hoạt | Ngoại lệ | Rà riêng | Đã làm |
 |---|---|---|---|---|
-| AN01 · 1 | `provider` | `F` | `F` | `N02=Y` |
-| AN02 · 2 | `provider` | `F` | `F` | `N03=Y` |
+| AN01 · 1 | `enterpriseProvider` | `F` | `F` | `N02=Y` |
+| AN02 · 2 | `enterpriseProvider` | `F` | `F` | `N03=Y` |
 | AN03 · 1 | `localData` | `F` | `F` | `N05=Y` |
-| AN04 · 2 | `(provider ∧ N04=PART)` | `F` | `F` | `N06=Y` |
-| AN05 · 1 | `provider` | `F` | `(N07=Y ∧ N08=EARLY)` | `(N07=Y ∧ N08=Y)` |
-| AN06 · 2 | `(provider ∧ N04 ∈ {REL, NONE})` | `F` | `T` | `F` |
+| AN04 · 2 | `(enterpriseProvider ∧ N04=PART)` | `F` | `F` | `N06=Y` |
+| AN05 · 1 | `enterpriseProvider` | `F` | `(N07=Y ∧ (preBeta ∨ N08=EARLY))` | `(N07=Y ∧ liveStage ∧ N08=Y)` |
+| AN06 · 2 | `(enterpriseProvider ∧ N04 ∈ {REL, NONE})` | `F` | `T` | `F` |
+| AN07 · 2 | `nonOrgProvider` | `F` | `T` | `F` |
 
 **AN01 · Phương án ứng cứu khẩn cấp**
 
@@ -1269,13 +1328,23 @@ Căn cứ theo **N** Điều 25 khoản 2 điểm d, khoản 3 · **K** Điều 
 
 **Khi nào coi là xong?** Có kết quả đối chiếu dữ liệu thực tế với danh mục và căn cứ giải quyết phần chưa khớp.
 
+**AN07 · Nghĩa vụ an ninh mạng và tư cách cung cấp dịch vụ trực tuyến của cá nhân, hộ kinh doanh**
+
+Căn cứ theo **N** Điều 25 khoản 2–3, Điều 41 khoản 2–3, 7 · **K** Điều 19 khoản 1–2, Điều 20 khoản 1, 3.
+
+**Người phụ trách sản phẩm và pháp chế** — Rà soát phạm vi áp dụng của Luật An ninh mạng đối với mô hình mở beta hoặc vận hành dưới tư cách cá nhân, nhóm nhỏ hay hộ kinh doanh; xác định thời điểm cần chuyển đổi sang pháp nhân doanh nghiệp hoặc thủ tục chuyên ngành liên quan; đồng thời thiết lập kênh báo sự cố và cảnh báo an toàn cơ bản cho người dùng. Minh chứng gợi ý gồm biên bản rà soát tư cách vận hành, kênh tiếp nhận sự cố và hướng dẫn an toàn công khai.
+
+**Khi nào coi là xong?** Đã xác nhận phạm vi áp dụng theo tư cách chủ thể thực tế, mốc chuyển đổi pháp nhân (nếu có) và đầu mối xử lý sự cố an ninh cho sản phẩm.
+
+Điều 25, 41 Luật 116 và Điều 19–20 NĐ 333 dùng chủ thể là doanh nghiệp. Tiêu chí này chỉ chuyển rà riêng khi `S03 ∈ {HOUSEHOLD, INDIV}` và `N01=Y`, không tự kết luận áp hay miễn toàn bộ nghĩa vụ an ninh mạng.
+
 ### HT · Chủ quản và đơn vị vận hành hệ thống
 
 | Mã · Ưu tiên | Kích hoạt | Ngoại lệ | Rà riêng | Đã làm |
 |---|---|---|---|---|
 | HT01 · 2 | `systemOwner` | `F` | `F` | `H03=Y` |
 | HT02 · 1 | `(systemOperator ∧ H04=NORMAL)` | `F` | `F` | `H05=Y` |
-| HT03 · 1 | `(systemVN ∧ (H02=OTHER ∨ (systemOperator ∧ H04=SPECIAL)))` | `F` | `T` | `F` |
+| HT03 · 1 | `(systemVN ∧ (nonOrg ∨ (isOrg ∧ (H02=OTHER ∨ (systemOperator ∧ H04=SPECIAL)))))` | `F` | `T` | `F` |
 
 **HT01 · Nhân sự an ninh mạng của chủ quản**
 
@@ -1301,30 +1370,57 @@ Căn cứ theo **N** Điều 45 khoản 1 · **R** Điều 2, Điều 25, Điề
 
 **Khi nào coi là xong?** Đã xác nhận thẩm quyền, chế độ chuyển tiếp và trình tự áp dụng cho hệ thống hiện hữu.
 
+Với cá nhân, nhóm nhỏ hoặc hộ kinh doanh có hệ thống đặt tại Việt Nam (`H01=Y`, `S03 ∈ {HOUSEHOLD, INDIV}`), tiêu chí này dùng biến thể rà riêng tư cách chủ quản, trách nhiệm của đơn vị cho thuê hạ tầng và thủ tục cấp độ (nếu phát sinh).
+
 ## Phụ lục E · Ca chuẩn và trạng thái kiểm tra
 
-T01 của full dùng các lựa chọn sau. Khóa không liệt kê là câu bị ẩn. Nhóm kết quả đầy đủ được ghi cả trong PDF mẫu và tệp ca chuẩn.
+T01 của full dùng các lựa chọn sau (bổ sung `S03=ORG, S04=LIVE` theo bản 1.3). Khóa không liệt kê là câu bị ẩn. Nhóm kết quả đầy đủ của T01 được đối chiếu với bảng dưới đây; toàn bộ 48 tiêu chí bản 1.2 giữ nguyên trạng thái và `AN07` ở trạng thái không kích hoạt.
 
 | Nhóm | Dữ kiện T01 |
 |---|---|
-| Phạm vi | `S01=Y` `S02=N` |
+| Phạm vi | `S01=Y` `S02=N` `S03=ORG` `S04=LIVE` |
 | Quản trị dữ liệu số | `D01=OWNER` `D02=OTHER` `D03=Y` |
 | Dữ liệu cá nhân | `P01=Y` `P02=BOTH` `P03=N` `P04=Y` `P06=Y` `P07=Y` `P08=CONSENT` `P09=Y` `P10=Y` |
-| Toàn doanh nghiệp | `E01=OTHER` `E02=N` `E06=SENT` `E07=Y` |
+| Quy mô và chủ thể | `E01=OTHER` `E02=N` `E06=SENT` `E07=Y` |
 | Cloud | `C01=Y` `C02=U` `C03=Y` `C04=Y` `C05=Y` `C06=N` `C07=N` `C08=Y` `C09=DONE` |
 | Trí tuệ nhân tạo | `A01=Y` `A02=N` `A03=Y` `A04=Y` `A13=FIRST` `A05=DEPLOY` `A06=OLD` `A09=NO` `A11=N` |
 | Chuyển và cập nhật hồ sơ | `X01=NO` `X02=Y` `X03=Y` `X04=N` `X05=N` `X06=MISSING` `X07=N` |
 | Cấp dịch vụ mạng | `N01=Y` `N02=Y` `N03=Y` `N04=PART` `N05=Y` `N06=Y` `N07=Y` `N08=Y` |
 | Vai trò đối với hệ thống | `H01=Y` `H02=BOTH` `H03=Y` `H04=NORMAL` `H05=Y` |
 
-| Trạng thái | Mã tương ứng trong T01 |
+| Trạng thái | Mã tương ứng trong T01 (full · 49 mã) |
 |---|---|
-| Cần thực hiện | CL04, CL05, AI01, XB01 |
-| Chưa đủ thông tin | CL01 |
-| Cần rà soát riêng | AI08, AI07 |
-| Đã thực hiện theo tự khai | DL01, DL02, CN01, CN03, CN04, CN05, CN06, HS02, HS04, CL02, CL03, CL06, CL07, AI02, AN01, AN02, AN03, AN04, AN05, HT01, HT02 |
-| Có ngoại lệ theo tự khai | Không có |
-| Không kích hoạt tiêu chí | SC01, DL03, DL04, DL05, DL06, DL07, CN02, CN07, CN08, CN09, CN10, HS01, HS03, HS05, AI03, AI04, AI05, AI06, AN06, HT03 |
+| Cần thực hiện (4) | CL04, CL05, AI01, XB01 |
+| Chưa đủ thông tin (1) | CL01 |
+| Cần rà soát riêng (2) | AI08, AI07 |
+| Đã thực hiện theo tự khai (21) | DL01, DL02, CN01, CN03, CN04, CN05, CN06, HS02, HS04, CL02, CL03, CL06, CL07, AI02, AN01, AN02, AN03, AN04, AN05, HT01, HT02 |
+| Có ngoại lệ theo tự khai (0) | Không có |
+| Không kích hoạt tiêu chí (21) | SC01, DL03, DL04, DL05, DL06, DL07, CN02, CN07, CN08, CN09, CN10, HS01, HS03, HS05, AI03, AI04, AI05, AI06, AN06, AN07, HT03 |
+
+### Ca mẫu mở rộng T101 (Cá nhân làm sản phẩm bằng vibe coding sắp mở beta)
+
+| Nhóm | Dữ kiện T101 |
+|---|---|
+| Phạm vi | `S01=Y` `S02=N` `S03=INDIV` `S04=PRE_BETA` |
+| Quản trị dữ liệu số | `D01=BOTH` `D02=UNSET` `D03=Y` `D04=Y` `D05=Y` |
+| Dữ liệu cá nhân | `P01=Y` `P02=BOTH` `P03=N` `P04=Y` `P06=Y` `P07=Y` `P08=CONSENT` `P09=N` `P10=N` |
+| Quy mô và chủ thể | `E02=N` |
+| Cloud | `C01=Y` `C02=N` `C03=Y` `C04=N` `C05=Y` `C06=N` `C07=N` `C08=N` `C09=CHECK` |
+| Trí tuệ nhân tạo | `A01=Y` `A02=N` `A03=Y` `A04=N` `A05=VENDOR` `A06=NEW` `A07=N` `A09=NO` |
+| Chuyển và cập nhật hồ sơ | `X01=ABROAD` `X02=N` `X03=Y` `X05=N` `X06=MISSING` |
+| Cấp dịch vụ mạng | `N01=Y` |
+| Vai trò đối với hệ thống | `H01=N` |
+
+| Trạng thái | Mã tương ứng trong T101 (full · 49 mã · `sanctionRefs=[]`) |
+|---|---|
+| Cần thực hiện (12) | DL01, CN05, CN06, CL01, CL03, CL04, CL05, CL06, AI01, AI02, AI03, XB01 |
+| Chưa đủ thông tin (0) | Không có |
+| Cần rà soát riêng (6) | DL05, HS02, HS04, CL07, AI08, AN07 |
+| Đã thực hiện theo tự khai (7) | DL02, DL03, DL04, CN01, CN03, CN04, CL02 |
+| Có ngoại lệ theo tự khai (0) | Không có |
+| Không kích hoạt tiêu chí (24) | SC01, DL06, DL07, CN02, CN07, CN08, CN09, CN10, HS01, HS03, HS05, AI04, AI05, AI06, AI07, AN01, AN02, AN03, AN04, AN05, AN06, HT01, HT02, HT03 |
+
+Ba ưu tiên của T101 ở `full` là `AI01, AI02, AI03` (ở `core` là `AI01, AI02, CL01`, tổng 44 mã gồm 11 GAP, 0 UNKNOWN, 6 REVIEW, 7 OK, 0 EXEMPT, 20 NA). Đổi `S04` sang `LIVE` cùng `A13=FIRST` tạo ca `T102`: số đếm giữ nguyên nhưng `sanctionRefs` chuyển thành `[CN05, CN06, XB01, DL01]`.
 
 ### Danh sách kiểm thử có thể giao cho QA
 
@@ -1430,16 +1526,32 @@ T01 của full dùng các lựa chọn sau. Khóa không liệt kê là câu b�
 | T98 | Chỉ lưu dữ liệu nhân viên. Phạm vi Điều 7 cần chuyên gia làm rõ kể cả khi có ngoại lệ hồ sơ chuyển. | CN10=REVIEW, XB01=EXEMPT, CL05=OK |
 | T99 | Đổi nhà cung cấp làm thay đổi hồ sơ. Cả hai đã gửi, còn thiếu điều khoản và đánh giá năm. | HS02=OK, XB01=OK, HS05=REVIEW, CL05=GAP, AI08=GAP |
 | T100 | Doanh nghiệp tự khai ngoại lệ hẹp về đầu mối. Không lan ngoại lệ sang cloud hoặc kỳ AI. | HS04=EXEMPT, CL06=GAP, CL07=UNKNOWN, AI08=GAP |
+| T101 | Cá nhân làm sản phẩm bằng vibe coding sắp mở beta (`S03=INDIV, S04=PRE_BETA`), dùng BaaS Singapore và API AI Mỹ dưới tên mình, ô đồng ý chọn sẵn, thiếu RLS/mã hóa/hồ sơ chuyển. | XB01=GAP, CN05=GAP, CL03=GAP, AI01=GAP, AI03=GAP, AI08=REVIEW, HS02=REVIEW, HS04=REVIEW, AN07=REVIEW, AN01=NA, `sanctionRefs=[]` |
+| T102 | Cùng cấu hình T101 nhưng đã mở cho người dùng beta thật (`S04=LIVE, A13=FIRST`). | Giữ trạng thái T101, bật `sanctionRefs=[CN05, CN06, XB01, DL01]`, AI08=REVIEW |
+| T103 | Hộ kinh doanh đã có người dùng thật, không thuộc ba loại trừ Điều 38, dùng cloud và API AI nước ngoài. | HS02=EXEMPT, HS04=EXEMPT, XB01=GAP (`sanctionRefs=[XB01]`), AN07=REVIEW, AN01=NA |
+| T104 | Hộ kinh doanh bật công cụ theo dõi hành vi người dùng trên mạng phát sinh dữ liệu nhạy cảm (`P03=Y, E03=Y`). | Mất miễn trừ Điều 38: HS02=GAP, HS04=GAP, `HS02` nằm trong `sanctionRefs` |
+| T105 | Hộ kinh doanh tích lũy đủ 100.000 chủ thể (`E04=Y`). | Mất miễn trừ Điều 38: HS02=GAP, HS04=GAP |
+| T106 | Hộ kinh doanh bán dịch vụ xử lý dữ liệu cá nhân (`E02=Y`). | HS01=REVIEW, HS02=GAP, HS04=GAP |
+| T107 | Hộ kinh doanh chưa xác nhận tình trạng dữ liệu nhạy cảm toàn đơn vị (`E03=U`). | HS02=UNKNOWN, HS04=UNKNOWN (không tự miễn) |
+| T108 | Hộ kinh doanh khai trực tiếp xử lý dữ liệu nhạy cảm (`P03=Y, P02=BOTH`) nhưng `E03=N`. | mode=CONFLICT, errors=V1 |
+| T109 | Nhóm nhỏ chưa lập pháp nhân chỉ dùng AI viết mã (sản phẩm không dùng AI, `A01=N`), có máy chủ đặt tại Việt Nam (`H01=Y`). | AI01–AI08=NA, XB01=NA, HS02=REVIEW, HS04=REVIEW, AN07=REVIEW, HT03=REVIEW, HT01=NA |
+| T110 | Nhóm nhỏ chưa lập pháp nhân lỡ đưa nhật ký có định danh người dùng beta thật vào công cụ AI lập trình ngoài nước (`S02=Y, A01=Y, A05=USER, X03=Y`). | SC01=REVIEW (ưu tiên 0), AI01=GAP, XB01=GAP, AI03=NA, AN07=NA |
+| T111 | Cá nhân làm sản phẩm AI thuần nội dung không nhận diện người, tự đóng gói dưới tên mình sắp mở beta (`A05=VENDOR, A08=MED, A10=N`). | Trên full: AI03=OK, AI04=GAP, AI08=NA, XB01=NA |
+| T112 | Cá nhân triển khai hệ thống AI và chỉnh sửa làm tăng rủi ro chưa phối hợp phân loại lại (`A05=DEPLOY, A11=Y, A12=N`). | Trên full: AI05=GAP, AI03=NA, AI04=NA |
+| T113 | Doanh nghiệp nhỏ sắp mở beta (`S03=ORG, S04=PRE_BETA`), chọn miễn Điều 38, có AI xử lý DLCN và đã cấu hình lưu log 12 tháng (`N07=Y`). | HS02=EXEMPT, AI08=REVIEW (`A13` ẩn), AN05=REVIEW (`N08` ẩn), XB01=GAP, `sanctionRefs=[]` |
+| T114 | Doanh nghiệp sắp mở beta nhưng chưa bật cấu hình lưu log 12 tháng (`N07=N`). | AN05=GAP, `sanctionRefs=[]` |
+| T115 | Đã có người dùng thật nhưng chưa rõ tư cách chủ thể (`S03=U`). | HS02=UNKNOWN, HS04=UNKNOWN, XB01=UNKNOWN, AN01=UNKNOWN, AN07=UNKNOWN, HT01=UNKNOWN, HT03=UNKNOWN (gốc `S03`) |
+| T116 | Doanh nghiệp chưa rõ giai đoạn người dùng thật (`S04=U`), có AI và đã bật `N07=Y`, thiếu hồ sơ chuyển. | AI08=UNKNOWN, AN05=UNKNOWN (gốc `S04`), XB01=GAP, `sanctionRefs=[]` |
+| T117 | Cá nhân đã gửi hồ sơ chuyển xuyên biên giới (`X06=SENT`) và đổi nhà cung cấp AI/cloud (`X07=Y`). | XB01=OK, HS05=REVIEW |
+| T118 | Cá nhân không chuyển dữ liệu xuyên biên giới (`X01=NO, X02=N, X03=N`). | XB01=NA, HS05=NA (không `UNKNOWN` giả), HS02=REVIEW, HS04=REVIEW |
+| T119 | Hộ kinh doanh chuyển dữ liệu lên cloud nước ngoài, muốn rà ngoại lệ khác (`X05=Y`). | `X04` bị ẩn (`employeeOnly=F`), XB01=REVIEW |
+| T120 | Hộ kinh doanh sắp mở beta trên cloud ngoài Việt Nam (`H01=N, N01=Y`), chưa bật phân quyền cloud (`C04=N`). | HS02=EXEMPT, CL03=GAP, AN07=REVIEW, HT03=NA, `sanctionRefs=[]` |
 
 ### Đã kiểm tra trong bộ tài liệu
 
-Danh mục khớp lược đồ. Các tham chiếu nguồn, mã lựa chọn, thứ tự phụ thuộc và 266 kỳ vọng trọng tâm đã được kiểm tra. Hai mô phỏng cục bộ bằng Python, một cách tính trực tiếp và một cách tra bảng theo mục 5, khớp trên 100 ca chuẩn và 10.000 lượt sinh thêm với hạt giống 13122026. Trong tập sinh thêm có 8.804 lượt tạo báo cáo và 1.196 lượt chặn vì mâu thuẫn. Các mô phỏng dùng chung dữ liệu và bước tạo lượt, nên không phát hiện được mọi sai sót chung.
+Ở bản 1.2, bộ gói dữ liệu mẫu (100 ca chuẩn, 72 câu, 48 tiêu chí) đã qua kiểm tra lược đồ, hai mô phỏng Python và trình đọc Node.js (`qa/verify-preview.mjs --random`, hạt giống `13122026`). Ở bản 1.3, hợp đồng logic mở rộng (74 câu full / 66 câu core, 45 điều kiện dùng lại, 49 tiêu chí full / 44 tiêu chí core, 13 biến thể lời khuyên) đã được kiểm tra bằng mô phỏng Python độc lập trên toàn bộ đồ thị phụ thuộc, `T01`, `T101–T120` và 10.000 lượt ngẫu nhiên (hạt giống `14122026`, cho 9.415 báo cáo và 585 lượt mâu thuẫn), gồm 2.502 lượt đối chiếu tương thích ngược `S03=ORG, S04=LIVE` khớp 100% với 48 tiêu chí bản 1.2 (`L16`), kiểm tra không chồng lặp giữa 13 biến thể, kích hoạt đủ 49 tiêu chí và truy được câu gốc `U` cho mọi kết quả `UNKNOWN`.
 
-Trình đọc Node.js đã khớp 100 ca trên từng cấu hình, 81 tổ hợp và 20 ca kiểm tra phiên bản của gói thử. Hai cấu hình dùng cùng tập tình huống. Mọi mã đều có ít nhất một tình huống cho kết quả khác NA và UNKNOWN.
-
-Chạy thêm `node qa/verify-preview.mjs --random` để đối chiếu 10.000 lượt giả trên Node.js với hạt giống 13122026. Tập này dùng bộ sinh khác Python, cho 9.362 báo cáo và 638 lượt mâu thuẫn. Trình thử so sánh điều kiện hiện, lỗi, bốn đầu vào và trạng thái theo từng mã. Số lượng ca kiểm thử chuẩn vẫn là 100.
-
-Bộ tài liệu chưa có bằng chứng Lean, bản web hay xác nhận pháp lý. QA13 cần chạy lại trên đúng hai triển khai Lean và TypeScript. Với phiên bản khác, ghi lại hạt giống, dữ liệu, kết quả và phạm vi kiểm thử thực tế của phiên bản đó.
+Kho tài liệu hiện tại chưa chứa gói JSON v3, trình đọc Node.js cập nhật, PDF mẫu dựng lại, bằng chứng Lean 4 hay xác nhận pháp lý. Khi khởi tạo kho triển khai, đội kỹ thuật phải cập nhật `data/catalog.json`, `data/guidance.json`, `data/cases.json`, `data/core-cases.json`, `data/legal-review.csv`, `fixtures/policy.preview.json`, `qa/verify-preview.mjs` sang v3 và chạy lại `QA13` trên đúng hai triển khai Lean 4 và TypeScript. Với mỗi phiên bản phát hành, ghi lại hạt giống, dữ liệu, kết quả và phạm vi kiểm thử thực tế của phiên bản đó.
 
 ## Phụ lục F · Đối chiếu 34 mục của tình huống ABC
 
@@ -1495,4 +1607,4 @@ Bộ tài liệu chưa có bằng chứng Lean, bản web hay xác nhận pháp 
 | 120–122 | Giữ riêng xử lý dữ liệu bằng AI, đánh giá hằng năm và phân loại hệ thống. Không mặc định cả bảy điều kiện nội bộ đều là luật. | T75–T81, T93–T95 |
 | 123–126 | Bổ sung người chủ trì, minh chứng, mốc kiểm tra tiếp và điều kiện hoàn thành. | T01, T84, T88, T99 |
 
-AI08 xuất phát từ trang 120 và khoản 5 Điều 10 NĐ 356. Không ép mục đào tạo trong bảng 34 thành một tiêu chí đánh giá hằng năm. Các thao tác soạn biểu mẫu, quản lý hồ sơ nhiều lượt, theo dõi lịch và tích hợp nhà cung cấp chỉ là đề xuất có thể xem xét ở Phase 2.
+AI08 xuất phát từ trang 120 và khoản 5 Điều 10 NĐ 356. Không ép mục đào tạo trong bảng 34 thành một tiêu chí đánh giá hằng năm. Bốn gợi ý vận hành vibe coding bổ sung ở bản 1.3 (`TIP_VC_PROMPT`, `TIP_VC_DEFAULTS`, `TIP_VC_TRACKING`, `TIP_VC_OWNERSHIP`) tuân cùng quy tắc với 34 mục ABC: chỉ nằm trong phần trình bày `data/guidance.json`, không cộng vào 15 văn bản pháp luật hay 44/49 tiêu chí. Các thao tác soạn biểu mẫu, quản lý hồ sơ nhiều lượt, theo dõi lịch và tích hợp nhà cung cấp chỉ là đề xuất có thể xem xét ở Phase 2.

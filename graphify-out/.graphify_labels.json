@@ -1,14 +1,10 @@
 {
-  "0": "P0 Legal Sources & Rules",
-  "1": "Lean 4 & Web Architecture",
-  "2": "T01 Personal Data & Cloud",
-  "3": "P1 AI Scope & Journey",
-  "4": "T01 Cybersecurity & Hosting",
-  "5": "Boundaries & Sanction Policy",
-  "6": "T01 Digital Data Governance",
-  "7": "T01 AI System Criteria",
-  "8": "T01 Dossiers & Cross-Border",
-  "9": "T01 Report & Gap Findings",
-  "10": "T01 SaaS & Vendor Context",
-  "11": "T01 Model & Sanction Refs"
+  "0": "T01 Report: Personal Data, Cloud & Dossiers",
+  "1": "Phase 1 Legal Catalog & Lean 4 Core",
+  "2": "Product UX, Privacy, Sanctions & Launch Gates",
+  "3": "Vibe Coding Guidance, Variants & QA Suite",
+  "4": "ADR-002 Entity & Pre-Beta Expansion",
+  "5": "T01 Report: Cybersecurity & Systems",
+  "6": "T01 Report: Digital Data Governance",
+  "7": "T01 Report: AI System Criteria"
 }
