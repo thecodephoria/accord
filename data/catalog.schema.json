@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tuanthuso.local/schemas/catalog.v3.schema.json",
+  "title": "Tự đánh giá tuân thủ số — Catalog Schema v3",
+  "description": "JSON Schema 2020-12 cho data/catalog.json bản 1.3 (schemaVersion=3): 15 nguồn pháp lý, 45 điều kiện dùng lại, 74 câu hỏi, 4 mâu thuẫn V1–V4, 49 tiêu chí và ngôn ngữ biểu thức đóng 6 dạng.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "release",
+    "asOf",
+    "validFrom",
+    "validUntilExclusive",
+    "state",
+    "timezone",
+    "statusLabels",
+    "sources",
+    "predicates",
+    "questions",
+    "conflicts",
+    "rules"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 3
+    },
+    "release": {
+      "type": "string",
+      "pattern": "^vn-\\d{4}\\.\\d{2}\\.\\d{2}(-[a-z0-9]+(?:\\.[a-z0-9]+)*)?$"
+    },
+    "asOf": {
+      "$ref": "#/$defs/isoDate"
+    },
+    "validFrom": {
+      "$ref": "#/$defs/isoDate"
+    },
+    "validUntilExclusive": {
+      "$ref": "#/$defs/isoDate"
+    },
+    "state": {
+      "type": "string",
+      "enum": ["draft", "approved", "withdrawn"]
+    },
+    "timezone": {
+      "const": "Asia/Ho_Chi_Minh"
+    },
+    "statusLabels": {
+      "$ref": "#/$defs/statusLabels"
+    },
+    "sources": {
+      "$ref": "#/$defs/sources"
+    },
+    "predicates": {
+      "$ref": "#/$defs/predicates"
+    },
+    "questions": {
+      "$ref": "#/$defs/questions"
+    },
+    "conflicts": {
+      "$ref": "#/$defs/conflicts"
+    },
+    "rules": {
+      "$ref": "#/$defs/rules"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "isoDate": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "httpsUri": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "sourceId": {
+      "type": "string",
+      "enum": ["D", "H", "Q", "P", "G", "M", "N", "K", "R", "V", "W", "A", "I", "J", "Z"]
+    },
+    "criteriaSourceId": {
+      "type": "string",
+      "enum": ["D", "H", "Q", "P", "G", "M", "N", "K", "R", "A", "I", "J"]
+    },
+    "questionId": {
+      "type": "string",
+      "pattern": "^(S|D|P|E|C|A|X|N|H)\\d{2}$"
+    },
+    "conflictId": {
+      "type": "string",
+      "enum": ["V1", "V2", "V3", "V4"]
+    },
+    "ruleId": {
+      "type": "string",
+      "pattern": "^(SC|DL|CN|HS|CL|AI|XB|AN|HT)\\d{2}$"
+    },
+    "predicateName": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*$"
+    },
+    "optionCode": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$"
+    },
+    "nonUnknownOptionCode": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "not": {
+        "const": "U"
+      }
+    },
+    "expr": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "minItems": 3,
+          "prefixItems": [
+            { "const": "in" },
+            { "$ref": "#/$defs/questionId" }
+          ],
+          "items": {
+            "$ref": "#/$defs/nonUnknownOptionCode"
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "prefixItems": [
+            { "const": "ref" },
+            { "$ref": "#/$defs/predicateName" }
+          ],
+          "items": false
+        },
+        {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "prefixItems": [
+            { "const": "not" },
+            { "$ref": "#/$defs/expr" }
+          ],
+          "items": false
+        },
+        {
+          "type": "array",
+          "minItems": 3,
+          "prefixItems": [
+            { "const": "all" }
+          ],
+          "items": {
+            "$ref": "#/$defs/expr"
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 3,
+          "prefixItems": [
+            { "const": "any" }
+          ],
+          "items": {
+            "$ref": "#/$defs/expr"
+          }
+        }
+      ]
+    },
+    "statusLabels": {
+      "type": "object",
+      "required": ["GAP", "UNKNOWN", "REVIEW", "OK", "EXEMPT", "NA"],
+      "properties": {
+        "GAP": { "$ref": "#/$defs/nonEmptyString" },
+        "UNKNOWN": { "$ref": "#/$defs/nonEmptyString" },
+        "REVIEW": { "$ref": "#/$defs/nonEmptyString" },
+        "OK": { "$ref": "#/$defs/nonEmptyString" },
+        "EXEMPT": { "$ref": "#/$defs/nonEmptyString" },
+        "NA": { "$ref": "#/$defs/nonEmptyString" }
+      },
+      "additionalProperties": false
+    },
+    "sourceEntry": {
+      "type": "object",
+      "required": ["title", "url", "effectiveDate", "milestone", "kind", "note"],
+      "properties": {
+        "title": { "$ref": "#/$defs/nonEmptyString" },
+        "number": { "$ref": "#/$defs/nonEmptyString" },
+        "url": { "$ref": "#/$defs/httpsUri" },
+        "effectiveDate": { "$ref": "#/$defs/isoDate" },
+        "milestone": {
+          "type": "string",
+          "enum": ["P0", "P1", "PENDING"]
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["criteria", "sanction", "pending"]
+        },
+        "note": { "$ref": "#/$defs/nonEmptyString" },
+        "supplementaryUrls": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["label", "url"],
+            "properties": {
+              "label": { "$ref": "#/$defs/nonEmptyString" },
+              "url": { "$ref": "#/$defs/httpsUri" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "sources": {
+      "type": "object",
+      "required": ["D", "H", "Q", "P", "G", "M", "N", "K", "R", "V", "W", "A", "I", "J", "Z"],
+      "minProperties": 15,
+      "maxProperties": 15,
+      "properties": {
+        "D": { "$ref": "#/$defs/sourceEntry" },
+        "H": { "$ref": "#/$defs/sourceEntry" },
+        "Q": { "$ref": "#/$defs/sourceEntry" },
+        "P": { "$ref": "#/$defs/sourceEntry" },
+        "G": { "$ref": "#/$defs/sourceEntry" },
+        "M": { "$ref": "#/$defs/sourceEntry" },
+        "N": { "$ref": "#/$defs/sourceEntry" },
+        "K": { "$ref": "#/$defs/sourceEntry" },
+        "R": { "$ref": "#/$defs/sourceEntry" },
+        "V": { "$ref": "#/$defs/sourceEntry" },
+        "W": { "$ref": "#/$defs/sourceEntry" },
+        "A": { "$ref": "#/$defs/sourceEntry" },
+        "I": { "$ref": "#/$defs/sourceEntry" },
+        "J": { "$ref": "#/$defs/sourceEntry" },
+        "Z": { "$ref": "#/$defs/sourceEntry" }
+      },
+      "additionalProperties": false
+    },
+    "predicates": {
+      "type": "object",
+      "minProperties": 45,
+      "maxProperties": 45,
+      "propertyNames": {
+        "$ref": "#/$defs/predicateName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/expr"
+      }
+    },
+    "option": {
+      "type": "object",
+      "required": ["code", "label"],
+      "properties": {
+        "code": { "$ref": "#/$defs/optionCode" },
+        "label": { "$ref": "#/$defs/nonEmptyString" }
+      },
+      "additionalProperties": false
+    },
+    "question": {
+      "type": "object",
+      "required": ["id", "title", "when", "options", "help"],
+      "properties": {
+        "id": { "$ref": "#/$defs/questionId" },
+        "step": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7
+        },
+        "group": {
+          "type": "string",
+          "enum": ["S", "D", "P", "E", "C", "A", "X", "N", "H"]
+        },
+        "scopeLabel": { "$ref": "#/$defs/nonEmptyString" },
+        "title": { "$ref": "#/$defs/nonEmptyString" },
+        "when": { "$ref": "#/$defs/expr" },
+        "options": {
+          "type": "array",
+          "minItems": 3,
+          "items": { "$ref": "#/$defs/option" },
+          "contains": {
+            "type": "object",
+            "required": ["code"],
+            "properties": {
+              "code": { "const": "U" }
+            }
+          }
+        },
+        "help": { "$ref": "#/$defs/nonEmptyString" }
+      },
+      "additionalProperties": false
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 74,
+      "maxItems": 74,
+      "items": { "$ref": "#/$defs/question" }
+    },
+    "conflict": {
+      "type": "object",
+      "required": ["id", "when", "message"],
+      "properties": {
+        "id": { "$ref": "#/$defs/conflictId" },
+        "title": { "$ref": "#/$defs/nonEmptyString" },
+        "when": { "$ref": "#/$defs/expr" },
+        "message": { "$ref": "#/$defs/nonEmptyString" },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/questionId" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "conflicts": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/conflict" }
+    },
+    "cite": {
+      "type": "object",
+      "required": ["source", "pin"],
+      "properties": {
+        "source": { "$ref": "#/$defs/criteriaSourceId" },
+        "pin": { "$ref": "#/$defs/nonEmptyString" }
+      },
+      "additionalProperties": false
+    },
+    "rule": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "scope",
+        "exempt",
+        "review",
+        "check",
+        "cites",
+        "owner",
+        "action",
+        "evidence",
+        "completion",
+        "priority",
+        "note"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/ruleId" },
+        "topic": {
+          "type": "string",
+          "enum": ["SC", "DL", "CN", "HS", "CL", "AI", "XB", "AN", "HT"]
+        },
+        "title": { "$ref": "#/$defs/nonEmptyString" },
+        "scope": { "$ref": "#/$defs/expr" },
+        "exempt": { "$ref": "#/$defs/expr" },
+        "review": { "$ref": "#/$defs/expr" },
+        "check": { "$ref": "#/$defs/expr" },
+        "cites": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/cite" }
+        },
+        "owner": { "$ref": "#/$defs/nonEmptyString" },
+        "action": { "$ref": "#/$defs/nonEmptyString" },
+        "evidence": { "$ref": "#/$defs/nonEmptyString" },
+        "completion": { "$ref": "#/$defs/nonEmptyString" },
+        "priority": {
+          "type": "integer",
+          "enum": [0, 1, 2, 3]
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 49,
+      "maxItems": 49,
+      "items": { "$ref": "#/$defs/rule" }
+    }
+  }
+}

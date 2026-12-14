@@ -1,0 +1,750 @@
+{
+  "schemaVersion": 3,
+  "encoding": {
+    "F": 0,
+    "T": 1,
+    "U": 2
+  },
+  "indexFormula": "27*scope + 9*exempt + 3*review + check",
+  "counts": {
+    "NA": 27,
+    "UNKNOWN": 40,
+    "EXEMPT": 9,
+    "REVIEW": 3,
+    "GAP": 1,
+    "OK": 1
+  },
+  "table": [
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "NA",
+    "GAP",
+    "OK",
+    "UNKNOWN",
+    "REVIEW",
+    "REVIEW",
+    "REVIEW",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "EXEMPT",
+    "EXEMPT",
+    "EXEMPT",
+    "EXEMPT",
+    "EXEMPT",
+    "EXEMPT",
+    "EXEMPT",
+    "EXEMPT",
+    "EXEMPT",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN"
+  ],
+  "rows": [
+    {
+      "index": 0,
+      "scope": "F",
+      "exempt": "F",
+      "review": "F",
+      "check": "F",
+      "status": "NA"
+    },
+    {
+      "index": 1,
+      "scope": "F",
+      "exempt": "F",
+      "review": "F",
+      "check": "T",
+      "status": "NA"
+    },
+    {
+      "index": 2,
+      "scope": "F",
+      "exempt": "F",
+      "review": "F",
+      "check": "U",
+      "status": "NA"
+    },
+    {
+      "index": 3,
+      "scope": "F",
+      "exempt": "F",
+      "review": "T",
+      "check": "F",
+      "status": "NA"
+    },
+    {
+      "index": 4,
+      "scope": "F",
+      "exempt": "F",
+      "review": "T",
+      "check": "T",
+      "status": "NA"
+    },
+    {
+      "index": 5,
+      "scope": "F",
+      "exempt": "F",
+      "review": "T",
+      "check": "U",
+      "status": "NA"
+    },
+    {
+      "index": 6,
+      "scope": "F",
+      "exempt": "F",
+      "review": "U",
+      "check": "F",
+      "status": "NA"
+    },
+    {
+      "index": 7,
+      "scope": "F",
+      "exempt": "F",
+      "review": "U",
+      "check": "T",
+      "status": "NA"
+    },
+    {
+      "index": 8,
+      "scope": "F",
+      "exempt": "F",
+      "review": "U",
+      "check": "U",
+      "status": "NA"
+    },
+    {
+      "index": 9,
+      "scope": "F",
+      "exempt": "T",
+      "review": "F",
+      "check": "F",
+      "status": "NA"
+    },
+    {
+      "index": 10,
+      "scope": "F",
+      "exempt": "T",
+      "review": "F",
+      "check": "T",
+      "status": "NA"
+    },
+    {
+      "index": 11,
+      "scope": "F",
+      "exempt": "T",
+      "review": "F",
+      "check": "U",
+      "status": "NA"
+    },
+    {
+      "index": 12,
+      "scope": "F",
+      "exempt": "T",
+      "review": "T",
+      "check": "F",
+      "status": "NA"
+    },
+    {
+      "index": 13,
+      "scope": "F",
+      "exempt": "T",
+      "review": "T",
+      "check": "T",
+      "status": "NA"
+    },
+    {
+      "index": 14,
+      "scope": "F",
+      "exempt": "T",
+      "review": "T",
+      "check": "U",
+      "status": "NA"
+    },
+    {
+      "index": 15,
+      "scope": "F",
+      "exempt": "T",
+      "review": "U",
+      "check": "F",
+      "status": "NA"
+    },
+    {
+      "index": 16,
+      "scope": "F",
+      "exempt": "T",
+      "review": "U",
+      "check": "T",
+      "status": "NA"
+    },
+    {
+      "index": 17,
+      "scope": "F",
+      "exempt": "T",
+      "review": "U",
+      "check": "U",
+      "status": "NA"
+    },
+    {
+      "index": 18,
+      "scope": "F",
+      "exempt": "U",
+      "review": "F",
+      "check": "F",
+      "status": "NA"
+    },
+    {
+      "index": 19,
+      "scope": "F",
+      "exempt": "U",
+      "review": "F",
+      "check": "T",
+      "status": "NA"
+    },
+    {
+      "index": 20,
+      "scope": "F",
+      "exempt": "U",
+      "review": "F",
+      "check": "U",
+      "status": "NA"
+    },
+    {
+      "index": 21,
+      "scope": "F",
+      "exempt": "U",
+      "review": "T",
+      "check": "F",
+      "status": "NA"
+    },
+    {
+      "index": 22,
+      "scope": "F",
+      "exempt": "U",
+      "review": "T",
+      "check": "T",
+      "status": "NA"
+    },
+    {
+      "index": 23,
+      "scope": "F",
+      "exempt": "U",
+      "review": "T",
+      "check": "U",
+      "status": "NA"
+    },
+    {
+      "index": 24,
+      "scope": "F",
+      "exempt": "U",
+      "review": "U",
+      "check": "F",
+      "status": "NA"
+    },
+    {
+      "index": 25,
+      "scope": "F",
+      "exempt": "U",
+      "review": "U",
+      "check": "T",
+      "status": "NA"
+    },
+    {
+      "index": 26,
+      "scope": "F",
+      "exempt": "U",
+      "review": "U",
+      "check": "U",
+      "status": "NA"
+    },
+    {
+      "index": 27,
+      "scope": "T",
+      "exempt": "F",
+      "review": "F",
+      "check": "F",
+      "status": "GAP"
+    },
+    {
+      "index": 28,
+      "scope": "T",
+      "exempt": "F",
+      "review": "F",
+      "check": "T",
+      "status": "OK"
+    },
+    {
+      "index": 29,
+      "scope": "T",
+      "exempt": "F",
+      "review": "F",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 30,
+      "scope": "T",
+      "exempt": "F",
+      "review": "T",
+      "check": "F",
+      "status": "REVIEW"
+    },
+    {
+      "index": 31,
+      "scope": "T",
+      "exempt": "F",
+      "review": "T",
+      "check": "T",
+      "status": "REVIEW"
+    },
+    {
+      "index": 32,
+      "scope": "T",
+      "exempt": "F",
+      "review": "T",
+      "check": "U",
+      "status": "REVIEW"
+    },
+    {
+      "index": 33,
+      "scope": "T",
+      "exempt": "F",
+      "review": "U",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 34,
+      "scope": "T",
+      "exempt": "F",
+      "review": "U",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 35,
+      "scope": "T",
+      "exempt": "F",
+      "review": "U",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 36,
+      "scope": "T",
+      "exempt": "T",
+      "review": "F",
+      "check": "F",
+      "status": "EXEMPT"
+    },
+    {
+      "index": 37,
+      "scope": "T",
+      "exempt": "T",
+      "review": "F",
+      "check": "T",
+      "status": "EXEMPT"
+    },
+    {
+      "index": 38,
+      "scope": "T",
+      "exempt": "T",
+      "review": "F",
+      "check": "U",
+      "status": "EXEMPT"
+    },
+    {
+      "index": 39,
+      "scope": "T",
+      "exempt": "T",
+      "review": "T",
+      "check": "F",
+      "status": "EXEMPT"
+    },
+    {
+      "index": 40,
+      "scope": "T",
+      "exempt": "T",
+      "review": "T",
+      "check": "T",
+      "status": "EXEMPT"
+    },
+    {
+      "index": 41,
+      "scope": "T",
+      "exempt": "T",
+      "review": "T",
+      "check": "U",
+      "status": "EXEMPT"
+    },
+    {
+      "index": 42,
+      "scope": "T",
+      "exempt": "T",
+      "review": "U",
+      "check": "F",
+      "status": "EXEMPT"
+    },
+    {
+      "index": 43,
+      "scope": "T",
+      "exempt": "T",
+      "review": "U",
+      "check": "T",
+      "status": "EXEMPT"
+    },
+    {
+      "index": 44,
+      "scope": "T",
+      "exempt": "T",
+      "review": "U",
+      "check": "U",
+      "status": "EXEMPT"
+    },
+    {
+      "index": 45,
+      "scope": "T",
+      "exempt": "U",
+      "review": "F",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 46,
+      "scope": "T",
+      "exempt": "U",
+      "review": "F",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 47,
+      "scope": "T",
+      "exempt": "U",
+      "review": "F",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 48,
+      "scope": "T",
+      "exempt": "U",
+      "review": "T",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 49,
+      "scope": "T",
+      "exempt": "U",
+      "review": "T",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 50,
+      "scope": "T",
+      "exempt": "U",
+      "review": "T",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 51,
+      "scope": "T",
+      "exempt": "U",
+      "review": "U",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 52,
+      "scope": "T",
+      "exempt": "U",
+      "review": "U",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 53,
+      "scope": "T",
+      "exempt": "U",
+      "review": "U",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 54,
+      "scope": "U",
+      "exempt": "F",
+      "review": "F",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 55,
+      "scope": "U",
+      "exempt": "F",
+      "review": "F",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 56,
+      "scope": "U",
+      "exempt": "F",
+      "review": "F",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 57,
+      "scope": "U",
+      "exempt": "F",
+      "review": "T",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 58,
+      "scope": "U",
+      "exempt": "F",
+      "review": "T",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 59,
+      "scope": "U",
+      "exempt": "F",
+      "review": "T",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 60,
+      "scope": "U",
+      "exempt": "F",
+      "review": "U",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 61,
+      "scope": "U",
+      "exempt": "F",
+      "review": "U",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 62,
+      "scope": "U",
+      "exempt": "F",
+      "review": "U",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 63,
+      "scope": "U",
+      "exempt": "T",
+      "review": "F",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 64,
+      "scope": "U",
+      "exempt": "T",
+      "review": "F",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 65,
+      "scope": "U",
+      "exempt": "T",
+      "review": "F",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 66,
+      "scope": "U",
+      "exempt": "T",
+      "review": "T",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 67,
+      "scope": "U",
+      "exempt": "T",
+      "review": "T",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 68,
+      "scope": "U",
+      "exempt": "T",
+      "review": "T",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 69,
+      "scope": "U",
+      "exempt": "T",
+      "review": "U",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 70,
+      "scope": "U",
+      "exempt": "T",
+      "review": "U",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 71,
+      "scope": "U",
+      "exempt": "T",
+      "review": "U",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 72,
+      "scope": "U",
+      "exempt": "U",
+      "review": "F",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 73,
+      "scope": "U",
+      "exempt": "U",
+      "review": "F",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 74,
+      "scope": "U",
+      "exempt": "U",
+      "review": "F",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 75,
+      "scope": "U",
+      "exempt": "U",
+      "review": "T",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 76,
+      "scope": "U",
+      "exempt": "U",
+      "review": "T",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 77,
+      "scope": "U",
+      "exempt": "U",
+      "review": "T",
+      "check": "U",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 78,
+      "scope": "U",
+      "exempt": "U",
+      "review": "U",
+      "check": "F",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 79,
+      "scope": "U",
+      "exempt": "U",
+      "review": "U",
+      "check": "T",
+      "status": "UNKNOWN"
+    },
+    {
+      "index": 80,
+      "scope": "U",
+      "exempt": "U",
+      "review": "U",
+      "check": "U",
+      "status": "UNKNOWN"
+    }
+  ]
+}
