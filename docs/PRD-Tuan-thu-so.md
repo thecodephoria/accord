@@ -8,7 +8,7 @@
 
 ## Điểm mới của bản 1.3
 
-**Câu hỏi sản phẩm mở rộng của bản 1.3** là làm sao cá nhân và nhóm nhỏ làm sản phẩm bằng vibe coding — đặc biệt khi **sắp mở beta** hoặc **đã có người dùng thật** — biết ngay việc cần sửa trước ngày ra mắt hoặc cần làm ngay khi đã chạy thật, mà không bị áp sai nghĩa vụ chỉ dành cho doanh nghiệp hay bị hiểu nhầm miễn trừ pháp lý. Bản 1.3 triển khai [ADR-002](ADR-002.md), thêm hai câu ở bước Phạm vi (`S03` về tư cách chủ thể vận hành và `S04` về giai đoạn người dùng thật) và một tiêu chí rà soát riêng (`AN07`), giữ nguyên 15 văn bản pháp lý và bảo toàn 100% kết quả doanh nghiệp từ bản 1.2. Trạng thái mỗi tiêu chí vẫn chỉ phản ánh việc được hỏi; không hiện số phần trăm hoặc nhãn “Đã tuân thủ” cho một sản phẩm, công ty, hợp đồng, dịch vụ hay hệ thống AI.
+**Câu hỏi sản phẩm mở rộng của bản 1.3** là làm sao cá nhân và nhóm nhỏ làm sản phẩm bằng vibe coding — đặc biệt khi **sắp mở beta** hoặc **đã có người dùng thật** — biết ngay việc cần sửa trước ngày ra mắt hoặc cần làm ngay khi đã chạy thật, mà không bị áp sai nghĩa vụ chỉ dành cho doanh nghiệp hay bị hiểu nhầm miễn trừ pháp lý. Bản 1.3 triển khai [ADR-002](adr/ADR-002.md), thêm hai câu ở bước Phạm vi (`S03` về tư cách chủ thể vận hành và `S04` về giai đoạn người dùng thật) và một tiêu chí rà soát riêng (`AN07`), giữ nguyên 15 văn bản pháp lý và bảo toàn 100% kết quả doanh nghiệp từ bản 1.2. Trạng thái mỗi tiêu chí vẫn chỉ phản ánh việc được hỏi; không hiện số phần trăm hoặc nhãn “Đã tuân thủ” cho một sản phẩm, công ty, hợp đồng, dịch vụ hay hệ thống AI.
 
 | Tình huống | Hành vi người dùng cần thấy |
 |---|---|
@@ -23,7 +23,7 @@ Bảng kiểm ABC gồm 34 mục, được đối chiếu tại Phụ lục F c�
 
 ## 1. Quyết định sản phẩm
 
-**[ADR-001](ADR-001.md) và [ADR-002](ADR-002.md) đã chốt hai giai đoạn và phạm vi mở rộng.** Phase 1 phục vụ doanh nghiệp công nghệ trong nước, hộ kinh doanh, cá nhân và nhóm nhỏ làm sản phẩm tại Việt Nam đã có người dùng thật hoặc đang chuẩn bị mở beta cần biết việc nào phải kiểm tra trong một luồng dữ liệu. Phase 2 mở rộng sau khi có phản hồi và đánh giá độ bao phủ.
+**[ADR-001](adr/ADR-001.md) và [ADR-002](adr/ADR-002.md) đã chốt hai giai đoạn và phạm vi mở rộng.** Phase 1 phục vụ doanh nghiệp công nghệ trong nước, hộ kinh doanh, cá nhân và nhóm nhỏ làm sản phẩm tại Việt Nam đã có người dùng thật hoặc đang chuẩn bị mở beta cần biết việc nào phải kiểm tra trong một luồng dữ liệu. Phase 2 mở rộng sau khi có phản hồi và đánh giá độ bao phủ.
 
 | Phạm vi | Văn bản | Câu hỏi | Tiêu chí | Kết quả phải giao |
 |---|---|---:|---:|---|
@@ -233,4 +233,4 @@ Chọn phạm vi kế tiếp theo tần suất nhu cầu, hậu quả nếu bỏ
 
 ## 7. Tài liệu đi kèm
 
-Đội triển khai dùng [SPEC 1.3](SPEC-Tuan-thu-so.md) để xây giao diện, bộ suy luận, kiểm thử và quy trình phát hành. [ADR-001](ADR-001.md) chốt 15 nguồn pháp lý và hai giai đoạn; [ADR-002](ADR-002.md) chốt mở rộng sang cá nhân, hộ kinh doanh và nhóm nhỏ làm sản phẩm bằng vibe coding. Tệp danh mục trong gói bàn giao chứa đầy đủ lựa chọn, điều kiện hiện, nội dung hướng dẫn, nguồn và hành động. PDF mẫu hiện có minh họa ca doanh nghiệp `T01` bản 1.2 (cần sinh lại ở bước dựng giao diện cho bản 1.3 kèm một mẫu minh họa ca vibe coding sắp mở beta `T101`). Các tệp `data/abc-34.csv` và `data/abc-34.json` đối chiếu bảng kiểm đào tạo với phạm vi sản phẩm. Tệp `data/legal-review.csv` (118 dòng ở bản 1.3) cho phép rà từng liên kết giữa tiêu chí và căn cứ. Thay đổi kết luận phải cập nhật đồng thời bản quy tắc, ca kiểm thử và lịch sử phát hành.
+Đội triển khai dùng [SPEC 1.3](SPEC-Tuan-thu-so.md) để xây giao diện, bộ suy luận, kiểm thử và quy trình phát hành. [ADR-001](adr/ADR-001.md) chốt 15 nguồn pháp lý và hai giai đoạn; [ADR-002](adr/ADR-002.md) chốt mở rộng sang cá nhân, hộ kinh doanh và nhóm nhỏ làm sản phẩm bằng vibe coding. Tệp danh mục trong gói bàn giao chứa đầy đủ lựa chọn, điều kiện hiện, nội dung hướng dẫn, nguồn và hành động. PDF mẫu hiện có minh họa ca doanh nghiệp `T01` bản 1.2 (cần sinh lại ở bước dựng giao diện cho bản 1.3 kèm một mẫu minh họa ca vibe coding sắp mở beta `T101`). Các tệp `data/abc-34.csv` và `data/abc-34.json` đối chiếu bảng kiểm đào tạo với phạm vi sản phẩm. Tệp `data/legal-review.csv` (118 dòng ở bản 1.3) cho phép rà từng liên kết giữa tiêu chí và căn cứ. Thay đổi kết luận phải cập nhật đồng thời bản quy tắc, ca kiểm thử và lịch sử phát hành.

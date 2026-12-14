@@ -39,7 +39,7 @@ Các mã dưới đây nối hai bảng. Mục đích kỹ thuật chưa tự x�
 
 ## 3. Rà nghĩa vụ theo vai trò
 
-Đây là phiếu nghiệp vụ nội bộ. Xem [nguồn đã kiểm tra](legal-notes/sources-sha256.md), [rà chuyển dữ liệu](legal-notes/data-transfer-cluster-review.md) và [các điểm chờ duyệt](legal-notes/v13-review-findings.md). Chưa có chữ ký pháp lý.
+Đây là phiếu nghiệp vụ nội bộ. Xem [nguồn đã kiểm tra](../legal-notes/sources-sha256.md), [rà chuyển dữ liệu](../legal-notes/data-transfer-cluster-review.md) và [các điểm chờ duyệt](../legal-notes/v13-review-findings.md). Chưa có chữ ký pháp lý.
 
 | Căn cứ | Kết luận trong phạm vi thử và nội dung cần chốt |
 |---|---|
@@ -53,7 +53,7 @@ Các mã dưới đây nối hai bảng. Mục đích kỹ thuật chưa tự x�
 
 ## 4. Bằng chứng và quyết định phát hành
 
-- Đã so sánh [`_headers`](../web/public/_headers) với [SPEC §7](../SPEC-Tuan-thu-so.md#7-quyền-riêng-tư-an-toàn-và-khả-năng-tiếp-cận) và bản sao do Vite xuất. Máy chủ tĩnh thử trên loopback đọc chính bốn header này. Chromium tải JS, CSS cùng nguồn và dùng phông nhúng. Cả hai phép thử fetch cùng nguồn và khác nguồn bị CSP chặn. Không có request phát sinh khi dựng PDF và in ngoại tuyến. Bản production chặn gói draft đúng dự kiến.
+- Đã so sánh [`_headers`](../../web/public/_headers) với [SPEC §7](../SPEC-Tuan-thu-so.md#7-quyền-riêng-tư-an-toàn-và-khả-năng-tiếp-cận) và bản sao do Vite xuất. Máy chủ tĩnh thử trên loopback đọc chính bốn header này. Chromium tải JS, CSS cùng nguồn và dùng phông nhúng. Cả hai phép thử fetch cùng nguồn và khác nguồn bị CSP chặn. Không có request phát sinh khi dựng PDF và in ngoại tuyến. Bản production chặn gói draft đúng dự kiến.
 - Cần xác nhận trên Pages thật trước khi mở công khai. Kiểm tra [phạm vi áp dụng header cho tài nguyên tĩnh](https://developers.cloudflare.com/pages/configuration/headers/), HTTPS, tên miền chính, bí danh và [quyền xem bản preview](https://developers.cloudflare.com/pages/configuration/preview-deployments/). Không đưa bản nội bộ lên URL công khai. Kiểm tra phản hồi thực tế, mạng từ HOME đến khi xóa phiên, cookie và nơi lưu của trình duyệt. Điều hướng đến nguồn do người dùng chọn là một lượt truy cập độc lập.
 - Chủ vận hành phải bổ sung tên, đầu mối, hợp đồng, vùng xử lý, mẫu cấu hình đã che thông tin riêng, quyền truy cập, thời hạn và cơ chế xóa từng dòng B–F. Ghi ngày, người xác nhận và kết quả thử yêu cầu quyền, ứng cứu. Không đưa IP thật hay log gốc vào kho.
 - **Quyết định hiện tại** giữ bản nội bộ. Trước phát hành, đối chiếu lại [thông báo dự thảo](privacy-notice-draft.md) với thực tế, công bố đầu mối và lịch sử phiên bản, hoàn thành duyệt pháp lý và các cổng kỹ thuật của dự án.

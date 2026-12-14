@@ -1,7 +1,7 @@
 # SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số
 
 **Hợp đồng phiên bản 1.3 · 14/12/2026 · Tiếng Việt · Múi giờ Asia/Ho_Chi_Minh**  
-**Đồng bộ với** [PRD 1.3](PRD-Tuan-thu-so.md), [ADR-001](ADR-001.md), [ADR-002](ADR-002.md), danh mục `vn-2026.12.14-draft.4` và báo cáo minh họa T01 (bản 1.2; cần dựng lại cho bản 1.3 kèm ca mẫu vibe coding T101).
+**Đồng bộ với** [PRD 1.3](PRD-Tuan-thu-so.md), [ADR-001](adr/ADR-001.md), [ADR-002](adr/ADR-002.md), danh mục `vn-2026.12.14-draft.4` và báo cáo minh họa T01 (bản 1.2; cần dựng lại cho bản 1.3 kèm ca mẫu vibe coding T101).
 
 > Có thể bắt đầu lập trình với bộ dữ liệu này. Trạng thái hiện tại là dự thảo. Chưa có mã sản phẩm, chứng minh Lean 4 đã chạy, đánh giá hồ sơ doanh nghiệp hoặc phê duyệt pháp lý. Chỉ cho phép bản nội bộ hiển thị dữ liệu mẫu cho đến khi đạt mục 10.
 
@@ -9,7 +9,7 @@
 
 ### Chuyển từ 1.2 sang 1.3
 
-Gói `vn-2026.12.14-draft.4` dùng `schemaVersion=3` (kèm `manifestVersion=3` và `guidance` phiên bản cấu trúc 2). Giữ nguyên toàn bộ mã câu, điều kiện và tiêu chí của bản 1.2 (vốn mở rộng từ 1.1 bằng P13–P14, C07–C09, A13–A14, N08 và CN10, CL05–CL07, AI08). Bản 1.3 thực hiện [ADR-002](ADR-002.md): thêm `S03` (tư cách chủ thể vận hành: doanh nghiệp, hộ kinh doanh, cá nhân/nhóm chưa lập pháp nhân) và `S04` (giai đoạn sản phẩm: đã có người dùng thật hoặc sắp mở beta) ngay sau `S02`; thêm tiêu chí rà soát riêng `AN07` trong cả `core` và `full`. Cập nhật điều kiện hiện cho `E01, E05–E07, A13–A14, X04, N02–N08, H02–H05`, mở rộng 9 điều kiện dùng lại và khóa tương thích ngược cho doanh nghiệp đang vận hành (`S03=ORG, S04=LIVE`, định lý `L16`). Dùng nguyên gói mới. Không ghép câu trả lời, bảng hay tệp kê khai v2 vào bản v3, không di chuyển dữ liệu phiên và không tự chọn đáp án cho câu mới. Giữ cấu trúc tĩnh, bảy bước, sáu trạng thái và danh mục 15 văn bản.
+Gói `vn-2026.12.14-draft.4` dùng `schemaVersion=3` (kèm `manifestVersion=3` và `guidance` phiên bản cấu trúc 2). Giữ nguyên toàn bộ mã câu, điều kiện và tiêu chí của bản 1.2 (vốn mở rộng từ 1.1 bằng P13–P14, C07–C09, A13–A14, N08 và CN10, CL05–CL07, AI08). Bản 1.3 thực hiện [ADR-002](adr/ADR-002.md): thêm `S03` (tư cách chủ thể vận hành: doanh nghiệp, hộ kinh doanh, cá nhân/nhóm chưa lập pháp nhân) và `S04` (giai đoạn sản phẩm: đã có người dùng thật hoặc sắp mở beta) ngay sau `S02`; thêm tiêu chí rà soát riêng `AN07` trong cả `core` và `full`. Cập nhật điều kiện hiện cho `E01, E05–E07, A13–A14, X04, N02–N08, H02–H05`, mở rộng 9 điều kiện dùng lại và khóa tương thích ngược cho doanh nghiệp đang vận hành (`S03=ORG, S04=LIVE`, định lý `L16`). Dùng nguyên gói mới. Không ghép câu trả lời, bảng hay tệp kê khai v2 vào bản v3, không di chuyển dữ liệu phiên và không tự chọn đáp án cho câu mới. Giữ cấu trúc tĩnh, bảy bước, sáu trạng thái và danh mục 15 văn bản.
 
 | Phần việc | Điểm vào | Điều kiện nghiệm thu đầu tiên |
 |---|---|---|
@@ -56,7 +56,7 @@ Mốc đầu tiên là tái hiện T01 từ dữ liệu có sẵn, sau đó thay
 | `data/cases.json` | 120 tình huống đầu cuối của full (`T01–T120`). Mỗi `answers` là toàn bộ đáp án hiện, `assertions` là kỳ vọng trọng tâm, `expected` là kết quả chuẩn đầy đủ. |
 | `fixtures/policy.preview.json` | Bảng tra mẫu do mô phỏng tạo theo định dạng v3. Đội giao diện có thể đọc ngay ở bản thử. Không dùng tệp này trong bản công khai hoặc coi là đầu ra đã được chứng minh bằng Lean. |
 | `qa/verify-preview.mjs` | Chạy `node qa/verify-preview.mjs` từ thư mục đã giải nén để đối chiếu bảng tra mẫu với 81 tổ hợp, 120 ca trên từng cấu hình và 20 ca phiên bản. Chỉ đọc tệp cục bộ, dùng thư viện chuẩn của Node.js. |
-| `Bao-cao-mau.pdf` | Minh họa T01 bản 1.2 (cần sinh lại cho bản 1.3 cùng mẫu T101 khi dựng giao diện). Đối chiếu nghĩa, số liệu và cách trình bày. Không so sánh nhị phân PDF. |
+| `fixtures/Bao-cao-mau.pdf` | Minh họa T01 bản 1.2 (cần sinh lại cho bản 1.3 cùng mẫu T101 khi dựng giao diện). Đối chiếu nghĩa, số liệu và cách trình bày. Không so sánh nhị phân PDF. |
 
 Các phụ lục cuối tài liệu cung cấp bản đọc cho người triển khai và người rà luật. Nếu tài liệu, dữ liệu hay kiểm thử không khớp, dừng phát hành và xử lý sai khác bằng một thay đổi có người duyệt. Không tự cập nhật đáp án chuẩn để làm kiểm thử đạt.
 

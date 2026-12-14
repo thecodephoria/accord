@@ -3,7 +3,7 @@
   "publishToDist": false,
   "isLegalSource": false,
   "sourceDocument": "Hồ sơ đào tạo Công ty Luật TNHH ABC (126 trang, rà soát 03/12/2026)",
-  "sourceCsv": "abc-34.csv",
+  "sourceCsv": "data/abc-34.csv",
   "note": "Bảng đối chiếu 34 mục nghiệp vụ nội bộ theo Phụ lục F của SPEC. Không thuộc 15 nguồn pháp lý (ADR-001) và tuyệt đối không đóng gói vào thư mục công khai hoặc bản phân phối dist/.",
   "summary": {
     "total": 34,

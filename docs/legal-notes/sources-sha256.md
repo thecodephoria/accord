@@ -2,10 +2,10 @@
 
 **Ngày kiểm chứng:** 14/12/2026 (`12:12 ICT` / `05:12 UTC`, múi giờ `Asia/Ho_Chi_Minh`)  
 **Commit cơ sở:** `d58e991` (`main`) · **Gói đối chiếu:** `vn-2026.12.14-draft.4` (`schemaVersion=3`, `manifestVersion=3`)  
-**Căn cứ khóa danh mục:** [ADR-001](../../ADR-001.md) · [ADR-002](../../ADR-002.md) · [SPEC 1.3 §8 & Phụ lục A](../../SPEC-Tuan-thu-so.md#L634-L656)  
+**Căn cứ khóa danh mục:** [ADR-001](../adr/ADR-001.md) · [ADR-002](../adr/ADR-002.md) · [SPEC 1.3 §8 & Phụ lục A](../SPEC-Tuan-thu-so.md#L634-L656)  
 **Tài liệu đồng bộ:** [data/legal-review.csv](../../data/legal-review.csv) · [Biên bản cụm chuyển dữ liệu](data-transfer-cluster-review.md) · [Biên bản LAW02](v13-review-findings.md)
 
-> **Cổng phê duyệt con người (Human Gate) & Nguyên tắc danh mục đóng:** Danh mục dưới đây khóa chặt đúng **15 nguồn pháp lý** tại [ADR-001](../../ADR-001.md) và [SPEC Phụ lục A](../../SPEC-Tuan-thu-so.md#L634-L656), kèm 6 đường dẫn tra cứu bổ sung tại dòng 656 Phụ lục A (tách riêng ở Mục 3). Không bổ sung tài liệu đào tạo ABC (`abc-34.csv`) hay 4 gợi ý vận hành vibe coding làm nguồn pháp lý. Mọi dòng trong [data/legal-review.csv](../../data/legal-review.csv) giữ nguyên `approvalStatus=pending` chờ Luật sư / Chủ nội dung pháp lý duyệt trực tiếp ở `LAW03`.
+> **Cổng phê duyệt con người (Human Gate) & Nguyên tắc danh mục đóng:** Danh mục dưới đây khóa chặt đúng **15 nguồn pháp lý** tại [ADR-001](../adr/ADR-001.md) và [SPEC Phụ lục A](../SPEC-Tuan-thu-so.md#L634-L656), kèm 6 đường dẫn tra cứu bổ sung tại dòng 656 Phụ lục A (tách riêng ở Mục 3). Không bổ sung tài liệu đào tạo ABC (`data/abc-34.csv`) hay 4 gợi ý vận hành vibe coding làm nguồn pháp lý. Mọi dòng trong [data/legal-review.csv](../../data/legal-review.csv) giữ nguyên `approvalStatus=pending` chờ Luật sư / Chủ nội dung pháp lý duyệt trực tiếp ở `LAW03`.
 
 ---
 
@@ -14,7 +14,7 @@
 1. **Khả năng tải thực tế:** **15/15 đường dẫn chính** tại Phụ lục A và **6/6 đường dẫn bổ sung** đều phản hồi **HTTP 200 OK** tại thời điểm kiểm chứng (`14/12/2026 05:12 UTC`). Không có liên kết hỏng, hết hạn hay chặn truy cập.
 2. **Xác thực văn bản gốc bên trong tệp tải về:**
    - **14/14 văn bản hiện hành (`P, G, M, D, H, Q, N, K, A, R, V, W, I, J`)** đều có tệp **PDF chính thức** (bản Công báo điện tử hoặc bản ký số trên Cổng TTĐT Chính phủ) đã được tải, mở kiểm tra số trang, đọc nội dung văn bản (trực tiếp với 10 PDF có lớp văn bản gốc `P, M, D, H, Q, K, R, V, W, J` và OCR kiểm chứng bằng Apple Vision `vi-VN` với 4 PDF scan ký số `G, N, A, I`).
-   - **14/14 ngày hiệu lực**, **số hiệu văn bản** và **cơ quan ban hành** khớp 100% với [SPEC Phụ lục A](../../SPEC-Tuan-thu-so.md#L634-L656).
+   - **14/14 ngày hiệu lực**, **số hiệu văn bản** và **cơ quan ban hành** khớp 100% với [SPEC Phụ lục A](../SPEC-Tuan-thu-so.md#L634-L656).
    - **Nguồn chờ hiệu lực `Z` (`Luật An ninh dữ liệu 39/2026/QH16`)** đã xác thực bài công bố chính thức trên Cổng TTĐT Bộ Công an (`mps.gov.vn`, đăng ngày `20/11/2026`): Quốc hội khóa XVI (Kỳ họp thứ 2) biểu quyết thông qua với `468/474` đại biểu tán thành (`93,79%`), gồm **6 chương, 28 điều**, hiệu lực **`01/07/2027`**. Liên kết này là trang tin HTML (chưa đính kèm toàn văn PDF Công báo của Luật 39/2026/QH16) nên giữ nguyên trạng thái chờ (`enableZ=false`).
 3. **Phát hiện quan trọng về chuyển hướng và tính ổn định SHA-256:**
    - **6 nguồn là PDF tĩnh trực tiếp** tại URL Phụ lục A (`G, M, D, N, A, W`): mã băm SHA-256 hoàn toàn tất định khi tải lại (`repeat_fetch_identical=True`).
@@ -85,7 +85,7 @@ Các liên kết dưới đây chỉ dùng để đối chiếu chéo bản ký 
 
 ## 4. Quy trình tái kiểm tra nhanh cho đợt rà soát định kỳ và cổng `LAW03`
 
-Trước mỗi lần duyệt phát hành (tối thiểu hằng tuần theo [SPEC §8](../../SPEC-Tuan-thu-so.md#L542) và trước các mốc chuyển tiếp `01/01/2027`, `01/03/2027`, `01/07/2027`), người rà pháp lý hoặc CI nội bộ có thể đối chiếu lại toàn bộ 14 tệp PDF gốc bằng lệnh chuẩn không cần cài gói ngoài:
+Trước mỗi lần duyệt phát hành (tối thiểu hằng tuần theo [SPEC §8](../SPEC-Tuan-thu-so.md#L542) và trước các mốc chuyển tiếp `01/01/2027`, `01/03/2027`, `01/07/2027`), người rà pháp lý hoặc CI nội bộ có thể đối chiếu lại toàn bộ 14 tệp PDF gốc bằng lệnh chuẩn không cần cài gói ngoài:
 
 ```sh
 curl -sSL "<PDF_URL>" | shasum -a 256

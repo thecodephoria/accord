@@ -1,6 +1,6 @@
 /-
   Core finite domain model for the Vietnamese Digital Compliance Self-Assessment
-  (SPEC-Tuan-thu-so.md v1.3, Section 5).
+  (docs/SPEC-Tuan-thu-so.md v1.3, Section 5).
 
   All types in this module are pure, finite, and strictly typed:
   - `Tri` (Kleene 3-valued logic: f = 0, t = 1, u = 2)

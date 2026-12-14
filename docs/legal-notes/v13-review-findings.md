@@ -2,7 +2,7 @@
 
 **Ngày rà soát:** 14/12/2026 · **Commit cơ sở:** `1266e14` (`main`)  
 **Gói đối chiếu:** `vn-2026.12.14-draft.4` (`schemaVersion=3`, `manifestVersion=3`, `guidance` v2)  
-**Tài liệu đầu vào:** [ADR-001](../../ADR-001.md) · [ADR-002](../../ADR-002.md) · [PRD 1.3](../../PRD-Tuan-thu-so.md) · [SPEC 1.3](../../SPEC-Tuan-thu-so.md) · [Bao-cao-mau.pdf](../../Bao-cao-mau.pdf) (bản 1.2)  
+**Tài liệu đầu vào:** [ADR-001](../adr/ADR-001.md) · [ADR-002](../adr/ADR-002.md) · [PRD 1.3](../PRD-Tuan-thu-so.md) · [SPEC 1.3](../SPEC-Tuan-thu-so.md) · [fixtures/Bao-cao-mau.pdf](../../fixtures/Bao-cao-mau.pdf) (bản 1.2)  
 **Tệp sổ nguồn đồng bộ:** [data/legal-review.csv](../../data/legal-review.csv) (118 dòng khóa theo `(ruleId, source, pin)`)
 
 > **Cổng phê duyệt con người (Human Gate):** Toàn bộ 118 dòng trong [data/legal-review.csv](../../data/legal-review.csv) giữ nguyên `approvalStatus=pending` (để trống `reviewer`, `reviewedDate`, `releaseSha256`). Biên bản này ghi nhận kết quả đối chiếu trực tiếp với nguyên văn 14 văn bản quy phạm pháp luật hiện hành từ Công báo và Cổng TTĐT Chính phủ, cùng 10 phiếu yêu cầu hiệu chỉnh/quyết định (`CR-01` đến `CR-10`) để Luật sư / Chủ nội dung pháp lý thẩm định, chốt phương án trước mốc `M5` và ký chuyển `state=approved` tại `LAW03` (`M6`).
@@ -13,7 +13,7 @@
 
 ### 1.1. Kết quả kiểm chứng nguồn gốc
 
-1. **14/14 văn bản hiệu lực hiện hành (`D, H, Q, P, G, M, N, K, R, V, W, A, I, J`)** tại Phụ lục A của [SPEC 1.3](../../SPEC-Tuan-thu-so.md#L634-L656) đã được tải và đối chiếu trực tiếp từ bản ký ban hành / bản Công báo chính thức (`congbao.chinhphu.vn`, `congbaocdn.chinhphu.vn`, `datafiles.chinhphu.vn`, `vanban.chinhphu.vn`). Nguồn chờ hiệu lực `Z` (Luật An ninh dữ liệu 39/2026/QH16) đã kiểm tra liên kết công bố của Bộ Công an (`mps.gov.vn`), giữ trạng thái chờ toàn văn chính thức trước `01/07/2027`.
+1. **14/14 văn bản hiệu lực hiện hành (`D, H, Q, P, G, M, N, K, R, V, W, A, I, J`)** tại Phụ lục A của [SPEC 1.3](../SPEC-Tuan-thu-so.md#L634-L656) đã được tải và đối chiếu trực tiếp từ bản ký ban hành / bản Công báo chính thức (`congbao.chinhphu.vn`, `congbaocdn.chinhphu.vn`, `datafiles.chinhphu.vn`, `vanban.chinhphu.vn`). Nguồn chờ hiệu lực `Z` (Luật An ninh dữ liệu 39/2026/QH16) đã kiểm tra liên kết công bố của Bộ Công an (`mps.gov.vn`), giữ trạng thái chờ toàn văn chính thức trước `01/07/2027`.
 2. **100% ngày hiệu lực (14/14)** và **100% số hiệu Điều được trích dẫn (117/117 liên kết hiệu lực)** khớp với văn bản gốc (0 điều khoản ảo hoặc sai số hiệu Điều).
 3. **Bản chất các phát hiện trong `LAW02`:**
    - **Khung logic cốt lõi bản 1.2 và mở rộng chủ thể/giai đoạn bản 1.3 (`L11–L18`) có căn cứ vững chắc trong văn bản gốc:** tách `CL04` với `CL05–CL07`, tách `AI08`, tách `CN10`, tách `N07/N08` của `AN05`, miễn có điều kiện `HOUSEHOLD` theo khoản 3 Điều 38 Luật 91 & Điều 41 NĐ 356, không tự miễn `INDIV`, không miễn `XB01`, ẩn `X04` với `HOUSEHOLD`/`INDIV`, định tuyến `AN07` & `HT03` sang `REVIEW`, phạm vi `VENDOR`/`DEPLOY` cá nhân theo Điều 3 Luật 134, và quy tắc tắt `sanctionRefs` khi `S04 ≠ LIVE`.
@@ -65,7 +65,7 @@ Do kho tại commit `1266e14` chưa khởi tạo `data/legal-review.csv` (phụ 
     - **Khoản 3 (ngoài phạm vi bên thuê cloud):** Nghĩa vụ riêng của **tổ chức cung cấp dịch vụ điện toán đám mây** (gồm đánh giá tuân thủ định kỳ 01 năm/lần tại điểm d khoản 3).
 - **Kết luận rà soát:**
   1. Việc tách `CL04` (điểm b–c) khỏi `CL05`, `CL06`, `CL07` (3 vế của điểm a) là **hoàn toàn chính xác theo câu chữ luật** (khớp định lý `L12` và các phản ví dụ `T69–T74`, `T100`).
-  2. Việc công bố rõ các điểm **d, đ, e, g** khoản 2 và **khoản 3** chưa được đánh giá trọn vẹn là bắt buộc và đã có trong `SPEC §4`, `Phụ lục D` và `Bao-cao-mau.pdf` trang 4.
+  2. Việc công bố rõ các điểm **d, đ, e, g** khoản 2 và **khoản 3** chưa được đánh giá trọn vẹn là bắt buộc và đã có trong `SPEC §4`, `Phụ lục D` và `fixtures/Bao-cao-mau.pdf` trang 4.
   3. Mở rộng cho `S03=HOUSEHOLD` và `S03=INDIV` (bao gồm chấp nhận ToS/DPA điện tử tại `C05`) là phù hợp vì khoản 2 Điều 12 dùng *"Các tổ chức, cá nhân ký kết hợp đồng"*.
   4. **Lưu ý cần hiệu chỉnh câu chữ ở `CL06` / `C08` (`CR-07`):** Điểm a khoản 2 Điều 12 không có ngoại lệ dẫn chiếu sang Điều 38 Luật 91, nên giữ `CL06` độc lập với `HS04=EXEMPT` (`T100`) hoặc `S03=INDIV` (`T101`) là thận trọng pháp lý. Tuy nhiên, cá nhân hoặc hộ kinh doanh được miễn theo Điều 38(3) không có "bộ phận, nhân sự BVDLCN" theo Điều 33(2); vì vậy cần bổ sung hướng dẫn thực hành tại `C08`/`CL06` nêu rõ: khi thuộc diện miễn `HS04` hoặc là cá nhân, rà việc ghi nhận thông tin liên hệ của người chịu trách nhiệm bảo vệ dữ liệu trong tài khoản/DPA (hoặc xác minh riêng phạm vi điểm a), tránh gây hiểu nhầm rằng phải tuyển DPO đủ chuẩn Điều 13 NĐ 356 mới đạt `CL06`.
 
@@ -180,7 +180,7 @@ Kiểm tra tổ hợp xác nhận cả **13 biến thể đều đôi một lo�
 | 12 | `CN10` · `REVIEW` | `{P13: CHECK}` | **Đạt · Bổ sung `G` Đ7 k6 (`CR-07`)** | Rà xem việc đưa dữ liệu nhạy cảm lên cloud/đối tác có cấu thành chuyển giao theo Điều 17 Luật 91 và Điều 7 NĐ 356 hay không (loại trừ trường hợp cung cấp theo yêu cầu cụ thể của chính chủ thể dữ liệu tại khoản 6 Điều 7); nếu thuộc diện thì bổ sung cả thỏa thuận khoản 1 và đủ nhóm biện pháp bảo mật khoản 2. |
 | 13 | `CL07` · `REVIEW` | `{C09: CHECK}` | **Đạt** (`G` Đ12 k2 a) | Xác minh riêng xem hợp đồng cloud này có phát sinh thủ tục hành chính cụ thể nào về BVDLCN không (tách biệt với `HS02`, `HS05`, `XB01`); không mặc định phát sinh thủ tục mới chỉ vì ký hợp đồng cloud. |
 
-#### c) Duyệt nhãn PDF v1.3 và đối chiếu với `Bao-cao-mau.pdf` (bản 1.2) (`CR-09`)
+#### c) Duyệt nhãn PDF v1.3 và đối chiếu với `fixtures/Bao-cao-mau.pdf` (bản 1.2) (`CR-09`)
 
 1. **Nhãn giai đoạn bắt buộc (UI & PDF):**
    - `PRE_BETA`: **`Chuẩn bị mở beta`** · Tiêu đề khối ưu tiên: **`Việc nên hoàn tất trước khi mở beta`** · Ghi một dòng tại trang 1: *"Chỉ dẫn tra cứu chế tài hành chính (NĐ 330, NĐ 363) không hiển thị vì hoạt động đang ở giai đoạn chuẩn bị mở beta, chưa xác lập hành vi xử lý dữ liệu người dùng thật."*
@@ -191,8 +191,8 @@ Kiểm tra tổ hợp xác nhận cả **13 biến thể đều đôi một lo�
    - `HOUSEHOLD`: **`Hộ kinh doanh`**
    - `INDIV`: **`Cá nhân / Nhóm chưa lập pháp nhân`**
    - `UNKNOWN`: **`Chưa xác định tư cách chủ thể`**
-3. **Câu miễn trừ trách nhiệm bắt buộc (cập nhật so với `Bao-cao-mau.pdf` bản 1.2):**
-   - `Bao-cao-mau.pdf` bản 1.2 trang 1 ghi *"Công cụ không xác minh hồ sơ thực tế."* — khi dựng lại `Bao-cao-mau.pdf` bản 1.3 (49 thẻ, thêm `AN07=NA`) và `fixtures/Bao-cao-mau-T101.pdf` (`PRE_BETA`, 0 chế tài), bắt buộc dùng nguyên văn câu miễn trừ tại [PRD 1.3 §2](../../PRD-Tuan-thu-so.md#L142): *"Báo cáo dựa trên thông tin tự khai và các quy định đã được mô hình hóa tại phiên bản ghi trên báo cáo. Công cụ không xác minh mã nguồn, hạ tầng hay hồ sơ thực tế. Kết quả không thay thế chứng nhận, tư vấn hoặc thẩm định pháp lý chính thức."*
+3. **Câu miễn trừ trách nhiệm bắt buộc (cập nhật so với `fixtures/Bao-cao-mau.pdf` bản 1.2):**
+   - `fixtures/Bao-cao-mau.pdf` bản 1.2 trang 1 ghi *"Công cụ không xác minh hồ sơ thực tế."* — khi dựng lại `fixtures/Bao-cao-mau.pdf` bản 1.3 (49 thẻ, thêm `AN07=NA`) và `fixtures/Bao-cao-mau-T101.pdf` (`PRE_BETA`, 0 chế tài), bắt buộc dùng nguyên văn câu miễn trừ tại [PRD 1.3 §2](../PRD-Tuan-thu-so.md#L142): *"Báo cáo dựa trên thông tin tự khai và các quy định đã được mô hình hóa tại phiên bản ghi trên báo cáo. Công cụ không xác minh mã nguồn, hạ tầng hay hồ sơ thực tế. Kết quả không thay thế chứng nhận, tư vấn hoặc thẩm định pháp lý chính thức."*
 4. **Ánh xạ vai trò chủ trì cho `HOUSEHOLD` / `INDIV`:** `data/guidance.json` và PDF cần hiển thị hộp ghi chú ngắn giải thích cách đọc vai trò chủ trì (ví dụ *"Lãnh đạo doanh nghiệp"* tại `HS04` hay *"Phụ trách bảo vệ dữ liệu"* được đọc là chủ hộ kinh doanh hoặc người chịu trách nhiệm chính trong nhóm nhỏ).
 
 ---
@@ -209,10 +209,10 @@ Kiểm tra tổ hợp xác nhận cả **13 biến thể đều đôi một lo�
 | **`CR-06`** | **Trung bình** | `DATA01` / `WEB02` / `LAW03` | `HT03`, `H01` (`R` Đ3 k5, Đ39 k1) | Bổ sung căn cứ `R` Điều 3 khoản 5 (*"dịch vụ trực tuyến do doanh nghiệp hoặc cơ quan nhà nước cung cấp"*) vào giải thích `HT03` (`HOUSEHOLD`, `INDIV`) và gợi ý `H01`. Ghi cảnh báo mốc chuyển tiếp **`01/01/2027`** (6 tháng từ `01/07/2026` theo `R` Điều 39 khoản 1) vào ghi chú `HT03` và lịch rà trước ngày `01/01/2027`. | Không đổi logic Lean (`L17`). |
 | **`CR-07`** | **Trung bình** | `DATA01` / `WEB02` | `CL06` (`C08`), `CN10` (`P13–P14`), `HS01` (`E02`) | (1) `C08`/`CL06`: làm rõ cách rà thông tin đầu mối bảo vệ dữ liệu cho `INDIV` và chủ thể miễn `HS04`; (2) `P13`/`CN10`: thêm ngoại lệ `G` Điều 7 khoản 6 và nêu rõ thỏa thuận 7 nội dung khoản 1 chưa kiểm tra tự động trong `P14`; (3) `HS01`: nêu rõ `G` Điều 22 khoản 1 yêu cầu là tổ chức/doanh nghiệp thành lập theo pháp luật VN khi `S03 ∈ {HOUSEHOLD, INDIV}` chọn `E02=Y`. | Không đổi logic Lean (`L12`, `L14`). |
 | **`CR-08`** | **Trung bình** | `DATA01` / `WEB02` | `A08`, `A11`, `DL02`, `CN08`, `HS02`, `AI03–AI06` | (1) Xóa chữ *"doanh nghiệp"* sót lại từ bản 1.2 trên các mục hiển thị cho `INDIV`/`HOUSEHOLD`: `A11` title (*→ bên triển khai*), `A08` help (*→ nhà cung cấp*), `DL02` note, `CN08` note, `HS02` action (*→ chủ thể vận hành / đơn vị, hộ kinh doanh*). (2) Bổ sung công bố giới hạn về **Điều 11 Luật 134** (minh bạch/gắn nhãn AI chưa đánh giá tự động) và gợi ý ngắn từ `I` Điều 9, Điều 12 khoản 3 & khoản 7 cho `AI03–AI04`. | Không đổi logic Lean. |
-| **`CR-09`** | **Thấp-Trung bình** | `WEB02` / `WEB03` | PDF v1.3, `Bao-cao-mau.pdf`, `HS04` | Chuẩn hóa nhãn `entityKind`, `stage` (`Chuẩn bị mở beta` / `Đã có người dùng thật` / `Chưa xác định...`), ánh xạ vai trò *"Lãnh đạo doanh nghiệp"* ở `HS04` cho `HOUSEHOLD`/`INDIV`, cập nhật câu miễn trừ v1.3 (thêm *"mã nguồn, hạ tầng"*), dựng lại `Bao-cao-mau.pdf` (49 mã) và tạo `fixtures/Bao-cao-mau-T101.pdf`. | Không đổi logic Lean (`L15`, `L18`). |
+| **`CR-09`** | **Thấp-Trung bình** | `WEB02` / `WEB03` | PDF v1.3, `fixtures/Bao-cao-mau.pdf`, `HS04` | Chuẩn hóa nhãn `entityKind`, `stage` (`Chuẩn bị mở beta` / `Đã có người dùng thật` / `Chưa xác định...`), ánh xạ vai trò *"Lãnh đạo doanh nghiệp"* ở `HS04` cho `HOUSEHOLD`/`INDIV`, cập nhật câu miễn trừ v1.3 (thêm *"mã nguồn, hạ tầng"*), dựng lại `fixtures/Bao-cao-mau.pdf` (49 mã) và tạo `fixtures/Bao-cao-mau-T101.pdf`. | Không đổi logic Lean (`L15`, `L18`). |
 | **`CR-10`** | **Thấp (Ghi chú)** | `WEB02` / `LAW03` | `CN02`, `AN05`, `SC01`, `HS02 → V` | Ghi nhận công bố giới hạn vào phương pháp/ghi chú: (1) `G` Điều 4 khoản 2 dùng cụm *"cơ quan, tổ chức"* (giữ `CN02` cho cá nhân theo `P` Điều 37 k1c & Đ30 k3); (2) `AN05` không bao phủ nghĩa vụ gỡ bỏ 24h/06h tại `N` Điều 25 k2b; (3) `SC01` tương thích với mốc 24h/72h/ngay lập tức của chủ quản HTTT tại `R` Điều 31 k2d; (4) tiểu tiết *"tại trụ sở doanh nghiệp"* tại `V` Điều 55 k1a. | Không đổi logic Lean. |
 
-> **Nguyên tắc khóa tương thích (Bất biến 10):** Không tự sửa `expected` của `T01–T120` hay sửa `SPEC-Tuan-thu-so.md` trong phạm vi `LAW02`. Các mục thuần câu chữ/trình bày (`CR-02`, `CR-03`, `CR-05`–`CR-10`) có thể đưa thẳng vào Wave 3 (`WEB02`/`DEV03`) sau khi Luật sư duyệt phiếu này; hai mục có phương án chạm định lý/ca chuẩn (`CR-01` PA B, `CR-04` PA B) chỉ thực thi khi có quyết định bằng văn bản của Chủ sản phẩm và Chủ nội dung pháp lý.
+> **Nguyên tắc khóa tương thích (Bất biến 10):** Không tự sửa `expected` của `T01–T120` hay sửa `docs/SPEC-Tuan-thu-so.md` trong phạm vi `LAW02`. Các mục thuần câu chữ/trình bày (`CR-02`, `CR-03`, `CR-05`–`CR-10`) có thể đưa thẳng vào Wave 3 (`WEB02`/`DEV03`) sau khi Luật sư duyệt phiếu này; hai mục có phương án chạm định lý/ca chuẩn (`CR-01` PA B, `CR-04` PA B) chỉ thực thi khi có quyết định bằng văn bản của Chủ sản phẩm và Chủ nội dung pháp lý.
 
 ---
 

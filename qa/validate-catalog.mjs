@@ -913,7 +913,7 @@ function runSelfTest() {
     assert.equal(row.status, d81.table[i])
   }
 
-  // 2. Verify data/abc-34.json matches abc-34.csv and is marked internal-only
+  // 2. Verify data/abc-34.json matches data/abc-34.csv and is marked internal-only
   const abcPath = path.join(REPO_ROOT, 'data', 'abc-34.json')
   const abc = JSON.parse(fs.readFileSync(abcPath, 'utf8'))
   assert.equal(abc.internalOnly, true)
