@@ -4,6 +4,7 @@ import guidanceText from '../../data/guidance.json?raw'
 import manifest from '../../fixtures/manifest.preview.json'
 import { profiles, sanctionOrder, sanctions, scheduleZ, sessionMaxAgeMinutes } from '../../data/phase1.json'
 import { check, validateGraph, type Policy } from './lookup'
+import { validateGuidance } from './guidance'
 import type { Edition } from './types'
 
 interface GateInput {
@@ -83,11 +84,20 @@ export async function verifyAssets(rawPolicy: string, rawGuidance: string) {
   for (const key of ['validFrom', 'validUntilExclusive', 'state', 'preview'] as const)
     check(manifest[key] === p[key])
   check(calendar(p.asOf) && p.timezone === 'Asia/Ho_Chi_Minh' && g.guidanceVersion === manifest.guidanceVersion)
+  validateGuidance(p, g)
   const profile = profiles[edition]
   const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   check(equal(p.questions.map(q => q.id), manifest.questionIds) && equal(profile.questions, manifest.questionIds))
   check(equal(p.rules.map(r => r.id), manifest.ruleIds) && equal(profile.rules, manifest.ruleIds))
-  check(equal(profile.sources, manifest.sources) && equal(sanctions, manifest.sanctions))
+  check(equal(profile.sources, manifest.sources))
+  // The preview catalog also carries Z as an inactive checkpoint.
+  check(Object.keys(p.sources).every(id => manifest.sources.includes(id) ||
+    (p.preview && id === 'Z' && p.sources.Z.kind === 'pending')))
+  check(sanctions.length === manifest.sanctions.length && sanctions.every((s, i) => {
+    const entry = manifest.sanctions[i]
+    return Object.keys(entry).length === Object.keys(s).length &&
+      Object.entries(s).every(([k, v]) => entry[k as keyof typeof s] === v)
+  }))
   check(equal(sanctions.map(s => s.rule), sanctionOrder) && sanctions.every(s => s.requireStage === 'LIVE' &&
     s.requireStatus === 'GAP' && ['V', 'W'].includes(s.source) && manifest.ruleIds.includes(s.rule)))
   for (const id of manifest.sources) {
@@ -100,7 +110,7 @@ export async function verifyAssets(rawPolicy: string, rawGuidance: string) {
 }
 
 // A draft is usable only in the explicitly local preview, never in a public build.
-const internal = (import.meta.env.SSR && import.meta.env.MODE === 'test') || ((import.meta.env.DEV || import.meta.env.MODE === 'internal') &&
+const internal = (import.meta.env.SSR && import.meta.env.MODE === 'test') || ((import.meta.env.DEV || ['internal', 'core'].includes(import.meta.env.MODE)) &&
   ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
 
 export const ready = verifyAssets(policyText, guidanceText).then(({ p, g, deps }) => {
@@ -113,7 +123,7 @@ export const ready = verifyAssets(policyText, guidanceText).then(({ p, g, deps }
 export function allowed(now: Date, sessionAgeMinutes = 0) {
   const g = { ...manifest, integrity: !!policy, from: manifest.validFrom, until: manifest.validUntilExclusive,
     today: localTime(now).slice(0, 10), sessionAgeMinutes }
-  if (manifest.preview) {
+  if (manifest.preview || (edition === 'core' && import.meta.env.MODE === 'core')) {
     return internal && manifest.state === 'draft' && /draft/.test(manifest.release) && manifest.reviewed === false &&
       checkWindow(g).mode === 'BASE'
   }

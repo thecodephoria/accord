@@ -1,4 +1,6 @@
-import { guidance, policy } from '../gate'
+import { exportControls } from './export'
+import { dossierLabel } from '../guidance'
+import { guidance, policy, profiles } from '../gate'
 import { openFindings } from '../report'
 import { question } from '../session'
 import type { Finding, Report } from '../types'
@@ -35,10 +37,10 @@ function card(f: Finding, edit: (id: string) => void) {
   if (f.reference) box.append(el('h3', 'Điều khoản cần đối chiếu thêm'), el('p', f.reference.guide),
     el('ul', source(f.reference.source, f.reference.pin)))
   if (f.status !== 'NA' && f.status !== 'EXEMPT') {
-    box.append(el('h3', 'Làm gì tiếp?'), f.status === 'OK' ? el('p', 'Giữ minh chứng · ' + f.evidence) : action(f),
+    box.append(el('h3', f.status === 'GAP' ? 'Việc cần làm' : f.status === 'OK' ? 'Minh chứng' : 'Việc cần xác minh'), f.status === 'OK' ? el('p', 'Giữ minh chứng · ' + f.evidence) : action(f),
       el('h3', 'Khi nào coi là xong?'), el('p', f.completion))
-    if (f.dossier) box.append(details(f.dossier.kind, el('p', f.dossier.trigger),
-      el('ul', ...f.dossier.attachments.map(s => el('li', s)))))
+    if (f.dossier) box.append(details(f.dossier.kind, el('p', dossierLabel(f)), el('p', f.dossier.trigger),
+      el('ul', ...f.dossier.attachments.map(s => el('li', s))), el('p', f.dossier.pins.join(' · '))))
     for (const tip of guidance.operationalTips.filter(t => f.tipIds.includes(t.id)))
       box.append(details(tip.label + ' · ' + tip.title, el('p', tip.body)))
   }
@@ -48,19 +50,29 @@ function card(f: Finding, edit: (id: string) => void) {
   return box
 }
 
-export function results(report: Report, edit: (id: string) => void) {
+export function results(report: Report, edit: (id: string) => void, current: () => boolean) {
   const { findings, counts, firstThree, stage } = report
-  const flow = guidance.flows.find(f => f.id === report.flowKind)!
+  const flow = guidance.flows.find(f => f.id === report.flowKind)
   const created = new Date(report.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
   const body = el('section', el('small', report.release + ' · ' + created + ' (giờ Việt Nam)'),
     el('h1', 'Kết quả tự đánh giá'), el('h2', 'Phạm vi đã xét'),
-    el('p', el('strong', flow.label), ' · ', guidance.entityLabels[report.entityKind], ' · ', guidance.stageLabels[stage]),
+    el('p', el('strong', flow?.label ?? 'Hoạt động đang xét'), ' · ', guidance.entityLabels[report.entityKind], ' · ', guidance.stageLabels[stage]),
     details('Chi tiết phạm vi', el('ul', ...report.profile.map(s => el('li', s))),
       el('h3', 'Chưa xét'), el('ul', ...guidance.excludedFromPhase1.map(s => el('li', s)))))
+  if (report.edition === 'core') body.append(el('p', profiles.core.disclosure))
   if (stage !== 'LIVE') body.append(el('p', guidance.preBetaSanctionNote))
   const role = guidance.smallTeamRoleNote
   if (role.appliesToEntities.includes(report.entityKind)) body.append(el('p', role.body))
-  body.append(el('p', report.disclaimer), button('Sửa câu trả lời', () => edit('S01')))
+  function printAll() {
+    // Print the complete snapshot even when a filter or a collapsed card is active.
+    const snapshot = body.cloneNode(true) as HTMLElement
+    const cards = snapshot.querySelector('[data-cards]')!
+    cards.replaceChildren(...ordered.map(f => card(f, edit)))
+    for (const d of snapshot.querySelectorAll('details')) d.open = true
+    body.replaceWith(snapshot)
+    try { window.print() } finally { snapshot.replaceWith(body) }
+  }
+  body.append(el('p', report.disclaimer), exportControls(report, current, printAll), button('Sửa câu trả lời', () => edit('S01')))
   if (firstThree.length) {
     body.append(el('h2', guidance.priorityHeadings[stage]), el('p', 'Thứ tự gợi ý của công cụ, không ấn định thời hạn pháp luật.'))
     for (const id of firstThree) {
@@ -84,6 +96,7 @@ export function results(report: Report, edit: (id: string) => void) {
   const topic = select('Chủ đề', topics)
   const status = select('Trạng thái', policy.statusLabels)
   const list = el('div')
+  list.dataset.cards = ''
   const message = el('p')
   message.setAttribute('role', 'status')
   const byTopic = new Map(policy.rules.map(r => [r.id, r.topic]))
@@ -100,6 +113,6 @@ export function results(report: Report, edit: (id: string) => void) {
   const filters = el('div', el('label', 'Chủ đề ', topic), el('label', 'Trạng thái ', status))
   filters.className = 'actions'
   body.append(el('h2', 'Các tiêu chí'), totals, filters, message, list,
-    button('Sửa câu trả lời', () => edit('S01')), el('p', 'Hãy lưu kết quả trước khi chuyển luồng. Bản thử này chưa hỗ trợ tải PDF.'))
+    button('Sửa câu trả lời', () => edit('S01')))
   return body
 }

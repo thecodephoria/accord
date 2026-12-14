@@ -1,6 +1,5 @@
 /-
-  Foundational machine-checked proofs for DEV02 (L1–L5) and cross-domain
-  interaction properties on the first modeled cluster (DL01–DL07, XB01, AN03).
+  Machine-checked properties L1–L7 and L9–L18 of the P0 core model.
 
   All proofs are total and complete, relying solely on standard Lean 4 logic.
 -/
@@ -10,6 +9,7 @@ import Decide
 import Law.Data
 import Law.Personal
 import Law.Cyber
+import Profiles
 
 namespace Policy.Proofs
 
@@ -1806,5 +1806,369 @@ theorem DEV02_all_pins_covered :
       | some nm => nm.primaryPins.all (fun p => allCovPairs.contains (some rid, p))
       | none => false) = true := by
   decide
+
+/-! ## P0 · v1.3 -/
+
+open Sources Core
+
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 8192
+
+theorem core_closed : Core.closed = true := by decide +kernel
+
+/- L6. Include visibility ancestors, not just direct reads. E02 is a separate
+   service trigger for HS01. Only E06, E07 and X07 can read relief in a guard. -/
+def outsideRelief (q : FactId) : Bool :=
+  ![FactId.E01, .E03, .E04, .E05, .E06, .E07, .X07].contains q
+
+theorem L6_relief :
+    (Core.questions.all fun q => !outsideRelief q || (exprFacts (questionWhen q)).all outsideRelief) = true ∧
+    (Core.criteria.all fun c => [RuleId.HS02, .HS03, .HS04, .HS05].contains c.id ||
+      (criterionFacts c).all (fun q => outsideRelief q && (q != .E02 || c.id == .HS01))) = true := by
+  decide +kernel
+
+theorem L6_unchanged (c : Criterion) (hc : c ∈ Core.criteria)
+    (other : c.id ∉ ([.HS02,.HS03,.HS04,.HS05] : List RuleId))
+    (a b : Env) (same : ∀ q, outsideRelief q = true → a q = b q) :
+    evalCriterion a c = evalCriterion b c := by
+  have h := List.all_eq_true.mp L6_relief.2 c hc
+  simp only [Bool.or_eq_true, List.contains_iff_mem, List.all_eq_true, Bool.and_eq_true] at h
+  exact L5_criterion_locality c a b (fun q hq => same q ((h.resolve_left other) q hq).1)
+
+def coreNorms := Law.Data.norms ++ Law.Personal.norms ++ Law.Cyber.norms ++
+  [normSC01, normCN01, normCN02, normCN03, normCN04, normCN05, normCN06, normCN07, normCN08,
+   normCN09, normCN10, normHS01, normHS02, normHS03, normHS04, normHS05, normCL01, normCL02,
+   normCL03, normCL04, normCL05, normCL06, normCL07, normAI01, normAI02, normAI08,
+   normAN01, normAN02, normAN04, normAN05, normAN06, normAN07, normHT01, normHT02, normHT03]
+
+theorem L7_pins (d : IsoDate) (hd : validDay d) :
+    (∀ c ∈ Core.criteria, ∀ id ∈ c.norms, id ∈ coreNorms.map Norm.id) ∧
+    (∀ n ∈ coreNorms, ∀ pin ∈ n.primaryPins, pin.source ∈ Core.sources ∧
+      dateKey pin.effectiveFrom ≤ dateKey d ∧
+      ∀ stop ∈ pin.effectiveUntil, dateKey d < dateKey stop) := by
+  have links : (Core.criteria.all fun c => c.norms.all fun id =>
+      (coreNorms.map Norm.id).contains id) = true := by decide +kernel
+  have pins : (coreNorms.all fun n => n.primaryPins.all fun pin =>
+      Core.sources.contains pin.source && dateKey pin.effectiveFrom ≤ dateKey startDate &&
+      pin.effectiveUntil.all (fun stop => dateKey endDate ≤ dateKey stop)) = true := by decide +kernel
+  simp only [List.all_eq_true, List.contains_iff_mem] at links
+  simp only [List.all_eq_true, List.contains_iff_mem, Bool.and_eq_true,
+    decide_eq_true_eq, Option.all_eq_true] at pins
+  refine ⟨links, ?_⟩
+  intro n hn p hp
+  obtain ⟨⟨src,fromDate⟩,untilDate⟩ := pins n hn p hp
+  exact ⟨src,Nat.le_trans fromDate hd.1,fun stop h =>
+    Nat.lt_of_lt_of_le hd.2 (untilDate stop h)⟩
+
+theorem L7_effective (d : IsoDate) (hd : validDay d) :
+    (∀ s ∈ Core.sources, dateKey (infoOf s).effectiveDate ≤ dateKey d) ∧
+    dateKey d < dateKey scheduleZ.cutoffDate ∧ scheduleZ.enableZ = false ∧
+    (∀ c ∈ Core.criteria, ∀ cite ∈ c.cites, cite.source ∈ Core.sources) := by
+  have h : (Core.sources.all fun s => dateKey (infoOf s).effectiveDate ≤ dateKey startDate) = true := by decide
+  have h' : (Core.criteria.all fun c => c.cites.all fun cite => Core.sources.contains cite.source) = true := by
+    decide +kernel
+  simp only [List.all_eq_true, List.contains_iff_mem, decide_eq_true_eq] at h h'
+  exact ⟨fun s hs => Nat.le_trans (h s hs) hd.1,
+    Nat.lt_of_lt_of_le hd.2 (by decide), rfl, h'⟩
+
+theorem L9_sanctions (env : Env) (gs : List SanctionGuide) (status : RuleId → Option Result)
+    (r : RuleId) : r ∈ computeSanctionRefs env gs status ↔
+      env .S04 = some (.known .live) ∧ status r = some .gap ∧ ∃ g ∈ gs, g.rule = r := by
+  simp only [computeSanctionRefs, List.mem_filterMap]
+  constructor
+  · rintro ⟨g,hg,h⟩
+    cases e : env .S04 with
+    | none => simp [e] at h
+    | some v =>
+      cases v with
+      | u => simp [e] at h
+      | known s =>
+        simp [e, g.hRequireLive, g.hRequireGap] at h
+        obtain ⟨⟨hs,hg'⟩,rfl⟩ := h
+        exact ⟨by rw [hs], hg', g, hg, rfl⟩
+  · rintro ⟨h,s,g,hg,rfl⟩
+    exact ⟨g,hg,by simp [h, s, g.hRequireLive, g.hRequireGap]⟩
+
+theorem L9_not_live (env : Env) (h : env .S04 ≠ some (.known .live))
+    (gs : List SanctionGuide) (status : RuleId → Option Result) :
+    computeSanctionRefs env gs status = [] := by
+  apply List.eq_nil_iff_forall_not_mem.mpr
+  intro r hr
+  exact h ((L9_sanctions env gs status r).mp hr).1
+
+theorem L9_detach (env : Env) (gs : List SanctionGuide) :
+    (assess env Core.criteria gs).1 = (assess env Core.criteria []).1 := rfl
+
+private theorem independent (c : Criterion) (qs : List FactId)
+    (disjoint : (criterionFacts c).all (fun q => !qs.contains q) = true)
+    (a b : Env) (h : ∀ q, q ∉ qs → a q = b q) : evalCriterion a c = evalCriterion b c := by
+  simp only [List.all_eq_true, Bool.not_eq_true', Bool.eq_false_iff] at disjoint
+  exact L5_criterion_locality c a b (fun q hq => h q (fun m => disjoint q hq (List.contains_iff_mem.mpr m)))
+
+theorem L10_transfer (env : Env) (h : env .P01 = some (.known .y)) :
+    evalCriterion env critDL06 = .na ∧ ¬ (eval env critDL06.scope = .t ∧ eval env critDL07.scope = .t) :=
+  ⟨(DEV02_dl06_dl07_mutually_exclusive env).1 h, (DEV02_dl06_dl07_mutually_exclusive env).2.2⟩
+
+theorem L10_ai_role (a b : Env) (h : ∀ q, q ∉ ([.A05,.A06,.A07,.A08,.A09,.A10,.A11,.A12] : List FactId) → a q = b q) :
+    evalCriterion a critXB01 = evalCriterion b critXB01 :=
+  independent critXB01 [.A05,.A06,.A07,.A08,.A09,.A10,.A11,.A12] (by decide) a b h
+theorem L11_independent (a b : Env) (h : ∀ q, q ∉ ([.A02,.A06] : List FactId) → a q = b q) :
+    evalCriterion a critAI08 = evalCriterion b critAI08 :=
+  independent critAI08 [.A02,.A06] (by decide) a b h
+theorem L12_cloud04 (a b : Env) (h : ∀ q, q ∉ ([.C07,.C08,.C09] : List FactId) → a q = b q) :
+    evalCriterion a critCL04 = evalCriterion b critCL04 :=
+  independent critCL04 [.C07,.C08,.C09] (by decide) a b h
+theorem L12_cloud05 (a b : Env) (h : ∀ q, q ∉ ([.C06,.C08,.C09] : List FactId) → a q = b q) :
+    evalCriterion a critCL05 = evalCriterion b critCL05 :=
+  independent critCL05 [.C06,.C08,.C09] (by decide) a b h
+theorem L12_cloud06 (a b : Env) (h : ∀ q, q ∉ ([.C06,.C07,.C09] : List FactId) → a q = b q) :
+    evalCriterion a critCL06 = evalCriterion b critCL06 :=
+  independent critCL06 [.C06,.C07,.C09] (by decide) a b h
+theorem L12_cloud07 (a b : Env) (h : ∀ q, q ∉ ([.C06,.C07,.C08] : List FactId) → a q = b q) :
+    evalCriterion a critCL07 = evalCriterion b critCL07 :=
+  independent critCL07 [.C06,.C07,.C08] (by decide) a b h
+theorem L14_sensitive (a b : Env) (h : ∀ q, q ∉ ([.X04] : List FactId) → a q = b q) :
+    evalCriterion a critCN10 = evalCriterion b critCN10 :=
+  independent critCN10 [.X04] (by decide) a b h
+theorem L14_transfer (a b : Env) (h : ∀ q, q ∉ ([.P13] : List FactId) → a q = b q) :
+    evalCriterion a critXB01 = evalCriterion b critXB01 :=
+  independent critXB01 [.P13] (by decide) a b h
+
+theorem L15_guidance {α : Type} (env : Env) (guidance empty : α) :
+    (assess env Core.criteria allSanctionGuides, guidance).1 =
+    (assess env Core.criteria allSanctionGuides, empty).1 := rfl
+
+private theorem and_true (a b : Tri) : triAnd a b = .t ↔ a = .t ∧ b = .t := by
+  cases a <;> cases b <;> decide
+
+private theorem triOr_eq_false (a b : Tri) : triOr a b = .f ↔ a = .f ∧ b = .f := by
+  cases a <;> cases b <;> decide
+
+private theorem read_true (env : Env) (q : FactId) (v : KnownChoice q) :
+    evalInSet env q ⟨v, []⟩ = .t ↔ env q = some (.known v) := by
+  unfold evalInSet
+  cases h : env q with
+  | none => simp
+  | some c => cases c <;> simp [NonEmptyList.mem] <;> exact eq_comm
+
+private theorem ai08 (e : Env) : evalCriterion e critAI08 =
+    Decide.decide (eval e (.ref .personalAI)) .f
+      (triOr (evalInSet e .S04 ⟨.preBeta,[]⟩) (evalInSet e .A13 ⟨.first,[.check]⟩))
+      (triAnd (evalInSet e .S04 ⟨.live,[]⟩) (evalInSet e .A14 ⟨.y,[]⟩)) := by
+  simp [critAI08, normAI08, Criterion.ofPrimaryNorm, evalCriterion, evalCriterionWith, eval,
+    evalWith, evalBounded, evalStep, evalStep.evalAll, evalStep.evalAny, catalogPredEnv,
+    catalogPredDef, PredId.maxRank, Expr.is, Expr.inMany, Tri.ofBool]
+
+theorem L11_ai_ok (e : Env) (p : eval e (.ref .personalAI) = .t) :
+    evalCriterion e critAI08 = .ok ↔ e .S04 = some (.known .live) ∧
+    e .A13 = some (.known .due) ∧ e .A14 = some (.known .y) := by
+  have due : evalInSet e .A13 ⟨.first,[.check]⟩ = .f ↔ e .A13 = some (.known .due) := by
+    cases ha : e .A13 with
+    | none => simp [evalInSet, ha]
+    | some a =>
+      cases a with
+      | u => simp [evalInSet, ha]
+      | known v => cases v <;> simp [evalInSet, ha, NonEmptyList.mem] <;> decide
+  rw [ai08, p, L2_ok_iff, triOr_eq_false, and_true, due, read_true, read_true]
+  exact ⟨fun h => ⟨h.2.2.2.1,h.2.2.1.2,h.2.2.2.2⟩, fun ⟨hs,hd,hy⟩ =>
+    ⟨rfl,rfl,⟨by simp [evalInSet, hs, NonEmptyList.mem],hd⟩,hs,hy⟩⟩
+
+theorem L11_ai_review (e : Env) (p : eval e (.ref .personalAI) = .t)
+    (h : e .S04 = some (.known .preBeta) ∨ e .A13 = some (.known .first)) :
+    evalCriterion e critAI08 = .review := by
+  rw [ai08, p, L3_review_iff]
+  rcases h with h | h
+  · simp [evalInSet, h, NonEmptyList.mem, triOr]
+  · cases hs : evalInSet e .S04 ⟨.preBeta,[]⟩ <;> simp [evalInSet, h, NonEmptyList.mem, triOr]
+
+private theorem an05 (e : Env) : evalCriterion e critAN05 =
+    Decide.decide (triAnd (evalInSet e .N01 ⟨.y,[]⟩) (evalInSet e .S03 ⟨.org,[]⟩)) .f
+      (triAnd (evalInSet e .N07 ⟨.y,[]⟩)
+        (triOr (evalInSet e .S04 ⟨.preBeta,[]⟩) (evalInSet e .N08 ⟨.early,[]⟩)))
+      (triAnd (triAnd (evalInSet e .N07 ⟨.y,[]⟩) (evalInSet e .S04 ⟨.live,[]⟩))
+        (evalInSet e .N08 ⟨.y,[]⟩)) := by
+  simp [critAN05, normAN05, Criterion.ofPrimaryNorm, evalCriterion, evalCriterionWith,
+    evalWith, evalBounded, evalStep, evalStep.evalAll, evalStep.evalAny, catalogPredEnv,
+    catalogPredDef, PredId.maxRank, Expr.is, Tri.ofBool]
+
+theorem L13_log_ok (e : Env) (h : evalCriterion e critAN05 = .ok) :
+    e .S03 = some (.known .org) ∧ e .S04 = some (.known .live) ∧
+    e .N01 = some (.known .y) ∧ e .N07 = some (.known .y) ∧ e .N08 = some (.known .y) := by
+  simp only [an05, L2_ok_iff, and_true] at h
+  obtain ⟨⟨a,b⟩,_,_,⟨c,d⟩,f⟩ := h
+  exact ⟨(read_true ..).mp b,(read_true ..).mp d,(read_true ..).mp a,(read_true ..).mp c,(read_true ..).mp f⟩
+
+theorem L13_log_review (e : Env) (org : e .S03 = some (.known .org))
+    (n : e .N01 = some (.known .y)) (cfg : e .N07 = some (.known .y))
+    (h : e .S04 = some (.known .preBeta) ∨ e .N08 = some (.known .early)) :
+    evalCriterion e critAN05 = .review := by
+  rw [an05, L3_review_iff, and_true, and_true, read_true, read_true, read_true]
+  refine ⟨⟨n,org⟩,rfl,cfg,?_⟩
+  rcases h with h | h
+  · simp [evalInSet, h, NonEmptyList.mem, triOr]
+  · cases hs : evalInSet e .S04 ⟨.preBeta,[]⟩ <;> simp [evalInSet, h, NonEmptyList.mem, triOr]
+
+theorem L14_check (e : Env) (p : eval e (.ref .sensitive) = .t)
+    (h : e .P13 = some (.known .check)) : evalCriterion e critCN10 = .review := by
+  have eq : evalCriterion e critCN10 = Decide.decide
+      (triAnd (eval e (.ref .sensitive)) (evalInSet e .P13 ⟨.y,[.check]⟩)) .f
+      (evalInSet e .P13 ⟨.check,[]⟩) (evalInSet e .P14 ⟨.y,[]⟩) := by
+    simp [critCN10, normCN10, Criterion.ofPrimaryNorm, evalCriterion, evalCriterionWith, eval,
+      evalWith, evalBounded, evalStep, evalStep.evalAll, catalogPredEnv,
+      catalogPredDef, PredId.maxRank, Expr.is, Expr.inMany, Tri.ofBool]
+  rw [eq,p,L3_review_iff]
+  simp [evalInSet, h, NonEmptyList.mem]
+
+private theorem and_f (a : Tri) : triAnd a .f = .f := by cases a <;> rfl
+private theorem and_t (a : Tri) : triAnd a .t = a := by cases a <;> rfl
+private theorem or_t (a : Tri) : triOr a .t = .t := by cases a <;> rfl
+private theorem or_f (a : Tri) : triOr a .f = a := by cases a <;> rfl
+
+theorem L17_indiv (e : Env) (i : e .S03 = some (.known .indiv)) :
+    eval e (.ref .relief) = .f ∧ eval e (.ref .employeeOnly) = .f ∧
+    (eval e (.ref .controller) = .t → evalCriterion e critHS02 = .review) ∧
+    (eval e (.ref .personal) = .t → evalCriterion e critHS04 = .review) := by
+  have r : eval e (.ref .relief) = .f := by
+    simp [eval, evalWith, evalBounded, evalStep, evalStep.evalAll, evalStep.evalAny,
+      catalogPredEnv, catalogPredDef, PredId.maxRank, Expr.is, Expr.inMany, evalInSet,
+      i, NonEmptyList.mem, triAnd, triOr]
+  have yes : eval e (.ref .isIndiv) = .t := (read_true e .S03 .indiv).mpr i
+  refine ⟨r,(DEV02_employeeOnly_requires_org e).2.1 i,?_,?_⟩
+  · intro c
+    exact (L3_review_iff _ _ _ _).mpr ⟨c,r,yes⟩
+  · intro p
+    exact (L3_review_iff _ _ _ _).mpr ⟨p,r,yes⟩
+
+theorem L17_household (e : Env) (i : e .S03 = some (.known .household)) :
+    eval e (.ref .relief) = triNot (eval e (.ref .excluded)) ∧
+    eval e (.ref .employeeOnly) = .f ∧ evalCriterion e critXB01 ≠ .exempt := by
+  have h := (DEV02_employeeOnly_requires_org e).1 i
+  refine ⟨?_,h,?_⟩
+  · simp [eval, evalWith, evalBounded, evalStep, evalStep.evalAll, evalStep.evalAny,
+      catalogPredEnv, catalogPredDef, PredId.maxRank, Expr.is, Expr.inMany, evalInSet,
+      i, NonEmptyList.mem, and_t, show ∀ x, triAnd .f x = .f by intro x; rfl,
+      show ∀ x, triOr .t x = .t by intro x; rfl]
+  · change Decide.decide _ (eval e (.ref .employeeOnly)) _ _ ≠ .exempt
+    rw [h, Ne, L3_exempt_iff]
+    simp
+
+theorem L17_nonOrg (e : Env)
+    (s : e .S03 = some (.known .household) ∨ e .S03 = some (.known .indiv)) :
+    ([critAN01,critAN02,critAN03,critAN04,critAN05,critAN06,critHT01,critHT02].map
+      (evalCriterion e) = List.replicate 8 .na) ∧
+    (e .N01 = some (.known .y) → evalCriterion e critAN07 = .review) ∧
+    (e .H01 = some (.known .y) → evalCriterion e critHT03 = .review) := by
+  have org : evalInSet e .S03 ⟨.org,[]⟩ = .f := by
+    rcases s with h|h <;> simp [evalInSet,h,NonEmptyList.mem]
+  have nonOrg : evalInSet e .S03 ⟨.household,[.indiv]⟩ = .t := by
+    rcases s with h|h <;> simp [evalInSet,h,NonEmptyList.mem]
+  simp [critAN01,critAN02,critAN03,critAN04,critAN05,critAN06,critHT01,critHT02,critAN07,critHT03,
+    normAN01,normAN02,normAN03,normAN04,normAN05,normAN06,normHT01,normHT02,normAN07,normHT03,
+    Criterion.ofPrimaryNorm, evalCriterion, evalCriterionWith, evalWith, evalBounded, evalStep,
+    evalStep.evalAll, evalStep.evalAny, catalogPredEnv, catalogPredDef, PredId.maxRank,
+    Expr.is, Expr.inMany, org, nonOrg, and_f, and_t, Tri.ofBool, L3_review_iff,
+    L3_na_iff, List.replicate_succ, show ∀ x, triAnd .f x = .f by intro x; rfl,
+    show ∀ x, triOr .t x = .t by intro x; rfl]
+  exact ⟨(read_true ..).mpr, (read_true ..).mpr⟩
+
+theorem L18_preBeta (e : Env) (h : e .S04 = some (.known .preBeta)) :
+    (assess e Core.criteria allSanctionGuides).2 = [] ∧
+    (eval e (.ref .personalAI) = .t → evalCriterion e critAI08 = .review) ∧
+    (e .S03 = some (.known .org) → e .N01 = some (.known .y) →
+     e .N07 = some (.known .y) → evalCriterion e critAN05 = .review) :=
+  ⟨by unfold assess; dsimp only; apply L9_not_live; simp [h],fun p => L11_ai_review e p (.inl h),
+   fun org n cfg => L13_log_review e org n cfg (.inl h)⟩
+
+def preLaunch : List Criterion :=
+  [critCN01,critCN02,critCN03,critCN04,critCN05,critCN06,critCN07,critCN08,critCN09,critCN10,
+   critCL01,critCL02,critCL03,critCL04,critCL05,critCL06,critCL07,critAI01,critAI02,critXB01,
+   critDL01,critDL02,critDL03,critDL04]
+
+theorem L18_preserve (a b : Env) (h : ∀ q, q ∉ ([.S04,.A13,.A14,.N08] : List FactId) → a q = b q)
+    (c : Criterion) (hc : c ∈ preLaunch) : evalCriterion a c = evalCriterion b c := by
+  have dis : (preLaunch.all fun item => (criterionFacts item).all fun q =>
+      ![FactId.S04,.A13,.A14,.N08].contains q) = true := by decide +kernel
+  exact independent c _ (List.all_eq_true.mp dis c hc) a b h
+
+/- Version 1.2 predates entity and stage. Unchanged clauses are shared.
+   Only the comparison model uses the former expressions. -/
+def v12Pred : PredId → Expr
+  | .smallGroup => Expr.inMany .E01 .micro [.small]
+  | .relief => .all [.ref .eligible, .any [Expr.is .E01 .micro, Expr.is .E05 .y]]
+  | .employeeOnly => .all [.ref .cloud, Expr.is .X04 .y]
+  | .anyFile => .any
+    [.all [.ref .controller, .not (.ref .relief), Expr.inMany .E06 .old [.sent]],
+     .all [.ref .xBorder, .not (.ref .employeeOnly), .not (.ref .otherException), Expr.inMany .X06 .old [.sent]]]
+  | .enterpriseProvider => .ref .provider
+  | .systemOrg => .ref .systemVN
+  | .logPlan => .all [.ref .provider, Expr.is .N07 .y]
+  | .aiYearDue => .all [.ref .personalAI, Expr.is .A13 .due]
+  | p => catalogPredDef p
+
+def v12Env : PredEnv := { catalogPredEnv with
+  defOf := v12Pred
+  hAcyclic := by intro p; cases p <;> decide }
+
+def v12Rule (c : Criterion) : Criterion :=
+  match c.id with
+  | .HS02 | .HS04 => { c with review := .const false }
+  | .AI08 => { c with review := Expr.inMany .A13 .first [.check], check := Expr.is .A14 .y }
+  | .AN05 => { c with
+      review := .all [Expr.is .N07 .y, Expr.is .N08 .early]
+      check := .all [Expr.is .N07 .y, Expr.is .N08 .y] }
+  | .HT03 => { c with scope := .all [.ref .systemVN,
+      .any [Expr.is .H02 .other, .all [.ref .systemOperator, Expr.is .H04 .special]]] }
+  | _ => c
+
+def legacy := Core.criteria.filter (fun c => c.id != .AN07)
+
+theorem L16_status (e : Env) (org : e .S03 = some (.known .org)) (live : e .S04 = some (.known .live))
+    : legacy.map (fun c => (c.id, evalCriterion e c)) =
+      legacy.map (fun c => (c.id, evalCriterionWith v12Env e (v12Rule c))) := by
+  have ho : evalInSet e .S03 ⟨.org,[]⟩ = .t := by simp [evalInSet, org, NonEmptyList.mem]
+  have hh : evalInSet e .S03 ⟨.household,[]⟩ = .f := by simp [evalInSet, org, NonEmptyList.mem]
+  have hi : evalInSet e .S03 ⟨.indiv,[]⟩ = .f := by simp [evalInSet, org, NonEmptyList.mem]
+  have hn : evalInSet e .S03 ⟨.household,[.indiv]⟩ = .f := by simp [evalInSet, org, NonEmptyList.mem]
+  have hl : evalInSet e .S04 ⟨.live,[]⟩ = .t := by simp [evalInSet, live, NonEmptyList.mem]
+  have hb : evalInSet e .S04 ⟨.preBeta,[]⟩ = .f := by simp [evalInSet, live, NonEmptyList.mem]
+  have eq : legacy = [critSC01,critDL01,critDL02,critDL03,critDL04,critDL05,critDL06,critDL07,
+    critCN01,critCN02,critCN03,critCN04,critCN05,critCN06,critCN07,critCN08,critCN09,critCN10,
+    critHS01,critHS02,critHS03,critHS04,critHS05,critCL01,critCL02,critCL03,critCL04,critCL05,critCL06,critCL07,
+    critAI01,critAI02,critAI08,critXB01,critAN01,critAN02,critAN03,critAN04,critAN05,critAN06,
+    critHT01,critHT02,critHT03] := rfl
+  rw [eq]
+  simp only [List.map_cons, List.map_nil, critSC01, critDL01, critDL02, critDL03, critDL04, critDL05,
+      critDL06, critDL07, critCN01, critCN02, critCN03, critCN04, critCN05, critCN06, critCN07, critCN08,
+      critCN09, critCN10, critHS01, critHS02, critHS03, critHS04, critHS05, critCL01, critCL02, critCL03,
+      critCL04, critCL05, critCL06, critCL07, critAI01, critAI02, critAI08, critXB01, critAN01, critAN02,
+      critAN03, critAN04, critAN05, critAN06, critHT01, critHT02, critHT03, Criterion.ofPrimaryNorm,
+      normSC01, normDL01, normDL02, normDL03, normDL04, normDL05, normDL06, normDL07, normCN01, normCN02,
+      normCN03, normCN04, normCN05, normCN06, normCN07, normCN08, normCN09, normCN10, normHS01, normHS02,
+      normHS03, normHS04, normHS05, normCL01, normCL02, normCL03, normCL04, normCL05, normCL06, normCL07,
+      normAI01, normAI02, normAI08, normXB01Dossier, normAN01, normAN02, normAN03, normAN04, normAN05,
+      normAN06, normHT01, normHT02, normHT03,
+      v12Rule, evalCriterion, evalCriterionWith, evalWith, evalBounded, evalStep, evalStep.evalAll,
+      evalStep.evalAny, v12Env, v12Pred, catalogPredEnv, catalogPredDef, PredId.maxRank,
+      Expr.is,Expr.inMany,ho,hh,hi,hn,hl,hb,Tri.ofBool,triAnd_true_left,triOr_false_left,and_t,
+      or_f,show triNot .f = .t from rfl]
+
+theorem L16_an07 (e : Env) (org : e .S03 = some (.known .org)) :
+    evalCriterion e critAN07 = .na := by
+  simp [critAN07,normAN07,Criterion.ofPrimaryNorm,evalCriterion,evalCriterionWith,evalWith,
+    evalBounded,evalStep,evalStep.evalAll,catalogPredEnv,catalogPredDef,PredId.maxRank,
+    Expr.is,Expr.inMany,L3_na_iff,evalInSet,org,NonEmptyList.mem,and_f]
+
+theorem L16_order_and_refs (e : Env) (org : e .S03 = some (.known .org))
+    (live : e .S04 = some (.known .live)) :
+    let old := legacy.map fun c => (c.id, evalCriterionWith v12Env e (v12Rule c))
+    let current := assess e Core.criteria allSanctionGuides
+    (current.1.2.2, current.2) =
+      (computeFirstThree legacy (fun r => old.lookup r),
+       computeSanctionRefs e allSanctionGuides (fun r => old.lookup r)) := by
+  dsimp only [assess, summarize]
+  rw [← L16_status e org live]
+  have split : Core.criteria = legacy.take 40 ++ critAN07 :: legacy.drop 40 := rfl
+  rw [split, List.map_append, List.map_cons, L16_an07 e org]
+  rfl
 
 end Policy.Proofs

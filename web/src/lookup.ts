@@ -10,7 +10,7 @@ export type Policy = Omit<Preview, 'nodes' | 'tables' | 'questions' | 'rules' | 
   questions: Question[]
   rules: Rule[]
   tables: { not: Tri[], and: Tri[], or: Tri[], decide: Status[] }
-  sources: Record<string, { title: string, url: string }>
+  sources: Record<string, { title: string, url: string, kind: string }>
 }
 
 const code = { F: 0, T: 1, U: 2 }

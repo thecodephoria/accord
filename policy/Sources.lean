@@ -205,52 +205,13 @@ def p0SanctionSources : List SourceId := [.V, .W]
 def p1CriteriaSources : List SourceId := [.A, .I, .J]
 def pendingSources : List SourceId := [.Z]
 
-/-- Sanction reference guides in canonical display order (only active when status = GAP and S04 = LIVE). -/
-def allSanctionGuides : List SanctionGuide :=
-  [ { rule := .CN05
-    , source := .V
-    , pin := "Điều 43 khoản 1 điểm b, c, đ"
-    , guide := "Xác định cụ thể việc ép đồng ý, cài mặc định hoặc thiếu thông tin. Kết quả tự khai chưa xác định vi phạm." }
-  , { rule := .CN06
-    , source := .V
-    , pin := "Điều 43 khoản 1 điểm d"
-    , guide := "Phân biệt cơ chế xin đồng ý không kiểm chứng được với việc thất lạc một bản ghi. Kết quả tự khai chưa xác định vi phạm." }
-  , { rule := .HS02
-    , source := .V
-    , pin := "Điều 55 khoản 1 điểm a–b"
-    , guide := "Tách việc lập, duy trì và gửi. Đối chiếu ngày xử lý đầu tiên, ngoại lệ và chuyển tiếp. Kết quả tự khai chưa xác định vi phạm hay trễ hạn." }
-  , { rule := .XB01
-    , source := .V
-    , pin := "Điều 56 khoản 1 điểm a, b, đ"
-    , guide := "Phân biệt chưa lập, chưa sẵn sàng và chưa gửi. Xác nhận ngày đầu chuyển và ngoại lệ. Kết quả tự khai chưa xác định vi phạm hay trễ hạn." }
-  , { rule := .DL01
-    , source := .W
-    , pin := "Điều 1 khoản 2, Điều 2 khoản 2, Điều 9 khoản 1 điểm a, Điều 35"
-    , guide := "Xác nhận hành vi, chủ thể có nghĩa vụ và thời điểm. Loại trừ phần thuộc nghị định xử phạt về an ninh mạng, bảo vệ dữ liệu cá nhân. Kết quả tự khai chưa xác định vi phạm." }
-  ]
-
-/-- Pending legal schedule for Law 39/2026/QH16 (`Z`). Never mixed into active criteria. -/
-def scheduleZ : PendingScheduleEntry :=
-  { source := .Z
-  , title := "Luật An ninh dữ liệu 39/2026/QH16"
-  , effectiveDate := { year := 2027, month := 7, day := 1 }
-  , cutoffDate := { year := 2027, month := 7, day := 1 }
-  , enableZ := false
-  , reconciledZ := false
-  , rule := "Trước 01/07/2027 bắt buộc enableZ=false. Từ 01/07/2027 chặn mọi bản Phase 1 cũ; chỉ chạy bản thay thế đã duyệt có enableZ=true và reconciledZ=true. Không tự kích hoạt theo đồng hồ thiết bị."
-  , impactedSources := [.D, .N, .H, .P, .G, .K, .R]
-  , impactedRules := [.DL06, .DL07, .AN03, .HT01, .HT02, .HT03]
-  , checkpoints :=
-      [ { pin := "Điều 26 khoản 1–2 (dự kiến)"
-        , summary := "Rà sửa Luật 116 (N) và phần bãi bỏ Điều 23 Luật Dữ liệu (D), kiểm tra mọi dẫn chiếu tới DL06 và DL07." }
-      , { pin := "Điều 27 khoản 1–2 (dự kiến)"
-        , summary := "Tách mốc chuyển tiếp 24/36 tháng theo cấp độ hệ thống 3 và 4–5 cùng tình trạng doanh nghiệp nhỏ và vừa; không suy từ E01." }
-      , { pin := "Điều 28 khoản 1 (dự kiến)"
-        , summary := "Tách văn bản chấp thuận còn hạn, hết hạn và hồ sơ mới gửi khi thay đổi mục đích, loại dữ liệu, bên nhận hoặc quốc gia." }
-      , { pin := "Điều 28 khoản 2 (dự kiến)"
-        , summary := "Tách hồ sơ đã tiếp nhận còn chờ giải quyết trước mốc 01/07/2027 khỏi hồ sơ mới." }
-      ]
-  }
+def provision (s : SourceId) (art : String) (cl pt : Option String := none)
+    (ha : art ≠ "" := by decide) (hc : optNonEmpty cl = true := by decide)
+    (hp : optNonEmpty pt = true := by decide) : Pin :=
+  { source := s, documentVersion := (infoOf s).number, effectiveFrom := (infoOf s).effectiveDate
+    article := some art, clause := cl, point := pt, hHasLocator := rfl, hDateOrder := rfl
+    hVersionNonEmpty := (infoOf s).hNumberNonEmpty
+    hLocatorsNonEmpty := by simp [show optNonEmpty none = true by rfl, hc, hp, show optNonEmpty (some art) = true by simp [optNonEmpty, ha]] }
 
 theorem infoOf_id (s : SourceId) : (infoOf s).id = s := by
   cases s <;> rfl

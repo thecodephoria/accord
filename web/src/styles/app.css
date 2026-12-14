@@ -19,6 +19,7 @@ h2 { margin: 2rem 0 1rem; font-size: 1.45rem }
 h3 { font-size: 1.07rem; margin: 1.25rem 0 .5rem }
 h3:first-child { margin-top: 0 }
 a, .link { color: var(--green); text-underline-offset: .2em }
+li a, .actions a:not([hidden]) { display: inline-block; min-height: 44px; min-width: 44px; padding-block: .65rem }
 a:hover, .link:hover { text-decoration: underline }
 .wrap { width: min(1120px, 91%); margin-inline: auto }
 .bar, .actions, .brand, nav, button, .privacy { display: flex; align-items: center; gap: 1rem }
@@ -67,7 +68,7 @@ summary { color: var(--green); font-weight: 600; cursor: pointer; padding: .65re
 .picker .primary { width: 100%; gap: 1rem; font-size: 1.08rem }
 .privacy { margin-top: 1.1rem; gap: .65rem; align-items: start; color: var(--muted); font-size: .825rem }
 .privacy .icon { color: var(--green); margin-top: .18rem }
-.privacy .link { display: inline; padding: 0; min-height: auto; font-size: inherit }
+.privacy .link { padding: 0; min-height: 44px; font-size: inherit }
 footer { border-top: 1px solid var(--border); padding: 1.5rem 0; color: var(--muted); font-size: .84rem }
 dialog { width: min(38rem, 100%); max-width: 100%; height: 100%; max-height: 100%; margin: 0 0 0 auto; padding: 0 5% 2rem; border: none; color: inherit }
 dialog::backdrop { background: #142f3866 }
@@ -75,7 +76,7 @@ dialog .bar { position: sticky; top: 0; background: white; padding-block: 1rem; 
 dialog h2 { margin: 0 }
 #close { font-size: 1.75rem; width: 44px }
 main > section, #urgent, #notice, .end { max-width: 50rem; margin: 2rem auto }
-#urgent:empty, #notice:empty { display: none }
+#urgent:empty, #notice:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 #urgent, .warning, #notice { padding: 1rem; background: #fff0e5; border-left: .3rem solid #ac4220; color: #803114 }
 #urgent p, .warning p { color: inherit }
 progress { width: 100%; height: .75rem; accent-color: var(--green) }

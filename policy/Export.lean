@@ -1,6 +1,6 @@
 /-
   Policy bundle exporter (`exportPolicy`) and case evaluator (`evalCases`)
-  for DEV02 (SPEC Section 5 & Section 10, schemaVersion=3, manifestVersion=3).
+  for dev02 and core (SPEC Section 5 & Section 10, schemaVersion=3, manifestVersion=3).
 
   Includes a pure, zero-dependency FIPS 180-4 SHA-256 implementation over UTF-8
   bytes so `policySha256` and `guidanceSha256` are computed deterministically
@@ -164,6 +164,21 @@ def dev02Questions : List FactId :=
 def dev02Sanctions : List SanctionGuide :=
   let ruleIds := dev02Criteria.map (·.id)
   allSanctionGuides.filter fun g => ruleIds.contains g.rule
+
+private def profileData (name : String) :
+    IO (BundleMeta × List SourceId × List FactId × List Criterion × List SanctionGuide) := do
+  match name with
+  | "dev02" => return (dev02Meta, dev02Sources, dev02Questions, dev02Criteria, dev02Sanctions)
+  | "core" =>
+    unless Core.closed do throw <| IO.userError "Invalid core dependencies"
+    let bundle := { dev02Meta with
+      edition := name
+      validFrom := Core.startDate.toString
+      validUntilExclusive := Core.endDate.toString
+      enableZ := scheduleZ.enableZ
+      reconciledZ := scheduleZ.reconciledZ }
+    return (bundle, Core.sources, Core.questions, Core.criteria, allSanctionGuides)
+  | _ => throw <| IO.userError s!"Unsupported profile '{name}'"
 
 /-- Mandatory DoD cases that must be verified in DEV02 fixture verification mode. -/
 def mandatoryDev02Cases : List String :=
@@ -665,17 +680,15 @@ private def parseExportArgs : List String → ExportOpts → IO ExportOpts
 def exportPolicyMain (args : List String) : IO UInt32 := do
   let opts ← parseExportArgs args {}
   let prof := opts.profile.getD "dev02"
-  let out := opts.outDir.getD "build/dev02"
+  let out := opts.outDir.getD ("build" / (prof : System.FilePath))
   let catP := opts.catalogPath.getD "data/catalog.json"
   let guidP := opts.guidancePath.getD "data/guidance.json"
-  if prof != "dev02" then
-    throw <| IO.userError
-      s!"Profile '{prof}' is not yet available in DEV02 (only 'dev02' cluster DL01–DL07/XB01/AN03 is modeled; DEV03/DEV04 add 'core' and 'full')."
+  let (bundle, sources, questions, criteria, sanctions) ← profileData prof
   let safeOut ← ensureSafeOutputDir out [catP, guidP]
-  let (qTexts, cTexts) ← loadValidatedCatalogTexts catP dev02Meta dev02Criteria
-  let (guidanceBytes, guidanceSha) ← loadValidatedGuidance guidP dev02Meta
+  let (qTexts, cTexts) ← loadValidatedCatalogTexts catP bundle criteria
+  let (guidanceBytes, guidanceSha) ← loadValidatedGuidance guidP bundle
   let (policyStr, manifestStr) ←
-    buildPolicyAndManifest dev02Meta dev02Sources dev02Questions dev02Criteria dev02Sanctions
+    buildPolicyAndManifest bundle sources questions criteria sanctions
       qTexts cTexts guidanceSha
   IO.FS.createDirAll safeOut
   let policyFile := safeOut / "policy.json"
@@ -685,7 +698,7 @@ def exportPolicyMain (args : List String) : IO UInt32 := do
   IO.FS.writeBinFile guidanceFile guidanceBytes
   IO.FS.writeFile manifestFile manifestStr
   let policySha := Sha256.digestUtf8Hex policyStr
-  IO.println s!"[exportPolicy] profile={prof} rules={dev02Criteria.length} questions={dev02Questions.length}"
+  IO.println s!"[exportPolicy] profile={prof} rules={criteria.length} questions={questions.length}"
   IO.println s!"[exportPolicy] wrote {policyFile} (sha256={policySha})"
   IO.println s!"[exportPolicy] wrote {guidanceFile} (sha256={guidanceSha})"
   IO.println s!"[exportPolicy] wrote {manifestFile}"
@@ -717,10 +730,6 @@ private def stageStr (env : Env) : String :=
   | some (.known v) => KnownChoice.toCode .S04 v
   | _ => "UNKNOWN"
 
-private def countResults (results : List (RuleId × Result)) : List (String × Nat) :=
-  Result.all.map fun res =>
-    (res.toCode, results.foldl (fun acc (_, r) => if r == res then acc + 1 else acc) 0)
-
 private def evaluateCase
     (questions : List FactId)
     (criteria : List Criterion)
@@ -748,23 +757,14 @@ private def evaluateCase
     let (nodes, roots) := compileBatch allExprs
     let vals := evalNodes env nodes
     let rootsArr := roots.toArray
-    let mut results : List (RuleId × Result) := []
-    for (c, idx) in criteria.zipIdx do
-      let direct := evalCriterion env c
+    let ((results, counts, firstThree), sRefs) := assess env criteria sanctions
+    for ((rid, direct), idx) in results.zipIdx do
       let base := 4 * idx
-      let s := vals.getD rootsArr[base]! .u
-      let e := vals.getD rootsArr[base + 1]! .u
-      let r := vals.getD rootsArr[base + 2]! .u
-      let ch := vals.getD rootsArr[base + 3]! .u
-      let viaGraph := lookupDecide s e r ch
+      let value := fun i => vals.getD rootsArr[base + i]! .u
+      let viaGraph := lookupDecide (value 0) (value 1) (value 2) (value 3)
       if direct != viaGraph then
         throw <| IO.userError
-          s!"Graph/direct parity mismatch on {c.id.toCode}: direct={direct.toCode} vs graph={viaGraph.toCode}"
-      results := results ++ [(c.id, direct)]
-    let statusOf := fun rid => results.lookup rid
-    let counts := countResults results
-    let firstThree := computeFirstThree criteria statusOf
-    let sRefs := computeSanctionRefs env sanctions statusOf
+          s!"Graph/direct parity mismatch on {rid.toCode}: direct={direct.toCode} vs graph={viaGraph.toCode}"
     return (visible, "REPORT", [], entityKindStr env, stageStr env, results, counts, firstThree, sRefs)
   | none =>
     return (visible, "INCOMPLETE", ["S01"], "UNKNOWN", "UNKNOWN", [], [], [], [])
@@ -892,11 +892,9 @@ private def caseOutputToJson
 def evalCasesMain (args : List String) : IO UInt32 := do
   let opts ← parseEvalArgs args {}
   let prof := opts.profile.getD "dev02"
-  if prof != "dev02" then
-    throw <| IO.userError
-      s!"Profile '{prof}' is not yet available in DEV02 (use --profile dev02; DEV03/DEV04 add 'core' and 'full')."
+  let (_, _, questions, criteria, sanctions) ← profileData prof
   let strictVerify := opts.verifyMode != .evalOnly
-  let casesPath : System.FilePath := opts.positional.headD "data/cases.json"
+  let casesPath : System.FilePath := opts.positional.headD (if prof == "core" then "data/core-cases.json" else "data/cases.json")
   let outPath : Option System.FilePath := opts.positional.tail.head?
   let safeOutPath : Option System.FilePath ← match outPath with
     | some out =>
@@ -935,7 +933,7 @@ def evalCasesMain (args : List String) : IO UInt32 := do
     let answersJson ← IO.ofExcept (getObjField? cj "answers")
     let (answerKeys, rawEnv) ← IO.ofExcept (parseAnswersEnv answersJson)
     let (visible, mode, errs, ek, st, byRule, counts, firstThree, sRefs) ←
-      evaluateCase dev02Questions dev02Criteria dev02Sanctions rawEnv
+      evaluateCase questions criteria sanctions rawEnv
     if strictVerify then
       let answerSetOk :=
         answerKeys.length == visible.length &&
@@ -948,7 +946,11 @@ def evalCasesMain (args : List String) : IO UInt32 := do
       let expMode ← IO.ofExcept (getStrField? expJson "mode")
       if mode != expMode then
         throw <| IO.userError s!"Case {caseId}: mode={mode} != expected={expMode}"
-      if mode == "CONFLICT" then
+      if prof == "core" then
+        let actual := caseOutputToJson caseId mode ek st errs byRule counts firstThree sRefs
+        if actual != expJson.setObjVal! "id" (Json.str caseId) then
+          throw <| IO.userError s!"Case {caseId} differs from core expectation: {actual.compress}"
+      else if mode == "CONFLICT" then
         let expErrsArr ← IO.ofExcept (getObjField? expJson "errors" >>= Json.getArr?)
         let mut expErrs : List String := []
         for ej in expErrsArr do
@@ -981,7 +983,7 @@ def evalCasesMain (args : List String) : IO UInt32 := do
       if caseId == "T01" then
         let envX06U := rawEnv.set .X06 (some .u)
         let (_, m2, _, _, _, r2, _, _, s2) ←
-          evaluateCase dev02Questions dev02Criteria dev02Sanctions envX06U
+          evaluateCase questions criteria sanctions envX06U
         if m2 != "REPORT" then
           throw <| IO.userError s!"T01(X06=U) expected mode=REPORT, got {m2}"
         let xbStatus := (r2.lookup .XB01).map Result.toCode
@@ -992,16 +994,19 @@ def evalCasesMain (args : List String) : IO UInt32 := do
         checkedT01X06U := true
     outCases := outCases.push (caseOutputToJson caseId mode ek st errs byRule counts firstThree sRefs)
   if strictVerify then
-    for reqId in mandatoryDev02Cases do
+    let required := if prof == "core" then (List.range 120).map fun i =>
+        (if i < 9 then "T0" else "T") ++ toString (i+1)
+      else mandatoryDev02Cases
+    for reqId in required do
       if !seenCaseIds.contains reqId then
-        throw <| IO.userError s!"Missing mandatory DEV02 DoD case '{reqId}' in {casesPath}"
+        throw <| IO.userError s!"Missing mandatory {prof} DoD case '{reqId}' in {casesPath}"
     if !checkedT01X06U then
-      throw <| IO.userError "Mandatory DEV02 mutation test T01(X06=U) did not execute"
+      throw <| IO.userError "Mandatory mutation test T01(X06=U) did not execute"
   if let some out := safeOutPath then
     if let some parent := out.parent then
       IO.FS.createDirAll parent
     IO.FS.writeFile out (Json.arr outCases |>.pretty |>.append "\n")
-  IO.println s!"[evalCases] profile={prof} strictVerify={strictVerify} processed={seenCaseIds.length} cases (9 DEV02 rules + graph parity + T01(X06=U)={checkedT01X06U})"
+  IO.println s!"[evalCases] profile={prof} strictVerify={strictVerify} processed={seenCaseIds.length} cases ({criteria.length} rules + graph parity + T01(X06=U)={checkedT01X06U})"
   return 0
 
 end Policy.Export
