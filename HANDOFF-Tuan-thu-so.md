@@ -1,6 +1,6 @@
 # HANDOFF · Kế hoạch bàn giao triển khai Tự đánh giá tuân thủ số (Phiên bản 1.3)
 
-**Ngày lập:** 14/12/2026 · **Commit cơ sở:** `1266e14` (`main`) · **Cập nhật tiến độ:** 14/12/2026 (đã gộp `WEB01` vào `main` tại `d9fd7fc`)
+**Ngày lập:** 14/12/2026 · **Commit cơ sở:** `1266e14` (`main`) · **Cập nhật tiến độ:** 14/12/2026 (`WEB03` và `OPS01` nội bộ trên `codex/web03-pdf-ops01`)
 
 **Đồng bộ với:** [ADR-001](ADR-001.md) · [ADR-002](ADR-002.md) · [PRD 1.3](PRD-Tuan-thu-so.md) · [SPEC 1.3](SPEC-Tuan-thu-so.md)  
 **Gói mục tiêu:** `vn-2026.12.14-draft.4` (`schemaVersion=3`, `manifestVersion=3`, `guidance` v2)
@@ -44,9 +44,9 @@
 | **`DATA01`** | W1 | Đã commit `main` (`f6ce555`) | **Hoàn thành (`M1` draft)** | Đạt DoD: đủ 11 tệp đúng phạm vi (`catalog`: 15 nguồn, 45 điều kiện, 74 câu, 4 mâu thuẫn, 49 tiêu chí; `guidance` v2: 4 flows, 13 biến thể, 2 dossiers, 8 tips; 120 ca `full` + `core`: 113 `REPORT` / 5 `CONFLICT` / 1 `OUT` / 1 `UNSURE`; 20 ca biên `B01–B20`; `T01`/`T101`/`T102`/`T108` khớp đặc tả). `npm run validate:catalog`, `npm run validate:scaffold`, `npm run typecheck`, `node qa/verify-preview.mjs` và `--random` (10.000 lượt, seed `14122026`, `49/49` luật) đều thoát `0`. Giữ `state="draft"`, `reviewed=false`; `CR-02` (`Mẫu số 01b`) và ghi chú 24h/6h ở `AN05` đã đưa vào dữ liệu, còn `CR-01`/`CR-03`/`CR-04`/`LAW01-F01`–`F03` chưa áp hết (chốt ở Wave 3 trước `M5`). |
 | **`DEV02`** | W2 | Đã commit trên `main` (`584bcb8`) | **Đã tích hợp mã** | Lõi Lean 4, chứng minh và các lệnh xuất bảng, chạy ca kiểm thử đã có trong kho. |
 | **`WEB01`** | W2 | Đã gộp `main` (`d9fd7fc`) | **Hoàn thành** | Đạt 120 ca `full`, 120 ca `core`, 20 ca `B01–B20` và 81 hàng quyết định. Báo cáo `T01` và `T101` khớp toàn bộ. Các luồng trình duyệt bắt buộc và `QA03` đã đạt. |
-| **`WEB03`** | W2 | Chưa tích hợp | **Mở khóa** | Đã có kiểu `Report` trong `web/src/types.ts` và hai báo cáo mẫu. |
-| **`OPS01`** | W3 | Chưa bắt đầu | **Mở khóa (có thể chạy song song từ Wave 2)** | Chỉ phụ thuộc `LAW01`; vùng tệp độc lập (`docs/website-self-audit.md`, `docs/privacy-notice-draft.md`, `web/public/_headers`). |
-| **`WEB02`** | W3 | Chưa tích hợp | **Chờ `WEB03`** | Đã có giao diện và bộ đánh giá từ `WEB01`. |
+| **`WEB03`** | W2 | `e094c28` | **Hoàn thành mô-đun** | Đã kiểm tra PDF, phông và CSS in trên bản thử. Ghép nút tải, vòng đời URL và xuất mẫu chính thức thuộc `WEB02`. |
+| **`OPS01`** | W3 | `f12b40f` | **Hoàn thành phạm vi nội bộ** | [Phiếu kiểm kê](docs/website-self-audit.md), [thông báo](docs/privacy-notice-draft.md) và [header](web/public/_headers). Chờ xác nhận domain, log và đầu mối trên Cloudflare Pages trước phát hành. |
+| **`WEB02`** | W3 | Chưa tích hợp | **Mở khóa trên nhánh WEB03** | Tiếp nhận `WEB01` và `makePdf` từ `e094c28`. |
 | **`DEV03`, `QA01a`–`LAW03`** | W3–5 | Chưa tích hợp | **Theo cổng của từng task** | Xem các phụ thuộc và điều kiện nghiệm thu ở thẻ tương ứng. |
 
 ### 10 bất biến bắt buộc cho mọi thành viên / Agent nhận task
@@ -272,6 +272,7 @@ Chọn đúng tầng model và mức suy luận (`reasoning effort`) ngay từ l
 #### `LAW02` · Rà pháp lý các nhánh mới bản 1.2 & mở rộng chủ thể / giai đoạn bản 1.3
 
 - **Trạng thái (14/12/2026):** **Đã hoàn thành rà và gộp vào `main` (`d58e991`)** *(9 dòng `pending_law01` đã được `LAW01` đối chiếu xong; 118 dòng giữ `approvalStatus=pending` chờ `LAW03`, và 10 phiếu `CR-01`–`CR-10` cùng 3 ghi nhận `LAW01-F01`–`F03` cần Luật sư / Chủ sản phẩm chốt phương án)*
+- **Đối chiếu khi nghiệm thu WEB03** · `node qa/verify-preview.mjs` khớp 118 dòng với danh mục. Kiểm tra CSV có 118 nhận xét, 110 dòng mang nhãn rà LAW02, đủ 10 mã CR và không còn `pending_law01`. Không thay đổi phê duyệt.
 - **Mốc / Wave:** Rà soát nội dung pháp lý · **Wave 1–2** · **Làm song song với:** `DATA01`, `DEV02`, `WEB01`, `WEB03`
 - **Model & Reasoning khuyến cáo:** `Claude Opus 4.6` / `Gemini Pro` / `GPT-5.4` · **Reasoning: `xhigh`** + **Bắt buộc luật sư / chủ nội dung pháp lý ký duyệt** *(phân tích các ranh giới chủ thể tinh vi nhất của bản 1.3 như hộ kinh doanh vs cá nhân chưa đăng ký, dữ liệu hành vi nhạy cảm, vai trò nhà cung cấp AI cá nhân và chế độ `PRE_BETA`)*
 - **Phụ thuộc:** `LAW01` · **Mở khóa:** Hiệu chỉnh câu chữ cho `DEV03`/`WEB02` và cổng duyệt `LAW03`
@@ -359,7 +360,9 @@ Chọn đúng tầng model và mức suy luận (`reasoning effort`) ngay từ l
 
 #### `WEB03` · Xây dựng trình xuất PDF cục bộ (`pdf-lib` + phông tiếng Việt nhúng) và CSS in dự phòng
 
-- **Trạng thái (14/12/2026):** **Mở khóa (sẵn sàng tách worktree từ `f6ce555`)**
+- **Trạng thái (14/12/2026)** · Đã hoàn thành mô-đun tại `e094c28`. Xuất trực tiếp từ `Report` sau khi kiểm tra gói, nhúng hai phông Be Vietnam Pro rút gọn và nạp CSS in qua `web/src/pdf.ts`. Khi ghép giao diện, nhập tĩnh mô-đun này lúc tải trang. Trước khi in, `WEB02` cần dựng đủ danh sách vì DOM hiện chỉ chứa các thẻ khớp bộ lọc.
+- **Kiểm tra** · `npm run typecheck`, `npm test -- tests/pdf.test.ts` (4/4), `npm run build` và bản Vite nội bộ gắn tạm trình xuất bằng Playwright. Bản thử gồm ứng dụng, thư viện và phông đạt 612.645 byte gzip. Chromium 158.0.8127.18 trên macOS, ngoại tuyến sau HOME, 30 lượt tạo T34 kéo dài ghi chú SC01 thêm 500 câu (32 trang), p95 theo lượt thứ 29 khi xếp tăng dần là 466 ms. Chưa đo trên điện thoại.
+- **Đọc lại PDF** · PyMuPDF kiểm tra T01, T19, T30, T34, T42, T101, T102, T103, T116, T01 core và bản dài. Đủ 49 hoặc 44 mã, lề, nhãn, giờ Việt Nam, số đếm, điều kiện, URL và tiếng Việt. T101 và T116 không có khối hay liên kết chế tài. Kiểm tra ảnh trang bằng Poppler và bản in dự phòng T01 đủ 49 mã. T01 dài 10 trang, T101 dài 14 trang. Tệp mẫu trong kho giữ nguyên đến `WEB02`.
 
 - **Mốc / Wave:** Phần xuất báo cáo `M4` · **Wave 2** · **Làm song song với:** `DEV02`, `WEB01`, `LAW02`
 - **Model & Reasoning khuyến cáo:** `Claude Sonnet 4.6` / `GPT-5.4 (Codex)` / `Gemini Pro` · **Reasoning: `high`** *(tính toán tọa độ đo dòng, ngắt trang, lặp đầu bảng cho tiếng Việt có dấu bằng `pdf-lib` + `fontkit` mà không chụp DOM)*
@@ -431,7 +434,8 @@ Chọn đúng tầng model và mức suy luận (`reasoning effort`) ngay từ l
 
 #### `OPS01` · Tự kiểm toán nghĩa vụ pháp lý của chính website, thông báo riêng tư thật & cấu hình Security Headers
 
-- **Trạng thái (14/12/2026):** **Mở khóa (đủ tiền đề `LAW01`; có thể chạy song song ngay cùng Wave 2)**
+- **Trạng thái (14/12/2026)** · Đã xong phần nội bộ tại `f12b40f`. Máy chủ tĩnh dùng bốn header từ bản dựng. Chromium tải JS, CSS, phông nhúng và chặn cả hai phép thử fetch cùng nguồn, khác nguồn. Không phát sinh yêu cầu mạng khi tạo PDF ngoại tuyến.
+- **Giới hạn vận hành** · Chưa triển khai. Chỉ cho phép xem lượt xem trang và khách duy nhất ước tính dưới dạng tổng hợp ở hạ tầng, không gắn beacon hay gửi sự kiện từ ứng dụng. Chủ vận hành đối chiếu [phiếu OPS01](docs/website-self-audit.md) trên Cloudflare Pages và xác nhận log thực tế, căn cứ xử lý, thông báo và đầu mối trước `LAW03`/M6.
 
 - **Mốc / Wave:** Tiền đề bắt buộc cho `M6` · **Wave 3** · **Làm song song với:** `DEV03`, `WEB02`
 - **Model & Reasoning khuyến cáo:** `Claude Sonnet 4.6` / `Gemini Pro` / `GPT-5.4` · **Reasoning: `medium` → `high`** + **Chủ vận hành website xác nhận** *(`medium` khi tạo `_headers` CSP và khung biểu mẫu; nâng lên `high` cùng người vận hành khi rà cấu hình log thực tế của hosting/CDN theo Luật 91 & Luật 116)*
