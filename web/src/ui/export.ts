@@ -1,5 +1,6 @@
 import '../styles/print.css'
 import { guidance } from '../gate'
+import { makeMarkdown } from '../markdown'
 import { openFindings } from '../report'
 import type { Report } from '../types'
 import { button, details, el, elClass, svgIcon } from './dom'
@@ -9,17 +10,22 @@ export const pdfReady = import('../pdf').then(module => module.makePdf, () => un
 
 let generation = 0
 let url: string | undefined
+let mdUrl: string | undefined
 let expiry: number | undefined
 
 export function cancelExport() {
   generation++
   window.clearTimeout(expiry)
   if (url) URL.revokeObjectURL(url)
+  if (mdUrl) URL.revokeObjectURL(mdUrl)
   url = undefined
+  mdUrl = undefined
 }
 
 export function exportControls(report: Report, current: () => boolean, printAll: () => void) {
-  const filename = 'tu-danh-gia-' + report.generatedAt.slice(0, 10) + '.pdf'
+  const dateStamp = report.generatedAt.slice(0, 10)
+  const filename = 'tu-danh-gia-' + dateStamp + '.pdf'
+  const mdFilename = 'tu-danh-gia-' + dateStamp + '.md'
   const openCount = openFindings(report.findings).length
   const priorityCount = report.firstThree.length
   const flowLabel = guidance.flows.find(f => f.id === report.flowKind)?.label ?? 'Hoạt động đang xét'
@@ -32,6 +38,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   status.setAttribute('aria-live', 'polite')
 
   const download = button('Tải PDF', save, 'primary')
+  const downloadMd = button('Tải Markdown (.md)', saveMarkdown)
   const open = el('a', svgIcon('external', 'icon icon-xs'), el('span', 'Mở PDF để lưu'))
   open.className = 'btn export-open-link'
   open.target = '_blank'
@@ -39,7 +46,30 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   open.hidden = true
   open.onclick = () => current()
   const print = button('In để lưu PDF', () => { if (current()) printAll() })
-  const actions = elClass('div', 'actions export-actions', download, open, print)
+  const actions = elClass('div', 'actions export-actions', download, downloadMd, open, print)
+
+  async function saveMarkdown() {
+    if (downloadMd.disabled || !current()) return
+    const token = generation
+    downloadMd.disabled = true
+    status.textContent = 'Đang tạo tệp Markdown trong tab này…'
+    try {
+      const text = await makeMarkdown(report)
+      if (generation !== token || !current()) return
+      if (mdUrl) URL.revokeObjectURL(mdUrl)
+      mdUrl = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
+      const link = el('a')
+      link.href = mdUrl
+      link.download = mdFilename
+      link.click()
+      status.textContent = `Đã tạo tệp Markdown (${mdFilename}).`
+    } catch {
+      if (generation !== token || !current()) return
+      status.textContent = 'Không tạo được tệp Markdown. Hãy thử lại.'
+    } finally {
+      if (generation === token) downloadMd.disabled = false
+    }
+  }
 
   async function save() {
     if (download.disabled || !current()) return
@@ -100,8 +130,9 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     'dl',
     'export-preview-grid',
     elClass('div', 'export-preview-row', el('dt', 'Tệp A4 tạo cục bộ'), el('dd', elClass('span', 'export-mono', filename))),
+    elClass('div', 'export-preview-row', el('dt', 'Tệp Markdown cùng cấu trúc'), el('dd', elClass('span', 'export-mono', mdFilename))),
     elClass('div', 'export-preview-row', el('dt', 'Hồ sơ áp dụng'), el('dd', `${flowLabel} · ${entityLabel} · ${stageLabel} (${report.edition})`)),
-    elClass('div', 'export-preview-row', el('dt', 'Nội dung chính'), el('dd', `Trang 1 tổng quan (${sc01Active ? 'kèm cảnh báo SC01, ' : ''}6 số liệu, ${priorityCount} việc ưu tiên) · ${openCount} thẻ việc mở · Bảng tiêu chí còn lại, gợi ý vận hành & văn bản đối chiếu`)),
+    elClass('div', 'export-preview-row', el('dt', 'Nội dung chính'), el('dd', `Trang 1 tổng quan (${sc01Active ? 'kèm cảnh báo SC01, ' : ''}6 số liệu, ${priorityCount} việc ưu tiên) · Bản đồ vấn đề theo lĩnh vực & ${openCount} thẻ việc mở · Bảng tiêu chí còn lại, gợi ý vận hành & văn bản đối chiếu`)),
     elClass(
       'div',
       'export-preview-row',

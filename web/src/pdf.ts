@@ -1,83 +1,63 @@
-import { dossierLabel } from './guidance'
 import fontkit from '@pdf-lib/fontkit'
-import { PageSizes, PDFDocument, PDFString, rgb, type PDFPage, type RGB } from 'pdf-lib'
+import { LineCapStyle, PageSizes, PDFDocument, PDFString, rgb, type PDFFont, type PDFPage, type RGB } from 'pdf-lib'
 import regular from './assets/fonts/BeVietnamPro-Regular.ttf?inline'
 import semibold from './assets/fonts/BeVietnamPro-SemiBold.ttf?inline'
-import { guidance, policy, profiles, ready } from './gate'
-import { openFindings } from './report'
+import { policy, ready } from './gate'
+import { buildReportDoc, STATUS_ORDER } from './report-doc'
 import type { Finding, Report, Status } from './types'
 
 const [width, height] = PageSizes.A4
-// Margins >= 15 mm (42.52 pt): top/side 45 pt (~15.9 mm), bottom footer baseline at 48 pt (~16.9 mm).
-const margin = 45
-const top = 76
-const bottom = height - 74
+// Generous Swiss margins >= 15 mm (42.52 pt): 48 pt (~16.9 mm) sides; header text at 44 pt; footer baseline at 44.5 pt.
+const margin = 48
+const top = 78
+const bottom = height - 68
 const span = width - 2 * margin
 
-const ink = rgb(0.043, 0.082, 0.149)
-const inkSecondary = rgb(0.2, 0.255, 0.333)
-const muted = rgb(0.278, 0.333, 0.412)
-const indigo = rgb(0.106, 0.231, 0.784)
-const canvasTint = rgb(0.961, 0.969, 0.98)
-const white = rgb(1, 1, 1)
-const line = rgb(0.835, 0.871, 0.914)
-
-interface StatusPalette {
-  ink: RGB
-  bg: RGB
-  border: RGB
-  symbol: string
+function hex(h: string): RGB {
+  const n = parseInt(h.slice(1), 16)
+  return rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255)
 }
 
-const STATUS_STYLE: Record<Status, StatusPalette> = {
-  GAP: {
-    ink: rgb(0.604, 0.106, 0.106),
-    bg: rgb(0.996, 0.945, 0.945),
-    border: rgb(0.937, 0.753, 0.753),
-    symbol: '[!]',
-  },
-  REVIEW: {
-    ink: rgb(0.541, 0.294, 0.031),
-    bg: rgb(1, 0.969, 0.902),
-    border: rgb(0.929, 0.816, 0.584),
-    symbol: '[~]',
-  },
-  UNKNOWN: {
-    ink: rgb(0.337, 0.196, 0.541),
-    bg: rgb(0.957, 0.937, 0.988),
-    border: rgb(0.831, 0.765, 0.933),
-    symbol: '[?]',
-  },
-  OK: {
-    ink: rgb(0.043, 0.42, 0.322),
-    bg: rgb(0.918, 0.969, 0.949),
-    border: rgb(0.655, 0.859, 0.792),
-    symbol: '[+]',
-  },
-  EXEMPT: {
-    ink: rgb(0.118, 0.302, 0.471),
-    bg: rgb(0.929, 0.957, 0.984),
-    border: rgb(0.722, 0.82, 0.918),
-    symbol: '[-]',
-  },
-  NA: {
-    ink: rgb(0.278, 0.333, 0.412),
-    bg: rgb(0.945, 0.961, 0.976),
-    border: rgb(0.796, 0.835, 0.882),
-    symbol: '[·]',
-  },
+// Calm daylight palette from DESIGN.md
+const C = {
+  obsidian: hex('#0b1526'),
+  onDark: hex('#f8fafc'),
+  onDarkMuted: hex('#b4c4d8'),
+  onDarkAccent: hex('#bfd6ff'),
+  ink: hex('#0b1526'),
+  ink2: hex('#334155'),
+  muted: hex('#475569'),
+  subtleMuted: hex('#64748b'),
+  indigo: hex('#1b3bc8'),
+  hairline: hex('#e6ebf2'),
+  border: hex('#d5dee9'),
+  subtle: hex('#f6f8fb'),
+  zeroFill: hex('#fafbfd'),
+  white: hex('#ffffff'),
+}
+
+interface StatusTone {
+  ink: RGB
+  bg: RGB
+  line: RGB
+}
+
+const TONE: Record<Status, StatusTone> = {
+  GAP: { ink: hex('#9a1b1b'), bg: hex('#fef2f2'), line: hex('#f1c5c5') },
+  REVIEW: { ink: hex('#8a4b08'), bg: hex('#fff8ea'), line: hex('#efd59d') },
+  UNKNOWN: { ink: hex('#56328a'), bg: hex('#f6f2fd'), line: hex('#d9c9f0') },
+  OK: { ink: hex('#0b6b52'), bg: hex('#edf8f3'), line: hex('#b2dfcf') },
+  EXEMPT: { ink: hex('#1e4d78'), bg: hex('#eff5fc'), line: hex('#c0d6ec') },
+  NA: { ink: hex('#475569'), bg: hex('#f3f6f9'), line: hex('#d3dce6') },
 }
 
 function cleanText(text: string): string {
   return text.normalize('NFC').replaceAll('∈', ' thuộc ').replaceAll('→', '->')
 }
 
-function action(f: Finding) {
-  return f.status === 'UNKNOWN' ? 'Nếu xác minh còn thiếu, hãy đối chiếu hướng dẫn sau. ' + f.action : f.action
-}
-
-function cites(f: Finding) {
-  return f.cites.map(c => c.source + ' ' + c.pin).join(' · ')
+function roundedPath(w: number, h: number, r: number): string {
+  const rr = Math.min(r, w / 2, h / 2)
+  return `M ${rr} 0 H ${w - rr} Q ${w} 0 ${w} ${rr} V ${h - rr} Q ${w} ${h} ${w - rr} ${h} H ${rr} Q 0 ${h} 0 ${h - rr} V ${rr} Q 0 0 ${rr} 0 Z`
 }
 
 export async function makePdf(report: Report): Promise<Uint8Array> {
@@ -86,475 +66,929 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
   doc.registerFontkit(fontkit)
   const font = await doc.embedFont(regular)
   const bold = await doc.embedFont(semibold)
-  const { findings, stage, entityKind, edition, counts } = report
-  const labels = policy.statusLabels
+  const d = buildReportDoc(report)
+  const { findings, edition, counts } = report
+  const labels = d.labels
   let page!: PDFPage
   let y = top
 
-  function wrap(text: string, size = 10, limit = span, face = font, firstLineOffset = 0): string[] {
+  // Editorial wrap: glues citations/codes/middle-dots, wraps URLs cleanly at delimiters, prevents 1-word widows.
+  function wrap(text: string, size = 10, limit = span, face: PDFFont = font, antiWidow = true): string[] {
     const lines: string[] = []
     const space = face.widthOfTextAtSize(' ', size)
-    for (const [pIdx, paragraph] of cleanText(text).split(/\r?\n/).entries()) {
+    for (const paragraph of cleanText(text).split(/\r?\n/)) {
+      const rawWords = paragraph.trim().split(/\s+/).filter(Boolean)
+      if (!rawWords.length) {
+        lines.push('')
+        continue
+      }
+
+      const tokens: string[] = []
+      for (let i = 0; i < rawWords.length; i++) {
+        const cur = rawWords[i]
+
+        if ((cur === '·' || cur === '—') && tokens.length > 0) {
+          const joined = `${tokens[tokens.length - 1]} ${cur}`
+          if (face.widthOfTextAtSize(joined, size) <= limit) {
+            tokens[tokens.length - 1] = joined
+            continue
+          }
+        }
+        if (cur === 'Bộ' && rawWords[i + 1] === 'Công' && rawWords[i + 2]?.startsWith('an')) {
+          const joined = `${cur} ${rawWords[i + 1]} ${rawWords[i + 2]}`
+          if (face.widthOfTextAtSize(joined, size) <= limit) {
+            tokens.push(joined)
+            i += 2
+            continue
+          }
+        }
+        if (i + 2 < rawWords.length && cur === 'Mẫu' && rawWords[i + 1] === 'số' && rawWords[i + 2].length <= 10) {
+          const joined = `${cur} ${rawWords[i + 1]} ${rawWords[i + 2]}`
+          if (face.widthOfTextAtSize(joined, size) <= limit) {
+            tokens.push(joined)
+            i += 2
+            continue
+          }
+        }
+        if (i + 2 < rawWords.length && /^[A-Z]$/.test(cur) && rawWords[i + 1] === 'Điều') {
+          const joined = `${cur} ${rawWords[i + 1]} ${rawWords[i + 2]}`
+          if (face.widthOfTextAtSize(joined, size) <= limit) {
+            tokens.push(joined)
+            i += 2
+            continue
+          }
+        }
+        if (
+          i + 1 < rawWords.length &&
+          /^(Điều|khoản|điểm|Mẫu|mục|NĐ|Luật|số)$/i.test(cur) &&
+          rawWords[i + 1].length <= 14
+        ) {
+          const joined = `${cur} ${rawWords[i + 1]}`
+          if (face.widthOfTextAtSize(joined, size) <= limit) {
+            tokens.push(joined)
+            i++
+            continue
+          }
+        }
+        if (i + 1 < rawWords.length && /^\(?[A-Z]{1,2}\d{2}:$/.test(cur) && rawWords[i + 1].length <= 16) {
+          const joined = `${cur} ${rawWords[i + 1]}`
+          if (face.widthOfTextAtSize(joined, size) <= limit) {
+            tokens.push(joined)
+            i++
+            continue
+          }
+        }
+        tokens.push(cur)
+      }
+
+      const paraLines: string[] = []
       let row = ''
       let used = 0
-      const lineLimit = () => (pIdx === 0 && lines.length === 0 ? Math.max(40, limit - firstLineOffset) : limit)
-      for (const word of paragraph.trim().split(/\s+/)) {
-        if (!word) continue
+      for (const word of tokens) {
         const length = face.widthOfTextAtSize(word, size)
-        const maxW = lineLimit()
-        if (row && used + space + length <= maxW) {
+        if (row && used + space + length <= limit) {
           row += ' ' + word
           used += space + length
           continue
         }
-        if (row) lines.push(row)
-        const nextMax = lineLimit()
-        if (length <= nextMax) {
+        if (row) paraLines.push(row)
+        if (length <= limit) {
           row = word
           used = length
           continue
         }
-        // Long URLs can span lines without changing the link target.
+        const chunks = word.split(/(?<=[/\-_?&=])/).filter(Boolean)
         row = ''
         used = 0
-        for (const char of word) {
-          const advance = face.widthOfTextAtSize(char, size)
-          const charMax = lineLimit()
-          if (used + advance > charMax && row) {
-            lines.push(row)
-            row = ''
-            used = 0
+        for (const chunk of chunks) {
+          const cw = face.widthOfTextAtSize(chunk, size)
+          if (row && used + cw <= limit) {
+            row += chunk
+            used += cw
+            continue
           }
-          row += char
-          used += advance
+          if (row) paraLines.push(row)
+          if (cw <= limit) {
+            row = chunk
+            used = cw
+            continue
+          }
+          row = ''
+          used = 0
+          for (const char of chunk) {
+            const adv = face.widthOfTextAtSize(char, size)
+            if (used + adv > limit && row) {
+              paraLines.push(row)
+              row = ''
+              used = 0
+            }
+            row += char
+            used += adv
+          }
         }
       }
-      lines.push(row)
+      if (row) paraLines.push(row)
+
+      if (antiWidow && paraLines.length >= 2) {
+        const lastIdx = paraLines.length - 1
+        const prevWords = paraLines[lastIdx - 1].split(' ')
+        const lastWords = paraLines[lastIdx].split(' ')
+        if (lastWords.length === 1 && lastWords[0].length <= 11 && prevWords.length >= 4) {
+          const moved = prevWords[prevWords.length - 1]
+          if (moved !== '·' && moved !== '—') {
+            const candLast = `${moved} ${paraLines[lastIdx]}`
+            const candPrev = prevWords.slice(0, -1).join(' ')
+            if (
+              face.widthOfTextAtSize(candLast, size) <= limit &&
+              face.widthOfTextAtSize(candPrev, size) >= limit * 0.45
+            ) {
+              paraLines[lastIdx - 1] = candPrev
+              paraLines[lastIdx] = candLast
+            }
+          }
+        }
+      }
+      lines.push(...paraLines)
     }
     return lines
   }
 
-  function draw(text: string, x: number, at: number, size = 10, face = font, color = ink) {
+  function truncateLines(text: string, size: number, limit: number, maxLines: number, face: PDFFont = font): string[] {
+    const all = wrap(text, size, limit, face, false)
+    if (all.length <= maxLines) return all
+    const kept = all.slice(0, maxLines)
+    let last = kept[maxLines - 1]
+    while (last.length > 1 && face.widthOfTextAtSize(last + '…', size) > limit) {
+      const sp = last.lastIndexOf(' ')
+      last = sp > 0 ? last.slice(0, sp) : last.slice(0, -1)
+    }
+    kept[maxLines - 1] = last.replace(/[.,;:\s]+$/, '') + '…'
+    return kept
+  }
+
+  function draw(text: string, x: number, at: number, size = 10, face: PDFFont = font, color: RGB = C.ink) {
     if (!text) return
-    page.drawText(cleanText(text), { x, y: height - at - size, size, font: face, color })
+    const safe = Math.max(8.5, size)
+    page.drawText(cleanText(text), { x, y: height - at - safe, size: safe, font: face, color })
   }
 
-  function rule(at: number, color = line, thickness = 0.7) {
-    page.drawLine({
-      start: { x: margin, y: height - at },
-      end: { x: width - margin, y: height - at },
-      thickness,
-      color,
-    })
+  function caps(text: string, x: number, at: number, size = 8.5, color: RGB = C.muted, face: PDFFont = bold) {
+    draw(text.toLocaleUpperCase('vi-VN'), x, at, size, face, color)
   }
 
-  function box(x: number, at: number, w: number, h: number, fill?: RGB, border?: RGB, leftAccent?: RGB) {
-    page.drawRectangle({
+  function rule(at: number, color: RGB = C.hairline, x = margin, w = span, thickness = 0.55) {
+    page.drawLine({ start: { x, y: height - at }, end: { x: x + w, y: height - at }, thickness, color })
+  }
+
+  function surface(x: number, at: number, w: number, h: number, fill: RGB, stroke?: RGB, r = 2) {
+    page.drawSvgPath(roundedPath(w, h, r), {
       x,
-      y: height - at - h,
-      width: w,
-      height: h,
+      y: height - at,
       color: fill,
-      borderColor: border,
-      borderWidth: border ? 0.75 : 0,
+      borderColor: stroke,
+      borderWidth: stroke ? 0.55 : 0,
     })
-    if (leftAccent) {
-      page.drawRectangle({
-        x,
-        y: height - at - h,
-        width: 3.5,
-        height: h,
-        color: leftAccent,
-      })
+  }
+
+  // Native single-weight vector icons matching web/src/ui/dom.ts (no ASCII brackets).
+  function drawStatusIcon(status: Status, x: number, at: number, size: number, color: RGB) {
+    const s = size / 24
+    const strokePt = 2.0 * s
+    const svgOpts = {
+      x,
+      y: height - at,
+      scale: s,
+      borderColor: color,
+      borderWidth: 2.0,
+      borderLineCap: LineCapStyle.Round,
+    }
+    const cx = x + 12 * s
+    const cy = height - at - 12 * s
+    switch (status) {
+      case 'GAP':
+        page.drawSvgPath('M 12 3.2 L 21.2 19.6 L 2.8 19.6 Z', svgOpts)
+        page.drawSvgPath('M 12 9.4 L 12 13.9', svgOpts)
+        page.drawCircle({ x: cx, y: height - at - 16.9 * s, size: 1.0 * s, color })
+        break
+      case 'REVIEW':
+        page.drawCircle({ x: cx, y: cy, size: 9 * s, borderColor: color, borderWidth: strokePt })
+        page.drawSvgPath('M 12 7.6 L 12 12.2 L 15.2 14.3', svgOpts)
+        break
+      case 'UNKNOWN':
+        page.drawCircle({ x: cx, y: cy, size: 9 * s, borderColor: color, borderWidth: strokePt })
+        page.drawSvgPath(
+          'M 9.3 9.5 C 9.3 7.6 10.7 6.8 12.1 6.8 C 13.7 6.8 14.8 7.8 14.8 9.2 C 14.8 10.6 13.5 11.2 12.5 12.0 C 12.1 12.4 12.0 12.9 12.0 13.8',
+          svgOpts,
+        )
+        page.drawCircle({ x: cx, y: height - at - 16.8 * s, size: 1.0 * s, color })
+        break
+      case 'OK':
+        page.drawCircle({ x: cx, y: cy, size: 9 * s, borderColor: color, borderWidth: strokePt })
+        page.drawSvgPath('M 8.2 12.4 L 10.8 15.0 L 16.2 9.4', svgOpts)
+        break
+      case 'EXEMPT':
+        page.drawSvgPath(
+          'M 12 3.0 L 20.0 6.4 L 20.0 11.6 C 20.0 16.2 16.8 19.4 12.0 21.0 C 7.2 19.4 4.0 16.2 4.0 11.6 L 4.0 6.4 Z',
+          svgOpts,
+        )
+        page.drawSvgPath('M 8.6 12.0 L 15.4 12.0', svgOpts)
+        break
+      case 'NA':
+        page.drawCircle({ x: cx, y: cy, size: 9 * s, borderColor: color, borderWidth: strokePt })
+        page.drawSvgPath('M 8.2 12.0 L 15.8 12.0', svgOpts)
+        break
     }
   }
 
-  function next(section: string) {
-    page = doc.addPage(PageSizes.A4)
-    y = top
-    draw('TUÂN THỦ SỐ   /   ' + section, margin, margin, 9.5, bold, indigo)
-    const label = report.release + '   ·   ' + edition
-    draw(label, width - margin - font.widthOfTextAtSize(label, 8.5), margin + 0.5, 8.5, font, muted)
-    rule(64)
+  function pillWidth(status: Status, suffix = ''): number {
+    return 6 + 8.5 + 4 + bold.widthOfTextAtSize(labels[status] + suffix, 8.5) + 6
   }
 
-  function print(lines: string[], size = 10, leading = 14, face = font, color = ink, x = margin) {
+  function drawPill(status: Status, x: number, at: number, opts: { right?: boolean; suffix?: string } = {}): number {
+    const suffix = opts.suffix ?? ''
+    const label = labels[status] + suffix
+    const w = pillWidth(status, suffix)
+    const h = 16
+    const left = opts.right ? x - w : x
+    const t = TONE[status]
+    surface(left, at, w, h, t.bg, t.line, 2)
+    drawStatusIcon(status, left + 5.5, at + 3.8, 8.5, t.ink)
+    draw(label, left + 18, at + 3.2, 8.5, bold, t.ink)
+    return w
+  }
+
+  function print(lines: string[], size = 10, leading = 14.4, face: PDFFont = font, color: RGB = C.ink, x = margin) {
     for (const text of lines) {
       draw(text, x, y, size, face, color)
       y += leading
     }
   }
 
-  // =========================================================
-  // TRANG 1 — Tổng quan quyết định
-  // =========================================================
-  next('Tự đánh giá')
-  const created = new Date(report.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-  const editionLabel = edition === 'core' ? 'Cấu hình lõi (core)' : 'Cấu hình đầy đủ (full)'
+  function next(section: string) {
+    page = doc.addPage(PageSizes.A4)
+    y = top
+    const brand = 'TUÂN THỦ SỐ'
+    draw(brand, margin, 44, 8.5, bold, C.indigo)
+    const bw = bold.widthOfTextAtSize(brand, 8.5)
+    draw('/', margin + bw + 8, 44, 8.5, font, C.border)
+    draw(section, margin + bw + 18, 44, 8.5, font, C.muted)
+    const meta = `${report.release}  ·  ${edition}`
+    draw(meta, width - margin - font.widthOfTextAtSize(meta, 8.5), 44, 8.5, font, C.muted)
+    rule(60, C.hairline, margin, span, 0.6)
+  }
 
-  draw('BÁO CÁO TỰ ĐÁNH GIÁ', margin, y, 8.5, bold, indigo)
-  y += 14
+  // =========================================================================
+  // TRANG 1 — TỔNG QUAN THOÁNG SẠCH (KẾ THỪA TINH THẦN OUT.PDF)
+  // =========================================================================
+  page = doc.addPage(PageSizes.A4)
 
-  const flowHeading = wrap(
-    guidance.flows.find(flow => flow.id === report.flowKind)?.label ?? 'Hoạt động đang xét',
-    18,
-    span,
-    bold,
-  )
-  print(flowHeading, 18, 24, bold, ink)
-  y += 2
+  // Full-bleed Midnight Obsidian Executive Header — text stays strictly >= 44 pt from top & 48 pt from sides.
+  const heroTitle = wrap(d.flowLabel, 22, span, bold)
+  const heroWho = wrap(`${d.entityLabel}  ·  ${d.stageLabel}`, 10.5, span, bold)
+  const heroProfile = d.profileSummary ? wrap(d.profileSummary, 8.5, span, font) : []
+  const heroH =
+    44 + // top air (Spec §6 margin)
+    22 + // eyebrow row
+    heroTitle.length * 28 +
+    18 + // timestamp row
+    heroWho.length * 15 +
+    (heroProfile.length ? 3 + heroProfile.length * 11.8 : 0) +
+    14 // bottom breathing room
 
+  page.drawRectangle({ x: 0, y: height - heroH, width, height: heroH, color: C.obsidian })
+  y = 44
+  caps('Tuân thủ số  ·  Báo cáo tự đánh giá', margin, y, 8.5, C.onDarkAccent)
+  const tag = `${report.release}  ·  ${edition}`
+  draw(tag, width - margin - font.widthOfTextAtSize(tag, 8.5), y, 8.5, font, C.onDarkMuted)
+  y += 22
+  print(heroTitle, 22, 28, bold, C.onDark)
   print(
-    [created + ' (giờ Việt Nam)   ·   Mốc ' + report.asOf + '   ·   ' + editionLabel + ' · ' + findings.length + ' tiêu chí'],
+    [`${d.created} (giờ Việt Nam)   ·   Mốc quy định ${report.asOf}   ·   ${findings.length} tiêu chí`],
     8.5,
-    14,
+    18,
     font,
-    muted,
+    C.onDarkMuted,
   )
-  y += 4
+  print(heroWho, 10.5, 15, bold, C.onDark)
+  if (heroProfile.length) {
+    y += 3
+    print(heroProfile, 8.5, 11.8, font, C.onDarkMuted)
+  }
+  y = heroH + 16
 
-  const contextBanner = `${guidance.entityLabels[entityKind]}   ·   ${guidance.stageLabels[stage]}`
-  const contextLines = wrap(contextBanner, 10, span - 18, bold)
-  const contextH = contextLines.length * 14 + 10
-  box(margin, y, span, contextH, canvasTint, line, indigo)
-  y += 5
-  print(contextLines, 10, 14, bold, ink, margin + 10)
-  y += 9
-
-  const profileDetail = report.profile.filter(s => !/^(Tư cách chủ thể|Giai đoạn sản phẩm):/.test(s)).join('   ·   ')
-  if (profileDetail) {
-    print(wrap(profileDetail, 10, span, font), 10, 14, font, inkSecondary)
-    y += 8
+  // SC01 Emergency Strip (flat, clean, unboxed-feeling)
+  if (d.incident) {
+    const t = TONE.GAP
+    const scBody = wrap(d.incident.action, 9.5, span - 24, font)
+    const scH = 24 + scBody.length * 13 + 8
+    surface(margin, y, span, scH, t.bg, t.line, 2)
+    const scTop = y
+    drawStatusIcon('GAP', margin + 12, scTop + 8.5, 9.5, t.ink)
+    caps(`Khẩn  ·  SC01  ·  ${d.incident.title}`, margin + 25, scTop + 9, 8.5, t.ink)
+    y = scTop + 23
+    print(scBody, 9.5, 13, font, C.ink, margin + 12)
+    y = scTop + scH + 16
   }
 
-  const incident = findings.find(f => f.id === 'SC01' && (f.status === 'REVIEW' || f.status === 'GAP'))
-  if (incident) {
-    const scTitle = `[!] KHẨN · SC01 · ${incident.title}`
-    const scTitleLines = wrap(scTitle, 10.5, span - 20, bold)
-    const scBodyLines = wrap(incident.action, 10, span - 20, font)
-    const scH = scTitleLines.length * 14 + scBodyLines.length * 13.5 + 14
-    const gapPal = STATUS_STYLE.GAP
-    box(margin, y, span, scH, gapPal.bg, gapPal.border, gapPal.ink)
-    y += 7
-    print(scTitleLines, 10.5, 14, bold, gapPal.ink, margin + 11)
-    print(scBodyLines, 10, 13.5, font, ink, margin + 11)
+  // Executive Diagnosis + 6 Calm Equal-Height KPI Tiles (single-line labels + vector icons)
+  caps('Tổng quan', margin, y, 8.5, C.muted)
+  y += 14
+  const diagLines = wrap(d.diagnosis, 12.5, span, bold)
+  print(diagLines, 12.5, 17, bold, C.ink)
+  y += 8
+
+  const tileGap = 8
+  const tileW = (span - 2 * tileGap) / 3
+  const tileH = 42
+  STATUS_ORDER.forEach((status, i) => {
+    const x = margin + (i % 3) * (tileW + tileGap)
+    const at = y + Math.floor(i / 3) * (tileH + tileGap)
+    const t = TONE[status]
+    const active = counts[status] > 0
+    surface(x, at, tileW, tileH, active ? t.bg : C.zeroFill, active ? t.line : C.hairline, 2)
+    const fg = active ? t.ink : C.subtleMuted
+    drawStatusIcon(status, x + 10, at + 7.5, 9, fg)
+    draw(labels[status], x + 22.5, at + 7, 8.5, bold, fg)
+    draw(String(counts[status]), x + 10, at + 21, 16.5, bold, fg)
+  })
+  y += 2 * tileH + tileGap + 18
+
+  // Measure Bottom Governance & Disclaimer (borderless Swiss footer block above page footer)
+  const noteLines = d.preBetaNote ? wrap(d.preBetaNote, 8.5, span, bold) : []
+  const limitsLines = wrap(d.excludedText, 8.5, span, font)
+  const discLines = wrap(report.disclaimer, 8.5, span, font)
+  const govH =
+    10 +
+    (noteLines.length ? noteLines.length * 11.2 + 5 : 0) +
+    limitsLines.length * 11.2 +
+    6 +
+    discLines.length * 11.2
+  const limitTop = bottom - govH - 6
+
+  // Priority Roadmap — Borderless Airy Swiss List (hairline rules only, ZERO nested cards!)
+  if (d.priorities.length) {
+    caps('Hướng xử lý', margin, y, 8.5, C.muted)
     y += 14
-  }
+    draw(d.priorityHeading, margin, y, 13, bold, C.ink)
+    y += 18
+    draw('Thứ tự gợi ý của công cụ, không ấn định thời hạn pháp luật.', margin, y, 8.5, font, C.muted)
+    y += 16
 
-  // 6 ô số liệu phân màu theo mức độ + ký hiệu + nhãn
-  const statuses: Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT', 'NA']
-  const colGap = 7
-  const rowGap = 7
-  const cardW = (span - colGap * 2) / 3
-  const cardH = 44
-  for (let row = 0; row < 2; row++) {
-    for (let col = 0; col < 3; col++) {
-      const status = statuses[row * 3 + col]
-      const pal = STATUS_STYLE[status]
-      const cx = margin + col * (cardW + colGap)
-      const cy = y + row * (cardH + rowGap)
-      box(cx, cy, cardW, cardH, pal.bg, pal.border)
-      draw(String(counts[status]), cx + 9, cy + 6, 14, bold, pal.ink)
-      const symW = bold.widthOfTextAtSize(pal.symbol, 8.5)
-      draw(pal.symbol, cx + cardW - 9 - symW, cy + 8, 8.5, bold, pal.ink)
-      const labelLines = wrap(labels[status], 8.5, cardW - 18, bold)
-      draw(labelLines[0] ?? labels[status], cx + 9, cy + 26, 8.5, bold, pal.ink)
+    const col = margin + 38
+    const w = span - 38
+
+    type PriorityMode = 'full' | 'twoLine' | 'oneLine' | 'compact'
+    const buildPriorities = (mode: PriorityMode) => {
+      const bodySize = mode === 'full' ? 9.5 : 9
+      const bodyLead = mode === 'full' ? 12.8 : 12
+      const padTop = mode === 'full' ? 9 : 7.5
+      const padBot = mode === 'full' ? 8 : 6.5
+      const items = d.priorities.map(({ num, finding: f, action }) => {
+        const pW = pillWidth(f.status)
+        const titleLines = wrap(f.title, 10.5, w - pW - 14, bold)
+        const bodyLines =
+          mode === 'full'
+            ? wrap(action, bodySize, w, font)
+            : mode === 'twoLine'
+              ? truncateLines(action, bodySize, w, 2, font)
+              : mode === 'oneLine'
+                ? truncateLines(action, bodySize, w, 1, font)
+                : []
+        const proofLines =
+          mode === 'full'
+            ? wrap(`Chủ trì: ${f.owner}   ·   Minh chứng: ${f.evidence}`, 8.5, w, font)
+            : mode === 'twoLine'
+              ? truncateLines(`Chủ trì: ${f.owner}   ·   Minh chứng: ${f.evidence}`, 8.5, w, 1, font)
+              : [`Chủ trì: ${f.owner}   ·   Xem chi tiết ở phần sau.`]
+        const h =
+          padTop +
+          13 + // code + pill row
+          titleLines.length * 14 +
+          (bodyLines.length ? 2 + bodyLines.length * bodyLead : 0) +
+          2 +
+          proofLines.length * 11.4 +
+          padBot
+        return { num, f, titleLines, bodyLines, proofLines, h, padTop, bodySize, bodyLead }
+      })
+      return { items, totalH: items.reduce((s, it) => s + it.h, 0) }
     }
-  }
-  y += cardH * 2 + rowGap + 14
 
-  // Khối chân trang 1 (PRE_BETA note + phạm vi chưa xét + miễn trừ trách nhiệm)
-  const limits = wrap(
-    'Chưa xét · ' + guidance.excludedFromPhase1.join(' ') + (edition === 'core' ? ' ' + profiles.core.disclosure : ''),
-    8.5,
-    span - 16,
-  )
-  const disclaimer = wrap(report.disclaimer, 8.5, span - 16)
-  const note = stage === 'LIVE' ? [] : wrap(guidance.preBetaSanctionNote, 8.5, span - 16, bold)
-  const footerBoxH = (note.length + limits.length + disclaimer.length) * 11.5 + (note.length ? 22 : 16)
-  const limitTop = bottom - footerBoxH - 4
-
-  // Khối 3 việc ưu tiên (firstThree)
-  const priorities = report.firstThree.slice(0, 3).map(id => findings.find(f => f.id === id)!)
-  if (priorities.length) {
-    draw(guidance.priorityHeadings[stage], margin, y, 12.5, bold, ink)
-    y += 17
-    draw('Thứ tự gợi ý của công cụ, không ấn định thời hạn pháp luật.', margin, y, 8.5, font, muted)
-    y += 14
-
-    const fullItems = priorities.map((f, idx) => {
-      const pal = STATUS_STYLE[f.status]
-      const num = String(idx + 1).padStart(2, '0')
-      const badge = `${pal.symbol} ${labels[f.status]}`
-      const badgeW = bold.widthOfTextAtSize(badge, 8.5)
-      const title = wrap(`${num} · ${f.id} · ${f.title}`, 10, span - 24 - badgeW, bold)
-      const body = wrap(action(f), 10, span - 20, font)
-      const proof = wrap(`Chủ trì: ${f.owner}  ·  Minh chứng: ${f.evidence}`, 8.5, span - 20, font)
-      const h = title.length * 13.5 + body.length * 13.5 + proof.length * 11.5 + 14
-      return { f, pal, badge, badgeW, title, body, proof, h }
-    })
-
-    const fullTotal = fullItems.reduce((sum, item) => sum + item.h + 7, y)
-    const useFull = fullTotal <= limitTop
-
-    const compactItems = priorities.map((f, idx) => {
-      const pal = STATUS_STYLE[f.status]
-      const num = String(idx + 1).padStart(2, '0')
-      const badge = `${pal.symbol} ${labels[f.status]}`
-      const badgeW = bold.widthOfTextAtSize(badge, 8.5)
-      const title = wrap(`${num} · ${f.id} · ${f.title}`, 10, span - 24 - badgeW, bold)
-      const summaryLine = wrap(action(f), 10, span - 20, font).slice(0, 1)
-      const proof = wrap(`Chủ trì: ${f.owner}  ·  Xem chi tiết hướng xử lý ở trang sau.`, 8.5, span - 20, font)
-      const h = title.length * 13 + summaryLine.length * 13 + proof.length * 11 + 10
-      return { f, pal, badge, badgeW, title, body: summaryLine, proof, h }
-    })
-
-    const chosen = useFull ? fullItems : compactItems
-    const lineLead = useFull ? 13.5 : 13
-    const proofLead = useFull ? 11.5 : 11
-
-    for (const item of chosen) {
-      if (y + item.h > limitTop) {
-        // Ultra-compact fallback when SC01 + long titles fill Page 1
-        const miniH = item.title.length * 13 + 18
-        if (y + miniH > limitTop) break
-        box(margin, y, span, miniH, white, line, item.pal.ink)
-        const cardTop = y
-        draw(item.badge, width - margin - 8 - item.badgeW, cardTop + 6, 8.5, bold, item.pal.ink)
-        y += 5
-        print(item.title, 10, 13, bold, ink, margin + 10)
-        draw(`Chủ trì: ${item.f.owner}`, margin + 10, y, 8.5, font, muted)
-        y = cardTop + miniH + 5
-        continue
+    const availH = limitTop - y
+    let layout = buildPriorities('compact')
+    for (const m of ['full', 'twoLine', 'oneLine', 'compact'] as PriorityMode[]) {
+      const cand = buildPriorities(m)
+      if (cand.totalH <= availH) {
+        layout = cand
+        break
       }
-      box(margin, y, span, item.h, white, line, item.pal.ink)
-      const cardTop = y
-      draw(item.badge, width - margin - 8 - item.badgeW, cardTop + 6, 8.5, bold, item.pal.ink)
-      y += 6
-      print(item.title, 10, lineLead, bold, ink, margin + 10)
-      print(item.body, 10, lineLead, font, inkSecondary, margin + 10)
-      print(item.proof, 8.5, proofLead, font, muted, margin + 10)
-      y = cardTop + item.h + (useFull ? 7 : 5)
+    }
+
+    for (const item of layout.items) {
+      if (y + item.h > limitTop + 1) break
+      const rowTop = y
+      rule(rowTop, C.hairline)
+      y = rowTop + item.padTop
+      draw(item.num, margin, y - 1, 17, bold, C.indigo)
+      caps(item.f.id, col, y + 1, 8.5, TONE[item.f.status].ink)
+      drawPill(item.f.status, width - margin, y - 2, { right: true })
+      y += 14
+      print(item.titleLines, 10.5, 14, bold, C.ink, col)
+      if (item.bodyLines.length) {
+        y += 2
+        print(item.bodyLines, item.bodySize, item.bodyLead, font, C.ink2, col)
+      }
+      y += 2
+      print(item.proofLines, 8.5, 11.4, font, C.muted, col)
+      y = rowTop + item.h
     }
   } else if (counts.NA === findings.length) {
-    print(wrap('Lượt này chưa xác định được tiêu chí phù hợp. Hãy kiểm tra lại phạm vi hoặc thử một hoạt động khác.', 10, span))
+    print(wrap('Kiểm tra lại câu trả lời phạm vi hoặc thử một hoạt động cụ thể khác.', 10, span), 10, 14.5, font, C.ink2)
   }
 
-  if (y > limitTop) throw new Error('Nội dung tóm tắt vượt quá một trang')
+  if (y > limitTop + 2) throw new Error('Nội dung tóm tắt vượt quá một trang')
+
+  // Borderless Governance & Disclaimer Footer Block
   y = limitTop
-  box(margin, y, span, footerBoxH, canvasTint, line)
-  y += 7
-  if (note.length) {
-    print(note, 8.5, 11.5, bold, STATUS_STYLE.REVIEW.ink, margin + 8)
-    y += 4
+  rule(y, C.border, margin, span, 0.65)
+  y += 10
+  if (noteLines.length) {
+    print(noteLines, 8.5, 11.2, bold, TONE.REVIEW.ink)
+    y += 5
   }
-  print(limits, 8.5, 11.5, font, muted, margin + 8)
-  y += 3
-  print(disclaimer, 8.5, 11.5, font, ink, margin + 8)
+  print(limitsLines, 8.5, 11.2, font, C.muted)
+  y += 6
+  print(discLines, 8.5, 11.2, font, C.ink2)
 
-  // =========================================================
-  // TRANG CHI TIẾT VIỆC MỞ (GAP, REVIEW, UNKNOWN)
-  // =========================================================
-  const open = openFindings(findings)
-  const role = guidance.smallTeamRoleNote
-  if (open.length || role.appliesToEntities.includes(entityKind)) next('Chi tiết đánh giá')
-  if (role.appliesToEntities.includes(entityKind)) {
-    const roleTitleLines = wrap(role.title, 10.5, span - 20, bold)
-    const roleBodyLines = wrap(role.body, 10, span - 20, font)
-    const roleH = roleTitleLines.length * 14 + roleBodyLines.length * 13.5 + 14
-    box(margin, y, span, roleH, canvasTint, line, indigo)
-    y += 7
-    print(roleTitleLines, 10.5, 14, bold, indigo, margin + 11)
-    print(roleBodyLines, 10, 13.5, font, inkSecondary, margin + 11)
-    y += 14
-  }
+  // =========================================================================
+  // TRANG 2+ — BẢN ĐỒ VẤN ĐỀ HỆ THỐNG & CHI TIẾT CẦN XỬ LÝ
+  // =========================================================================
+  const detailSection = 'Chi tiết cần xử lý'
+  if (d.open.length || d.roleNote) {
+    next(detailSection)
+    draw('Vấn đề hệ thống & hướng xử lý', margin, y, 16, bold, C.ink)
+    y += 22
+    const sub = d.open.length
+      ? `${d.open.length} tiêu chí đang mở thuộc ${d.domainGroups.length} nhóm lĩnh vực  ·  Sắp xếp theo thứ tự ưu tiên.`
+      : 'Không có tiêu chí nào đang mở trong lượt đánh giá này.'
+    draw(sub, margin, y, 8.5, font, C.muted)
+    y += 22
 
-  interface DetailSegment {
-    label: string
-    labelWidth: number
-    lines: string[]
-    color?: RGB
-  }
+    // Clean Borderless Swiss Ledger: Domain Problem Map (NO boxes, NO chip noise!)
+    if (d.domainGroups.length) {
+      caps('Phân bố vấn đề theo lĩnh vực', margin, y, 8.5, C.muted)
+      y += 14
+      const colDomainW = 122
+      const colSummaryW = 152
+      const colCodesW = span - colDomainW - colSummaryW - 12
+      const codesX = margin + colDomainW + 6
 
-  for (const f of open) {
-    const pal = STATUS_STYLE[f.status]
-    const rawSections: { label: string; text: string; color?: RGB }[] = [
-      { label: 'Vì sao: ', text: f.why },
-      { label: 'Hướng xử lý: ', text: action(f) },
-      { label: 'Chủ trì & Minh chứng: ', text: `${f.owner} — ${f.evidence}` },
-      { label: 'Hoàn thành khi: ', text: f.completion },
-      { label: 'Căn cứ: ', text: cites(f) },
-    ]
-    const ref = f.reference
-    if (stage === 'LIVE' && ref && report.sanctionRefs.includes(f.id)) {
-      rawSections.push({
-        label: 'Đối chiếu chế tài: ',
-        text: `${ref.source} ${ref.pin} · ${ref.guide}`,
-        color: STATUS_STYLE.GAP.ink,
-      })
-    }
-    const d = f.dossier
-    if (d) {
-      rawSections.push({
-        label: `${d.kind}: `,
-        text: [`${dossierLabel(f)} ${d.trigger}`, ...d.attachments.map(a => `• ${a}`), d.pins.join(' · ')].join('\n'),
-      })
-    }
-    if (f.note) {
-      rawSections.push({ label: 'Lưu ý: ', text: f.note })
-    }
-
-    const innerSpan = span - 18
-    const segments: DetailSegment[] = rawSections.map(s => {
-      const labelW = bold.widthOfTextAtSize(s.label, 10)
-      return {
-        label: s.label,
-        labelWidth: labelW,
-        lines: wrap(s.text, 10, innerSpan, font, labelW),
-        color: s.color,
+      const drawMapHead = () => {
+        surface(margin, y, span, 22, C.subtle, undefined, 2)
+        caps('Lĩnh vực', margin + 8, y + 6.5, 8.5, C.muted)
+        caps('Tiêu chí đang mở', codesX, y + 6.5, 8.5, C.muted)
+        const sLbl = 'TÓM TẮT'
+        draw(sLbl, width - margin - 8 - bold.widthOfTextAtSize(sLbl, 8.5), y + 6.5, 8.5, bold, C.muted)
+        y += 24
       }
-    })
 
-    const statusBadgeText = `${pal.symbol} ${labels[f.status]}`
-    const continuedBadgeText = `${pal.symbol} ${labels[f.status]}  ·  tiếp theo`
-    const badgeMaxW = bold.widthOfTextAtSize(continuedBadgeText, 9)
-    const heading = wrap(`${f.id}  ·  ${f.title}`, 11.5, span - 24 - badgeMaxW, bold)
-    const headHeight = Math.max(34, heading.length * 15.5 + 14)
-    const bodyHeight = segments.reduce((h, seg) => h + seg.lines.length * 14 + 5, 0) + 8
-    const cardHeight = headHeight + bodyHeight
-
-    if (y > top && y + cardHeight > bottom) next('Chi tiết đánh giá')
-
-    function drawCardHeader(continued: boolean) {
-      if (continued) next('Chi tiết đánh giá')
-      box(margin, y, span, headHeight, pal.bg, pal.border, pal.ink)
-      const tag = continued ? continuedBadgeText : statusBadgeText
-      const tagW = bold.widthOfTextAtSize(tag, 9)
-      draw(tag, width - margin - 9 - tagW, y + 8, 9, bold, pal.ink)
-      const headTop = y
-      y += 7
-      print(heading, 11.5, 15.5, bold, ink, margin + 11)
-      y = headTop + headHeight + 6
-    }
-
-    drawCardHeader(false)
-    const capacity = Math.floor((bottom - top - headHeight - 8) / 14)
-
-    for (const seg of segments) {
-      if (seg.lines.length <= capacity && y + seg.lines.length * 14 > bottom) drawCardHeader(true)
-      for (const [idx, text] of seg.lines.entries()) {
-        if (y + 14 > bottom) drawCardHeader(true)
-        const textX = margin + 10
-        if (idx === 0) {
-          draw(seg.label, textX, y, 10, bold, seg.color ?? ink)
-          draw(text, textX + seg.labelWidth, y, 10, font, seg.color ?? inkSecondary)
-        } else {
-          draw(text, textX, y, 10, font, seg.color ?? inkSecondary)
+      drawMapHead()
+      for (const group of d.domainGroups) {
+        // Pure typographic colored code list (wraps cleanly if >7 codes, zero box clutter!)
+        const codeRows: { f: Finding; w: number }[][] = [[]]
+        let usedW = 0
+        for (const f of group.findings) {
+          const w = bold.widthOfTextAtSize(f.id, 9)
+          if (usedW > 0 && usedW + 9 + w > colCodesW) {
+            codeRows.push([{ f, w }])
+            usedW = w
+          } else {
+            codeRows[codeRows.length - 1].push({ f, w })
+            usedW = usedW > 0 ? usedW + 9 + w : w
+          }
         }
-        y += 14
+        const sumLines = wrap(group.summary, 8.5, colSummaryW, font)
+        const rowH = Math.max(codeRows.length * 14 + 10, sumLines.length * 11.5 + 12, 26)
+        if (y + rowH > bottom) {
+          next(detailSection)
+          drawMapHead()
+        }
+        const rTop = y
+        draw(group.label, margin + 8, rTop + 7.5, 9.5, bold, C.ink)
+        codeRows.forEach((cRow, rIdx) => {
+          let cx = codesX
+          const cy = rTop + 7.5 + rIdx * 14
+          for (const item of cRow) {
+            draw(item.f.id, cx, cy, 9, bold, TONE[item.f.status].ink)
+            cx += item.w + 9
+          }
+        })
+        sumLines.forEach((line, lIdx) => {
+          const lw = font.widthOfTextAtSize(line, 8.5)
+          draw(line, width - margin - 8 - lw, rTop + 8 + lIdx * 11.5, 8.5, font, C.muted)
+        })
+        y = rTop + rowH
+        rule(y, C.hairline)
       }
-      y += 5
+      y += 20
     }
-    rule(y + 1)
-    y += 13
+
+    // Calm Tinted Note for UNKNOWN Questions (if any)
+    if (d.unknownQuestions.length) {
+      const t = TONE.UNKNOWN
+      const entries = d.unknownQuestions.map(q => ({
+        head: wrap(`${q.id}  ·  ${q.title}`, 9.5, span - 28, bold),
+        meta: wrap(`Ảnh hưởng: ${q.affectedIds.join(', ')}`, 8.5, span - 28, bold),
+        help: wrap(q.help, 9, span - 28, font),
+      }))
+      const contentH = entries.reduce(
+        (sum, e, i) => sum + e.head.length * 13.5 + e.meta.length * 11.5 + e.help.length * 12.5 + (i > 0 ? 8 : 0),
+        0,
+      )
+      const boxH = 26 + contentH + 8
+      if (y > top && y + boxH > bottom) next(detailSection)
+      const uTop = y
+      surface(margin, uTop, span, boxH, t.bg, t.line, 2)
+      drawStatusIcon('UNKNOWN', margin + 12, uTop + 9, 9.5, t.ink)
+      caps(`Câu đang chọn “Chưa rõ” cần xác minh (${counts.UNKNOWN} tiêu chí)`, margin + 25, uTop + 9.5, 8.5, t.ink)
+      y = uTop + 25
+      entries.forEach((e, idx) => {
+        if (idx > 0) {
+          y += 3
+          rule(y, t.line, margin + 12, span - 24, 0.45)
+          y += 5
+        }
+        print(e.head, 9.5, 13.5, bold, C.ink, margin + 12)
+        print(e.meta, 8.5, 11.5, bold, t.ink, margin + 12)
+        print(e.help, 9, 12.5, font, C.ink2, margin + 12)
+      })
+      y = uTop + boxH + 18
+    }
+
+    // Calm Small-Team Role Note (identical serenity to out.pdf p.2)
+    if (d.roleNote) {
+      const rTitle = wrap(d.roleNote.title, 10, span - 28, bold)
+      const rBody = wrap(d.roleNote.body, 9.5, span - 28, font)
+      const rH = 10 + rTitle.length * 14.5 + rBody.length * 13.8 + 8
+      if (y > top && y + rH > bottom) next(detailSection)
+      const rTop = y
+      surface(margin, rTop, span, rH, C.subtle, C.border, 2)
+      y = rTop + 10
+      print(rTitle, 10, 14.5, bold, C.indigo, margin + 14)
+      print(rBody, 9.5, 13.8, font, C.ink2, margin + 14)
+      y = rTop + rH + 20
+    }
   }
 
-  // =========================================================
-  // BẢNG GỌN (OK, EXEMPT, NA), GỢI Ý VẬN HÀNH & VĂN BẢN ĐỐI CHIẾU
-  // =========================================================
-  function table(
-    section: string,
-    column: string,
-    rows: { id: string; title: string; detail: string; url?: string; idColor?: RGB }[],
-  ) {
-    if (!rows.length) return
-    next(section)
-    const col = margin + 62
-    const cellW = span - 66
-    function header() {
-      box(margin, y, span, 22, canvasTint, line)
-      draw('Mã', margin + 8, y + 6, 9.5, bold, indigo)
-      draw(column, col, y + 6, 9.5, bold, indigo)
-      y += 24
+  // =========================================================================
+  // CHI TIẾT TỪNG TIÊU CHÍ (AIRY BORDERLESS LEDGER — OUT.PDF PAGE 8 SOUL!)
+  // =========================================================================
+  const labelW = 94
+  const valueX = margin + labelW + 10
+  const valueW = span - labelW - 10
+  const usableH = bottom - top
+
+  interface LedgerBlock {
+    labelLines: string[]
+    labelColor: RGB
+    lines?: { text: string; face: PDFFont; color: RGB; size: number; lead: number; indent?: number; bullet?: boolean }[]
+    h: number
+  }
+
+  let detailHeadingDrawn = false
+
+  for (const item of d.open) {
+    const f = item.finding
+    const t = TONE[f.status]
+
+    const heading = wrap(f.title, 12, span - 28, bold)
+    const headHeight = 32 + heading.length * 16.5 + 4
+
+    const makeTextBlock = (
+      label: string,
+      text: string,
+      opts: { labelColor?: RGB; boldWhenShort?: boolean; valueColor?: RGB; size?: number } = {},
+    ): LedgerBlock => {
+      const size = opts.size ?? 10
+      const lead = size >= 10 ? 14.2 : 12.6
+      const labelLines = wrap(label.toLocaleUpperCase('vi-VN'), 8.5, labelW, bold, false)
+      // Highlight short actionable guidance in SemiBold; keep long 4+ line actions airy Regular ink so it never feels heavy.
+      const trialLines = wrap(text, size, valueW, font)
+      const useBold = Boolean(opts.boldWhenShort && trialLines.length <= 3)
+      const face = useBold ? bold : font
+      const wrapped = useBold ? wrap(text, size, valueW, bold) : trialLines
+      const color = opts.valueColor ?? (useBold ? C.ink : C.ink2)
+      const lines = wrapped.map(line => ({ text: line, face, color, size, lead }))
+      const h = Math.max(labelLines.length * 11.5, lines.length * lead) + 12
+      return { labelLines, labelColor: opts.labelColor ?? C.muted, lines, h }
     }
-    header()
-    for (const [idx, row] of rows.entries()) {
-      const titleLines = wrap(row.title, 10, cellW, bold)
-      const detailLines = wrap(row.detail, 8.5, cellW, font)
-      const rowHeight = titleLines.length * 14 + detailLines.length * 11.5 + 12
-      if (rowHeight > bottom - top - 24) throw new Error('Dòng bảng quá dài')
-      if (y + rowHeight > bottom) {
-        next(section)
-        header()
+
+    const blocks: LedgerBlock[] = [
+      makeTextBlock('Vì sao', f.why),
+      makeTextBlock(item.actionHeading, item.action, {
+        labelColor: f.status === 'GAP' ? C.indigo : t.ink,
+        boldWhenShort: true,
+        valueColor: C.ink,
+      }),
+      makeTextBlock('Chủ trì', f.owner, { valueColor: C.ink }),
+      makeTextBlock('Minh chứng', f.evidence),
+      makeTextBlock('Hoàn thành khi', f.completion),
+      makeTextBlock('Căn cứ', item.cites, { size: 9, valueColor: C.muted }),
+    ]
+
+    // Sanction reference (LIVE only)
+    if (item.sanctionRef) {
+      const labelLines = wrap('ĐỐI CHIẾU CHẾ TÀI', 8.5, labelW, bold, false)
+      const refHead = wrap(`${item.sanctionRef.source} ${item.sanctionRef.pin}`, 9.5, valueW, bold)
+      const refBody = wrap(item.sanctionRef.guide, 10, valueW, font)
+      const lines = [
+        ...refHead.map(text => ({ text, face: bold, color: TONE.REVIEW.ink, size: 9.5, lead: 13.5 })),
+        ...refBody.map(text => ({ text, face: font, color: C.ink, size: 10, lead: 14.2 })),
+      ]
+      const h = Math.max(labelLines.length * 11.5, lines.reduce((s, l) => s + l.lead, 0)) + 12
+      blocks.push({ labelLines, labelColor: TONE.REVIEW.ink, lines, h })
+    }
+
+    // Dossier checklist — FIXES THE SCREENSHOT OVERLAP 100%!
+    // Short clean "HỒ SƠ" label in left column; full dossier title + trigger + hanging-indent bullets in right column!
+    if (item.dossier) {
+      const labelLines = wrap('HỒ SƠ', 8.5, labelW, bold, false)
+      const lines: NonNullable<LedgerBlock['lines']> = []
+      for (const text of wrap(item.dossier.kind, 10, valueW, bold)) {
+        lines.push({ text, face: bold, color: C.ink, size: 10, lead: 14.2 })
       }
-      if (idx % 2 === 1) {
-        box(margin, y, span, rowHeight, canvasTint)
+      for (const text of wrap(`${item.dossier.lead} ${item.dossier.trigger}`, 10, valueW, font)) {
+        lines.push({ text, face: font, color: C.ink2, size: 10, lead: 14.2 })
       }
-      const rowTop = y
-      y += 6
-      draw(row.id, margin + 8, y, 10, bold, row.idColor ?? indigo)
-      print(titleLines, 10, 14, bold, ink, col)
-      if (row.url) {
-        page.node.addAnnot(doc.context.register(doc.context.obj({
-          Type: 'Annot',
-          Subtype: 'Link',
-          Border: [0, 0, 0],
-          Rect: [col, height - y - detailLines.length * 11.5, width - margin - 4, height - y],
-          A: { Type: 'Action', S: 'URI', URI: PDFString.of(row.url) },
-        })))
+      for (const att of item.dossier.attachments) {
+        const attLines = wrap(att, 10, valueW - 12, font)
+        attLines.forEach((text, idx) => {
+          lines.push({ text, face: font, color: C.ink, size: 10, lead: 14.0, indent: 12, bullet: idx === 0 })
+        })
       }
-      print(detailLines, 8.5, 11.5, font, row.url ? indigo : muted, col)
-      y = rowTop + rowHeight
-      rule(y)
+      for (const text of wrap(`Căn cứ hồ sơ: ${item.dossier.pins}`, 8.5, valueW, font)) {
+        lines.push({ text, face: font, color: C.muted, size: 8.5, lead: 12.2 })
+      }
+      const h = Math.max(labelLines.length * 11.5, lines.reduce((s, l) => s + l.lead, 0) + 4) + 12
+      blocks.push({ labelLines, labelColor: C.indigo, lines, h })
+    }
+
+    if (f.note) {
+      blocks.push(makeTextBlock('Lưu ý', f.note, { size: 9, valueColor: C.muted }))
+    }
+
+    const totalCardH = headHeight + 6 + blocks.reduce((s, b) => s + b.h, 0)
+    const fitsOnOnePage = totalCardH <= usableH
+
+    // Keep-with-next on section subheading: NEVER orphan "Chi tiết từng tiêu chí" at page bottom!
+    if (!detailHeadingDrawn) {
+      const headingNeed = 24 + (fitsOnOnePage ? totalCardH : headHeight + 110)
+      if (y > top && y + headingNeed > bottom) next(detailSection)
+      draw(`Chi tiết từng tiêu chí (${d.open.length})`, margin, y, 13, bold, C.ink)
+      y += 22
+      detailHeadingDrawn = true
+    } else if (fitsOnOnePage && y > top && y + totalCardH > bottom) {
+      // Atomic whole-card pagination: NEVER chop a normal card leaving a 1-row "tiếp theo" widow!
+      next(detailSection)
+    } else if (!fitsOnOnePage && y > top && y + headHeight + 100 > bottom) {
+      next(detailSection)
+    }
+
+    const drawHeader = (continued: boolean) => {
+      if (continued) next(detailSection)
+      const hTop = y
+      surface(margin, hTop, span, headHeight, t.bg, t.line, 2)
+      caps(f.id + (continued ? '  ·  tiếp theo' : ''), margin + 14, hTop + 11, 8.5, t.ink)
+      drawPill(f.status, width - margin - 12, hTop + 8.5, { right: true })
+      y = hTop + 28
+      print(heading, 12, 16.5, bold, C.ink, margin + 14)
+      y = hTop + headHeight + 6
+    }
+
+    drawHeader(false)
+
+    for (const [bIdx, block] of blocks.entries()) {
+      const lines = block.lines ?? []
+      const fullPageBody = usableH - headHeight - 16
+      if (block.h <= fullPageBody && y + block.h > bottom) {
+        drawHeader(true)
+      }
+      const isLast = bIdx === blocks.length - 1
+      if (y + block.h <= bottom) {
+        const bTop = y
+        y += 6
+        const firstSize = lines[0]?.size ?? 10
+        const baselineShift = Math.max(0, firstSize - 8.5)
+        block.labelLines.forEach((lbl, idx) => draw(lbl, margin + 2, y + baselineShift + idx * 11.5, 8.5, bold, block.labelColor))
+        for (const ln of lines) {
+          if (ln.bullet) {
+            page.drawCircle({ x: valueX + 4, y: height - (y + 6.8), size: 1.5, color: C.indigo })
+          }
+          draw(ln.text, valueX + (ln.indent ?? 0), y, ln.size, ln.face, ln.color)
+          y += ln.lead
+        }
+        y = bTop + block.h
+        if (!isLast) rule(y, C.hairline)
+      } else {
+        // Ultra-long stress-test block (e.g. .repeat(250)): split cleanly line by line!
+        let labelDrawn = false
+        y += 6
+        for (const ln of lines) {
+          if (y + ln.lead > bottom - 4) {
+            drawHeader(true)
+            y += 6
+            labelDrawn = false
+          }
+          if (!labelDrawn) {
+            const baselineShift = Math.max(0, ln.size - 8.5)
+            block.labelLines.forEach((lbl, idx) => draw(lbl, margin + 2, y + baselineShift + idx * 11.5, 8.5, bold, block.labelColor))
+            labelDrawn = true
+          }
+          if (ln.bullet) {
+            page.drawCircle({ x: valueX + 4, y: height - (y + 6.8), size: 1.5, color: C.indigo })
+          }
+          draw(ln.text, valueX + (ln.indent ?? 0), y, ln.size, ln.face, ln.color)
+          y += ln.lead
+        }
+        y += 6
+        if (!isLast) rule(y, C.hairline)
+      }
+    }
+    y += 22
+  }
+
+  // =========================================================================
+  // PHỤ LỤC 1 — CÁC TIÊU CHÍ CÒN LẠI (3 CỘT SÁNG SẠCH, KHÔNG ZEBRA RỐI MẮT)
+  // =========================================================================
+  if (d.remaining.length) {
+    const sec = 'Các tiêu chí còn lại'
+    next(sec)
+    draw(sec, margin, y, 16, bold, C.ink)
+    y += 21
+    if (d.remainingSummary) {
+      draw(d.remainingSummary + '.', margin, y, 8.5, font, C.muted)
+      y += 18
+    }
+
+    const colCodeW = 46
+    const colStatusW = 148
+    const colMainX = margin + colCodeW
+    const colMainW = span - colCodeW - colStatusW - 8
+
+    const drawRemHeader = () => {
+      surface(margin, y, span, 22, C.subtle, undefined, 2)
+      caps('Mã', margin + 8, y + 6.5, 8.5, C.muted)
+      caps('Tiêu chí & căn cứ', colMainX, y + 6.5, 8.5, C.muted)
+      const stLbl = 'TRẠNG THÁI'
+      draw(stLbl, width - margin - 8 - bold.widthOfTextAtSize(stLbl, 8.5), y + 6.5, 8.5, bold, C.muted)
+      y += 26
+    }
+
+    drawRemHeader()
+    for (const item of d.remaining) {
+      const f = item.finding
+      const t = TONE[f.status]
+      const titleLines = wrap(f.title, 10, colMainW, bold)
+      const evLines = item.keepEvidence ? wrap(`Giữ minh chứng: ${item.keepEvidence}`, 8.5, colMainW, font) : []
+      const dosLines = item.dossierLine ? wrap(`Hồ sơ: ${item.dossierLine}`, 8.5, colMainW, font) : []
+      const citeLines = wrap(`Căn cứ: ${item.cites}`, 8.5, colMainW, font)
+      const rowH =
+        11 +
+        titleLines.length * 13.2 +
+        (evLines.length ? 2 + evLines.length * 11 : 0) +
+        (dosLines.length ? 2 + dosLines.length * 11 : 0) +
+        2 +
+        citeLines.length * 11
+      if (rowH > bottom - top - 28) throw new Error('Dòng bảng quá dài')
+      if (y + rowH > bottom) {
+        next(sec)
+        drawRemHeader()
+      }
+      const rTop = y
+      draw(f.id, margin + 8, rTop + 1, 9.5, bold, t.ink)
+      drawPill(f.status, width - margin, rTop - 1, { right: true })
+      print(titleLines, 10, 13.2, bold, C.ink, colMainX)
+      if (evLines.length) {
+        y += 2
+        print(evLines, 8.5, 11, font, C.ink2, colMainX)
+      }
+      if (dosLines.length) {
+        y += 2
+        print(dosLines, 8.5, 11, font, C.ink2, colMainX)
+      }
+      y += 2
+      print(citeLines, 8.5, 11, font, C.muted, colMainX)
+      y = rTop + rowH - 5
+      rule(y, C.hairline)
+      y += 7
     }
   }
 
-  table(
-    'Các tiêu chí còn lại',
-    'Tiêu chí, trạng thái   /   Căn cứ',
-    findings.filter(f => !open.includes(f)).map(f => {
-      const pal = STATUS_STYLE[f.status]
-      return {
-        id: f.id,
-        idColor: pal.ink,
-        title: `${f.title}  ·  ${pal.symbol} ${labels[f.status]}`,
-        detail:
-          (f.dossier
-            ? [dossierLabel(f), f.dossier.kind, f.dossier.trigger, ...f.dossier.attachments, ...f.dossier.pins].join(' · ') + '   /   '
-            : '') +
-          (f.status === 'OK' ? 'Giữ minh chứng: ' + f.evidence + '   /   ' : '') +
-          cites(f),
+  // =========================================================================
+  // PHỤ LỤC 2 — GỢI Ý VẬN HÀNH (2 CỘT THOÁNG — BỎ CỘT LẶP "GỢI Ý")
+  // =========================================================================
+  if (d.tips.length) {
+    const sec = 'Gợi ý vận hành'
+    next(sec)
+    draw(sec, margin, y, 16, bold, C.ink)
+    y += 21
+    draw('Khuyến nghị thực hành gắn với các tiêu chí đang mở — không phát sinh yêu cầu pháp lý mới.', margin, y, 8.5, font, C.muted)
+    y += 18
+
+    const numW = 34
+    const bodyX = margin + numW
+    const bodyW = span - numW
+
+    const drawTipHeader = () => {
+      surface(margin, y, span, 22, C.subtle, undefined, 2)
+      caps('#', margin + 8, y + 6.5, 8.5, C.muted)
+      caps('Khuyến nghị  ·  Tiêu chí liên quan', bodyX, y + 6.5, 8.5, C.muted)
+      y += 28
+    }
+
+    drawTipHeader()
+    for (const tip of d.tips) {
+      const idStr = tip.ids.join(', ')
+      const titleLines = wrap(`${tip.title}  ·  ${idStr}`, 10, bodyW, bold)
+      const bodyLines = wrap(tip.body, 10, bodyW, font)
+      const rowH = titleLines.length * 14 + 3 + bodyLines.length * 14.2 + 16
+      if (rowH > bottom - top - 28) throw new Error('Dòng bảng quá dài')
+      if (y + rowH > bottom) {
+        next(sec)
+        drawTipHeader()
       }
-    }),
-  )
+      const rTop = y
+      draw(tip.num, margin + 8, rTop, 10.5, bold, C.indigo)
+      print(titleLines, 10, 14, bold, C.ink, bodyX)
+      y += 3
+      print(bodyLines, 10, 14.2, font, C.ink2, bodyX)
+      y = rTop + rowH - 8
+      rule(y, C.hairline)
+      y += 10
+    }
+  }
 
-  table(
-    'Gợi ý vận hành',
-    'Các tiêu chí liên quan',
-    guidance.operationalTips.flatMap(tip => {
-      const ids = open.filter(f => f.tipIds.includes(tip.id)).map(f => f.id)
-      return ids.length ? [{ id: 'Gợi ý', title: tip.title + ' · ' + ids.join(', '), detail: tip.body }] : []
-    }),
-  )
+  // =========================================================================
+  // PHỤ LỤC 3 — VĂN BẢN ĐỐI CHIẾU (GỌN SẠCH + LIÊN KẾT NGẮT ĐẸP)
+  // =========================================================================
+  if (d.sources.length) {
+    const sec = 'Văn bản đối chiếu'
+    next(sec)
+    draw(sec, margin, y, 16, bold, C.ink)
+    y += 21
+    draw('Danh mục văn bản áp dụng cho cấu hình và giai đoạn này  ·  Nhấn đường dẫn để mở trang ngoài.', margin, y, 8.5, font, C.muted)
+    y += 18
 
-  const profile = profiles[edition]
-  const sources = stage === 'LIVE' ? profile.sources : profile.criteriaSources
-  table(
-    'Văn bản đối chiếu',
-    'Tên văn bản   /   Liên kết mở trang bên ngoài',
-    sources.map(id => {
-      const { title, url } = policy.sources[id]
-      return { id, title, url, detail: url }
-    }),
-  )
+    const colIdW = 34
+    const colSrcX = margin + colIdW
+    const colSrcW = span - colIdW
 
+    const drawSrcHeader = () => {
+      surface(margin, y, span, 22, C.subtle, undefined, 2)
+      caps('Mã', margin + 8, y + 6.5, 8.5, C.muted)
+      caps('Tên văn bản  ·  Liên kết mở trang bên ngoài', colSrcX, y + 6.5, 8.5, C.muted)
+      y += 28
+    }
+
+    drawSrcHeader()
+    for (const src of d.sources) {
+      const titleLines = wrap(src.title, 10, colSrcW, bold)
+      const urlLines = wrap(src.url, 8.5, colSrcW, font, false)
+      const rowH = titleLines.length * 14 + 2 + urlLines.length * 11.8 + 14
+      if (rowH > bottom - top - 28) throw new Error('Dòng bảng quá dài')
+      if (y + rowH > bottom) {
+        next(sec)
+        drawSrcHeader()
+      }
+      const rTop = y
+      draw(src.id, margin + 8, rTop, 10, bold, C.indigo)
+      print(titleLines, 10, 14, bold, C.ink, colSrcX)
+      y += 2
+      const linkTop = y
+      page.node.addAnnot(doc.context.register(doc.context.obj({
+        Type: 'Annot',
+        Subtype: 'Link',
+        Border: [0, 0, 0],
+        Rect: [colSrcX, height - linkTop - urlLines.length * 11.8, width - margin, height - linkTop],
+        A: { Type: 'Action', S: 'URI', URI: PDFString.of(src.url) },
+      })))
+      print(urlLines, 8.5, 11.8, font, C.indigo, colSrcX)
+      y = rTop + rowH - 7
+      rule(y, C.hairline)
+      y += 9
+    }
+  }
+
+  // =========================================================================
+  // CHÂN TRANG ĐỒNG NHẤT
+  // =========================================================================
   const pages = doc.getPages()
   pages.forEach((p, i) => {
     page = p
-    rule(height - 62)
-    draw('Báo cáo tự đánh giá   ·   ' + guidance.stageLabels[stage], margin, height - 56, 9, font, muted)
-    const pgText = 'Trang ' + (i + 1) + ' / ' + pages.length
-    draw(pgText, width - margin - bold.widthOfTextAtSize(pgText, 9), height - 56, 9, bold, indigo)
+    rule(height - 58, C.border, margin, span, 0.55)
+    draw(`Tự đánh giá  ·  ${d.stageLabel}`, margin, height - 53, 8.5, font, C.muted)
+    const n = `Trang ${i + 1} / ${pages.length}`
+    draw(n, width - margin - bold.widthOfTextAtSize(n, 8.5), height - 53, 8.5, bold, C.ink)
   })
+
   return doc.save()
 }

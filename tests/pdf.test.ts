@@ -7,6 +7,7 @@ import fullCases from '../data/cases.json'
 import { policy, profiles, ready } from '../web/src/gate'
 import sample from '../fixtures/report.T01.json'
 import beta from '../fixtures/report.T101.json'
+import { makeMarkdown } from '../web/src/markdown'
 import { makePdf } from '../web/src/pdf'
 import { evaluate } from '../web/src/report'
 import type { Answers, Report } from '../web/src/types'
@@ -196,6 +197,8 @@ test('exportControls giữ nguyên hợp đồng WEB06, preview cấu trúc PDF 
     expect(card.textContent).toContain('tu-danh-gia-2026-12-14.pdf')
     expect(card.textContent).toContain('Xem trước cấu trúc tệp PDF')
     expect(card.textContent).toContain('Tải PDF')
+    expect(card.textContent).toContain('Tải Markdown (.md)')
+    expect(card.textContent).toContain('tu-danh-gia-2026-12-14.md')
     expect(card.textContent).toContain('In để lưu PDF')
     expect(card.textContent).toContain('Xóa phiên không xóa tệp đã lưu')
     const walk = (n: NodeStub, out: NodeStub[] = []): NodeStub[] => {
@@ -227,4 +230,36 @@ test('Hai mẫu PDF v1.3 trong fixtures/ hợp lệ A4 và không chứa metadat
   expect(extractLinks(t01Doc)).toContain(policy.sources.V.url)
   expect(extractLinks(t101Doc)).not.toContain(policy.sources.V.url)
   expect(extractLinks(t101Doc)).not.toContain(policy.sources.W.url)
+})
+
+test('makeMarkdown xuất đầy đủ cấu trúc đồng bộ PDF, ẩn chế tài khi stage !== LIVE và không làm biến đổi report', async () => {
+  expect(await ready).toBe(true)
+  const before = structuredClone(sample)
+  const liveMd = await makeMarkdown(sample as Report)
+  expect(sample).toEqual(before)
+  expect(liveMd).toContain('# Tuân thủ số — Nội dung gửi và nhận')
+  expect(liveMd).toContain('## 1. Tổng quan kết quả')
+  expect(liveMd).toContain('## 2. Việc nên làm trước')
+  expect(liveMd).toContain('## 3. Vấn đề hệ thống & hướng xử lý')
+  expect(liveMd).toContain('### Câu đang chọn “Chưa rõ” cần xác minh')
+  expect(liveMd).toContain('Điều khoản cần đối chiếu thêm · V ')
+  expect(liveMd).toContain(policy.sources.V.url)
+  expect(liveMd).toContain('- [ ] Báo cáo đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới (Mẫu số 09)')
+  expect(liveMd).toContain('## 4. Các tiêu chí còn lại')
+  expect(liveMd).toContain('## 5. Gợi ý vận hành')
+  expect(liveMd).toContain('## 6. Văn bản đối chiếu')
+
+  const preBetaMd = await makeMarkdown(beta as unknown as Report)
+  expect(preBetaMd).toContain('## 2. Việc nên hoàn tất trước khi mở beta')
+  expect(preBetaMd).not.toContain('Điều khoản cần đối chiếu thêm')
+  expect(preBetaMd).not.toContain(policy.sources.V.url)
+  expect(preBetaMd).not.toContain(policy.sources.W.url)
+
+  const scRes = evaluate(fullCases.cases[29].answers as Answers, new Date(sample.generatedAt), 'CONTENT', 'core')
+  expect(scRes.mode).toBe('REPORT')
+  if (scRes.mode === 'REPORT') {
+    const scMd = await makeMarkdown(scRes.report)
+    expect(scMd).toContain('> [!CAUTION]')
+    expect(scMd).toContain('KHẨN · `SC01`')
+  }
 })
