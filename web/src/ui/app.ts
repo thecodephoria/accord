@@ -3,6 +3,7 @@ import { evaluate } from '../report'
 import { change, issues, label, normalize, question, startClock } from '../session'
 import type { FlowKind, Report, Step } from '../types'
 import { button, details, el, elClass, radio, scrollBehavior, source, svgIcon } from './dom'
+import { renderAboutContactPage } from './about-contact'
 import { annotateText, closeGlossaryPopover } from './glossary'
 import { home, type InfoPageId } from './home'
 import { cancelExport, pdfReady } from './export'
@@ -73,6 +74,7 @@ let age = () => 0
 let active = false
 let currentSession: ActiveSession | null = null
 let activeInfoPage: InfoPageId | null = null
+let cleanupInfoPage: (() => void) | null = null
 
 function updateNavActive(pageId: InfoPageId | null) {
   for (const btn of navButtons) {
@@ -95,6 +97,8 @@ function clear() {
   setFormScrollSpy(null)
   closeGlossaryPopover()
   cancelExport()
+  cleanupInfoPage?.()
+  cleanupInfoPage = null
   active = false
   currentSession = null
   activeInfoPage = null
@@ -143,19 +147,7 @@ function renderFallbackInfoPage(pageId: InfoPageId, ctx: InfoPageContext): HTMLE
       : button('Về trang bắt đầu', ctx.goHome, 'primary'),
   )
 
-  if (pageId === 'about') {
-    wrap.append(
-      el('h1', 'Giới thiệu & Tầm nhìn'),
-      elClass(
-        'section',
-        'info-card',
-        el('h2', 'Mục tiêu dự án'),
-        el('p', 'Tuân thủ số là công cụ tự đánh giá miễn phí giúp doanh nghiệp, hộ kinh doanh, cá nhân và nhóm nhỏ làm sản phẩm tại Việt Nam rà sớm các nghĩa vụ pháp lý về dữ liệu, an ninh mạng và AI theo từng luồng dữ liệu cụ thể.'),
-        el('h2', 'Vai trò thực chất của Lean 4'),
-        el('p', 'Các quy tắc đối chiếu được mô hình hóa có kiểu trong Lean 4 và chứng minh 18 nhóm định lý (L1–L18) trên logic 3 giá trị Có / Không / Chưa rõ nhằm giảm lỗi logic âm thầm trong bảng quy tắc phức tạp. Lean 4 không thay luật sư xác nhận cách hiểu luật và không kiểm tra mã nguồn hay hạ tầng thực tế của bạn.'),
-      ),
-    )
-  } else if (pageId === 'scope') {
+  if (pageId === 'scope') {
     const cards: HTMLElement[] = [
       el('h2', 'Phạm vi và nguồn đối chiếu'),
       el('p', profiles[edition]?.disclosure ?? ''),
@@ -180,7 +172,7 @@ function renderFallbackInfoPage(pageId: InfoPageId, ctx: InfoPageContext): HTMLE
         el('p', 'Khi tải trang, máy chủ tĩnh/CDN có thể nhận địa chỉ IP, thời điểm và thông tin trình duyệt. Xóa phiên không xóa tệp PDF bạn đã lưu trên máy, bản đồng bộ đám mây của thiết bị hay lượt truy cập tới website bên xuất bản văn bản luật khi bạn chủ động mở liên kết ngoài.'),
       ),
     )
-  } else if (pageId === 'transparency') {
+  } else {
     wrap.append(
       el('h1', 'Minh bạch & Phiên bản'),
       elClass(
@@ -190,16 +182,6 @@ function renderFallbackInfoPage(pageId: InfoPageId, ctx: InfoPageContext): HTMLE
         el('p', `Phiên bản: ${policy?.release ?? '—'} · Mốc rà soát: ${policy?.asOf.split('-').reverse().join('/') ?? '—'} · Cấu hình: ${edition} · Trạng thái: bản thử nội bộ chờ duyệt pháp lý.`),
         el('h2', 'Lịch sử thay đổi 1.2 → 1.3'),
         el('p', 'Bản 1.3 bổ sung nhóm hộ kinh doanh, cá nhân/nhóm nhỏ làm sản phẩm bằng vibe coding, giai đoạn chuẩn bị mở beta (tắt tra cứu chế tài khi chưa có người dùng thật) và tiêu chí AN07, đồng thời bảo toàn 100% kết quả doanh nghiệp đang vận hành (L16).'),
-      ),
-    )
-  } else {
-    wrap.append(
-      el('h1', 'Liên hệ & Báo lỗi'),
-      elClass(
-        'section',
-        'info-card',
-        el('h2', 'Nguyên tắc báo lỗi an toàn'),
-        el('p', 'Liên hệ người phụ trách bản thử nội bộ qua kênh đã mời thử nghiệm. Chỉ gửi mã phiên bản, mã tiêu chí và mô tả tổng quát. Không dán câu trả lời khảo sát, tệp PDF kết quả, dữ liệu người dùng thật, mã nguồn hay khóa API.'),
       ),
     )
   }
@@ -233,10 +215,30 @@ function openInfoPage(pageId: InfoPageId) {
     },
   }
 
-  const pageEl = (web05RenderPage && web05RenderPage(pageId, ctx)) || renderFallbackInfoPage(pageId, ctx)
+  cleanupInfoPage?.()
+  cleanupInfoPage = null
+
+  let pageEl: HTMLElement
+  const customPage = web05RenderPage ? web05RenderPage(pageId, ctx) : null
+  if (customPage) {
+    pageEl = customPage
+  } else if (pageId === 'about' || pageId === 'contact') {
+    const rendered = renderAboutContactPage(ctx)
+    cleanupInfoPage = rendered.cleanup
+    pageEl = rendered.element
+  } else {
+    pageEl = renderFallbackInfoPage(pageId, ctx)
+  }
   main.replaceChildren(pageEl)
   main.focus({ preventScroll: true })
-  window.scrollTo(0, 0)
+  if (pageId === 'contact') {
+    const dock = pageEl.querySelector<HTMLElement>('#lien-he')
+    if (dock && typeof dock.scrollIntoView === 'function') {
+      dock.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+    }
+  } else {
+    window.scrollTo(0, 0)
+  }
 }
 
 function begin() {

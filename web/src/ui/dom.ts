@@ -20,6 +20,8 @@ export type IconName =
   | 'external'
   | 'expand'
   | 'collapse'
+  | 'mail'
+  | 'copy'
   | 'status-GAP'
   | 'status-REVIEW'
   | 'status-UNKNOWN'
@@ -114,6 +116,14 @@ export function svgIcon(name: IconName, className = 'icon'): SVGSVGElement {
     ],
     collapse: () => [
       svgEl('path', { d: 'M7 5l5 5 5-5M7 19l5-5 5 5' }),
+    ],
+    mail: () => [
+      svgEl('rect', { x: '3', y: '5', width: '18', height: '14', rx: '1.5' }),
+      svgEl('path', { d: 'm3 7 9 6 9-6' }),
+    ],
+    copy: () => [
+      svgEl('rect', { x: '9', y: '9', width: '11', height: '11', rx: '1.5' }),
+      svgEl('path', { d: 'M5 15H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 3h9A1.5 1.5 0 0 1 14.5 4.5V6' }),
     ],
     'status-GAP': () => [
       svgEl('path', { d: 'M12 3.5 21 19.5H3Z' }),
