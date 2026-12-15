@@ -589,3 +589,16 @@ test('WEB04 F3/F5/F6/F7/F8/F10/F11/F12/F17/F18/F19/F20/F23 app.ts structural & b
   expect(appSrc.includes("meta.isSubBranch ? 'is-child' : ''")).toBe(true)
   expect(appSrc.includes('if (meta.isContiguous)')).toBe(true)
 })
+
+test('WEB04 results renders Tier 2 urgent warning card when SC01 is REVIEW', () => {
+  restoreDoc = installFakeDocument()
+  const evaluated = evaluate(fullCases.cases[29].answers, new Date(sampleReport.generatedAt), 'CONTENT', edition)
+  expect(evaluated.mode).toBe('REPORT')
+  if (evaluated.mode !== 'REPORT') return
+  expect(evaluated.report.findings.find(f => f.id === 'SC01')?.status).toBe('REVIEW')
+
+  const host = results(evaluated.report, () => {}, () => true) as unknown as FakeNode
+  const warn = host.querySelector('.warning-card')
+  expect(warn).not.toBeNull()
+  expect(warn!.textContent).toContain('Cảnh báo khẩn · SC01')
+})
