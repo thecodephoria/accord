@@ -3,6 +3,7 @@ import { edition, guidance, policy, profiles, sanctions } from '../../gate'
 import type { Status } from '../../types'
 import type { InfoPageContext } from '../app'
 import { button, el, elClass, statusBadge, svgIcon } from '../dom'
+import { formatVnDate } from './shared'
 
 type SourceGroup = 'ALL' | 'P0' | 'P1' | 'SANCTION' | 'PENDING'
 
@@ -49,12 +50,6 @@ const EXCLUSION_TITLES = [
   'Giấy phép & quy định chuyên ngành',
   'Kiểm toán mã nguồn & cấu hình thực tế',
 ]
-
-function formatVnDate(iso?: string): string {
-  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso ?? '—'
-  const [y, m, d] = iso.split('-')
-  return `${d}/${m}/${y}`
-}
 
 function docLink(url: string, text: string, ariaLabel: string, className = 'scope-doc-link'): HTMLAnchorElement {
   const link = el('a', text, svgIcon('external', 'icon icon-xs'))

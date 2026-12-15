@@ -195,7 +195,7 @@ test('scope page routes primary CTA by inSession state and keeps other pages on 
   homeBtn.onclick?.()
   expect(wentHome).toBe(1)
 
-  for (const id of ['about', 'privacy', 'transparency', 'contact'] as const) {
+  for (const id of ['about', 'contact'] as const) {
     expect(renderPage(id, makeCtx())).toBeNull()
   }
 })

@@ -1,18 +1,18 @@
 # Graph Report - tuanthuso  (2026-12-15)
 
 ## Corpus Check
-- 61 files · ~246,164 words
+- 68 files · ~254,207 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 32 file(s) not represented in the graph (top: .lean 14, (none) 10, .css 3)
-- WARNING: 32 of 97 files seen (33%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- WARNING: 32 of 104 files seen (31%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 665 nodes · 1412 edges · 29 communities (28 shown, 1 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 49 edges (avg confidence: 0.92)
+- 715 nodes · 1575 edges · 32 communities (31 shown, 1 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 52 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `44a91b29`
+- Built from commit: `ad428d36`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -32,7 +32,7 @@
 - 6. Giải thích, xếp việc và PDF
 - 3. Phần II · Rà soát chuyên sâu toàn bộ mở rộng bản 1.3 (ADR-002)
 - pdf.ts
-- scope.ts
+- transparency.test.ts
 - 1. Bắt đầu từ một ca chạy được
 - 3. Kiểu dữ liệu, nhánh và kiểm tra hợp lệ
 - 5. Kiểm chứng bằng Lean 4
@@ -42,46 +42,49 @@
 - Phụ lục E · Ca chuẩn và trạng thái kiểm tra
 - 4. Hợp đồng quyết định
 - Design System: Tuân thủ số
-- about-contact.ts
-- Surface Brief: Homepage & WEB04 App Shell (Tuân thủ số)
+- glossary.ts
+- survey
+- Surface Brief: Transparency & Versioning Page (Minh bạch & Phiên bản — Tuân thủ số)
 - Surface Brief: Scope Page (Phạm vi rà soát — Tuân thủ số)
+- Product
+- Surface Brief: Privacy Page (Quyền riêng tư — Tuân thủ số)
 
 ## God Nodes (most connected - your core abstractions)
-1. `survey()` - 38 edges
-2. `el()` - 36 edges
-3. `elClass()` - 30 edges
-4. `svgIcon()` - 24 edges
-5. `form()` - 21 edges
-6. `button()` - 21 edges
+1. `el()` - 46 edges
+2. `elClass()` - 42 edges
+3. `survey()` - 38 edges
+4. `svgIcon()` - 29 edges
+5. `button()` - 25 edges
+6. `form()` - 21 edges
 7. `evaluate()` - 20 edges
 8. ``WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`` - 20 edges
-9. `question()` - 19 edges
-10. `summary()` - 18 edges
+9. `policy` - 20 edges
+10. `question()` - 19 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Hợp đồng xuất báo cáo` --references--> `Report`  [INFERRED]
-  docs/SPEC-Tuan-thu-so.md → web/src/types.ts
-- `Danh sách giao việc đầu tiên` --references--> `Tri`  [INFERRED]
-  docs/SPEC-Tuan-thu-so.md → web/src/types.ts
 - ``WEB02` · Hoàn thiện `guidance` v2, ghép nối PDF, bảo vệ bộ nhớ phiên, WCAG 2.2 AA & sinh mẫu PDF v1.3 (`M3` + `M4`)` --references--> `makePdf()`  [INFERRED]
   docs/HANDOFF-Tuan-thu-so.md → web/src/pdf.ts
-- `Scope & Mode` --references--> `cancelExport()`  [INFERRED]
-  .impeccable/surfaces/web-index-html.md → web/src/ui/export.ts
-- `4. Phần III · Danh sách 10 phiếu yêu cầu chỉnh sửa (`CR-01` – `CR-10`) cho `DEV03`, `DATA01`, `WEB02`, `LAW03`` --references--> `Dossier`  [INFERRED]
-  docs/legal-notes/v13-review-findings.md → web/src/types.ts
+- `Danh sách giao việc đầu tiên` --references--> `Tri`  [INFERRED]
+  docs/SPEC-Tuan-thu-so.md → web/src/types.ts
+- `Hợp đồng xuất báo cáo` --references--> `Report`  [INFERRED]
+  docs/SPEC-Tuan-thu-so.md → web/src/types.ts
+- ``QA01a` · Kiểm thử đối xứng Lean 4 ↔ Bảng tra ↔ TypeScript (10.000 lượt) và E2E trình duyệt trên P0 `core`` --references--> `printAll()`  [INFERRED]
+  docs/HANDOFF-Tuan-thu-so.md → web/src/ui/results.ts
+- ``WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`` --references--> `makePdf()`  [INFERRED]
+  docs/HANDOFF-Tuan-thu-so.md → web/src/pdf.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (29 total, 1 thin omitted)
+## Communities (32 total, 1 thin omitted)
 
 ### Community 0 - "Product"
-Cohesion: 0.04
-Nodes (46): Components, 10 bất biến bắt buộc cho mọi thành viên / Agent nhận task, 1. Hiện trạng kho tại điểm bàn giao, 2. Thứ tự thực hiện tổng thể (7 chặng: Wave 0–3 → Wave 3.5 → Wave 4–5 & Sơ đồ DAG), 3. Báo cáo khả năng làm song song & Ma trận chống xung đột tệp, 4. Chi tiết bàn giao từng Task (17 Thẻ giao việc), 5. Gợi ý đội hình triển khai thực tế, Biên bản kiểm tra Wave 3 · 14/12/2026 (Đã gộp `main` tại `bf58017`) (+38 more)
+Cohesion: 0.07
+Nodes (29): 10 bất biến bắt buộc cho mọi thành viên / Agent nhận task, 1. Hiện trạng kho tại điểm bàn giao, 2. Thứ tự thực hiện tổng thể (7 chặng: Wave 0–3 → Wave 3.5 → Wave 4–5 & Sơ đồ DAG), 3. Báo cáo khả năng làm song song & Ma trận chống xung đột tệp, 4. Chi tiết bàn giao từng Task (17 Thẻ giao việc), 5. Gợi ý đội hình triển khai thực tế, Biên bản kiểm tra Wave 3 · 14/12/2026 (Đã gộp `main` tại `bf58017`), `DATA01` · Sinh gói dữ liệu v3, 120 ca chuẩn, bảng tra mẫu `fixtures` và `qa/verify-preview.mjs` (Chốt mốc `M1`) (+21 more)
 
 ### Community 1 - "report.ts"
 Cohesion: 0.07
-Nodes (63): `DEV02` · Xây dựng lõi mô hình Lean 4, trình biên dịch bảng tra v3 và cụm quy tắc đầu tiên, WAVE 2 · Dựng lõi 3 mũi kỹ thuật độc lập (Lean 4 ∥ Web App ∥ PDF Engine), `WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`, `WEB03` · Xây dựng trình xuất PDF cục bộ (`pdf-lib` + phông tiếng Việt nhúng) và CSS in dự phòng, vitest, allowed(), blocked(), calendar() (+55 more)
+Nodes (59): `DEV02` · Xây dựng lõi mô hình Lean 4, trình biên dịch bảng tra v3 và cụm quy tắc đầu tiên, WAVE 2 · Dựng lõi 3 mũi kỹ thuật độc lập (Lean 4 ∥ Web App ∥ PDF Engine), `WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`, `WEB03` · Xây dựng trình xuất PDF cục bộ (`pdf-lib` + phông tiếng Việt nhúng) và CSS in dự phòng, vitest, allowed(), blocked(), calendar() (+51 more)
 
 ### Community 2 - "PRD · Website tự đánh giá tuân thủ số cho sản phẩm công nghệ tại Việt Nam"
 Cohesion: 0.11
@@ -96,8 +99,8 @@ Cohesion: 0.06
 Nodes (37): dependencies, pdf-lib@1.17.1, @pdf-lib/fontkit@1.1.1, description, devDependencies, ajv@8.20.0, ajv-formats@3.0.1, @playwright/test@1.66.0 (+29 more)
 
 ### Community 5 - "app.ts"
-Cohesion: 0.09
-Nodes (76): question(), startClock(), ActiveSession, age(), begin(), blocked(), boot, clear() (+68 more)
+Cohesion: 0.06
+Nodes (81): guidance, policy, bottomActions(), buildMailtoHref(), codeSpan(), CONTACT_TOPICS, copyEmailText(), creditsList() (+73 more)
 
 ### Community 6 - "Phụ lục C · Nội dung câu hỏi và điều kiện hiện"
 Cohesion: 0.20
@@ -132,12 +135,12 @@ Cohesion: 0.10
 Nodes (20): 1.1. Kết quả kiểm chứng nguồn gốc, 1.2. Thống kê 118 dòng trong `data/legal-review.csv`, 1. Tóm tắt điều hành và tổng hợp 118 dòng, 2.1. `CN10` · Bảo vệ dữ liệu cá nhân nhạy cảm khi chuyển giao (`G` Điều 7 khoản 1–2, `P` Điều 17), 2.2. `CL04–CL07` · Hợp đồng và bảo vệ dữ liệu trên điện toán đám mây (`G` Điều 12 khoản 1, 2, 4; `P` Điều 30 khoản 3), 2.3. `AI08` · Đánh giá tuân thủ hằng năm khi AI xử lý dữ liệu cá nhân (`G` Điều 10 khoản 5 điểm đ), 2.4. `AN05` · Nhật ký hệ thống phục vụ điều tra, xử lý vi phạm (`N` Điều 25 khoản 2 điểm b, Điều 41 khoản 7; `K` Điều 20 khoản 3), 2. Phần I · Rà soát chuyên sâu các nhánh bổ sung bản 1.2 (+12 more)
 
 ### Community 14 - "pdf.ts"
-Cohesion: 0.15
-Nodes (17): dossierLabel(), action(), cites(), green, ink, line, makePdf(), draw() (+9 more)
+Cohesion: 0.14
+Nodes (18): dossierLabel(), action(), cites(), green, ink, line, makePdf(), draw() (+10 more)
 
-### Community 15 - "scope.ts"
-Cohesion: 0.07
-Nodes (31): edition, guidance, InfoPageContext, PagesModule, CONTEXTS, FLOW_EXAMPLES, InfoPageId, PreviewContext (+23 more)
+### Community 15 - "transparency.test.ts"
+Cohesion: 0.06
+Nodes (22): `WEB05` · Xây dựng bộ 5 trang Thông tin, Giới thiệu dự án (Lean 4), Minh bạch & Liên hệ (`mailto:`), repoRoot, AboutContactContext, InfoPageContext, PagesModule, InfoPageId, renderPage(), FakeElement (+14 more)
 
 ### Community 17 - "1. Bắt đầu từ một ca chạy được"
 Cohesion: 0.40
@@ -175,37 +178,49 @@ Nodes (3): 4. Hợp đồng quyết định, Hợp đồng mở rộng chủ th�
 Cohesion: 0.11
 Nodes (17): Colors, Design System: Tuân thủ số, Do:, Do's and Don'ts, Don't:, Elevation & Depth, Hierarchy, Layout (+9 more)
 
-### Community 26 - "about-contact.ts"
-Cohesion: 0.09
-Nodes (21): repoRoot, AboutContactContext, buildMailtoHref(), codeSpan(), CONTACT_TOPICS, copyEmailText(), externalLink(), renderAboutContactPage() (+13 more)
+### Community 26 - "glossary.ts"
+Cohesion: 0.19
+Nodes (17): annotateText(), clearTimers(), closeGlossaryPopover(), DECISION_KEYWORDS, ensurePopover(), GLOSSARY_TERMS, GlossaryEntry, isBoundary() (+9 more)
 
-### Community 27 - "Surface Brief: Homepage & WEB04 App Shell (Tuân thủ số)"
+### Community 27 - "survey"
+Cohesion: 0.10
+Nodes (50): Components, WAVE 3.5 · Polish UI, Hệ trang Minh bạch & Bố cục PDF (Thuần trình bày), `WEB04` · Hệ thống thiết kế & chuyển động nhẹ, tiến độ câu hỏi `Câu k/N`, nhấn mạnh từ khóa/thuật ngữ và trang Kết quả 4 tầng, `WEB06` · Thiết kế lại trang Xuất báo cáo PDF (`export.ts`) và bố cục thị giác tệp PDF A4 (`pdf.ts`, `print.css`), Direction contract, Scope & Mode, Surface Brief: Homepage & WEB04 App Shell (Tuân thủ số), Capabilities and Constraints (+42 more)
+
+### Community 28 - "Surface Brief: Transparency & Versioning Page (Minh bạch & Phiên bản — Tuân thủ số)"
 Cohesion: 0.50
-Nodes (3): Direction contract, Scope & Mode, Surface Brief: Homepage & WEB04 App Shell (Tuân thủ số)
+Nodes (3): Direction contract, Scope & Mode, Surface Brief: Transparency & Versioning Page (Minh bạch & Phiên bản — Tuân thủ số)
 
 ### Community 29 - "Surface Brief: Scope Page (Phạm vi rà soát — Tuân thủ số)"
 Cohesion: 0.50
 Nodes (3): Direction contract, Scope & Mode, Surface Brief: Scope Page (Phạm vi rà soát — Tuân thủ số)
 
+### Community 30 - "Product"
+Cohesion: 0.18
+Nodes (10): Accessibility & Inclusion, Brand Commitments, Evidence on Hand, Operating Context, Platform, Positioning, Product, Product Principles (+2 more)
+
+### Community 31 - "Surface Brief: Privacy Page (Quyền riêng tư — Tuân thủ số)"
+Cohesion: 0.50
+Nodes (3): Direction contract, Scope & Mode, Surface Brief: Privacy Page (Quyền riêng tư — Tuân thủ số)
+
 ## Knowledge Gaps
-- **2 isolated node(s):** `ADR-0001`, `RFC-8259`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 302 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **2 isolated node(s):** `RFC-8259`, `ADR-0001`
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 322 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` connect `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` to `Phụ lục C · Nội dung câu hỏi và điều kiện hiện`, `Phụ lục D · Ma trận quy tắc và hành động`, `6. Giải thích, xếp việc và PDF`, `1. Bắt đầu từ một ca chạy được`, `3. Kiểu dữ liệu, nhánh và kiểm tra hợp lệ`, `5. Kiểm chứng bằng Lean 4`, `HANDOFF-Tuan-thu-so.md`, `7. Quyền riêng tư, an toàn và khả năng tiếp cận`, `8. Pháp lý, phiên bản và quản trị thay đổi`, `Phụ lục E · Ca chuẩn và trạng thái kiểm tra`, `4. Hợp đồng quyết định`?**
-  _High betweenness centrality (0.156) - this node is a cross-community bridge._
+  _High betweenness centrality (0.145) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `survey()` (e.g. with `begin()` and `blocked()`) actually correct?**
   _`survey()` has 4 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `ADR-0001`, `RFC-8259` to the rest of the system?**
+- **What connects `RFC-8259`, `ADR-0001` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Product` be split into smaller, more focused modules?**
-  _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
-- **Why does `printAll()` connect `Product` to `app.ts`?**
-  _High betweenness centrality (0.060) - this node is a cross-community bridge._
+  _Cohesion score 0.06896551724137931 - nodes in this community are weakly interconnected._
+- **Why does `printAll()` connect `survey` to `Product`, `app.ts`?**
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
 - **Should `report.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06511627906976744 - nodes in this community are weakly interconnected._
-- **Why does `Report` connect `report.ts` to `Product`, `6. Giải thích, xếp việc và PDF`, `app.ts`, `pdf.ts`?**
-  _High betweenness centrality (0.058) - this node is a cross-community bridge._
+  _Cohesion score 0.06835290575127974 - nodes in this community are weakly interconnected._
+- **Why does `Report` connect `report.ts` to `Product`, `app.ts`, `6. Giải thích, xếp việc và PDF`, `pdf.ts`, `survey`?**
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
