@@ -11,10 +11,10 @@ export interface AboutContactContext {
 }
 
 const CONTACT_TOPICS = [
-  { id: 'legal', label: 'Góp ý pháp lý' },
+  { id: 'legal', label: 'Báo lỗi nội dung pháp lý' },
   { id: 'bug', label: 'Báo lỗi kỹ thuật' },
-  { id: 'collab', label: 'Hợp tác chuyên môn' },
-  { id: 'other', label: 'Khác' },
+  { id: 'improve', label: 'Góp ý cải thiện' },
+  { id: 'privacy', label: 'Yêu cầu quyền riêng tư / hỗ trợ' },
 ] as const
 
 type TopicId = (typeof CONTACT_TOPICS)[number]['id']
@@ -112,18 +112,39 @@ function bottomActions(ctx: AboutContactContext, currentPage: 'about' | 'contact
   return row
 }
 
-export function buildMailtoHref(topicLabel: string, note: string, release: string): string {
-  const subject = `[Tuân thủ số · ${release}] ${topicLabel}`
+export function buildMailtoPayload(
+  topicLabel: string,
+  note: string,
+  release: string,
+  activeEdition = edition,
+  ruleId = '',
+): { subject: string; body: string; href: string; copyText: string } {
+  const rulePrefix = ruleId ? `[${ruleId}] ` : ''
+  const subject = `[Tuân thủ số · ${release} · ${activeEdition}] ${rulePrefix}${topicLabel}`
   const bodyLines = [
     `Chủ đề: ${topicLabel}`,
-    `Phiên bản: ${release}`,
+    `Phiên bản: ${release} (${activeEdition})`,
+    ...(ruleId ? [`Mã tiêu chí liên quan: ${ruleId}`] : []),
     '',
     note.trim() || '(Nhập nội dung trao đổi của bạn tại đây)',
     '',
     '---',
     'Lưu ý: Không đính kèm đáp án khảo sát, tệp PDF kết quả hoặc dữ liệu người dùng thật.',
   ]
-  return `mailto:${CONTACT_CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`
+  const body = bodyLines.join('\n')
+  const href = `mailto:${CONTACT_CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  const copyText = `${CONTACT_CONFIG.email}\nTiêu đề: ${subject}\n\n${body}`
+  return { subject, body, href, copyText }
+}
+
+export function buildMailtoHref(
+  topicLabel: string,
+  note: string,
+  release: string,
+  activeEdition = edition,
+  ruleId = '',
+): string {
+  return buildMailtoPayload(topicLabel, note, release, activeEdition, ruleId).href
 }
 
 async function copyEmailText(text: string): Promise<boolean> {
@@ -183,11 +204,12 @@ export function renderAboutPage(ctx: AboutContactContext): HTMLElement {
     elClass(
       'p',
       'ac-prose',
-      'Phục vụ cá nhân, nhóm nhỏ vibe coding sắp mở beta (',
-      codeSpan('PRE_BETA'),
-      ') và doanh nghiệp, hộ kinh doanh đang vận hành (',
-      codeSpan('LIVE'),
-      '). Chọn một luồng dữ liệu, trả lời tối đa 7 bước để nhận báo cáo truy vết và xuất PDF A4 tại chỗ.',
+        el('p', elClass('span', 'ac-muted', 'Mục tiêu: giúp tự rà sớm nghĩa vụ dữ liệu, an ninh mạng và AI theo văn bản hiện hành — miễn phí và tôn trọng quyền riêng tư.')),
+        'Phục vụ cá nhân, nhóm nhỏ vibe coding sắp mở beta (',
+        codeSpan('PRE_BETA'),
+        ') và doanh nghiệp, hộ kinh doanh đang vận hành (',
+        codeSpan('LIVE'),
+        '). Chọn một luồng dữ liệu, trả lời tối đa 7 bước để nhận báo cáo truy vết và xuất PDF A4 tại chỗ.',
     ),
     elClass(
       'dl',
@@ -232,12 +254,9 @@ export function renderAboutPage(ctx: AboutContactContext): HTMLElement {
       'div',
       'ac-panel-header',
       el('h2', 'Vì sao dùng Lean 4 (L1–L18) thay vì suy diễn tự do?'),
-      elClass(
+      el(
         'p',
-        'ac-panel-sub',
-        'Ngăn mâu thuẫn ngầm giữa các ngoại lệ giao nhau (như Điều 38 với dữ liệu nhạy cảm hay ',
-        codeSpan('XB01'),
-        ') bằng 18 nhóm định lý trên logic 3 giá trị Có / Không / Chưa rõ.',
+        elClass('p', 'ac-panel-sub', 'Dùng Lean 4 để giảm lỗi logic âm thầm trong bảng quy tắc phức tạp — hoàn toàn không phải để khoe kỹ thuật. Ngăn mâu thuẫn ngầm giữa các ngoại lệ giao nhau (như Điều 38 với dữ liệu nhạy cảm hay ', codeSpan('XB01'), ') bằng 18 nhóm định lý trên logic 3 giá trị Có / Không / Chưa rõ.'),
       ),
     ),
     elClass(
@@ -270,7 +289,58 @@ export function renderAboutPage(ctx: AboutContactContext): HTMLElement {
     ),
   )
 
-  page.append(head, overviewPanel, leanPanel, bottomActions(ctx, 'about'))
+  const roadmapPanel = elClass(
+    'section',
+    'ac-panel',
+    elClass(
+      'div',
+      'ac-panel-header',
+      el('h2', 'Tầm nhìn & Lộ trình phát triển'),
+      elClass('p', 'ac-panel-sub', 'Xây dựng theo hướng công cụ công ích dài hạn, cập nhật minh bạch theo mốc hiệu lực của văn bản luật.'),
+    ),
+    elClass(
+      'div',
+      'ac-bay',
+      elClass(
+        'dl',
+        'ac-dl',
+        elClass(
+          'div',
+          'ac-dl-row',
+          el('dt', 'Phase 1 hiện hành'),
+          el(
+            'dd',
+            'Vận hành cấu hình lõi (',
+            codeSpan('core'),
+            ' · 44 tiêu chí, 11 nguồn) và đầy đủ (',
+            codeSpan('full'),
+            ' · 49 tiêu chí, 14 nguồn) cho doanh nghiệp, hộ kinh doanh và nhóm nhỏ vibe coding.',
+          ),
+        ),
+        elClass(
+          'div',
+          'ac-dl-row',
+          el('dt', 'Mốc theo dõi Z'),
+          el(
+            'dd',
+            'Theo dõi Luật An ninh dữ liệu ',
+            codeSpan('39/2026/QH16'),
+            ' (hiệu lực dự kiến ',
+            codeSpan('01/07/2027'),
+            '); cổng kỹ thuật khóa kích hoạt trước mốc hiệu lực để không suy diễn sớm.',
+          ),
+        ),
+        elClass(
+          'div',
+          'ac-dl-row',
+          el('dt', 'Định hướng Phase 2'),
+          el('dd', 'Mở rộng rà soát theo lĩnh vực chuyên ngành và phản hồi thực tế sau thử nghiệm, giữ vững nguyên tắc miễn phí, không quảng cáo, 100% cục bộ trong RAM.'),
+        ),
+      ),
+    ),
+  )
+
+  page.append(head, overviewPanel, leanPanel, roadmapPanel, bottomActions(ctx, 'about'))
   return page
 }
 
@@ -281,6 +351,23 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
 
   const topicLabelFor = (id: TopicId) =>
     CONTACT_TOPICS.find(t => t.id === id)?.label ?? CONTACT_TOPICS[0].label
+
+  const ruleSelect = el('select')
+  ruleSelect.id = 'contact-rule'
+  ruleSelect.autocomplete = 'off'
+  ruleSelect.className = 'ac-select'
+  const emptyOpt = el('option', 'Không gắn mã tiêu chí cụ thể')
+  emptyOpt.value = ''
+  ruleSelect.append(emptyOpt)
+  for (const r of policy?.rules ?? []) {
+    const opt = el('option', `${r.id} · ${r.title}`)
+    opt.value = r.id
+    ruleSelect.append(opt)
+  }
+
+  const ruleLabel = el('label', 'Mã tiêu chí liên quan (tùy chọn)')
+  ruleLabel.htmlFor = 'contact-rule'
+  ruleLabel.className = 'ac-label'
 
   const noteInput = el('textarea')
   noteInput.id = 'contact-note'
@@ -293,11 +380,17 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
   noteLabel.htmlFor = 'contact-note'
   noteLabel.className = 'ac-label'
 
-  const mailtoLink = el('a', svgIcon('mail', 'icon'), el('span', 'Mở ứng dụng Email'))
-  mailtoLink.className = 'btn btn-primary primary ac-mailto-btn'
-  mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), '', release)
+  const inlineWarn = elClass(
+    'p',
+    'ac-inline-warn',
+    'Chỉ gửi mã tiêu chí, phiên bản và mô tả tổng quát. Không dán câu trả lời khảo sát, tệp PDF kết quả, dữ liệu người dùng thật, mã nguồn hay khóa API.',
+  )
 
-  const copyLabel = el('span', 'Sao chép địa chỉ email')
+  const mailtoLink = el('a', svgIcon('mail', 'icon'), el('span', 'Mở ứng dụng email để gửi'))
+  mailtoLink.className = 'btn btn-primary primary ac-mailto-btn'
+  mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), '', release, edition, '')
+
+  const copyLabel = el('span', 'Sao chép địa chỉ & nội dung mẫu')
   const copyBtn = el('button', svgIcon('copy', 'icon'), copyLabel)
   copyBtn.type = 'button'
   copyBtn.className = 'btn ac-copy-btn'
@@ -307,9 +400,10 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
   copyStatus.setAttribute('aria-live', 'polite')
 
   const syncMailto = () => {
-    mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), noteInput.value, release)
+    mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), noteInput.value, release, edition, ruleSelect.value)
   }
 
+  ruleSelect.onchange = syncMailto
   noteInput.oninput = syncMailto
 
   const topicControls: { id: TopicId; btn: HTMLButtonElement }[] = []
@@ -344,13 +438,14 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
 
   copyBtn.onclick = async () => {
     if (typeof window !== 'undefined') window.clearTimeout(copyResetTimer)
-    const ok = await copyEmailText(CONTACT_CONFIG.email)
+    const { copyText } = buildMailtoPayload(topicLabelFor(selectedTopic), noteInput.value, release, edition, ruleSelect.value)
+    const ok = await copyEmailText(copyText)
     if (ok) {
-      copyLabel.textContent = 'Đã sao chép địa chỉ email'
-      copyStatus.textContent = `Đã sao chép ${CONTACT_CONFIG.email} vào bộ nhớ tạm.`
+      copyLabel.textContent = 'Đã sao chép địa chỉ & mẫu'
+      copyStatus.textContent = `Đã sao chép địa chỉ ${CONTACT_CONFIG.email} và nội dung mẫu vào bộ nhớ tạm.`
       if (typeof window !== 'undefined') {
         copyResetTimer = window.setTimeout(() => {
-          copyLabel.textContent = 'Sao chép địa chỉ email'
+          copyLabel.textContent = 'Sao chép địa chỉ & nội dung mẫu'
         }, 3000)
       }
     } else {
@@ -390,7 +485,8 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
     'ac-bay',
     elClass('h2', 'ac-h2', 'Soạn nội dung gửi'),
     elClass('div', 'ac-subblock', elClass('span', 'ac-field-heading', 'Chọn chủ đề'), topicGroup),
-    elClass('div', 'ac-field', noteLabel, noteInput),
+    elClass('div', 'ac-field', ruleLabel, ruleSelect),
+    elClass('div', 'ac-field', noteLabel, inlineWarn, noteInput),
     elClass('div', 'ac-actions', mailtoLink, copyBtn),
     emailHint,
     copyStatus,
@@ -422,8 +518,9 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
 
   const cleanup = () => {
     if (typeof window !== 'undefined') window.clearTimeout(copyResetTimer)
+    ruleSelect.value = ''
     noteInput.value = ''
-    copyLabel.textContent = 'Sao chép địa chỉ email'
+    copyLabel.textContent = 'Sao chép địa chỉ & nội dung mẫu'
     copyStatus.textContent = ''
     syncMailto()
   }

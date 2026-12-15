@@ -1,5 +1,5 @@
 /-
-  Machine-checked properties L1–L7 and L9–L18 of the P0 core model.
+  Machine-checked properties L1–L18 of the core (P0) and full (P0 + P1 AI) models.
 
   All proofs are total and complete, relying solely on standard Lean 4 logic.
 -/
@@ -9,6 +9,7 @@ import Decide
 import Law.Data
 import Law.Personal
 import Law.Cyber
+import Law.AI
 import Profiles
 
 namespace Policy.Proofs
@@ -18,6 +19,7 @@ open Policy.Decide
 open Policy.Law.Data
 open Policy.Law.Personal
 open Policy.Law.Cyber
+open Policy.Law.AI
 
 /-! ## L1: Totality, Uniqueness, and Exact 81-Row Decision Table Verification -/
 
@@ -2170,5 +2172,621 @@ theorem L16_order_and_refs (e : Env) (org : e .S03 = some (.known .org))
   have split : Core.criteria = legacy.take 40 ++ critAN07 :: legacy.drop 40 := rfl
   rw [split, List.map_append, List.map_cons, L16_an07 e org]
   rfl
+
+/-! ## P1 AI & Full Profile Proofs (L6–L18 across `core` and `full`, plus L8 Projection & Z Gate) -/
+
+theorem full_closed : Full.closed = true := by decide +kernel
+
+theorem full_all_exprs_validArity :
+    (PredId.all.all (fun p => (catalogPredDef p).validArity)) = true ∧
+    (FactId.all.all (fun q => (questionWhen q).validArity)) = true ∧
+    (ConflictId.all.all (fun c => (conflictWhen c).validArity)) = true ∧
+    (Full.criteria.all (fun c =>
+      c.scope.validArity && c.exempt.validArity && c.review.validArity && c.check.validArity)) = true := by
+  decide +kernel
+
+theorem AI_all_pins_covered :
+    let allCovPairs := Law.AI.coverages.map (fun cov => (cov.ruleId, cov.pin))
+    let ruleNormLinks := Law.AI.criteria.flatMap fun c => c.norms.map fun nid => (c.id, nid)
+    (Law.AI.norms.all fun nm => ruleNormLinks.any fun (_, nid) => nid == nm.id) = true ∧
+    (ruleNormLinks.all fun (rid, nid) =>
+      match Law.AI.norms.find? (fun nm => nm.id == nid) with
+      | some nm => nm.primaryPins.all (fun p => allCovPairs.contains (some rid, p))
+      | none => false) = true := by
+  decide +kernel
+
+theorem L6_relief_full :
+    (Full.questions.all fun q => !outsideRelief q || (exprFacts (questionWhen q)).all outsideRelief) = true ∧
+    (Full.criteria.all fun c => [RuleId.HS02, .HS03, .HS04, .HS05].contains c.id ||
+      (criterionFacts c).all (fun q => outsideRelief q && (q != .E02 || c.id == .HS01))) = true := by
+  decide +kernel
+
+theorem L6_unchanged_full (c : Criterion) (hc : c ∈ Full.criteria)
+    (other : c.id ∉ ([.HS02, .HS03, .HS04, .HS05] : List RuleId))
+    (a b : Env) (same : ∀ q, outsideRelief q = true → a q = b q) :
+    evalCriterion a c = evalCriterion b c := by
+  have h := List.all_eq_true.mp L6_relief_full.2 c hc
+  simp only [Bool.or_eq_true, List.contains_iff_mem, List.all_eq_true, Bool.and_eq_true] at h
+  exact L5_criterion_locality c a b (fun q hq => same q ((h.resolve_left other) q hq).1)
+
+def fullNorms : List Norm := coreNorms ++ Law.AI.norms
+
+theorem L7_pins_full (d : IsoDate) (hd : validDay d) :
+    (∀ c ∈ Full.criteria, ∀ id ∈ c.norms, id ∈ fullNorms.map Norm.id) ∧
+    (∀ n ∈ fullNorms, ∀ pin ∈ n.primaryPins, pin.source ∈ Full.sources ∧
+      dateKey pin.effectiveFrom ≤ dateKey d ∧
+      ∀ stop ∈ pin.effectiveUntil, dateKey d < dateKey stop) := by
+  have links : (Full.criteria.all fun c => c.norms.all fun id =>
+      (fullNorms.map Norm.id).contains id) = true := by decide +kernel
+  have pins : (fullNorms.all fun n => n.primaryPins.all fun pin =>
+      Full.sources.contains pin.source && dateKey pin.effectiveFrom ≤ dateKey startDate &&
+      pin.effectiveUntil.all (fun stop => dateKey endDate ≤ dateKey stop)) = true := by decide +kernel
+  simp only [List.all_eq_true, List.contains_iff_mem] at links
+  simp only [List.all_eq_true, List.contains_iff_mem, Bool.and_eq_true,
+    decide_eq_true_eq, Option.all_eq_true] at pins
+  refine ⟨links, ?_⟩
+  intro n hn p hp
+  obtain ⟨⟨src, fromDate⟩, untilDate⟩ := pins n hn p hp
+  exact ⟨src, Nat.le_trans fromDate hd.1, fun stop h =>
+    Nat.lt_of_lt_of_le hd.2 (untilDate stop h)⟩
+
+theorem L7_effective_full (d : IsoDate) (hd : validDay d) :
+    (∀ s ∈ Full.sources, dateKey (infoOf s).effectiveDate ≤ dateKey d) ∧
+    dateKey d < dateKey scheduleZ.cutoffDate ∧ scheduleZ.enableZ = false ∧
+    (∀ c ∈ Full.criteria, ∀ cite ∈ c.cites, cite.source ∈ Full.criteriaSources) := by
+  have h : (Full.sources.all fun s => dateKey (infoOf s).effectiveDate ≤ dateKey startDate) = true := by decide
+  have h' : (Full.criteria.all fun c => c.cites.all fun cite => Full.criteriaSources.contains cite.source) = true := by
+    decide +kernel
+  simp only [List.all_eq_true, List.contains_iff_mem, decide_eq_true_eq] at h h'
+  exact ⟨fun s hs => Nat.le_trans (h s hs) hd.1,
+    Nat.lt_of_lt_of_le hd.2 (by decide), rfl, h'⟩
+
+/-- Pending-source `Z` gate states matching SPEC §8 and `data/boundaries.json` (`B12–B17`). -/
+inductive ZGateMode where
+  | base
+  | zActive
+  | blockedPrematureZ
+  | blockedZRequired
+  | blockedZUnreconciled
+  deriving DecidableEq, Repr
+
+/-- Pure `Z` gate check: never auto-activates from the device clock (`today`);
+    requires explicit `enableZ = true` and `reconciledZ = true` on or after `2027-07-01`. -/
+def evalZGate (today : IsoDate) (enableZ reconciledZ : Bool) : ZGateMode :=
+  if dateKey today < dateKey scheduleZ.cutoffDate then
+    if enableZ then .blockedPrematureZ else .base
+  else
+    if !enableZ then .blockedZRequired
+    else if !reconciledZ then .blockedZUnreconciled
+    else .zActive
+
+theorem L7_z_never_auto_activates (today : IsoDate) :
+    evalZGate today scheduleZ.enableZ scheduleZ.reconciledZ ≠ .zActive ∧
+    (dateKey today < dateKey scheduleZ.cutoffDate →
+      evalZGate today scheduleZ.enableZ scheduleZ.reconciledZ = .base) ∧
+    (dateKey scheduleZ.cutoffDate ≤ dateKey today →
+      evalZGate today scheduleZ.enableZ scheduleZ.reconciledZ = .blockedZRequired) := by
+  have hEn : scheduleZ.enableZ = false := rfl
+  have hRec : scheduleZ.reconciledZ = false := rfl
+  unfold evalZGate
+  rw [hEn, hRec]
+  by_cases hlt : dateKey today < dateKey scheduleZ.cutoffDate
+  · simp [hlt]
+  · have hge : dateKey scheduleZ.cutoffDate ≤ dateKey today := Nat.le_of_not_lt hlt
+    simp [hlt, hge]
+
+theorem L7_z_boundaries_B12_B17 :
+    evalZGate { year := 2027, month := 6, day := 30 } false false = .base ∧
+    evalZGate { year := 2027, month := 6, day := 30 } true true = .blockedPrematureZ ∧
+    evalZGate { year := 2027, month := 7, day := 1 } false false = .blockedZRequired ∧
+    evalZGate { year := 2027, month := 7, day := 1 } false true = .blockedZRequired ∧
+    evalZGate { year := 2027, month := 7, day := 1 } true false = .blockedZUnreconciled ∧
+    evalZGate { year := 2027, month := 7, day := 1 } true true = .zActive := by
+  decide
+
+theorem L7_z_isolated :
+    .Z ∉ Core.sources ∧ .Z ∉ Full.sources ∧
+    (∀ n ∈ fullNorms, ∀ pin ∈ n.primaryPins, pin.source ≠ .Z) ∧
+    (∀ c ∈ Full.criteria, ∀ cite ∈ c.cites, cite.source ≠ .Z) ∧
+    scheduleZ.effectiveDate = { year := 2027, month := 7, day := 1 } ∧
+    scheduleZ.cutoffDate = { year := 2027, month := 7, day := 1 } ∧
+    scheduleZ.checkpoints.length = 4 ∧
+    (∀ r ∈ scheduleZ.impactedRules, r ∈ (Core.criteria.map (·.id)) ∧ r ∈ (Full.criteria.map (·.id))) := by
+  have hSrc : (!Core.sources.contains .Z && !Full.sources.contains .Z) = true := by decide
+  have hNorms : (fullNorms.all fun n => n.primaryPins.all fun pin => pin.source != .Z) = true := by decide +kernel
+  have hCites : (Full.criteria.all fun c => c.cites.all fun cite => cite.source != .Z) = true := by decide +kernel
+  have hImp : (scheduleZ.impactedRules.all fun r =>
+      (Core.criteria.map (·.id)).contains r && (Full.criteria.map (·.id)).contains r) = true := by decide
+  simp only [Bool.and_eq_true, Bool.not_eq_true', Bool.eq_false_iff] at hSrc
+  simp only [List.all_eq_true, bne_iff_ne, ne_eq] at hNorms hCites
+  simp only [List.all_eq_true, Bool.and_eq_true, List.contains_iff_mem] at hImp
+  exact ⟨fun h => hSrc.1 (List.contains_iff_mem.mpr h), fun h => hSrc.2 (List.contains_iff_mem.mpr h),
+    hNorms, hCites, rfl, rfl, rfl, hImp⟩
+
+/-! ## L8: Full-to-Core Projection Theorem (Preserves All 44 Common Criteria) -/
+
+def isCoreQuestion (q : FactId) : Bool := Core.questions.contains q
+
+def isCoreRule (r : RuleId) : Bool := ![RuleId.AI03, .AI04, .AI05, .AI06, .AI07].contains r
+
+def projectCoreEnv (env : Env) : Env :=
+  fun q => if isCoreQuestion q then env q else none
+
+theorem L8_core_criteria_eq_filter :
+    Core.criteria = Full.criteria.filter (fun c => isCoreRule c.id) := rfl
+
+theorem L8_core_questions_eq_filter :
+    Core.questions = Full.questions.filter isCoreQuestion := by
+  decide +kernel +kernel
+
+theorem L8_core_criteria_count : Core.criteria.length = 44 ∧ Full.criteria.length = 49 := by
+  decide
+
+theorem L8_core_criterion_facts (c : Criterion) (hc : c ∈ Core.criteria) :
+    ∀ q ∈ criterionFacts c, isCoreQuestion q = true := by
+  have hClosed : (Core.criteria.all fun cr => (criterionFacts cr).all isCoreQuestion) = true := by
+    decide +kernel
+  exact List.all_eq_true.mp (List.all_eq_true.mp hClosed c hc)
+
+theorem L8_core_questionWhen_facts (q : FactId) (hq : isCoreQuestion q = true) :
+    ∀ dep ∈ exprFacts (questionWhen q), isCoreQuestion dep = true := by
+  have hClosed : (Core.questions.all fun q' => (exprFacts (questionWhen q')).all isCoreQuestion) = true := by
+    decide +kernel
+  exact List.all_eq_true.mp (List.all_eq_true.mp hClosed q (List.contains_iff_mem.mp hq))
+
+theorem L8_criterion_projection (c : Criterion) (hc : c ∈ Core.criteria)
+    (envFull envCore : Env) (hAgree : ∀ q, isCoreQuestion q = true → envFull q = envCore q) :
+    evalCriterion envFull c = evalCriterion envCore c :=
+  L5_criterion_locality c envFull envCore (fun q hq => hAgree q (L8_core_criterion_facts c hc q hq))
+
+private def normStep (raw : Env) (state : List FactId × Env) (q : FactId) : List FactId × Env :=
+  if q == .S01 then state
+  else if eval state.2 (questionWhen q) == .t then
+    (q :: state.1, state.2.set q (raw q))
+  else
+    state
+
+private theorem normalize_foldl_projection
+    (qs : List FactId) (rawFull rawCore : Env)
+    (hRaw : ∀ q, isCoreQuestion q = true → rawFull q = rawCore q)
+    (visF visC : List FactId) (curF curC : Env)
+    (hVis : visC = visF.filter isCoreQuestion)
+    (hCur : ∀ q, isCoreQuestion q = true → curF q = curC q) :
+    let resF := qs.foldl (normStep rawFull) (visF, curF)
+    let resC := (qs.filter isCoreQuestion).foldl (normStep rawCore) (visC, curC)
+    resC.1 = resF.1.filter isCoreQuestion ∧
+    (∀ q, isCoreQuestion q = true → resF.2 q = resC.2 q) := by
+  induction qs generalizing visF visC curF curC with
+  | nil => exact ⟨hVis, hCur⟩
+  | cons q qs' ih =>
+    by_cases hCore : isCoreQuestion q = true
+    · simp only [List.foldl_cons, List.filter_cons, hCore, ↓reduceIte]
+      by_cases hS01 : q = .S01
+      · subst hS01
+        simp only [normStep, beq_self_eq_true, ↓reduceIte]
+        exact ih visF visC curF curC hVis hCur
+      · have hNotS01 : (q == .S01) = false := beq_false_of_ne hS01
+        have hEvalEq : eval curF (questionWhen q) = eval curC (questionWhen q) :=
+          L5_eval_locality (questionWhen q) curF curC
+            (fun dep hdep => hCur dep (L8_core_questionWhen_facts q hCore dep hdep))
+        simp only [normStep, hNotS01, Bool.false_eq_true, ↓reduceIte, hEvalEq]
+        by_cases hWhen : eval curC (questionWhen q) = .t
+        · simp only [hWhen, beq_self_eq_true, ↓reduceIte]
+          apply ih (q :: visF) (q :: visC) (curF.set q (rawFull q)) (curC.set q (rawCore q))
+          · simp [hCore, hVis]
+          · intro q' hq'
+            by_cases hqq' : q' = q
+            · subst hqq'; simp [hRaw q' hq']
+            · simp [hqq', hCur q' hq']
+        · have hWhenFalse : (eval curC (questionWhen q) == .t) = false := beq_false_of_ne hWhen
+          simp only [hWhenFalse, Bool.false_eq_true, ↓reduceIte]
+          exact ih visF visC curF curC hVis hCur
+    · have hNotCore : isCoreQuestion q = false := Bool.eq_false_iff.mpr hCore
+      simp only [List.foldl_cons, List.filter_cons, hNotCore, Bool.false_eq_true, ↓reduceIte]
+      have hNotS01 : (q == .S01) = false := by
+        by_cases h : q = .S01
+        · subst h; exact absurd (by decide : isCoreQuestion .S01 = true) hCore
+        · exact beq_false_of_ne h
+      simp only [normStep, hNotS01, Bool.false_eq_true, ↓reduceIte]
+      split
+      · apply ih (q :: visF) visC (curF.set q (rawFull q)) curC
+        · simp [hNotCore, hVis]
+        · intro q' hq'
+          have hne : q' ≠ q := by intro h; subst h; rw [hq'] at hNotCore; cases hNotCore
+          simp [hne, hCur q' hq']
+      · exact ih visF visC curF curC hVis hCur
+
+theorem L8_normalize_projection (rawFull rawCore : Env)
+    (hAgree : ∀ q, isCoreQuestion q = true → rawFull q = rawCore q) :
+    let (visFull, normFull) := normalize Full.questions rawFull
+    let (visCore, normCore) := normalize Core.questions rawCore
+    visCore = visFull.filter isCoreQuestion ∧
+    (∀ q, isCoreQuestion q = true → normFull q = normCore q) := by
+  have hS01 : isCoreQuestion .S01 = true := by decide
+  have hS01Eq := hAgree .S01 hS01
+  unfold normalize
+  rw [← hS01Eq]
+  cases h : rawFull .S01 with
+  | some ch =>
+    cases ch with
+    | known v =>
+      cases v with
+      | y =>
+        dsimp only
+        rw [L8_core_questions_eq_filter]
+        have hFold := normalize_foldl_projection Full.questions rawFull rawCore hAgree
+          [.S01] [.S01] (Env.empty.set .S01 (some (.known .y))) (Env.empty.set .S01 (some (.known .y)))
+          (by decide) (fun q _ => rfl)
+        change ((Full.questions.filter isCoreQuestion).foldl (normStep rawCore)
+            ([.S01], Env.empty.set .S01 (some (.known .y)))).1.reverse =
+          (Full.questions.foldl (normStep rawFull)
+            ([.S01], Env.empty.set .S01 (some (.known .y)))).1.reverse.filter isCoreQuestion ∧
+          ∀ q, isCoreQuestion q = true →
+            (Full.questions.foldl (normStep rawFull)
+              ([.S01], Env.empty.set .S01 (some (.known .y)))).2 q =
+            ((Full.questions.filter isCoreQuestion).foldl (normStep rawCore)
+              ([.S01], Env.empty.set .S01 (some (.known .y)))).2 q
+        rw [List.filter_reverse, hFold.1]
+        exact ⟨rfl, hFold.2⟩
+      | n =>
+        refine ⟨by decide, fun q _ => ?_⟩
+        by_cases hqS : q = .S01 <;> simp [hqS]
+    | u =>
+      refine ⟨by decide, fun q _ => ?_⟩
+      by_cases hqS : q = .S01 <;> simp [hqS]
+  | none =>
+    refine ⟨by decide, fun q _ => ?_⟩
+    by_cases hqS : q = .S01 <;> simp [hqS]
+
+theorem L8_conflicts_projection (envFull envCore : Env)
+    (hAgree : ∀ q, isCoreQuestion q = true → envFull q = envCore q) :
+    detectConflicts envFull = detectConflicts envCore := by
+  have hConf : (ConflictId.all.all fun cid => (exprFacts (conflictWhen cid)).all isCoreQuestion) = true := by
+    decide +kernel
+  have hEq : ∀ cid : ConflictId, eval envFull (conflictWhen cid) = eval envCore (conflictWhen cid) := by
+    intro cid
+    have hFacts := List.all_eq_true.mp (List.all_eq_true.mp hConf cid (by cases cid <;> decide))
+    exact L5_eval_locality (conflictWhen cid) envFull envCore (fun q hq => hAgree q (hFacts q hq))
+  simp [detectConflicts, ConflictId.all, hEq]
+
+private theorem filter_map_isCoreRule (f : Criterion → Result) (cs : List Criterion) :
+    (cs.map fun c => (c.id, f c)).filter (fun (r, _) => isCoreRule r) =
+    (cs.filter fun c => isCoreRule c.id).map fun c => (c.id, f c) := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+    simp only [List.map_cons, List.filter_cons]
+    by_cases h : isCoreRule c.id = true <;> simp [h, ih]
+
+private theorem lookup_filter_isCoreRule (f : Criterion → Result) (r : RuleId)
+    (hCore : isCoreRule r = true) (cs : List Criterion) :
+    ((cs.map fun c => (c.id, f c)).filter (fun (rid, _) => isCoreRule rid)).lookup r =
+    (cs.map fun c => (c.id, f c)).lookup r := by
+  induction cs with
+  | nil => rfl
+  | cons hd tl ih =>
+    simp only [List.map_cons, List.filter_cons]
+    by_cases hHd : isCoreRule hd.id = true
+    · simp only [hHd, ↓reduceIte, List.lookup_cons]
+      by_cases hEq : r = hd.id
+      · subst hEq; simp
+      · have hNe : (r == hd.id) = false := beq_false_of_ne hEq
+        simp [hNe, ih]
+    · have hHdF : isCoreRule hd.id = false := Bool.eq_false_iff.mpr hHd
+      have hNeq : r ≠ hd.id := by intro h; subst h; rw [hCore] at hHdF; cases hHdF
+      have hNe : (r == hd.id) = false := beq_false_of_ne hNeq
+      simp [hHdF, List.lookup_cons, hNe, ih]
+
+private theorem filterMap_congr_left {α β : Type} {f g : α → Option β} :
+    ∀ {xs : List α}, (∀ x ∈ xs, f x = g x) → xs.filterMap f = xs.filterMap g
+  | [], _ => rfl
+  | x :: xs, h => by
+    simp only [List.filterMap_cons, h x (List.mem_cons_self ..)]
+    cases g x with
+    | none => exact filterMap_congr_left (fun y hy => h y (List.mem_cons_of_mem _ hy))
+    | some b =>
+      dsimp only
+      congr 1
+      exact filterMap_congr_left (fun y hy => h y (List.mem_cons_of_mem _ hy))
+
+private theorem L8_eval_projection_aux (normFull normCore : Env)
+    (hNorm : ∀ q, isCoreQuestion q = true → normFull q = normCore q) :
+    detectConflicts normFull = detectConflicts normCore ∧
+    (∀ c ∈ Core.criteria, evalCriterion normFull c = evalCriterion normCore c) ∧
+    (assess normFull Full.criteria allSanctionGuides).1.1.filter (fun (r, _) => isCoreRule r) =
+      (assess normCore Core.criteria allSanctionGuides).1.1 ∧
+    (assess normFull Full.criteria allSanctionGuides).2 =
+      (assess normCore Core.criteria allSanctionGuides).2 := by
+  have hCrit : ∀ c ∈ Core.criteria, evalCriterion normFull c = evalCriterion normCore c :=
+    fun c hc => L8_criterion_projection c hc normFull normCore hNorm
+  have hFilterMap :
+      (Full.criteria.map fun c => (c.id, evalCriterion normFull c)).filter (fun (r, _) => isCoreRule r) =
+      Core.criteria.map fun c => (c.id, evalCriterion normCore c) := by
+    rw [filter_map_isCoreRule, ← L8_core_criteria_eq_filter]
+    apply List.map_congr_left
+    intro c hc
+    rw [hCrit c hc]
+  have hLookup : ∀ r, [RuleId.CN05, .CN06, .HS02, .XB01, .DL01].contains r = true →
+      (Full.criteria.map fun c => (c.id, evalCriterion normFull c)).lookup r =
+      (Core.criteria.map fun c => (c.id, evalCriterion normCore c)).lookup r := by
+    intro r hr
+    have hCoreRule : isCoreRule r = true := by revert hr; cases r <;> decide
+    rw [← lookup_filter_isCoreRule (evalCriterion normFull) r hCoreRule Full.criteria, hFilterMap]
+  have hSanc :
+      computeSanctionRefs normFull allSanctionGuides
+        (fun id => (Full.criteria.map fun c => (c.id, evalCriterion normFull c)).lookup id) =
+      computeSanctionRefs normCore allSanctionGuides
+        (fun id => (Core.criteria.map fun c => (c.id, evalCriterion normCore c)).lookup id) := by
+    have hS04 : normFull .S04 = normCore .S04 := hNorm .S04 (by decide)
+    unfold computeSanctionRefs
+    rw [hS04]
+    apply filterMap_congr_left
+    intro g hg
+    have hAll : (allSanctionGuides.all fun g' => [RuleId.CN05, .CN06, .HS02, .XB01, .DL01].contains g'.rule) = true := by
+      decide
+    have hLk := hLookup g.rule (List.all_eq_true.mp hAll g hg)
+    dsimp only
+    simp only [hLk]
+  exact ⟨L8_conflicts_projection normFull normCore hNorm, hCrit, hFilterMap, hSanc⟩
+
+/-- L8 (Main Projection Theorem): For any raw input `rawFull` and any `rawCore` agreeing
+    on the 66 `core` questions (in particular `projectCoreEnv rawFull`), `full -> core`
+    preserves `normalize` visibility & answers on all 66 `core` questions, conflict detection,
+    the status of all 44 common criteria, and `sanctionRefs` identically.
+    (`counts` and `firstThree` are separated because `full` adds 5 AI criteria `AI03–AI07`.) -/
+theorem L8_full_to_core_projection (rawFull rawCore : Env)
+    (hAgree : ∀ q, isCoreQuestion q = true → rawFull q = rawCore q) :
+    let normFull := (normalize Full.questions rawFull).2
+    let normCore := (normalize Core.questions rawCore).2
+    detectConflicts normFull = detectConflicts normCore ∧
+    (∀ c ∈ Core.criteria, evalCriterion normFull c = evalCriterion normCore c) ∧
+    (assess normFull Full.criteria allSanctionGuides).1.1.filter (fun (r, _) => isCoreRule r) =
+      (assess normCore Core.criteria allSanctionGuides).1.1 ∧
+    (assess normFull Full.criteria allSanctionGuides).2 =
+      (assess normCore Core.criteria allSanctionGuides).2 :=
+  L8_eval_projection_aux (normalize Full.questions rawFull).2 (normalize Core.questions rawCore).2
+    (L8_normalize_projection rawFull rawCore hAgree).2
+
+theorem L8_projectCoreEnv (rawFull : Env) :
+    let normFull := (normalize Full.questions rawFull).2
+    let normCore := (normalize Core.questions (projectCoreEnv rawFull)).2
+    (∀ c ∈ Core.criteria, evalCriterion normFull c = evalCriterion normCore c) ∧
+    (assess normFull Full.criteria allSanctionGuides).1.1.filter (fun (r, _) => isCoreRule r) =
+      (assess normCore Core.criteria allSanctionGuides).1.1 ∧
+    (assess normFull Full.criteria allSanctionGuides).2 =
+      (assess normCore Core.criteria allSanctionGuides).2 := by
+  have h := L8_full_to_core_projection rawFull (projectCoreEnv rawFull) (fun q hq => by
+    simp [projectCoreEnv, hq])
+  exact ⟨h.2.1, h.2.2.1, h.2.2.2⟩
+
+/-! ## L9–L18 Completion Across Full & AI P1 Rules -/
+
+theorem L9_detach_full (env : Env) (gs : List SanctionGuide) :
+    (assess env Full.criteria gs).1 = (assess env Full.criteria []).1 := rfl
+
+private theorem evalCriterion_def (env : Env) (c : Criterion) :
+    evalCriterion env c =
+      Decide.decide (eval env c.scope) (eval env c.exempt) (eval env c.review) (eval env c.check) :=
+  rfl
+
+theorem L10_ai_review_only_safe (env : Env) :
+    evalCriterion env critAI06 ≠ .ok ∧ evalCriterion env critAI06 ≠ .gap ∧
+    evalCriterion env critAI07 ≠ .ok ∧ evalCriterion env critAI07 ≠ .gap := by
+  have h6 : eval env critAI06.review = .t ∧ eval env critAI06.check = .f := ⟨rfl, rfl⟩
+  have h7 : eval env critAI07.review = .t ∧ eval env critAI07.check = .f := ⟨rfl, rfl⟩
+  rw [evalCriterion_def env critAI06, evalCriterion_def env critAI07, h6.1, h6.2, h7.1, h7.2]
+  exact ⟨(L3_review_only_never_ok_or_gap _ _).1, (L3_review_only_never_ok_or_gap _ _).2,
+         (L3_review_only_never_ok_or_gap _ _).1, (L3_review_only_never_ok_or_gap _ _).2⟩
+
+theorem L10_ai_transition_triggers_review (env : Env)
+    (hRole : eval env (.ref .aiRegulatedRole) = .t)
+    (hTrans : env .A06 = some (.known .old) ∨ env .A09 = some (.known .match) ∨ env .A09 = some (.known .exclusion)) :
+    eval env (.ref .aiTransition) = .t ∧
+    evalCriterion env critAI07 = .review ∧
+    (eval env (.ref .aiVendor) = .t → evalCriterion env critAI03 = .review) ∧
+    (eval env (.ref .aiNotify) = .t → evalCriterion env critAI04 = .review) := by
+  have hT : eval env (.ref .aiTransition) = .t := by
+    have hUnf : eval env (.ref .aiTransition) =
+        triAnd (eval env (.ref .aiRegulatedRole))
+          (triOr (evalInSet env .A06 ⟨.old, []⟩)
+            (triAnd (eval env (.ref .aiRegulatedRole)) (evalInSet env .A09 ⟨.match, [.exclusion]⟩))) := by
+      simp [eval, evalWith, evalBounded, evalStep, evalStep.evalAll, evalStep.evalAny,
+        catalogPredEnv, catalogPredDef, PredId.maxRank, Expr.is, Expr.inMany,
+        triAnd_true_left, triOr_false_left]
+    rw [hUnf, hRole, triAnd_true_left]
+    rcases hTrans with h6 | h9 | h9
+    · have hA6 : evalInSet env .A06 ⟨.old, []⟩ = .t := by simp [evalInSet, h6, NonEmptyList.mem]
+      rw [hA6]; rfl
+    · have hA9 : evalInSet env .A09 ⟨.match, [.exclusion]⟩ = .t := by simp [evalInSet, h9, NonEmptyList.mem]
+      rw [hA9, triAnd_true_left]
+      cases evalInSet env .A06 ⟨.old, []⟩ <;> rfl
+    · have hA9 : evalInSet env .A09 ⟨.match, [.exclusion]⟩ = .t := by simp [evalInSet, h9, NonEmptyList.mem]
+      rw [hA9, triAnd_true_left]
+      cases evalInSet env .A06 ⟨.old, []⟩ <;> rfl
+  refine ⟨hT, ?_, ?_, ?_⟩
+  · rw [evalCriterion_def]
+    change Decide.decide (eval env (.ref .aiTransition)) .f .t .f = .review
+    rw [hT]; rfl
+  · intro hv
+    rw [evalCriterion_def]
+    change Decide.decide (eval env (.ref .aiVendor)) .f (eval env (.ref .aiTransition)) _ = .review
+    rw [hv, hT, L3_review_iff]; exact ⟨rfl, rfl, rfl⟩
+  · intro hn
+    have hRev4 : eval env critAI04.review =
+        triOr (eval env (.ref .aiTransition)) (evalInSet env .A08 ⟨.high, []⟩) := by
+      simp only [critAI04, normAI04, Criterion.ofPrimaryNorm, eval, evalWith, evalBounded,
+        evalStep, evalStep.evalAny, Expr.is, triOr_false_left]
+    rw [evalCriterion_def]
+    have hScope4 : eval env critAI04.scope = eval env (.ref .aiNotify) := rfl
+    have hEx4 : eval env critAI04.exempt = .f := rfl
+    rw [hScope4, hEx4, hRev4, hn, hT, L3_review_iff]
+    exact ⟨rfl, rfl, by cases evalInSet env .A08 ⟨.high, []⟩ <;> rfl⟩
+
+theorem L15_guidance_full {α : Type} (env : Env) (guidance empty : α) :
+    (assess env Full.criteria allSanctionGuides, guidance).1 =
+    (assess env Full.criteria allSanctionGuides, empty).1 := rfl
+
+def legacyFull : List Criterion := Full.criteria.filter (fun c => c.id != .AN07)
+
+private def onlyPreds (keep : PredId → Bool) : Expr → Bool
+  | .const _ => true
+  | .inSet _ _ => true
+  | .ref p => keep p
+  | .not e => onlyPreds keep e
+  | .all es => onlyPredsList keep es
+  | .any es => onlyPredsList keep es
+where
+  onlyPredsList (keep : PredId → Bool) : List Expr → Bool
+    | [] => true
+    | e :: es => onlyPreds keep e && onlyPredsList keep es
+
+private theorem evalStep_congr_pred (f g : PredId → Tri) (keep : PredId → Bool) (env : Env)
+    (hAgree : ∀ p, keep p = true → f p = g p) :
+    ∀ e, onlyPreds keep e = true → evalStep f env e = evalStep g env e := by
+  intro e he
+  induction e using Expr.ind with
+  | hConst _ => rfl
+  | hInSet _ _ => rfl
+  | hRef p => exact hAgree p he
+  | hNot e ih => simp only [evalStep]; rw [ih he]
+  | hAll es ih =>
+    simp only [evalStep]
+    have hList : ∀ (xs : List Expr) (acc : Tri),
+        (∀ x ∈ xs, onlyPreds keep x = true → evalStep f env x = evalStep g env x) →
+        onlyPreds.onlyPredsList keep xs = true →
+        evalStep.evalAll f env xs acc = evalStep.evalAll g env xs acc := by
+      intro xs
+      induction xs with
+      | nil => intro acc _ _; rfl
+      | cons x xs' ihxs =>
+        intro acc hIH hO
+        simp only [onlyPreds.onlyPredsList, Bool.and_eq_true] at hO
+        simp only [evalStep.evalAll, hIH x (List.mem_cons_self ..) hO.1]
+        exact ihxs _ (fun y hy => hIH y (List.mem_cons_of_mem _ hy)) hO.2
+    exact hList es .t ih he
+  | hAny es ih =>
+    simp only [evalStep]
+    have hList : ∀ (xs : List Expr) (acc : Tri),
+        (∀ x ∈ xs, onlyPreds keep x = true → evalStep f env x = evalStep g env x) →
+        onlyPreds.onlyPredsList keep xs = true →
+        evalStep.evalAny f env xs acc = evalStep.evalAny g env xs acc := by
+      intro xs
+      induction xs with
+      | nil => intro acc _ _; rfl
+      | cons x xs' ihxs =>
+        intro acc hIH hO
+        simp only [onlyPreds.onlyPredsList, Bool.and_eq_true] at hO
+        simp only [evalStep.evalAny, hIH x (List.mem_cons_self ..) hO.1]
+        exact ihxs _ (fun y hy => hIH y (List.mem_cons_of_mem _ hy)) hO.2
+    exact hList es .f ih he
+
+private theorem evalBounded_congr_pred (p₁ p₂ : PredEnv) (keep : PredId → Bool) (env : Env)
+    (hDef : ∀ p, keep p = true → p₁.defOf p = p₂.defOf p ∧ onlyPreds keep (p₁.defOf p) = true) :
+    ∀ bound e, onlyPreds keep e = true → evalBounded p₁ env bound e = evalBounded p₂ env bound e := by
+  intro bound
+  induction bound with
+  | zero => intro e he; rfl
+  | succ k ih =>
+    intro e he
+    simp only [evalBounded]
+    apply evalStep_congr_pred _ _ keep env ?_ e he
+    intro p hp
+    have ⟨hEq, hKeep⟩ := hDef p hp
+    rw [← hEq]
+    exact ih (p₁.defOf p) hKeep
+
+private def isAiP1Pred : PredId → Bool
+  | .aiVendor | .aiDeployer | .aiRegulatedRole | .aiListSignal
+  | .aiTransition | .aiClassified | .aiNotify => true
+  | _ => false
+
+theorem L16_status_full (e : Env) (org : e .S03 = some (.known .org)) (live : e .S04 = some (.known .live)) :
+    legacyFull.map (fun c => (c.id, evalCriterion e c)) =
+    legacyFull.map (fun c => (c.id, evalCriterionWith v12Env e (v12Rule c))) := by
+  have hSplit : legacyFull = legacy.take 33 ++ Law.AI.criteria ++ legacy.drop 33 := rfl
+  have hLeg : legacy = legacy.take 33 ++ legacy.drop 33 := rfl
+  have hCoreEq := L16_status e org live
+  rw [hLeg, List.map_append, List.map_append] at hCoreEq
+  have hLen : ((legacy.take 33).map (fun c => (c.id, evalCriterion e c))).length =
+      ((legacy.take 33).map (fun c => (c.id, evalCriterionWith v12Env e (v12Rule c)))).length := by simp
+  have hTake : (legacy.take 33).map (fun c => (c.id, evalCriterion e c)) =
+      (legacy.take 33).map (fun c => (c.id, evalCriterionWith v12Env e (v12Rule c))) :=
+    (List.append_inj hCoreEq hLen).1
+  have hDrop : (legacy.drop 33).map (fun c => (c.id, evalCriterion e c)) =
+      (legacy.drop 33).map (fun c => (c.id, evalCriterionWith v12Env e (v12Rule c))) :=
+    (List.append_inj hCoreEq hLen).2
+  have hPredKeep : (PredId.all.all fun p =>
+      !isAiP1Pred p || (v12Pred p == catalogPredDef p && onlyPreds isAiP1Pred (catalogPredDef p))) = true := by
+    decide
+  have hRuleKeep : (Law.AI.criteria.all fun c =>
+      onlyPreds isAiP1Pred c.scope && onlyPreds isAiP1Pred c.exempt &&
+      onlyPreds isAiP1Pred c.review && onlyPreds isAiP1Pred c.check) = true := by
+    decide
+  have hEvalCongr : ∀ expr, onlyPreds isAiP1Pred expr = true →
+      evalWith catalogPredEnv e expr = evalWith v12Env e expr := by
+    intro expr hexpr
+    apply evalBounded_congr_pred catalogPredEnv v12Env isAiP1Pred e ?_ _ expr hexpr
+    intro p hp
+    have hP := List.all_eq_true.mp hPredKeep p (by cases p <;> decide)
+    simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.and_eq_true, beq_iff_eq] at hP
+    rcases hP with hF | ⟨hEq, hO⟩
+    · rw [hp] at hF; cases hF
+    · exact ⟨hEq.symm, hO⟩
+  have hAI : Law.AI.criteria.map (fun c => (c.id, evalCriterion e c)) =
+      Law.AI.criteria.map (fun c => (c.id, evalCriterionWith v12Env e (v12Rule c))) := by
+    apply List.map_congr_left
+    intro c hc
+    have hV12 : v12Rule c = c := by
+      simp only [Law.AI.criteria, List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl | rfl | rfl | rfl | rfl <;> rfl
+    rw [hV12]
+    have hK := List.all_eq_true.mp hRuleKeep c hc
+    simp only [Bool.and_eq_true] at hK
+    unfold evalCriterion evalCriterionWith
+    rw [hEvalCongr c.scope hK.1.1.1, hEvalCongr c.exempt hK.1.1.2,
+        hEvalCongr c.review hK.1.2, hEvalCongr c.check hK.2]
+  rw [hSplit, List.map_append, List.map_append, hTake, hAI, hDrop]
+  simp [List.map_append]
+
+theorem L16_order_and_refs_full (e : Env) (org : e .S03 = some (.known .org))
+    (live : e .S04 = some (.known .live)) :
+    let old := legacyFull.map fun c => (c.id, evalCriterionWith v12Env e (v12Rule c))
+    let current := assess e Full.criteria allSanctionGuides
+    (current.1.2.2, current.2) =
+      (computeFirstThree legacyFull (fun r => old.lookup r),
+       computeSanctionRefs e allSanctionGuides (fun r => old.lookup r)) := by
+  dsimp only [assess, summarize]
+  rw [← L16_status_full e org live]
+  have split : Full.criteria = legacyFull.take 45 ++ critAN07 :: legacyFull.drop 45 := rfl
+  rw [split, List.map_append, List.map_cons, L16_an07 e org]
+  rfl
+
+theorem L17_ai_subject_uniform (a b : Env) (h : ∀ q, q ≠ .S03 → a q = b q)
+    (c : Criterion) (hc : c ∈ Law.AI.criteria) :
+    evalCriterion a c = evalCriterion b c := by
+  have dis : (Law.AI.criteria.all fun cr => (criterionFacts cr).all fun q => q != .S03) = true := by
+    decide +kernel
+  exact independent c [.S03] (by
+    simp only [List.all_eq_true, bne_iff_ne, ne_eq] at dis ⊢
+    intro q hq
+    simp [dis c hc q hq]) a b (fun q hq => h q (by simpa using hq))
+
+theorem L18_preBeta_full (e : Env) (h : e .S04 = some (.known .preBeta)) :
+    (assess e Full.criteria allSanctionGuides).2 = [] ∧
+    (eval e (.ref .personalAI) = .t → evalCriterion e critAI08 = .review) ∧
+    (e .S03 = some (.known .org) → e .N01 = some (.known .y) →
+     e .N07 = some (.known .y) → evalCriterion e critAN05 = .review) :=
+  ⟨by unfold assess; dsimp only; apply L9_not_live; simp [h], fun p => L11_ai_review e p (.inl h),
+   fun org n cfg => L13_log_review e org n cfg (.inl h)⟩
+
+def preLaunchFull : List Criterion :=
+  preLaunch ++ [critAI03, critAI04]
+
+theorem L18_preserve_full (a b : Env)
+    (h : ∀ q, q ∉ ([.S04, .A13, .A14, .N08] : List FactId) → a q = b q)
+    (c : Criterion) (hc : c ∈ preLaunchFull) : evalCriterion a c = evalCriterion b c := by
+  have dis : (preLaunchFull.all fun item => (criterionFacts item).all fun q =>
+      ![FactId.S04, .A13, .A14, .N08].contains q) = true := by decide +kernel
+  exact independent c _ (List.all_eq_true.mp dis c hc) a b h
 
 end Policy.Proofs

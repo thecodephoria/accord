@@ -8,6 +8,7 @@ import Decide
 import Law.Data
 import Law.Personal
 import Law.Cyber
+import Law.AI
 import Profiles
 import Proofs
 import Export

@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeAll, expect, test } from 'vitest'
-import { policy, ready } from '../gate'
-import { buildMailtoHref, renderAboutPage, renderContactPage } from './about-contact'
+import { edition, policy, ready } from '../gate'
+import { buildMailtoHref, buildMailtoPayload, renderAboutPage, renderContactPage } from './about-contact'
 import { CONTACT_CONFIG } from './contact-config'
 import { sourceLink } from './dom'
 import { home } from './home'
@@ -108,14 +108,19 @@ afterEach(() => {
   restoreDoc = undefined
 })
 
-test('buildMailtoHref encodes Vietnamese topic, release, and optional note cleanly', () => {
-  const href = buildMailtoHref('Góp ý pháp lý', 'Rà lại tiêu chí HS04 & XB01', policy.release)
+test('buildMailtoHref encodes Vietnamese topic, release, edition, rule, and optional note cleanly', () => {
+  const payload = buildMailtoPayload('Báo lỗi nội dung pháp lý', 'Rà lại tiêu chí HS04 & XB01', policy.release, edition, 'XB01')
+  const href = buildMailtoHref('Báo lỗi nội dung pháp lý', 'Rà lại tiêu chí HS04 & XB01', policy.release, edition, 'XB01')
+  expect(href).toBe(payload.href)
   expect(href.startsWith(`mailto:${CONTACT_CONFIG.email}?subject=`)).toBe(true)
   const [, query] = href.split('?')
   const params = new URLSearchParams(query)
-  expect(params.get('subject')).toBe(`[Tuân thủ số · ${policy.release}] Góp ý pháp lý`)
+  expect(params.get('subject')).toBe(`[Tuân thủ số · ${policy.release} · ${edition}] [XB01] Báo lỗi nội dung pháp lý`)
+  expect(params.get('body')).toContain('Mã tiêu chí liên quan: XB01')
   expect(params.get('body')).toContain('Rà lại tiêu chí HS04 & XB01')
   expect(params.get('body')).toContain('Không đính kèm đáp án khảo sát')
+  expect(payload.copyText).toContain(CONTACT_CONFIG.email)
+  expect(payload.copyText).toContain('Tiêu đề:')
 })
 
 test('renderAboutPage presents concise hierarchy, credits, and Lean 4 bounds without contact composer', () => {
@@ -135,6 +140,9 @@ test('renderAboutPage presents concise hierarchy, credits, and Lean 4 bounds wit
   expect(root.textContent).toContain('L1–L18')
   expect(root.textContent).toContain('Điều Lean 4 bảo chứng')
   expect(root.textContent).toContain('Giới hạn trung thực')
+  expect(root.textContent).toContain('Tầm nhìn & Lộ trình phát triển')
+  expect(root.textContent).toContain('39/2026/QH16')
+  expect(root.textContent).toContain('01/07/2027')
   expect(root.textContent).toContain('không chấm điểm phần trăm tuân thủ hay gắn nhãn “Đã tuân thủ”')
   expect(root.textContent).not.toMatch(/\d+\s*%\s*tuân thủ|tuân thủ\s*\d+\s*%/i)
   expect(findAll(root, n => n.tagName === 'TEXTAREA')).toHaveLength(0)
@@ -175,10 +183,15 @@ test('renderContactPage opens as standalone page with zero-data mailto composer 
   expect(mailtoLink?.href).toContain(encodeURIComponent(policy.release))
 
   const noteInput = findAll(root, n => n.tagName === 'TEXTAREA')[0]
+  const ruleSelect = findAll(root, n => n.tagName === 'SELECT')[0]
   expect(noteInput.autocomplete).toBe('off')
+  expect(ruleSelect.autocomplete).toBe('off')
+  ruleSelect.value = 'XB01'
+  ruleSelect.onchange?.()
   noteInput.value = 'Ghi chú kiểm thử'
   noteInput.oninput?.()
   expect(mailtoLink?.href).toContain(encodeURIComponent('Ghi chú kiểm thử'))
+  expect(mailtoLink?.href).toContain(encodeURIComponent('XB01'))
 
   const bugBtn = findAll(root, n => n.tagName === 'BUTTON' && n.dataset.topic === 'bug')[0]
   bugBtn.onclick?.()
@@ -187,7 +200,9 @@ test('renderContactPage opens as standalone page with zero-data mailto composer 
 
   cleanup()
   expect(noteInput.value).toBe('')
+  expect(ruleSelect.value).toBe('')
   expect(mailtoLink?.href).not.toContain(encodeURIComponent('Ghi chú kiểm thử'))
+  expect(mailtoLink?.href).not.toContain(encodeURIComponent('XB01'))
 })
 
 test('about-contact modules, app scroll routing, and footer satisfy CSP, pure-DOM, and credit invariants', () => {

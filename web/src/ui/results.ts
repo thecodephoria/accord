@@ -290,7 +290,7 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   )
   tier2.dataset.tier = '2'
 
-  const sc01 = findings.find(f => f.id === 'SC01' && f.status === 'GAP')
+  const sc01 = findings.find(f => f.id === 'SC01' && (f.status === 'REVIEW' || f.status === 'GAP'))
   if (sc01) {
     const scBox = elClass(
       'article',
