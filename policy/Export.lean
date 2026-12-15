@@ -13,6 +13,7 @@ import Decide
 import Law.Data
 import Law.Personal
 import Law.Cyber
+import Law.AI
 import Proofs
 
 namespace Policy.Export
@@ -178,6 +179,15 @@ private def profileData (name : String) :
       enableZ := scheduleZ.enableZ
       reconciledZ := scheduleZ.reconciledZ }
     return (bundle, Core.sources, Core.questions, Core.criteria, allSanctionGuides)
+  | "full" =>
+    unless Full.closed do throw <| IO.userError "Invalid full dependencies"
+    let bundle := { dev02Meta with
+      edition := name
+      validFrom := Full.startDate.toString
+      validUntilExclusive := Full.endDate.toString
+      enableZ := scheduleZ.enableZ
+      reconciledZ := scheduleZ.reconciledZ }
+    return (bundle, Full.sources, Full.questions, Full.criteria, allSanctionGuides)
   | _ => throw <| IO.userError s!"Unsupported profile '{name}'"
 
 /-- Mandatory DoD cases that must be verified in DEV02 fixture verification mode. -/
@@ -946,10 +956,10 @@ def evalCasesMain (args : List String) : IO UInt32 := do
       let expMode ← IO.ofExcept (getStrField? expJson "mode")
       if mode != expMode then
         throw <| IO.userError s!"Case {caseId}: mode={mode} != expected={expMode}"
-      if prof == "core" then
+      if prof == "core" || prof == "full" then
         let actual := caseOutputToJson caseId mode ek st errs byRule counts firstThree sRefs
         if actual != expJson.setObjVal! "id" (Json.str caseId) then
-          throw <| IO.userError s!"Case {caseId} differs from core expectation: {actual.compress}"
+          throw <| IO.userError s!"Case {caseId} differs from {prof} expectation: {actual.compress}"
       else if mode == "CONFLICT" then
         let expErrsArr ← IO.ofExcept (getObjField? expJson "errors" >>= Json.getArr?)
         let mut expErrs : List String := []
@@ -994,7 +1004,7 @@ def evalCasesMain (args : List String) : IO UInt32 := do
         checkedT01X06U := true
     outCases := outCases.push (caseOutputToJson caseId mode ek st errs byRule counts firstThree sRefs)
   if strictVerify then
-    let required := if prof == "core" then (List.range 120).map fun i =>
+    let required := if prof == "core" || prof == "full" then (List.range 120).map fun i =>
         (if i < 9 then "T0" else "T") ++ toString (i+1)
       else mandatoryDev02Cases
     for reqId in required do
