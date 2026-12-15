@@ -161,7 +161,7 @@ export function renderTransparencyPage(ctx: InfoPageContext): HTMLElement {
         'p',
         'tr-rail-note',
         isDraft
-          ? `Chờ ký duyệt (${reviewSummary.totalRows}/${reviewSummary.totalRows} dòng · reviewed=false) trước mở công khai.`
+          ? `Sổ rà ${reviewSummary.totalRows}/${reviewSummary.totalRows} dòng đã ${reviewSummary.approvalStatus}; gói phát hành vẫn chờ chốt state=approved (reviewed=false).`
           : `Mốc đối chiếu ${asOfVn} · Cấu hình ${edition}.`,
       ),
     ),
@@ -408,11 +408,21 @@ export function renderTransparencyPage(ctx: InfoPageContext): HTMLElement {
     return el('tr', tdLabel, tdCount, tdNote)
   })
 
+  const ledgerApproved = reviewSummary.approvalStatus === 'approved'
   const tfLabel = el('td', el('strong', `Tổng cộng & Ký duyệt (${reviewSummary.approvalStatus})`))
   tfLabel.dataset.label = 'Tổng hợp'
-  const tfCount = elClass('td', 'tr-col-num', el('strong', `0 / ${reviewSummary.totalRows} đã ký`))
+  const tfCount = elClass(
+    'td',
+    'tr-col-num',
+    el('strong', ledgerApproved ? `${reviewSummary.totalRows} / ${reviewSummary.totalRows} đã approved` : `0 / ${reviewSummary.totalRows} đã ký`),
+  )
   tfCount.dataset.label = 'Số lượng'
-  const tfNote = el('td', `Toàn bộ ${reviewSummary.totalRows}/${reviewSummary.totalRows} dòng (80 + 16 + 21 + 1) giữ trạng thái chờ tới bước ký gắn SHA-256 phát hành.`)
+  const tfNote = el(
+    'td',
+    ledgerApproved
+      ? `Đã chuyển ${reviewSummary.totalRows}/${reviewSummary.totalRows} dòng (80 + 16 + 21 + 1) sang approved ngày 15/12/2026; để trống reviewer và releaseSha256 chờ bản phát hành chính thức.`
+      : `Toàn bộ ${reviewSummary.totalRows}/${reviewSummary.totalRows} dòng (80 + 16 + 21 + 1) giữ trạng thái chờ tới bước ký gắn SHA-256 phát hành.`,
+  )
   tfNote.dataset.label = 'Ý nghĩa'
 
   const ledgerTable = elClass(
@@ -436,7 +446,13 @@ export function renderTransparencyPage(ctx: InfoPageContext): HTMLElement {
       'div',
       'tr-sec-head',
       elClass('h2', 'tr-h2', `Sổ rà ${reviewSummary.totalRows} dòng pháp lý & Văn bản nguồn`),
-      elClass('span', 'tr-tag is-warn', `0 / ${reviewSummary.totalRows} đã ký duyệt (${reviewSummary.approvalStatus})`),
+      elClass(
+        'span',
+        ledgerApproved ? 'tr-tag is-ok' : 'tr-tag is-warn',
+        ledgerApproved
+          ? `${reviewSummary.totalRows} / ${reviewSummary.totalRows} đã approved (${reviewSummary.approvalStatus})`
+          : `0 / ${reviewSummary.totalRows} đã ký duyệt (${reviewSummary.approvalStatus})`,
+      ),
     ),
     elClass(
       'p',

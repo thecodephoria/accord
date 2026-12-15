@@ -85,7 +85,7 @@
     "criterionRows": 112,
     "sanctionRows": 5,
     "scheduledRows": 1,
-    "approvalStatus": "pending"
+    "approvalStatus": "approved"
   },
   "sanctionOrder": ["CN05", "CN06", "HS02", "XB01", "DL01"],
   "sanctionRule": {

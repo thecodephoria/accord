@@ -170,7 +170,8 @@ test('renderContactPage opens as standalone page with zero-data mailto composer 
   const root = element as unknown as FakeNode
 
   expect(root.textContent).toContain('Liên hệ & Góp ý')
-  expect(root.textContent).toContain('Đầu mối thử nghiệm nội bộ')
+  expect(root.textContent).toContain('Công khai')
+  expect(root.textContent).not.toContain('Đầu mối thử nghiệm nội bộ')
   expect(root.textContent).not.toContain('Nội bộ (placeholder)')
   expect(root.textContent).toContain('Qoreveil')
   expect(root.textContent).toContain('Công ty TNHH Luật Tân Sơn')

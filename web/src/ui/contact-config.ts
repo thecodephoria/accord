@@ -1,7 +1,7 @@
 export const CONTACT_CONFIG = {
-  // Placeholder internal contact — replace with public inbox and set isPlaceholder: false before M6.
-  email: 'lienhe@qoreveil.example',
-  isPlaceholder: true,
+  // Public contact inbox configured for Tuân thủ số.
+  email: 'contact@qoreveil.com',
+  isPlaceholder: false,
   partners: {
     qoreveilName: 'Qoreveil',
     tanSonName: 'Công ty TNHH Luật Tân Sơn',

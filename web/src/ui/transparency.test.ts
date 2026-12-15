@@ -134,7 +134,7 @@ test('transparency page renders release info, draft honesty, 1.1-1.3 history, 11
   expect(fullText).toContain('80 dòng')
   expect(fullText).toContain('16 dòng')
   expect(fullText).toContain('21 dòng')
-  expect(fullText).toContain('0 / 118 đã ký')
+  expect(fullText).toContain('118 / 118 đã approved')
   expect(fullText).toContain('L1–L7')
   expect(fullText).toContain('L9–L18')
   expect(fullText).toContain('L8')
