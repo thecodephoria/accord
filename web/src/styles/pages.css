@@ -988,6 +988,14 @@
   color: #fde68a;
 }
 
+.tr-spec-token {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--ink-on-dark-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .tr-spec-code,
 .tr-code {
   font-family: var(--font-mono);
@@ -1816,6 +1824,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  min-height: 44px;
+  padding: 0.35rem 0.2rem;
+  margin: -0.35rem -0.2rem;
   color: var(--accent);
   font-weight: 600;
   text-decoration: underline;

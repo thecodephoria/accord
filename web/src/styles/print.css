@@ -1,20 +1,137 @@
 @media print {
-  @page { size: A4 portrait; margin: 16mm }
-  :root { background: white; color: black; font: 10.5pt/1.4 Arial, sans-serif }
-  .wrap, main > section, #urgent { width: 100%; max-width: none; margin: 0 }
-  header, footer.bar, dialog, button, .actions, .end, #notice, [role="status"],
-  details:has(> button), main > section:has([data-rule]) > button:last-of-type + p { display: none }
-  h1, h2, h3, summary { break-after: avoid; margin: 8pt 0 4pt; padding: 0; min-height: 0 }
-  h1 { font-size: 17pt }
-  h2 { font-size: 14pt }
-  h3, summary { font-size: 11pt }
-  p, li, a, summary, dt { color: black; overflow-wrap: anywhere }
-  article, dl, main > section > details, #urgent {
-    padding: 7pt; border: 1px solid #888; border-radius: 0; margin-block: 7pt; break-inside: avoid;
+  @page { size: A4 portrait; margin: 16mm; }
+  :root { background: white; color: black; font: 10.5pt/1.4 Arial, sans-serif; }
+  .wrap, main > section, #urgent { width: 100%; max-width: none; margin: 0; }
+  .page-grid { background-image: none !important; padding-bottom: 0; }
+  .results-shell { padding-top: 0; gap: 10pt; animation: none !important; }
+
+  .skip-link,
+  .site-header,
+  .site-footer,
+  #session-bar,
+  .overview-actions,
+  .criteria-toolbar,
+  .bulk-controls,
+  .criteria-count-status,
+  .btn,
+  .link,
+  .actions,
+  .end,
+  .swiss-caliper,
+  .reset-confirm-bar,
+  .glossary-popover,
+  .sheet-validation-banner,
+  .live-notice,
+  dialog,
+  #notice,
+  [role="status"],
+  details:has(> button),
+  .rule-subdetails:has(> button),
+  main > section:has([data-rule]) > button:last-of-type + p {
+    display: none !important;
   }
-  details::details-content { display: block; content-visibility: visible }
-  summary { display: block }
-  summary::-webkit-details-marker { display: none }
-  a[href^="https://"]::after { content: " (" attr(href) ")"; font-size: 9pt }
-  p, li { widows: 2; orphans: 2 }
+  #urgent:empty { display: none; }
+
+  .overview-panel,
+  .overview-top,
+  .overview-chip,
+  .priority-num {
+    background: #fff !important;
+    color: #000 !important;
+    border: 1px solid #888 !important;
+  }
+  .overview-panel { border-radius: 0 !important; }
+  .overview-top { padding: 8pt 10pt; }
+  .overview-top h1,
+  .overview-meta { color: #000 !important; }
+
+  .counts-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    background: #fff !important;
+    border-top: 1px solid #888;
+    border-bottom: 0;
+  }
+  .counts-grid .count-card {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4pt;
+    padding: 6pt 8pt;
+    background: #fff !important;
+    color: #000 !important;
+    border: 0;
+    border-right: 1px solid #888;
+    border-top: 1px solid #888;
+    min-height: 0;
+    text-align: left;
+  }
+  .counts-grid .count-card:nth-child(3n) { border-right: 0; }
+  .counts-grid .count-card:nth-child(-n+3) { border-top: 0; }
+  .counts-grid .count-card-head,
+  .counts-grid .count-card-val { color: #000 !important; }
+
+  h1, h2, h3, summary { break-after: avoid; margin: 8pt 0 4pt; padding: 0; min-height: 0; }
+  h1 { font-size: 17pt; }
+  h2 { font-size: 14pt; }
+  h3, summary { font-size: 11pt; }
+  p, li, a, summary, dt { color: black; overflow-wrap: anywhere; }
+
+  .status-badge,
+  .priority-card,
+  .unknown-card,
+  .context-callout,
+  .warning-card,
+  .scope-details-box,
+  .rule-subdetails {
+    background: #fff !important;
+    color: #000 !important;
+    border: 1px solid #888 !important;
+    border-radius: 0 !important;
+  }
+  .priority-card,
+  .unknown-card,
+  .context-callout,
+  .warning-card,
+  article,
+  dl,
+  #urgent {
+    padding: 7pt;
+    margin-block: 7pt;
+    break-inside: avoid;
+  }
+
+  details::details-content { display: block !important; content-visibility: visible !important; }
+  summary { display: flex; }
+  summary .chevron { display: none !important; }
+  summary::-webkit-details-marker { display: none; }
+
+  .rule-card,
+  [data-rule] {
+    background: #fff !important;
+    border: 1px solid #888 !important;
+    border-radius: 0 !important;
+    padding: 0;
+    margin-block: 7pt;
+    break-inside: auto;
+  }
+  .rule-summary {
+    padding: 6pt 8pt;
+    margin: 0;
+    break-after: avoid;
+    break-inside: avoid;
+  }
+  .rule-body {
+    display: grid !important;
+    padding: 0 8pt 8pt;
+    border-top: 1px solid #bbb;
+    animation: none !important;
+  }
+  .rule-section {
+    padding-top: 5pt;
+    break-inside: avoid;
+  }
+
+  a[href^="https://"]::after { content: " (" attr(href) ")"; font-size: 9pt; }
+  p, li { widows: 2; orphans: 2; }
 }
