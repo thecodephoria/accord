@@ -1,6 +1,7 @@
 import Law.Data
 import Law.Personal
 import Law.Cyber
+import Law.AI
 import Law.References
 import Law.Schedule
 
@@ -43,6 +44,41 @@ def closed : Bool :=
     c.scope.validArity && c.exempt.validArity && c.review.validArity && c.check.validArity
 
 end Policy.Core
+
+namespace Policy.Full
+
+open Decide Sources Law.Personal Law.Cyber Law.AI
+
+def questions := FactId.all
+
+def criteria := [critSC01] ++ Law.Data.criteria ++
+  [critCN01, critCN02, critCN03, critCN04, critCN05, critCN06, critCN07, critCN08, critCN09, critCN10,
+   critHS01, critHS02, critHS03, critHS04, critHS05,
+   critCL01, critCL02, critCL03, critCL04, critCL05, critCL06, critCL07,
+   critAI01, critAI02, critAI08, critAI03, critAI04, critAI05, critAI06, critAI07, critXB01,
+   critAN01, critAN02, critAN03, critAN04, critAN05, critAN06, critAN07, critHT01, critHT02, critHT03]
+
+def criteriaSources := p0CriteriaSources ++ p1CriteriaSources
+
+def sources := p0CriteriaSources ++ p0SanctionSources ++ p1CriteriaSources
+
+def startDate : IsoDate := Policy.Core.startDate
+def endDate : IsoDate := Policy.Core.endDate
+
+def closed : Bool :=
+  let ids := criteria.map (·.id)
+  let known := fun q => questions.contains q
+  questions.length == 74 && ids.length == 49 && ids.eraseDups == ids &&
+  sources.length == 14 && !sources.contains .Z &&
+  questions.all (fun q => (exprFacts (questionWhen q)).all known) &&
+  ConflictId.all.all (fun c => (exprFacts (conflictWhen c) ++ conflictQuestions c).all known) &&
+  allSanctionGuides.map (·.rule) == [.CN05, .CN06, .HS02, .XB01, .DL01] &&
+  allSanctionGuides.all (fun g => ids.contains g.rule && p0SanctionSources.contains g.source) &&
+  criteria.all fun c =>
+    (criterionFacts c).all known && c.cites.all (fun cite => criteriaSources.contains cite.source) &&
+    c.scope.validArity && c.exempt.validArity && c.review.validArity && c.check.validArity
+
+end Policy.Full
 
 namespace Policy.Decide
 
