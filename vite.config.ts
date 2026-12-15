@@ -7,9 +7,16 @@ import { defineConfig } from 'vitest/config'
 const repoRoot = resolve(import.meta.dirname)
 
 export default defineConfig(async ({ mode }) => {
+  const isProfileMode = mode === 'core' || mode === 'full'
   const core = mode === 'core'
-  const asset = (name: string) => resolve(repoRoot, core ? 'build/core/' + name + '.json' :
-    name === 'guidance' ? 'data/guidance.json' : 'fixtures/' + name + '.preview.json')
+  const bundleDir = isProfileMode && process.env.TUANTHUSO_BUNDLE_DIR
+    ? resolve(repoRoot, process.env.TUANTHUSO_BUNDLE_DIR)
+    : isProfileMode
+      ? resolve(repoRoot, 'build', mode)
+      : null
+  const asset = (name: string) => bundleDir
+    ? resolve(bundleDir, name + '.json')
+    : resolve(repoRoot, name === 'guidance' ? 'data/guidance.json' : 'fixtures/' + name + '.preview.json')
   const { parseJsonRejectDuplicateKeys } = await import(resolve(repoRoot, 'qa/validate-catalog.mjs'))
   const load = (name: string) => {
     const raw = readFileSync(asset(name), 'utf8')

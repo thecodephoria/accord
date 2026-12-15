@@ -535,6 +535,7 @@ export function renderTransparencyPage(ctx: InfoPageContext): HTMLElement {
   )
   theoremDetails.className = 'tr-details'
 
+  const isPreview = Boolean(policy.preview)
   const secLean = elClass(
     'section',
     'tr-sec',
@@ -542,7 +543,7 @@ export function renderTransparencyPage(ctx: InfoPageContext): HTMLElement {
       'div',
       'tr-sec-head',
       elClass('h2', 'tr-h2', 'Kiểm chứng Lean 4 (L1–L18) & Giới hạn ngoài chứng minh'),
-      elClass('span', 'tr-tag', 'P0 Proofs.lean · Mẫu preview'),
+      elClass('span', 'tr-tag', isPreview ? 'Proofs.lean · Mẫu preview' : `Proofs.lean · ${edition}`),
     ),
     elClass(
       'div',
@@ -550,25 +551,26 @@ export function renderTransparencyPage(ctx: InfoPageContext): HTMLElement {
       el('strong', 'Trạng thái thực tế trong kho mã: '),
       'Tệp ',
       codeTag('policy/Proofs.lean'),
-      ' đã chứng minh ',
+      ' đã chứng minh trọn bộ ',
       codeTag('L1–L7'),
-      ' và ',
-      codeTag('L9–L18'),
-      ' cho mô hình lõi ',
-      codeTag('P0 (core)'),
-      '; định lý ',
+      ', ',
       codeTag('L8'),
       ' (chiếu ',
       codeTag('full → core'),
       ' cho nhánh AI ',
       codeTag('AI03–AI07'),
-      ') và quy trình ký bản phát hành CI thuộc bước hoàn thiện bản công khai. Bản web hiện tại chạy trên bảng mẫu dự thảo (',
-      codeTag('preview=true'),
-      ') và chỉ kiểm chứng trên bộ mẫu 120 ca ',
-      codeTag('T01–T120'),
-      ', 81 tổ hợp và 20 ca cổng thời gian ',
-      codeTag('B01–B20'),
-      '.',
+      ') và ',
+      codeTag('L9–L18'),
+      ' cho cả hai cấu hình ',
+      codeTag('core'),
+      ' / ',
+      codeTag('full'),
+      '. ',
+      isPreview
+        ? el('span', 'Bản web hiện tại đang nạp bảng mẫu xem trước (', codeTag('preview=true'), ').')
+        : isDraft
+          ? el('span', 'Bản web hiện tại nạp trực tiếp bảng xuất Lean 4 nội bộ (', codeTag(`build/${edition}`), ', ', codeTag(`state=${policy.state}`), ') chờ ký duyệt phát hành công khai.')
+          : el('span', 'Bản web này dùng bảng xuất Lean 4 đã phê duyệt và khóa mã băm SHA-256 trên ', codeTag('T01–T120'), ', 81 tổ hợp và ', codeTag('B01–B20'), '.'),
     ),
     elClass('div', 'tr-table-wrap', groupTable),
     theoremDetails,

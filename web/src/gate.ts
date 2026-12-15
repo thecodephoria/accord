@@ -73,7 +73,7 @@ export let policy: Policy
 export let guidance: typeof import('../../data/guidance.json')
 export let dependencies: Set<string>[]
 export const edition = manifest.edition as Edition
-export { profiles, sanctions, sessionMaxAgeMinutes }
+export { manifest, profiles, sanctions, sessionMaxAgeMinutes }
 
 export async function verifyAssets(rawPolicy: string, rawGuidance: string) {
   check(await sha256(rawPolicy) === manifest.policySha256 && await sha256(rawGuidance) === manifest.guidanceSha256)
@@ -110,7 +110,7 @@ export async function verifyAssets(rawPolicy: string, rawGuidance: string) {
 }
 
 // A draft is usable only in the explicitly local preview, never in a public build.
-const internal = (import.meta.env.SSR && import.meta.env.MODE === 'test') || ((import.meta.env.DEV || ['internal', 'core'].includes(import.meta.env.MODE)) &&
+const internal = (import.meta.env.SSR && import.meta.env.MODE === 'test') || ((import.meta.env.DEV || ['internal', 'core', 'full'].includes(import.meta.env.MODE)) &&
   ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
 
 export const ready = verifyAssets(policyText, guidanceText).then(({ p, g, deps }) => {
@@ -123,7 +123,7 @@ export const ready = verifyAssets(policyText, guidanceText).then(({ p, g, deps }
 export function allowed(now: Date, sessionAgeMinutes = 0) {
   const g = { ...manifest, integrity: !!policy, from: manifest.validFrom, until: manifest.validUntilExclusive,
     today: localTime(now).slice(0, 10), sessionAgeMinutes }
-  if (manifest.preview || (edition === 'core' && import.meta.env.MODE === 'core')) {
+  if (manifest.preview || (manifest.state === 'draft' && ['core', 'full'].includes(import.meta.env.MODE) && edition === import.meta.env.MODE)) {
     return internal && manifest.state === 'draft' && /draft/.test(manifest.release) && manifest.reviewed === false &&
       checkWindow(g).mode === 'BASE'
   }
