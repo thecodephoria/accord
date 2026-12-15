@@ -143,9 +143,11 @@ async function completeSurvey(
 
   while (true) {
     if (await page.locator('.form-workbench').count()) {
-      for (;;) {
-        const next = await page.evaluate((ans: Record<string, string>) => {
+      const earlyExit = await page.evaluate((ans: Record<string, string>) => {
+        for (let guard = 0; guard < 200; guard++) {
+          if (!document.querySelector('.form-workbench')) break
           const rows = Array.from(document.querySelectorAll<HTMLElement>('.q-row'))
+          let clickedAny = false
           for (const row of rows) {
             const id = row.id
             const code = ans[id]
@@ -153,25 +155,24 @@ async function completeSurvey(
             const input = row.querySelector<HTMLInputElement>(`input[name="${id}"][value="${code}"]`)
             if (!input || input.checked) continue
             const acc = row.closest<HTMLDetailsElement>('details.sheet-section-accordion')
-            const closedAccKey = acc && !acc.open ? (acc.dataset.subgroup ?? '__OPEN_ACC__') : null
-            return { id, code, closedAccKey }
+            if (acc && !acc.open) {
+              acc.querySelector<HTMLElement>('summary.sheet-accordion-summary')?.click()
+            }
+            const label = row.querySelector<HTMLLabelElement>(`label:has(input[name="${id}"][value="${code}"])`)
+            if (!label) continue
+            label.click()
+            clickedAny = true
+            if (id === 'S01' && code !== 'Y') {
+              return code === 'N' ? ('OUT' as const) : ('UNSURE' as const)
+            }
+            break
           }
-          return null
-        }, answers)
-
-        if (!next) break
-        if (next.closedAccKey) {
-          const accSelector = next.closedAccKey === '__OPEN_ACC__'
-            ? 'details.sheet-section-accordion:not([open]) summary.sheet-accordion-summary'
-            : `details.sheet-section-accordion[data-subgroup="${next.closedAccKey}"] summary.sheet-accordion-summary`
-          await scrollCenterAndClick(page.locator(accSelector).first())
+          if (!clickedAny) break
         }
-        await scrollCenterAndClick(page.locator(`.q-row#${next.id} label:has(input[name="${next.id}"][value="${next.code}"])`))
-        if (next.id === 'S01' && next.code !== 'Y') {
-          return next.code === 'N' ? 'OUT' : 'UNSURE'
-        }
-      }
+        return null
+      }, answers)
 
+      if (earlyExit) return earlyExit
       await scrollCenterAndClick(page.locator('#sheet-next-btn'))
       continue
     }
