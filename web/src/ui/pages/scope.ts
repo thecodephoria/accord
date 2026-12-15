@@ -30,9 +30,6 @@ interface SourceRowData {
   supplementaryUrls: { label: string; url: string }[]
 }
 
-const EXTERNAL_CONFIRM =
-  'Mở văn bản ở trang bên ngoài? Trang đó có thể ghi nhận lượt truy cập. Câu trả lời không được gửi đi.'
-
 const STATUS_ORDER: Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT', 'NA']
 
 const STATUS_GUIDE: Record<Status, string> = {
@@ -57,8 +54,8 @@ function docLink(url: string, text: string, ariaLabel: string, className = 'scop
   link.href = url
   link.target = '_blank'
   link.rel = 'noopener noreferrer'
-  link.setAttribute('aria-label', ariaLabel)
-  link.onclick = () => confirm(EXTERNAL_CONFIRM)
+  link.title = 'Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên'
+  link.setAttribute('aria-label', `${ariaLabel} · Không gửi dữ liệu phiên`)
   return link
 }
 
@@ -491,7 +488,7 @@ export function renderScopePage(ctx: InfoPageContext): HTMLElement {
         elClass(
           'p',
           'scope-panel-sub',
-          `Bộ lọc duy nhất của trang để tra nhanh nguồn tiêu chí P0, nhánh AI P1, nghị định chế tài và nguồn chờ hiệu lực ${scheduleZ.sourceId}.`,
+          `Bộ lọc duy nhất của trang để tra nhanh nguồn tiêu chí P0, nhánh AI P1, nghị định chế tài và nguồn chờ hiệu lực ${scheduleZ.sourceId}. Liên kết mở tab mới · 0 gửi dữ liệu phiên.`,
         ),
       ),
       filterBar,

@@ -116,6 +116,13 @@ test('transparency page renders release info, draft honesty, 1.1-1.3 history, 11
   const fullText = collectText(root)
   expect(fullText).toContain(policy.release)
   expect(fullText).toContain('reviewed=false')
+
+  const specStrip = findAll(root, el => el.className.includes('tr-spec-strip'))[0]
+  const stripText = collectText(specStrip)
+  expect(stripText).toContain('Dự thảo · Chờ ký duyệt')
+  expect(stripText).toContain('Cổng Z đang khóa')
+  expect(stripText.indexOf('Dự thảo · Chờ ký duyệt')).toBeLessThan(stripText.indexOf('state=draft'))
+  expect(stripText.indexOf('Cổng Z đang khóa')).toBeLessThan(stripText.indexOf('enableZ=false'))
   expect(fullText).toContain('SHA-256')
   expect(fullText).toContain(scheduleZ.title)
   expect(fullText).toContain('01/07/2027')

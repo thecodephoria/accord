@@ -12,8 +12,6 @@ interface LifecycleRow {
 }
 
 const CLOUDFLARE_POLICY_URL = 'https://www.cloudflare.com/privacypolicy/'
-const EXTERNAL_CONFIRM =
-  'Mở trang bên ngoài? Trang đó có thể ghi nhận lượt truy cập theo chính sách riêng. Dữ liệu phiên không được gửi đi.'
 
 function codeTag(text: string): HTMLElement {
   return elClass('span', 'pv-code', text)
@@ -26,7 +24,7 @@ function externalLink(label: string, url: string): HTMLAnchorElement {
   link.target = '_blank'
   link.rel = 'noopener noreferrer'
   link.title = 'Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên'
-  link.onclick = () => confirm(EXTERNAL_CONFIRM)
+  link.setAttribute('aria-label', `${label} (mở tab mới · không gửi dữ liệu phiên)`)
   return link
 }
 
@@ -96,7 +94,7 @@ function buildRows(mode: InfraMode, isDraft: boolean): LifecycleRow[] {
       constraintParts: [
         'Địa chỉ cố định, mở tab mới (',
         { code: 'noopener noreferrer' },
-        ') kèm cảnh báo chuyển trang; bên xuất bản nhận IP theo chính sách riêng.',
+        ') và không gửi dữ liệu phiên; bên xuất bản nhận IP theo chính sách riêng.',
       ],
     },
   ]
@@ -170,7 +168,7 @@ export function renderPrivacyPage(ctx: InfoPageContext): HTMLElement {
         elClass('span', 'pv-pill is-ok', svgIcon('check', 'icon pv-pill-icon'), el('span', '0 tracker')),
       ),
       el('p', 'Không gắn mã theo dõi thao tác, ghi lại phiên, quảng cáo hay tự gửi báo lỗi từ xa.'),
-      el('p', 'Liên kết văn bản luật dùng địa chỉ cố định (không chứa đáp án) và luôn cảnh báo trước khi mở sang bên xuất bản.'),
+      el('p', 'Liên kết văn bản luật dùng địa chỉ cố định (không chứa đáp án), mở tab mới với noopener noreferrer và không gửi dữ liệu phiên.'),
     ),
     elClass(
       'div',

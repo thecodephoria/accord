@@ -30,6 +30,7 @@ function externalLink(label: string, href: string, className = 'ac-ext-link') {
   link.target = '_blank'
   link.rel = 'noopener noreferrer'
   link.title = 'Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên'
+  link.setAttribute('aria-label', `${label} (mở tab mới · không gửi dữ liệu phiên)`)
   return link
 }
 
@@ -379,7 +380,7 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
     specStrip([
       { key: 'Kênh gửi', value: 'mailto: cục bộ' },
       { key: 'Phiên bản', value: release, code: true },
-      { key: 'Đầu mối', value: CONTACT_CONFIG.isPlaceholder ? 'Nội bộ (placeholder)' : 'Công khai' },
+      { key: 'Đầu mối', value: CONTACT_CONFIG.isPlaceholder ? 'Đầu mối thử nghiệm nội bộ' : 'Công khai' },
       { key: 'Thu thập dữ liệu', value: 'Không gửi biểu mẫu' },
     ]),
   )

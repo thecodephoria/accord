@@ -6,26 +6,37 @@ export type InfoPageId = 'about' | 'scope' | 'privacy' | 'transparency' | 'conta
 
 interface PreviewContext {
   id: 'PRE_BETA' | 'LIVE'
+  tabLabel: string
   tag: string
   title: string
   desc: string
-  specLabel: string
+  diffs: { label: string; detail: string }[]
 }
 
 const CONTEXTS: PreviewContext[] = [
   {
     id: 'PRE_BETA',
-    tag: 'Trước khi mở beta · Tắt chế tài',
+    tabLabel: 'Sắp mở beta',
+    tag: 'Trước khi mở beta · Tắt chế tài V/W',
     title: 'Sắp mở beta · Vibe-coding & Nhóm nhỏ',
     desc: 'Rà lỗi đồng ý, phân quyền BaaS, API AI và chuyển xuyên biên giới trước ngày ra mắt.',
-    specLabel: 'Sắp mở beta · Tắt chế tài',
+    diffs: [
+      { label: 'Chế tài', detail: 'Tắt tra cứu mức phạt NĐ 330/363 (V/W), vẫn giữ GAP cần sửa trước ra mắt.' },
+      { label: 'Câu hỏi ẩn', detail: 'Bỏ qua câu hậu vận hành A13, A14, N08; AI08 và AN05 chuyển rà riêng.' },
+      { label: 'Trọng tâm', detail: 'Đồng ý (CN), phân quyền BaaS (CL), API AI và chuyển xuyên biên giới (XB01).' },
+    ],
   },
   {
     id: 'LIVE',
+    tabLabel: 'Đang vận hành thật',
     tag: 'Đã có người dùng · 44–49 tiêu chí',
-    title: 'Đang vận hành thật · Doanh nghiệp & Hộ kinh doanh',
+    title: 'Đang vận hành thật · Doanh nghiệp & Hộ KD',
     desc: 'Đối chiếu 11–14 văn bản luật Việt Nam, xếp 3 việc ưu tiên, căn cứ điều khoản và xuất PDF A4.',
-    specLabel: 'Đang vận hành thật · Đầy đủ',
+    diffs: [
+      { label: 'Chế tài', detail: 'Bật tra cứu điều khoản phạt V/W cho các GAP khi sản phẩm đang vận hành.' },
+      { label: 'Câu hỏi đủ', detail: 'Xét đủ định kỳ (A13–A14, N08) và cấp độ hệ thống HT01–HT03 nếu là doanh nghiệp.' },
+      { label: 'Đầu ra', detail: 'Xếp 3 việc ưu tiên, gắn căn cứ điều khoản và hồ sơ cần lưu giữ.' },
+    ],
   },
 ]
 
@@ -37,26 +48,25 @@ const FLOW_EXAMPLES: Record<FlowKind, string> = {
 }
 
 const STATUS_DESCRIPTIONS: Record<Status, string> = {
-  GAP: 'Điểm tự khai còn thiếu (hoặc cần hoàn tất trước mở beta). Kèm bước xử lý và bằng chứng kiểm tra.',
-  REVIEW: 'Có dấu hiệu cần rà riêng chuyên môn, vướng ranh giới tư cách chủ thể hoặc nằm ngoài phần kết luận tự động.',
-  UNKNOWN: 'Thiếu dữ kiện quyết định. Công cụ chỉ đích danh câu gốc đang chọn “Chưa rõ” để bạn hỏi lại và sửa ngay.',
-  OK: 'Xác nhận bạn đã tự khai thực hiện điểm được hỏi kèm minh chứng nên lưu giữ — không phải chứng nhận tuân thủ.',
-  EXEMPT: 'Đáp ứng điều kiện miễn trừ hẹp theo tự khai (như Điều 38), luôn nhắc các nghĩa vụ không được miễn đi kèm.',
-  NA: 'Yếu tố pháp lý của tiêu chí chưa xuất hiện trong luồng này; không cộng vào số đã thực hiện.',
+  GAP: 'Điểm tự khai còn thiếu hoặc cần xong trước mở beta, kèm bước xử lý và bằng chứng.',
+  REVIEW: 'Cần chuyên môn rà riêng do vướng ranh giới chủ thể hoặc ngoài phần kết luận tự động.',
+  UNKNOWN: 'Thiếu dữ kiện quyết định. Báo cáo chỉ đích danh câu đang chọn “Chưa rõ” để bạn sửa ngay.',
+  OK: 'Ghi nhận bạn tự khai đã đáp ứng điểm được hỏi kèm minh chứng nên lưu — không phải chứng nhận.',
+  EXEMPT: 'Đáp ứng miễn trừ hẹp theo tự khai (như Điều 38), luôn nhắc rõ các nghĩa vụ không được miễn.',
+  NA: 'Yếu tố pháp lý của tiêu chí chưa phát sinh ở luồng này, không cộng vào số đã thực hiện.',
 }
 
 const STATUS_ORDER: Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT', 'NA']
 
 export function home(start: (kind: FlowKind) => void, openPage: (page: InfoPageId) => void): HTMLElement {
   const root = elClass('div', 'home-view')
-  let selectedContext: PreviewContext = CONTEXTS[0]
+  let activeCompareId: PreviewContext['id'] = CONTEXTS[0].id
   let selectedFlow: FlowKind = (guidance.flows[0]?.id as FlowKind) ?? 'CONTENT'
 
   const ruleCount = profiles[edition]?.rules.length ?? policy.rules.length
   const sourceCount = profiles[edition]?.sources.length ?? Object.keys(policy.sources).length
 
-  // Live Spec Ticket value nodes updated synchronously on 0A / 0B selection
-  const specContextVal = elClass('span', 'spec-val', selectedContext.specLabel)
+  // Live Spec Ticket value nodes bound strictly to 0B (Luồng xét) + static Bảo mật & Bối cảnh
   const specFlowVal = elClass('span', 'spec-val', `01 · ${guidance.flows[0]?.label ?? 'Nội dung gửi và nhận'}`)
   const specSecurityVal = elClass('span', 'spec-val', 'Chỉ RAM trình duyệt · Không lưu')
 
@@ -90,7 +100,7 @@ export function home(start: (kind: FlowKind) => void, openPage: (page: InfoPageI
     elClass(
       'div',
       'spec-rows',
-      elClass('div', 'spec-row', elClass('span', 'spec-key', 'Bối cảnh'), specContextVal),
+      elClass('div', 'spec-row', elClass('span', 'spec-key', 'Bối cảnh'), elClass('span', 'spec-val', 'Xác nhận tại Bước 1')),
       elClass('div', 'spec-row', elClass('span', 'spec-key', 'Luồng xét'), specFlowVal),
       elClass('div', 'spec-row', elClass('span', 'spec-key', 'Bảo mật'), specSecurityVal),
     ),
@@ -100,60 +110,93 @@ export function home(start: (kind: FlowKind) => void, openPage: (page: InfoPageI
   root.append(elClass('section', 'home-hero', heroLeft, specTicket))
 
   // --- Unified Architectural Workbench (40/60) ---
-  const contextButtons: HTMLButtonElement[] = []
-  const contextList = elClass('div', 'context-list')
+  // 0A · Non-selectable PRE_BETA vs LIVE comparison tabs
+  const tabButtons: HTMLButtonElement[] = []
+  const tabPanels: HTMLElement[] = []
+  const tabList = elClass('div', 'context-tabs')
+  tabList.setAttribute('role', 'tablist')
+  tabList.setAttribute('aria-label', 'So sánh phạm vi theo bối cảnh')
 
-  function selectContext(ctx: PreviewContext) {
-    selectedContext = ctx
-    specContextVal.textContent = ctx.id === 'LIVE'
-      ? `Đang vận hành thật · ${ruleCount} tiêu chí`
-      : ctx.specLabel
-    for (const btn of contextButtons) {
-      const active = btn.dataset.context === ctx.id
-      btn.classList.toggle('is-selected', active)
-      btn.setAttribute('aria-pressed', String(active))
-    }
+  function activateCompareTab(id: PreviewContext['id'], moveFocus = false) {
+    activeCompareId = id
+    tabButtons.forEach((btn, idx) => {
+      const active = btn.dataset.context === id
+      btn.className = active ? 'context-tab is-active' : 'context-tab'
+      btn.setAttribute('aria-selected', String(active))
+      btn.tabIndex = active ? 0 : -1
+      tabPanels[idx].hidden = !active
+      if (active && moveFocus) btn.focus()
+    })
   }
 
-  for (const ctx of CONTEXTS) {
-    const isFirst = ctx.id === selectedContext.id
+  const comparePanelsWrap = elClass('div', 'context-panels')
+
+  for (const [idx, ctx] of CONTEXTS.entries()) {
+    const isInitial = ctx.id === activeCompareId
+    const slug = ctx.id === 'PRE_BETA' ? 'pre-beta' : 'live'
+    const tabId = `ctx-tab-${slug}`
+    const panelId = `ctx-panel-${slug}`
+
+    const tab = elClass('button', isInitial ? 'context-tab is-active' : 'context-tab', ctx.tabLabel) as HTMLButtonElement
+    tab.type = 'button'
+    tab.id = tabId
+    tab.dataset.context = ctx.id
+    tab.setAttribute('role', 'tab')
+    tab.setAttribute('aria-selected', String(isInitial))
+    tab.setAttribute('aria-controls', panelId)
+    tab.tabIndex = isInitial ? 0 : -1
+    tab.onclick = () => activateCompareTab(ctx.id)
+    tab.onkeydown = e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault()
+        const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + CONTEXTS.length) % CONTEXTS.length
+        activateCompareTab(CONTEXTS[nextIdx].id, true)
+      } else if (e.key === 'Home') {
+        e.preventDefault()
+        activateCompareTab(CONTEXTS[0].id, true)
+      } else if (e.key === 'End') {
+        e.preventDefault()
+        activateCompareTab(CONTEXTS[CONTEXTS.length - 1].id, true)
+      }
+    }
+    tabButtons.push(tab)
+    tabList.append(tab)
+
     const tagText = ctx.id === 'LIVE'
       ? `Đã có người dùng · ${ruleCount} tiêu chí (${sourceCount} nguồn)`
       : ctx.tag
-    const btn = elClass(
-      'button',
-      isFirst ? 'choice-card is-selected' : 'choice-card',
+    const diffItems = ctx.diffs.map(d => el('li', el('strong', `${d.label}: `), d.detail))
+    const panel = elClass(
+      'div',
+      'context-panel',
       elClass(
-        'span',
-        'choice-card-top',
-        elClass('span', 'choice-card-meta', elClass('span', 'context-tag', tagText)),
-        elClass(
-          'span',
-          'choice-card-status',
-          elClass('span', 'selected-pill', 'Đang chọn'),
-          svgIcon('check-filled', 'icon choice-check'),
-        ),
+        'div',
+        'context-panel-head',
+        elClass('span', 'context-tag', tagText),
+        elClass('h3', 'context-panel-title', ctx.title),
       ),
-      elClass('span', 'choice-title', ctx.title),
-      elClass('span', 'choice-desc', ctx.desc),
-    ) as HTMLButtonElement
-    btn.type = 'button'
-    btn.dataset.context = ctx.id
-    btn.setAttribute('aria-pressed', String(isFirst))
-    btn.onclick = () => selectContext(ctx)
-    contextButtons.push(btn)
-    contextList.append(btn)
+      elClass('p', 'context-panel-desc', ctx.desc),
+      elClass('ul', 'context-diff-list', ...diffItems),
+    )
+    panel.id = panelId
+    panel.setAttribute('role', 'tabpanel')
+    panel.setAttribute('aria-labelledby', tabId)
+    panel.hidden = !isInitial
+    tabPanels.push(panel)
+    comparePanelsWrap.append(panel)
   }
+
+  const contextCompare = elClass('div', 'context-compare', tabList, comparePanelsWrap)
 
   const bayContext = elClass(
     'div',
     'wb-bay',
     elClass('span', 'wb-bay-title', '0A · Xem phạm vi theo bối cảnh'),
-    contextList,
+    contextCompare,
     elClass(
       'p',
       'wb-note',
-      'Dùng để xem nhanh phạm vi áp dụng; bạn vẫn tự xác nhận tư cách chủ thể và giai đoạn tại Bước 1.',
+      'Bạn sẽ xác nhận chính xác ở Bước 1 (tư cách chủ thể S03 và giai đoạn S04). Phần này chỉ đối chiếu phạm vi trước khi bắt đầu.',
     ),
   )
 
@@ -270,21 +313,21 @@ export function home(start: (kind: FlowKind) => void, openPage: (page: InfoPageI
       'div',
       'pillar-cell',
       el('h3', 'Quy tắc chứng minh bằng Lean 4'),
-      el('p', '18 định lý cấu trúc (L1–L18) trên logic 3 giá trị Có / Không / Chưa rõ đảm bảo không bỏ sót nhánh, bảo toàn ranh giới chủ thể và truy vết thẳng tới điều khoản.'),
+      el('p', '18 định lý (L1–L18) trên logic Có / Không / Chưa rõ giúp không bỏ sót nhánh, giữ ranh giới chủ thể và truy vết tới điều khoản.'),
       elClass('div', 'pillar-actions', button('Đọc về phương pháp & Lean 4', () => openPage('about'), 'link')),
     ),
     elClass(
       'div',
       'pillar-cell',
       el('h3', `Phạm vi công khai (${ruleCount} tiêu chí · ${sourceCount} nguồn)`),
-      el('p', profiles[edition]?.disclosure ?? 'Công bố rõ các văn bản đã mô hình hóa và những nghĩa vụ chuyên ngành, đăng ký kinh doanh, thuế chưa đánh giá.'),
+      el('p', profiles[edition]?.disclosure ?? 'Công bố rõ các văn bản đã mô hình hóa cùng phần nghĩa vụ chuyên ngành, thuế chưa đánh giá.'),
       elClass('div', 'pillar-actions', button('Xem đầy đủ phạm vi & căn cứ', () => openPage('scope'), 'link')),
     ),
     elClass(
       'div',
       'pillar-cell',
       el('h3', '100% cục bộ trong RAM trình duyệt'),
-      el('p', 'Tải lại hoặc đóng tab sẽ xóa sạch phiên. Không cookie, không lưu trữ cục bộ, không yêu cầu tên công ty, mã nguồn, khóa API hay dữ liệu người dùng thật.'),
+      el('p', 'Tải lại hay đóng tab sẽ xóa sạch phiên. Không cookie, không lưu cục bộ, không đòi tên công ty, mã nguồn hay dữ liệu thật.'),
       elClass('div', 'pillar-actions', button('Xem Minh bạch & Phiên bản', () => openPage('transparency'), 'link')),
     ),
   )

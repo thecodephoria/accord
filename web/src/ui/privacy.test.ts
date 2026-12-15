@@ -159,6 +159,9 @@ test('privacy page toggles cleanly between active internal state and unactivated
   expect(cfLinks[0].target).toBe('_blank')
   expect(cfLinks[0].rel).toBe('noopener noreferrer')
   expect(cfLinks[0].href).toBe('https://www.cloudflare.com/privacypolicy/')
+  expect(cfLinks[0].onclick).toBeNull()
+  expect(cfLinks[0].title).toContain('Mở liên kết ngoài ở tab mới')
+  expect(cfLinks[0].getAttribute('aria-label')).toContain('không gửi dữ liệu phiên')
 })
 
 test('privacy page routes primary CTA by inSession state and cross-links info pages', () => {

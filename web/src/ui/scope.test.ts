@@ -14,6 +14,7 @@ interface FakeElement {
   className: string
   textContent: string
   hidden: boolean
+  title: string
   colSpan: number
   type: string
   href: string
@@ -36,6 +37,7 @@ function makeFakeElement(tag: string, text = ''): FakeElement {
     className: '',
     textContent: text,
     hidden: false,
+    title: '',
     colSpan: 1,
     type: '',
     href: '',
@@ -141,6 +143,9 @@ test('scope page renders all required content blocks, sources, exclusions, statu
     expect(link.target).toBe('_blank')
     expect(link.rel).toBe('noopener noreferrer')
     expect(link.href.startsWith('https://')).toBe(true)
+    expect(link.onclick).toBeNull()
+    expect(link.title).toContain('Mở liên kết ngoài ở tab mới')
+    expect(link.getAttribute('aria-label')).toContain('Không gửi dữ liệu phiên')
   }
 })
 

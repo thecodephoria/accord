@@ -4,6 +4,8 @@ import { afterEach, beforeAll, expect, test } from 'vitest'
 import { policy, ready } from '../gate'
 import { buildMailtoHref, renderAboutPage, renderContactPage } from './about-contact'
 import { CONTACT_CONFIG } from './contact-config'
+import { sourceLink } from './dom'
+import { home } from './home'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
 const read = (rel: string) => readFileSync(resolve(repoRoot, rel), 'utf8')
@@ -19,12 +21,21 @@ interface FakeNode {
   rel: string
   value: string
   type: string
+  name: string
+  checked: boolean
+  hidden: boolean
+  tabIndex: number
+  title: string
   autocomplete: string
   dataset: Record<string, string>
   attrs: Record<string, string>
   children: (FakeNode | string)[]
+  focused?: boolean
   onclick?: () => void
+  onchange?: () => void
+  onkeydown?: (e: { key: string; preventDefault: () => void }) => void
   oninput?: () => void
+  focus: () => void
   append: (...items: (FakeNode | string)[]) => void
   setAttribute: (k: string, v: string) => void
   getAttribute: (k: string) => string | undefined
@@ -42,10 +53,18 @@ function makeNode(tag?: string, text = ''): FakeNode {
     rel: '',
     value: '',
     type: '',
+    name: '',
+    checked: false,
+    hidden: false,
+    tabIndex: 0,
+    title: '',
     autocomplete: '',
     dataset: {},
     attrs: {},
     children: [],
+    focus() {
+      this.focused = true
+    },
     append(...items) {
       for (const item of items) {
         this.children.push(item)
@@ -125,8 +144,12 @@ test('renderAboutPage presents concise hierarchy, credits, and Lean 4 bounds wit
   const authorLink = links.find(a => a.href === CONTACT_CONFIG.author.linkedinUrl)
   expect(tanSonLink?.rel).toBe('noopener noreferrer')
   expect(tanSonLink?.target).toBe('_blank')
+  expect(tanSonLink?.onclick).toBeUndefined()
+  expect(tanSonLink?.title).toContain('Mở liên kết ngoài ở tab mới')
+  expect(tanSonLink?.getAttribute('aria-label')).toContain('không gửi dữ liệu phiên')
   expect(authorLink?.rel).toBe('noopener noreferrer')
   expect(authorLink?.target).toBe('_blank')
+  expect(authorLink?.onclick).toBeUndefined()
 })
 
 test('renderContactPage opens as standalone page with zero-data mailto composer and cleans up state', () => {
@@ -139,6 +162,8 @@ test('renderContactPage opens as standalone page with zero-data mailto composer 
   const root = element as unknown as FakeNode
 
   expect(root.textContent).toContain('Liên hệ & Góp ý')
+  expect(root.textContent).toContain('Đầu mối thử nghiệm nội bộ')
+  expect(root.textContent).not.toContain('Nội bộ (placeholder)')
   expect(root.textContent).toContain('Qoreveil')
   expect(root.textContent).toContain('Công ty TNHH Luật Tân Sơn')
   expect(root.textContent).toContain('Mạnh Nguyễn')
@@ -198,7 +223,75 @@ test('about-contact modules, app scroll routing, and footer satisfy CSP, pure-DO
   expect(html).toContain(CONTACT_CONFIG.partners.tanSonUrl)
   expect(html).toContain(CONTACT_CONFIG.author.linkedinUrl)
   expect(html).toContain('rel="noopener noreferrer"')
+  expect(html).toContain('<span id="brand-badge" class="brand-badge">Bản thử nội bộ</span>')
+  const navMatch = html.match(/<nav class="site-nav"[\s\S]*?<\/nav>/)
+  expect(navMatch?.[0]).toContain('data-page="transparency"')
+  expect(navMatch?.[0]).toContain('Minh bạch')
   for (const page of ['about', 'scope', 'privacy', 'transparency', 'contact']) {
     expect(html).toContain(`data-page="${page}"`)
   }
+})
+
+test('sourceLink uses non-blocking external cue without window.confirm', () => {
+  restoreDoc = installFakeDocument()
+  const sourceId = Object.keys(policy.sources)[0]
+  const link = sourceLink(sourceId, 'Điều 1') as unknown as FakeNode
+  expect(link.target).toBe('_blank')
+  expect(link.rel).toBe('noopener noreferrer')
+  expect(link.onclick).toBeUndefined()
+  expect(link.title).toContain('Mở liên kết ngoài ở tab mới')
+  expect(link.getAttribute('aria-label')).toContain('không gửi dữ liệu phiên')
+})
+
+test('home renders non-selectable 0A comparison tabs and keeps spec-ticket bound to 0B flow only', () => {
+  restoreDoc = installFakeDocument()
+  const started: string[] = []
+  const opened: string[] = []
+  const root = home(k => started.push(k), p => opened.push(p)) as unknown as FakeNode
+
+  // 0A has role="tablist" / role="tab" / role="tabpanel" without choice-card or Đang chọn
+  const tablists = findAll(root, n => n.getAttribute('role') === 'tablist')
+  expect(tablists).toHaveLength(1)
+  const tabs = findAll(root, n => n.getAttribute('role') === 'tab')
+  const panels = findAll(root, n => n.getAttribute('role') === 'tabpanel')
+  expect(tabs).toHaveLength(2)
+  expect(panels).toHaveLength(2)
+  expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+  expect(tabs[1].getAttribute('aria-selected')).toBe('false')
+  expect(panels[0].hidden).toBe(false)
+  expect(panels[1].hidden).toBe(true)
+
+  const compareWrap = findAll(root, n => n.className.includes('context-compare'))[0]
+  expect(findAll(compareWrap, n => n.className.includes('choice-card'))).toHaveLength(0)
+  expect(compareWrap.textContent).not.toContain('Đang chọn')
+  expect(root.textContent).toContain('Bạn sẽ xác nhận chính xác ở Bước 1')
+
+  // Spec ticket shows static Bối cảnh and updates Luồng xét only on 0B radio change
+  const specTicket = findAll(root, n => n.className.includes('spec-ticket'))[0]
+  const specVals = findAll(specTicket, n => n.className === 'spec-val')
+  expect(specVals[0].textContent).toBe('Xác nhận tại Bước 1')
+  const initialFlowSpec = specVals[1].textContent
+
+  tabs[1].onclick?.()
+  expect(tabs[1].getAttribute('aria-selected')).toBe('true')
+  expect(tabs[0].getAttribute('aria-selected')).toBe('false')
+  expect(panels[0].hidden).toBe(true)
+  expect(panels[1].hidden).toBe(false)
+  expect(specVals[0].textContent).toBe('Xác nhận tại Bước 1')
+  expect(specVals[1].textContent).toBe(initialFlowSpec)
+
+  // Keyboard ArrowLeft switches back to tab 0
+  let prevented = false
+  tabs[1].onkeydown?.({ key: 'ArrowLeft', preventDefault: () => { prevented = true } })
+  expect(prevented).toBe(true)
+  expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+  expect(tabs[0].focused).toBe(true)
+
+  // Changing 0B flow updates spec-ticket Luồng xét
+  const flowRadios = findAll(root, n => n.tagName === 'INPUT' && n.type === 'radio')
+  expect(flowRadios.length).toBeGreaterThanOrEqual(2)
+  flowRadios[1].checked = true
+  flowRadios[1].onchange?.()
+  expect(specVals[1].textContent).not.toBe(initialFlowSpec)
+  expect(specVals[1].textContent).toContain('02 ·')
 })

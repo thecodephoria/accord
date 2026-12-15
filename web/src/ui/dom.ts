@@ -195,7 +195,8 @@ export function sourceLink(id: string, pin = '') {
   link.href = entry?.url ?? '#'
   link.target = '_blank'
   link.rel = 'noopener noreferrer'
-  link.onclick = () => confirm('Mở văn bản ở trang bên ngoài? Trang đó có thể ghi nhận lượt truy cập. Câu trả lời không được gửi đi.')
+  link.title = 'Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên'
+  link.setAttribute('aria-label', `${label} (mở tab mới · không gửi dữ liệu phiên)`)
   return link
 }
 

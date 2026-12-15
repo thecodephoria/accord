@@ -161,7 +161,7 @@ export function renderTransparencyPage(ctx: InfoPageContext): HTMLElement {
         'p',
         'tr-rail-note',
         isDraft
-          ? `reviewed=false · ${reviewSummary.totalRows}/${reviewSummary.totalRows} dòng chờ ký duyệt trước mở công khai.`
+          ? `Chờ ký duyệt (${reviewSummary.totalRows}/${reviewSummary.totalRows} dòng · reviewed=false) trước mở công khai.`
           : `Mốc đối chiếu ${asOfVn} · Cấu hình ${edition}.`,
       ),
     ),
@@ -178,14 +178,16 @@ export function renderTransparencyPage(ctx: InfoPageContext): HTMLElement {
       'span',
       isDraft ? 'tr-spec-item is-warn' : 'tr-spec-item',
       'Trạng thái ',
-      el('strong', isDraft ? `${policy.state} · reviewed=false` : 'approved'),
+      el('strong', isDraft ? 'Dự thảo · Chờ ký duyệt' : 'Đã phê duyệt'),
+      ...(isDraft ? [elClass('span', 'tr-spec-code tr-spec-token', `(state=${policy.state} · reviewed=false)`)] : []),
     ),
     elClass('span', 'tr-spec-item', 'Hiệu lực ', el('strong', `${validFromVn} → ${validUntilVn}`)),
     elClass(
       'span',
-      'tr-spec-item is-warn',
-      'Cổng Z ',
-      el('strong', `${zCutoffVn} · enableZ=${String(scheduleZ.enableZ)}`),
+      scheduleZ.enableZ ? 'tr-spec-item' : 'tr-spec-item is-warn',
+      el('strong', scheduleZ.enableZ ? 'Cổng Z đã mở' : 'Cổng Z đang khóa'),
+      el('span', scheduleZ.enableZ ? `từ ${zCutoffVn}` : `trước ${zCutoffVn}`),
+      elClass('span', 'tr-spec-code tr-spec-token', `(enableZ=${String(scheduleZ.enableZ)})`),
     ),
   )
   specStrip.setAttribute('aria-label', 'Thông số phát hành hiện hành')
