@@ -4,7 +4,7 @@ Công cụ web tĩnh tiếng Việt giúp doanh nghiệp công nghệ, hộ kinh
 
 - **Xử lý cục bộ trong trình duyệt:** không đăng nhập, không gọi API đánh giá, không lưu đáp án bền, xuất báo cáo PDF trực tiếp trên thiết bị.
 - **Kiểm chứng bằng Lean 4:** quy tắc quyết định và các tính chất cấu trúc (`L1–L18`) được mô hình hóa và chứng minh trong `policy/` trước khi xuất bảng tra cho trình duyệt.
-- **Trạng thái hiện tại:** gói mẫu `vn-2026.12.14-draft.4` (`state=draft`, chờ rà duyệt pháp lý `LAW03` trước khi phát hành công khai).
+- **Trạng thái hiện tại:** Gói dữ liệu và mô hình Lean 4 đã hoàn tất cả hai cấu hình `core` và `full` (`state=draft`, `enableZ=false`); sổ rà `data/legal-review.csv` (`118/118`) đã chuyển `approvalStatus=approved` và cấu hình đầu mối công khai `contact@qoreveil.com`, chờ bước ký duyệt con người cuối cùng (`LAW03`: `reviewer`/`releaseSha256`, thử nghiệm 15 người dùng, xác nhận Cloudflare Pages `OPS01`, nâng `state=approved`) trước khi phát hành công khai.
 
 ## Cấu trúc thư mục
 
@@ -14,8 +14,9 @@ Công cụ web tĩnh tiếng Việt giúp doanh nghiệp công nghệ, hộ kinh
 | `data/` | Danh mục câu hỏi/tiêu chí (`catalog.json`), cấu hình giai đoạn (`phase1.json`), hướng dẫn (`guidance.json`), 120 ca chuẩn (`cases.json`, `core-cases.json`), 20 ca biên (`boundaries.json`), sổ rà pháp lý (`legal-review.csv`) và bảng đối chiếu nội bộ (`abc-34.csv`, `abc-34.json` — không phát hành ra `dist/`). |
 | `fixtures/` | Bảng tra và kê khai xem trước (`policy.preview.json`, `manifest.preview.json`), kết quả mẫu (`report.T01.json`, `report.T101.json`) và PDF mẫu (`Bao-cao-mau.pdf`, `Bao-cao-mau-T101.pdf`). |
 | `policy/` | Mã nguồn Lean 4 (`Model.lean`, `Sources.lean`, `Law/*`, `Decide.lean`, `Profiles.lean`, `Proofs.lean`, `Export.lean`). |
-| `web/` | Ứng dụng trình duyệt TypeScript + Vite (`src/`, `public/_headers`, phông tiếng Việt nhúng). |
-| `qa/`, `tests/` | Trình kiểm tra lược đồ/ngữ nghĩa danh mục (`validate-catalog.mjs`), đối chiếu gói mẫu (`verify-preview.mjs`) và bộ kiểm thử Vitest (`pdf.test.ts`, `web/src/ui/*.test.ts`). |
+| `web/` | Ứng dụng trình duyệt TypeScript + Vite (`src/`, `public/_headers`, phông tiếng Việt nhúng; hỗ trợ `--mode core`, `--mode full` và bản xem trước `fixtures`). |
+| `scripts/` | Kiểm tra tiên đề Lean 4 (`check-axioms.mjs`) và đóng gói phát hành sản xuất (`build-release.mjs` xác minh chữ ký/SHA-256/hiệu lực/CSP/`≤ 2 MiB` trước khi xuất `dist/`). |
+| `qa/`, `tests/` | Kiểm tra danh mục/mẫu (`qa/validate-catalog.mjs`, `qa/verify-preview.mjs`), đối xứng Lean ↔ TS (`tests/parity.test.ts`, `tests/full-regression.test.ts`), xuất PDF/Markdown (`tests/pdf.test.ts`), E2E Playwright (`tests/browser-p0.spec.ts`) và kiểm thử đơn vị UI (`web/src/ui/*.test.ts`). |
 | `graphify-out/` | Đồ thị tri thức dự án phục vụ tra cứu nhanh kiến trúc và liên kết tài liệu. |
 
 ## Danh mục tài liệu
@@ -41,6 +42,11 @@ npm run validate:scaffold
 npm run validate:catalog
 node qa/verify-preview.mjs
 npm run typecheck
-npm test
 lake build
+node scripts/check-axioms.mjs
+npm test
+npm run test:browser
+npm run build -- --mode core
+npm run build -- --mode full
+npm run build:release -- --profile full   # chặn thoát khác 0 nếu chưa duyệt approved + đủ chữ ký
 ```

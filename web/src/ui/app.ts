@@ -1,5 +1,4 @@
-import manifest from '../../../fixtures/manifest.preview.json'
-import { allowed, dependencies, edition, gate, guidance, localTime, policy, profiles, ready, sessionMaxAgeMinutes } from '../gate'
+import { allowed, dependencies, edition, gate, guidance, localTime, manifest, policy, profiles, ready, sessionMaxAgeMinutes } from '../gate'
 import { evaluate } from '../report'
 import { change, issues, label, normalize, question, startClock } from '../session'
 import type { FlowKind, Report, Step } from '../types'
@@ -169,7 +168,7 @@ function resolveBlockedReason(now: Date, sessionAgeMinutes: number): string {
     today: localTime(now).slice(0, 10),
     sessionAgeMinutes,
   }
-  if (manifest.preview || (edition === 'core' && import.meta.env.MODE === 'core')) {
+  if (manifest.preview || (manifest.state === 'draft' && ['core', 'full'].includes(import.meta.env.MODE) && edition === import.meta.env.MODE)) {
     const res = gate({ ...g, state: 'approved', release: 'verified', reviewed: true })
     if (res.mode === 'BLOCKED') return res.reason
     return 'DRAFT_RELEASE'
@@ -393,8 +392,9 @@ function begin() {
   active = true
   const versionText = `Mốc rà soát ${policy.asOf.split('-').reverse().join('/')} · ${policy.release}`
   document.querySelector('#version')!.textContent = versionText
+  const isDraft = policy.state !== 'approved' || Boolean(manifest.preview)
   const badge = document.querySelector('#brand-badge')
-  if (badge) badge.textContent = `Bản thử nội bộ · ${edition}`
+  if (badge) badge.textContent = isDraft ? `Bản thử nội bộ · ${edition}` : `Phase 1 · ${edition}`
   main.append(home(survey, openInfoPage))
   main.focus({ preventScroll: true })
   window.scrollTo(0, 0)
