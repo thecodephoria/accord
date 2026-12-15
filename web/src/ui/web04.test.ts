@@ -1,58 +1,321 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeAll, expect, test } from 'vitest'
-import { policy, ready } from '../gate'
-import { annotateText, DECISION_KEYWORDS, GLOSSARY_TERMS } from './glossary'
+import fullCases from '../../../data/cases.json'
+import sampleReport from '../../../fixtures/report.T01.json'
+import { edition, policy, ready } from '../gate'
+import { evaluate } from '../report'
+import {
+  annotateText,
+  closeGlossaryPopover,
+  createTermChip,
+  DECISION_KEYWORDS,
+  extractGlossaryEntries,
+  GLOSSARY_TERMS,
+} from './glossary'
+import { results } from './results'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
 const read = (rel: string) => readFileSync(resolve(repoRoot, rel), 'utf8')
 
+interface FakeClassList {
+  add: (...tokens: string[]) => void
+  remove: (...tokens: string[]) => void
+  toggle: (token: string, force?: boolean) => boolean
+  contains: (token: string) => boolean
+}
+
 interface FakeNode {
   nodeType: number
   tagName?: string
+  id: string
   className: string
+  classList: FakeClassList
   textContent: string
+  value: string
+  type: string
+  hidden: boolean
+  open: boolean
+  disabled: boolean
+  tabIndex: number
+  isConnected: boolean
+  style: Record<string, string>
   dataset: Record<string, string>
   attrs: Record<string, string>
+  options: { text: string; value: string }[]
   children: (FakeNode | string)[]
+  parentNode: FakeNode | null
+  listeners: Record<string, ((e: unknown) => void)[]>
+  onclick: ((e?: unknown) => void) | null
+  onchange: ((e?: unknown) => void) | null
   append: (...items: (FakeNode | string)[]) => void
+  replaceChildren: (...items: (FakeNode | string)[]) => void
+  add: (opt: { text: string; value: string }) => void
   setAttribute: (k: string, v: string) => void
-  addEventListener: () => void
+  getAttribute: (k: string) => string | null
+  hasAttribute: (k: string) => boolean
+  removeAttribute: (k: string) => void
+  addEventListener: (type: string, fn: (e: unknown) => void) => void
+  dispatchEvent: (e: { type: string; [k: string]: unknown }) => boolean
+  click: (detail?: number) => void
+  focus: () => void
+  contains: (other: FakeNode | null) => boolean
+  closest: (sel: string) => FakeNode | null
+  getBoundingClientRect: () => { top: number; bottom: number; left: number; width: number; height: number }
+  scrollIntoView: () => void
+  cloneNode: (deep?: boolean) => FakeNode
+  replaceWith: (other: FakeNode) => void
+  querySelector: (sel: string) => FakeNode | null
+  querySelectorAll: (sel: string) => FakeNode[]
 }
 
-function makeNode(tag?: string, text = ''): FakeNode {
+function matchesSimpleSelector(node: FakeNode, sel: string): boolean {
+  if (sel.startsWith('#')) return node.id === sel.slice(1)
+  if (sel.startsWith('.')) return node.classList.contains(sel.slice(1))
+  if (sel === 'a[href]') {
+    return node.tagName === 'A' && Boolean((node as unknown as { href?: string }).href || node.attrs.href)
+  }
+  if (sel.startsWith('[tabindex]')) return node.tabIndex >= 0 && 'tabindex' in node.attrs
+  const attrMatch = sel.match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/)
+  if (attrMatch) {
+    const [, attr, val] = attrMatch
+    if (attr.startsWith('data-')) {
+      const key = attr.slice(5).replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
+      return val === undefined ? key in node.dataset : node.dataset[key] === val
+    }
+    return val === undefined ? attr in node.attrs : node.attrs[attr] === val
+  }
+  const tagClass = sel.match(/^([a-z]+)\.(.+)$/i)
+  if (tagClass) {
+    return node.tagName === tagClass[1].toUpperCase() &&
+      tagClass[2].split('.').every(cls => node.classList.contains(cls))
+  }
+  return node.tagName === sel.toUpperCase()
+}
+
+function makeClassList(node: FakeNode): FakeClassList {
+  const tokens = () => node.className.split(/\s+/).filter(Boolean)
+  const write = (list: string[]) => { node.className = list.join(' ') }
+  return {
+    add(...items) {
+      const set = new Set(tokens())
+      for (const it of items) if (it) set.add(it)
+      write([...set])
+    },
+    remove(...items) {
+      const drop = new Set(items)
+      write(tokens().filter(t => !drop.has(t)))
+    },
+    toggle(token, force) {
+      const has = tokens().includes(token)
+      const next = force === undefined ? !has : force
+      if (next && !has) this.add(token)
+      else if (!next && has) this.remove(token)
+      return next
+    },
+    contains(token) {
+      return tokens().includes(token)
+    },
+  }
+}
+
+function makeNode(tag?: string, text = '', ownerDoc?: { activeElement: FakeNode | null }): FakeNode {
   const node: FakeNode = {
     nodeType: tag ? 1 : 3,
     tagName: tag?.toUpperCase(),
+    id: '',
     className: '',
+    classList: null as unknown as FakeClassList,
     textContent: text,
+    value: '',
+    type: '',
+    hidden: false,
+    open: false,
+    disabled: false,
+    tabIndex: 0,
+    isConnected: true,
+    style: {},
     dataset: {},
     attrs: {},
+    options: [],
     children: [],
+    parentNode: null,
+    listeners: {},
+    onclick: null,
+    onchange: null,
     append(...items) {
       for (const item of items) {
+        if (typeof item !== 'string') {
+          if (item.tagName === 'FRAGMENT') {
+            this.append(...item.children)
+            continue
+          }
+          item.parentNode = this
+        }
         this.children.push(item)
         this.textContent += typeof item === 'string' ? item : item.textContent
       }
     },
+    replaceChildren(...items) {
+      this.children = []
+      this.textContent = ''
+      this.append(...items)
+    },
+    add(opt) {
+      this.options.push(opt)
+    },
     setAttribute(k, v) {
       this.attrs[k] = v
+      if (k === 'id') this.id = v
+      if (k === 'class') this.className = v
     },
-    addEventListener() {},
+    getAttribute(k) {
+      return this.attrs[k] ?? null
+    },
+    hasAttribute(k) {
+      return k in this.attrs
+    },
+    removeAttribute(k) {
+      delete this.attrs[k]
+    },
+    addEventListener(type, fn) {
+      ;(this.listeners[type] ??= []).push(fn)
+    },
+    dispatchEvent(e) {
+      let defaultPrevented = false
+      const evt = {
+        ...e,
+        get defaultPrevented() { return defaultPrevented },
+        preventDefault() { defaultPrevented = true },
+        stopPropagation() {},
+      }
+      if (e.type === 'click' && this.onclick) this.onclick(evt)
+      for (const fn of this.listeners[e.type] ?? []) fn(evt)
+      return !defaultPrevented
+    },
+    click(detail = 1) {
+      this.dispatchEvent({ type: 'click', detail })
+    },
+    focus() {
+      if (ownerDoc) ownerDoc.activeElement = node
+    },
+    contains(other) {
+      if (!other) return false
+      if (other === node) return true
+      return node.children.some(c => typeof c !== 'string' && c.contains(other))
+    },
+    closest(sel) {
+      let cur: FakeNode | null = node
+      while (cur) {
+        if (matchesSimpleSelector(cur, sel)) return cur
+        cur = cur.parentNode
+      }
+      return null
+    },
+    getBoundingClientRect() {
+      return { top: 100, bottom: 124, left: 40, width: 120, height: 24 }
+    },
+    scrollIntoView() {},
+    cloneNode(deep = false) {
+      const copy = makeNode(this.tagName?.toLowerCase(), '', ownerDoc)
+      copy.id = this.id
+      copy.className = this.className
+      copy.hidden = this.hidden
+      copy.open = this.open
+      copy.dataset = { ...this.dataset }
+      copy.attrs = { ...this.attrs }
+      if (deep) {
+        for (const ch of this.children) {
+          copy.append(typeof ch === 'string' ? ch : ch.cloneNode(true))
+        }
+      } else {
+        copy.textContent = this.textContent
+      }
+      return copy
+    },
+    replaceWith(other) {
+      if (!this.parentNode) return
+      const idx = this.parentNode.children.indexOf(this)
+      if (idx >= 0) {
+        this.parentNode.children[idx] = other
+        other.parentNode = this.parentNode
+      }
+    },
+    querySelector(sel) {
+      return this.querySelectorAll(sel)[0] ?? null
+    },
+    querySelectorAll(sel) {
+      const parts = sel.split(',').map(s => s.trim()).filter(Boolean)
+      const out: FakeNode[] = []
+      const walk = (cur: FakeNode) => {
+        for (const ch of cur.children) {
+          if (typeof ch === 'string' || ch.nodeType !== 1) continue
+          if (parts.some(p => matchesSimpleSelector(ch, p))) out.push(ch)
+          walk(ch)
+        }
+      }
+      walk(node)
+      return out
+    },
   }
+  node.classList = makeClassList(node)
   return node
 }
 
 function installFakeDocument() {
-  const prev = (globalThis as { document?: unknown }).document
-  ;(globalThis as { document: unknown }).document = {
-    createDocumentFragment: () => makeNode('FRAGMENT'),
-    createElement: (tag: string) => makeNode(tag),
-    createTextNode: (text: string) => makeNode(undefined, text),
+  const prevDoc = (globalThis as { document?: unknown }).document
+  const prevWin = (globalThis as { window?: unknown }).window
+  const prevOpt = (globalThis as { Option?: unknown }).Option
+  const docState: { activeElement: FakeNode | null; body: FakeNode; listeners: Record<string, ((e: unknown) => void)[]> } = {
+    activeElement: null,
+    body: null as unknown as FakeNode,
+    listeners: {},
+  }
+  docState.body = makeNode('body', '', docState)
+  const doc = {
+    body: docState.body,
+    documentElement: { clientWidth: 1280, clientHeight: 800 },
+    get activeElement() { return docState.activeElement },
+    createDocumentFragment: () => makeNode('FRAGMENT', '', docState),
+    createElement: (tag: string) => makeNode(tag, '', docState),
+    createElementNS: (_ns: string, tag: string) => makeNode(tag, '', docState),
+    createTextNode: (text: string) => makeNode(undefined, text, docState),
+    addEventListener: (type: string, fn: (e: unknown) => void) => {
+      ;(docState.listeners[type] ??= []).push(fn)
+    },
+    dispatchEvent: (e: { type: string; [k: string]: unknown }) => {
+      let defaultPrevented = false
+      const evt = {
+        ...e,
+        get defaultPrevented() { return defaultPrevented },
+        preventDefault() { defaultPrevented = true },
+      }
+      for (const fn of docState.listeners[e.type] ?? []) fn(evt)
+    },
+  }
+  ;(globalThis as { document: unknown }).document = doc
+  ;(globalThis as { window: unknown }).window = {
+    innerWidth: 1280,
+    innerHeight: 800,
+    matchMedia: () => ({ matches: true }),
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+    addEventListener: () => {},
+    print: () => {},
+  }
+  ;(globalThis as { Option: unknown }).Option = function (text = '', value = '') {
+    const opt = makeNode('option', text, docState)
+    opt.value = value
+    return opt
   }
   return () => {
-    if (prev === undefined) delete (globalThis as { document?: unknown }).document
-    else (globalThis as { document: unknown }).document = prev
+    closeGlossaryPopover()
+    if (prevDoc === undefined) delete (globalThis as { document?: unknown }).document
+    else (globalThis as { document: unknown }).document = prevDoc
+    if (prevWin === undefined) delete (globalThis as { window?: unknown }).window
+    else (globalThis as { window: unknown }).window = prevWin
+    if (prevOpt === undefined) delete (globalThis as { Option?: unknown }).Option
+    else (globalThis as { Option: unknown }).Option = prevOpt
   }
 }
 
@@ -205,4 +468,124 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
   expect(appSrc.includes('./pages/index.ts')).toBe(true)
   expect(appSrc.includes('Câu ${pos}/${total}')).toBe(true)
   expect(appSrc.includes('Vui lòng chọn một phương án')).toBe(true)
+  expect(/\bconfirm\s*\(/.test(appSrc)).toBe(false)
+})
+
+test('WEB04 F7 glossary keyboard activation moves focus into #glossary-popover, cycles Tab, and Esc restores trigger focus', () => {
+  restoreDoc = installFakeDocument()
+  const entries = extractGlossaryEntries('Chỉ chủ sở hữu hoặc hộ kinh doanh sử dụng BaaS.')
+  expect(entries.map(e => e.id)).toEqual(['data-owner-manager', 'household-business', 'rls-baas'])
+
+  const chip = createTermChip(entries[0])
+  document.body.append(chip as unknown as Node)
+  chip.focus()
+  expect(document.activeElement).toBe(chip)
+
+  // Keyboard activation (detail=0) moves focus inside #glossary-popover to closeBtn
+  chip.dispatchEvent({ type: 'click', detail: 0 } as unknown as Event)
+  const pop = document.body.querySelector('#glossary-popover') as unknown as FakeNode | null
+  expect(pop).not.toBeNull()
+  expect(pop!.hidden).toBe(false)
+  const closeBtn = pop!.querySelector('.glossary-pop-close')!
+  expect(document.activeElement).toBe(closeBtn)
+
+  // Tab cycling inside popover wraps cleanly between first and last focusable
+  const focusables = pop!.querySelectorAll('button, a')
+  expect(focusables.length).toBeGreaterThanOrEqual(2)
+  focusables[focusables.length - 1].focus()
+  pop!.dispatchEvent({ type: 'keydown', key: 'Tab', shiftKey: false })
+  expect(document.activeElement).toBe(focusables[0])
+
+  focusables[0].focus()
+  pop!.dispatchEvent({ type: 'keydown', key: 'Tab', shiftKey: true })
+  expect(document.activeElement).toBe(focusables[focusables.length - 1])
+
+  // Escape closes popover and restores focus back to the trigger chip
+  ;(document as unknown as FakeNode).dispatchEvent({ type: 'keydown', key: 'Escape' })
+  expect(pop!.hidden).toBe(true)
+  expect(document.activeElement).toBe(chip)
+})
+
+test('WEB04 F13 results syncs Tier 1 .count-card.is-active/aria-pressed, toggles "Xóa bộ lọc", and sets 2-line preview on non-NA rules', () => {
+  restoreDoc = installFakeDocument()
+  const evaluated = evaluate(fullCases.cases[0].answers, new Date(sampleReport.generatedAt), 'CONTENT', edition)
+  expect(evaluated.mode).toBe('REPORT')
+  if (evaluated.mode !== 'REPORT') return
+
+  const host = results(evaluated.report, () => {}, () => true) as unknown as FakeNode
+  document.body.append(host as unknown as Node)
+
+  const cards = host.querySelectorAll('.count-card')
+  expect(cards).toHaveLength(6)
+  for (const c of cards) {
+    expect(c.classList.contains('is-active')).toBe(false)
+    expect(c.getAttribute('aria-pressed')).toBe('false')
+  }
+
+  const clearBtn = host.querySelector('.clear-filters-btn')!
+  expect(clearBtn.textContent).toBe('Xóa bộ lọc')
+  expect(clearBtn.hidden).toBe(true)
+
+  // Check rule-preview classes: non-NA gets .is-two-line, NA gets .is-na-preview
+  const ruleCards = host.querySelectorAll('.rule-card')
+  const nonNaCard = ruleCards.find(c => c.dataset.status !== 'NA')!
+  const naCard = ruleCards.find(c => c.dataset.status === 'NA')
+  expect(nonNaCard.querySelector('.rule-preview')!.classList.contains('is-two-line')).toBe(true)
+  if (naCard) expect(naCard.querySelector('.rule-preview')!.classList.contains('is-na-preview')).toBe(true)
+
+  // Click GAP card -> active state synced + clear button revealed + list filtered
+  const gapCard = cards.find(c => c.dataset.statusCard === 'GAP')!
+  gapCard.click()
+  expect(gapCard.classList.contains('is-active')).toBe(true)
+  expect(gapCard.getAttribute('aria-pressed')).toBe('true')
+  expect(clearBtn.hidden).toBe(false)
+  expect(host.querySelectorAll('.rule-card').every(c => c.dataset.status === 'GAP')).toBe(true)
+
+  // Click "Xóa bộ lọc" -> resets active card, aria-pressed, and hides clear button
+  clearBtn.click()
+  expect(gapCard.classList.contains('is-active')).toBe(false)
+  expect(gapCard.getAttribute('aria-pressed')).toBe('false')
+  expect(clearBtn.hidden).toBe(true)
+  expect(host.querySelectorAll('.rule-card').length).toBe(evaluated.report.findings.length)
+})
+
+test('WEB04 F3/F5/F6/F7/F8/F10/F11/F12/F17/F18/F19/F20/F23 app.ts structural & behavioral invariants', () => {
+  const appSrc = read('web/src/ui/app.ts')
+  // F3 & F5: inline reset confirm bar & single exit button
+  expect(appSrc.includes('reset-confirm-bar')).toBe(true)
+  expect(appSrc.includes('Xác nhận xóa phiên')).toBe(true)
+  expect(appSrc.includes('Đánh giá luồng khác')).toBe(true)
+  expect(appSrc.includes("'Xóa phiên'")).toBe(false)
+
+  // F6: #brand-home preserves active session via openHome()
+  expect(appSrc.includes('activeHomeView')).toBe(true)
+  expect(appSrc.includes('if (currentSession) openHome()')).toBe(true)
+
+  // F7: no annotateText inside <label class="clause-opt"> + detached .clause-glossary-bar
+  expect(appSrc.includes("elClass('span', 'clause-text', annotateText(optLabel))")).toBe(false)
+  expect(appSrc.includes('clause-glossary-bar')).toBe(true)
+
+  // F8: accordion sub-groups (>8q) & .is-unsure-row on odd-option grids
+  expect(appSrc.includes('sheet-section-accordion')).toBe(true)
+  expect(appSrc.includes('scope-group-badge')).toBe(true)
+  expect(appSrc.includes('is-unsure-row')).toBe(true)
+
+  // F10: mobile step-drawer
+  expect(appSrc.includes('cal-mobile-step-btn')).toBe(true)
+  expect(appSrc.includes('cal-mobile-drawer')).toBe(true)
+
+  // F11 & F17 & F18 & F19 & F20 & F23
+  expect(appSrc.includes('beforeunload')).toBe(true)
+  expect(appSrc.includes('sessionMaxAgeMinutes - 15')).toBe(true)
+  expect(appSrc.includes('INTEGRITY_MISMATCH')).toBe(true)
+  expect(appSrc.includes('SESSION_EXPIRED')).toBe(true)
+  expect(appSrc.includes('BEFORE_VALID_FROM')).toBe(true)
+  expect(appSrc.includes('syncUrgentVisibility')).toBe(true)
+  expect(appSrc.includes('window.scrollTo(0, 0)\n  }\n\n  function renderField')).toBe(false)
+  expect(appSrc.includes('summary-disabled-note')).toBe(true)
+  expect(appSrc.includes('if (hasKleeneInStep)')).toBe(true)
+
+  // F12: .is-child uses meta.isSubBranch while elbow uses meta.isContiguous
+  expect(appSrc.includes("meta.isSubBranch ? 'is-child' : ''")).toBe(true)
+  expect(appSrc.includes('if (meta.isContiguous)')).toBe(true)
 })

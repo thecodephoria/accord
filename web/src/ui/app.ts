@@ -1,10 +1,11 @@
-import { allowed, dependencies, edition, guidance, policy, profiles, ready, sessionMaxAgeMinutes } from '../gate'
+import manifest from '../../../fixtures/manifest.preview.json'
+import { allowed, dependencies, edition, gate, guidance, localTime, policy, profiles, ready, sessionMaxAgeMinutes } from '../gate'
 import { evaluate } from '../report'
 import { change, issues, label, normalize, question, startClock } from '../session'
 import type { FlowKind, Report, Step } from '../types'
 import { button, details, el, elClass, radio, scrollBehavior, source, svgIcon } from './dom'
 import { renderAboutPage, renderContactPage } from './about-contact'
-import { annotateText, closeGlossaryPopover } from './glossary'
+import { annotateText, closeGlossaryPopover, createTermChip, extractGlossaryEntries, type GlossaryEntry } from './glossary'
 import { home, type InfoPageId } from './home'
 import { cancelExport, pdfReady } from './export'
 import { results } from './results'
@@ -70,11 +71,52 @@ interface ActiveSession {
 }
 
 let expiry: number | undefined
+let expiryWarning: number | undefined
+let expiryWarned = false
 let age = () => 0
 let active = false
 let currentSession: ActiveSession | null = null
 let activeInfoPage: InfoPageId | null = null
+let activeHomeView = false
 let cleanupInfoPage: (() => void) | null = null
+let beforeUnloadHandler: ((e: BeforeUnloadEvent) => void) | null = null
+let resetEscapeHandler: ((e: KeyboardEvent) => void) | null = null
+
+function setBeforeUnload(enabled: boolean) {
+  if (enabled && !beforeUnloadHandler) {
+    beforeUnloadHandler = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', beforeUnloadHandler)
+  } else if (!enabled && beforeUnloadHandler) {
+    window.removeEventListener('beforeunload', beforeUnloadHandler)
+    beforeUnloadHandler = null
+  }
+}
+
+function clearResetEscape() {
+  if (resetEscapeHandler) {
+    document.removeEventListener('keydown', resetEscapeHandler)
+    resetEscapeHandler = null
+  }
+}
+
+function renderNotice(ephemeral = '') {
+  const parts = [
+    ephemeral,
+    expiryWarned
+      ? 'Phiên làm việc sẽ tự đóng sau tối đa 15 phút nữa (giới hạn 480 phút trong RAM). Hãy xuất PDF để lưu lại kết quả.'
+      : '',
+  ].filter(Boolean)
+  if (parts.length) notice.textContent = parts.join(' ')
+  else notice.replaceChildren()
+}
+
+function syncUrgentVisibility(viewMode: 'HOME' | 'INFO' | 'FORM' | 'SUMMARY' | 'REPORT' | 'OUT' | 'BLOCKED') {
+  const allowUrgent = viewMode === 'FORM' || viewMode === 'SUMMARY' || viewMode === 'REPORT'
+  urgent.hidden = !(allowUrgent && urgent.childElementCount > 0)
+}
 
 function updateNavActive(pageId: InfoPageId | null) {
   for (const btn of navButtons) {
@@ -85,7 +127,7 @@ function updateNavActive(pageId: InfoPageId | null) {
 }
 
 function updateSessionBar() {
-  if (currentSession && activeInfoPage) {
+  if (currentSession && (activeInfoPage !== null || activeHomeView)) {
     sessionBarText.textContent = `Đang tạm rời khảo sát · ${currentSession.label()}`
     sessionBar.hidden = false
   } else {
@@ -95,6 +137,8 @@ function updateSessionBar() {
 
 function clear() {
   setFormScrollSpy(null)
+  setBeforeUnload(false)
+  clearResetEscape()
   closeGlossaryPopover()
   cancelExport()
   cleanupInfoPage?.()
@@ -102,17 +146,99 @@ function clear() {
   active = false
   currentSession = null
   activeInfoPage = null
+  activeHomeView = false
   window.clearTimeout(expiry)
+  window.clearTimeout(expiryWarning)
+  expiryWarned = false
   age = () => 0
   urgent.replaceChildren()
+  urgent.hidden = true
   notice.replaceChildren()
   main.replaceChildren()
   updateNavActive(null)
   updateSessionBar()
 }
 
-function blocked() {
+function resolveBlockedReason(now: Date, sessionAgeMinutes: number): string {
+  if (!policy) return 'INTEGRITY_MISMATCH'
+  const g = {
+    ...manifest,
+    integrity: !!policy,
+    from: manifest.validFrom,
+    until: manifest.validUntilExclusive,
+    today: localTime(now).slice(0, 10),
+    sessionAgeMinutes,
+  }
+  if (manifest.preview || (edition === 'core' && import.meta.env.MODE === 'core')) {
+    const res = gate({ ...g, state: 'approved', release: 'verified', reviewed: true })
+    if (res.mode === 'BLOCKED') return res.reason
+    return 'DRAFT_RELEASE'
+  }
+  const res = gate(g)
+  return res.mode === 'BLOCKED' ? res.reason : 'UNAVAILABLE'
+}
+
+function describeBlockedReason(reason: string) {
+  switch (reason) {
+    case 'INTEGRITY_MISMATCH':
+      return {
+        title: 'Không xác minh được toàn vẹn nội dung',
+        body: 'Kiểm tra hàm băm SHA-256 hoặc cấu trúc dữ liệu của gói chính sách không khớp khi khởi tạo. Tệp ứng dụng có thể tải thiếu hoặc không đồng bộ.',
+        recovery: 'Hãy tải lại trang (hoặc làm mới bộ nhớ đệm trình duyệt) để nạp lại gói nội dung nguyên vẹn.',
+      }
+    case 'SESSION_EXPIRED':
+      return {
+        title: 'Phiên làm việc đã hết thời hạn',
+        body: `Phiên tự đánh giá chỉ giữ trong RAM tối đa ${sessionMaxAgeMinutes} phút (8 giờ) để bảo vệ quyền riêng tư trên thiết bị.`,
+        recovery: 'Hãy tải lại trang để bắt đầu phiên đánh giá mới.',
+      }
+    case 'INVALID_SESSION_AGE':
+      return {
+        title: 'Thời gian phiên không hợp lệ',
+        body: 'Bộ đếm thời gian phiên ghi nhận sự thay đổi bất thường (ví dụ đồng hồ thiết bị bị chỉnh lùi khi đang thực hiện).',
+        recovery: 'Hãy kiểm tra lại đồng hồ thiết bị rồi tải lại trang để bắt đầu phiên mới.',
+      }
+    case 'BEFORE_VALID_FROM':
+      return {
+        title: 'Chưa tới mốc hiệu lực phát hành',
+        body: 'Ngày trên thiết bị hiện sớm hơn ngày bắt đầu hiệu lực của gói nội dung này.',
+        recovery: 'Hãy kiểm tra lại ngày giờ trên thiết bị hoặc dùng đúng bản phát hành phù hợp thời điểm rà soát.',
+      }
+    case 'EXPIRED':
+      return {
+        title: 'Bản phát hành đã hết hạn sử dụng',
+        body: 'Gói nội dung hiện hành đã qua mốc hiệu lực sử dụng và không còn được dùng để đánh giá mới.',
+        recovery: 'Hãy tải lại trang hoặc mở phiên bản cập nhật mới hơn.',
+      }
+    case 'INVALID_DATE':
+      return {
+        title: 'Ngày hệ thống không hợp lệ',
+        body: 'Không đọc được ngày hợp lệ theo múi giờ Việt Nam từ đồng hồ thiết bị.',
+        recovery: 'Hãy kiểm tra ngày giờ trên thiết bị và tải lại trang.',
+      }
+    case 'DRAFT_RELEASE':
+    case 'UNAPPROVED_STATE':
+    case 'UNREVIEWED':
+    case 'WITHDRAWN':
+      return {
+        title: 'Bản thử nội bộ chưa mở tại địa chỉ này',
+        body: 'Bản dự thảo chưa ký duyệt chỉ cho phép chạy trên môi trường xem trước cục bộ (localhost), không mở cho phát hành công khai.',
+        recovery: 'Hãy mở bản phát hành chính thức hoặc chạy lại trên máy chủ xem trước nội bộ.',
+      }
+    default:
+      return {
+        title: 'Gói nội dung chưa sẵn sàng',
+        body: 'Cấu hình phiên bản hoặc điều kiện hiệu lực văn bản trong gói nội dung không đồng bộ.',
+        recovery: 'Hãy tải lại trang hoặc kiểm tra bản phát hành mới hơn.',
+      }
+  }
+}
+
+function blocked(reason = resolveBlockedReason(new Date(), age())) {
+  const info = describeBlockedReason(reason)
   clear()
+  syncUrgentVisibility('BLOCKED')
+  const codeBadge = elClass('p', 'blocked-reason-code', `Mã dừng: ${reason}`)
   main.append(
     elClass(
       'section',
@@ -120,8 +246,10 @@ function blocked() {
       elClass(
         'div',
         'info-card',
-        el('h1', 'Tạm dừng đánh giá'),
-        el('p', 'Phiên đã hết hạn hoặc gói nội dung chưa đủ điều kiện sử dụng. Hãy kiểm tra ngày giờ trên thiết bị và tải lại phiên bản mới.'),
+        el('h1', info.title),
+        el('p', info.body),
+        el('p', info.recovery),
+        codeBadge,
         elClass('div', 'actions', button('Tải lại trang', () => location.reload(), 'primary')),
       ),
     ),
@@ -190,27 +318,50 @@ function renderFallbackInfoPage(pageId: InfoPageId, ctx: InfoPageContext): HTMLE
   return wrap
 }
 
+function openHome() {
+  if (!current()) return
+  setFormScrollSpy(null)
+  closeGlossaryPopover()
+  cancelExport()
+  cleanupInfoPage?.()
+  cleanupInfoPage = null
+  activeInfoPage = null
+  activeHomeView = true
+  clearResetEscape()
+  updateNavActive(null)
+  updateSessionBar()
+  syncUrgentVisibility('HOME')
+  renderNotice()
+  main.replaceChildren(home(survey, openInfoPage))
+  main.focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+}
+
 function openInfoPage(pageId: InfoPageId) {
   if (!current()) return
   setFormScrollSpy(null)
   closeGlossaryPopover()
+  clearResetEscape()
   activeInfoPage = pageId
+  activeHomeView = false
   updateNavActive(pageId)
   updateSessionBar()
-  notice.replaceChildren()
+  syncUrgentVisibility('INFO')
+  renderNotice()
 
   const ctx: InfoPageContext = {
     inSession: currentSession !== null,
     returnToSurvey: () => {
       if (!currentSession) return begin()
       activeInfoPage = null
+      activeHomeView = false
       updateNavActive(null)
       updateSessionBar()
       currentSession.resume()
     },
     openPage: openInfoPage,
     goHome: () => {
-      if (currentSession) currentSession.reset()
+      if (currentSession) openHome()
       else begin()
     },
   }
@@ -252,24 +403,91 @@ function begin() {
 function survey(flow: FlowKind) {
   if (!current()) return
   closeGlossaryPopover()
+  clearResetEscape()
+  setBeforeUnload(false)
+  window.clearTimeout(expiry)
+  window.clearTimeout(expiryWarning)
+  expiryWarned = false
+  activeHomeView = false
+  activeInfoPage = null
   age = startClock()
-  expiry = window.setTimeout(blocked, sessionMaxAgeMinutes * 60_000)
+  const warningMinutes = Math.max(0, sessionMaxAgeMinutes - 15)
+  expiryWarning = window.setTimeout(() => {
+    if (!currentSession) return
+    expiryWarned = true
+    renderNotice()
+  }, warningMinutes * 60_000)
+  expiry = window.setTimeout(() => blocked('SESSION_EXPIRED'), sessionMaxAgeMinutes * 60_000)
   let state = normalize({})
   let step: Step = 1
+  let maxReachedStep: Step = 1
   let viewKind: 'FORM' | 'OUT' | 'SUMMARY' | 'REPORT' = 'FORM'
   let outCode: string | null = null
   let latestReport: Report | null = null
   const invalidIds = new Set<string>()
   const revisit = new Set<string>()
   const openHelpIds = new Set<string>()
+  const subgroupOpenState = new Map<string, boolean>()
   let newlyAddedIds = new Set<string>()
   let activeQuestionId = 'S01'
   let lastThermRatio = 0.08
   const context = guidance.flows.find(f => f.id === flow)
   const flowLabel = context?.label ?? 'Hoạt động đang xét'
 
+  function hasAnyAnswer() {
+    return Object.keys(state.answers).length > 0
+  }
+
+  function renderExitActions(actionsEl: HTMLElement) {
+    clearResetEscape()
+    const exitBtn = button('Đánh giá luồng khác', () => {
+      if (!hasAnyAnswer()) {
+        begin()
+        return
+      }
+      showResetConfirm(actionsEl)
+    }, 'btn-reset-flow')
+    actionsEl.replaceChildren(exitBtn)
+  }
+
+  function showResetConfirm(actionsEl: HTMLElement) {
+    clearResetEscape()
+    const cancelBtn = button('Hủy', () => {
+      renderExitActions(actionsEl)
+      actionsEl.querySelector<HTMLButtonElement>('.btn-reset-flow')?.focus()
+    }, 'btn-sm reset-confirm-cancel')
+    const confirmBtn = button('Xác nhận xóa phiên', () => {
+      clearResetEscape()
+      begin()
+    }, 'btn-sm btn-danger reset-confirm-ok')
+    const bar = elClass(
+      'div',
+      'reset-confirm-bar',
+      elClass('span', 'reset-confirm-text', 'Xóa toàn bộ câu trả lời và kết quả trong tab để đánh giá luồng khác?'),
+      elClass('div', 'reset-confirm-actions', cancelBtn, confirmBtn),
+    )
+    bar.setAttribute('role', 'region')
+    bar.setAttribute('aria-label', 'Xác nhận xóa phiên')
+    actionsEl.replaceChildren(bar)
+    cancelBtn.focus()
+
+    resetEscapeHandler = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      renderExitActions(actionsEl)
+      actionsEl.querySelector<HTMLButtonElement>('.btn-reset-flow')?.focus()
+    }
+    document.addEventListener('keydown', resetEscapeHandler)
+  }
+
   function reset() {
-    if (confirm('Xóa toàn bộ câu trả lời và kết quả trong tab để trở về trang đầu?')) begin()
+    if (!hasAnyAnswer()) {
+      begin()
+      return
+    }
+    const actionsEl = main.querySelector<HTMLElement>('.actions.end')
+    if (actionsEl) showResetConfirm(actionsEl)
+    else begin()
   }
 
   currentSession = {
@@ -300,12 +518,16 @@ function survey(flow: FlowKind) {
     if (!current()) return
     if (viewKind !== 'FORM') setFormScrollSpy(null)
     closeGlossaryPopover()
+    clearResetEscape()
     activeInfoPage = null
+    activeHomeView = false
     updateNavActive(null)
     updateSessionBar()
-    notice.replaceChildren()
+    syncUrgentVisibility(viewKind)
+    renderNotice()
     const footerClass = viewKind === 'FORM' ? 'actions end form-end' : 'actions end'
-    const actions = elClass('div', footerClass, button('Xóa phiên', reset), button('Đánh giá hoạt động khác', reset))
+    const actions = elClass('div', footerClass)
+    renderExitActions(actions)
     main.replaceChildren(body, actions)
     if (!keepPosition) {
       main.focus({ preventScroll: true })
@@ -315,8 +537,15 @@ function survey(flow: FlowKind) {
 
   function focusQuestion(id: string, smooth = false) {
     activeQuestionId = id
-    syncLiveStatus()
     const group = document.getElementById(id)
+    if (group) {
+      const acc = group.closest<HTMLDetailsElement>('details.sheet-section-accordion')
+      if (acc && !acc.open) {
+        acc.open = true
+        if (acc.dataset.subgroup) subgroupOpenState.set(acc.dataset.subgroup, true)
+      }
+    }
+    syncLiveStatus()
     if (!group) return
     const field = group.querySelector<HTMLInputElement>('input:checked') ?? group.querySelector('input')
     if (field) field.focus({ preventScroll: true })
@@ -349,6 +578,42 @@ function survey(flow: FlowKind) {
 
   function stepQuestionIds(stepNum: Step) {
     return state.visible.filter(id => question(id).step === stepNum)
+  }
+
+  function groupStepQuestions(stepNum: Step, ids: string[]) {
+    const groups: { key: string; title: string; ids: string[] }[] = []
+    if (stepNum === 3) {
+      const identitySet = new Set(['P01', 'P02', 'P03', 'P04', 'P05', 'P06'])
+      const g1 = ids.filter(id => identitySet.has(id))
+      const g2 = ids.filter(id => !identitySet.has(id))
+      if (g1.length) groups.push({ key: 'step3-identity', title: 'Nhận diện, vai trò & bảo mật dữ liệu cá nhân', ids: g1 })
+      if (g2.length) groups.push({ key: 'step3-consent', title: 'Thu thập, đồng ý & chuyển giao dữ liệu', ids: g2 })
+      return groups
+    }
+    if (stepNum === 5) {
+      const aiDataSet = new Set(['A01', 'A02', 'A03', 'A04', 'A13', 'A14'])
+      const gCloud = ids.filter(id => id.startsWith('C'))
+      const gAiData = ids.filter(id => aiDataSet.has(id))
+      const gAiLaw = ids.filter(id => !id.startsWith('C') && !aiDataSet.has(id))
+      if (gCloud.length) groups.push({ key: 'step5-cloud', title: 'Điện toán đám mây (Cloud / BaaS)', ids: gCloud })
+      if (gAiData.length) groups.push({ key: 'step5-ai-data', title: 'Xử lý dữ liệu cá nhân bằng AI', ids: gAiData })
+      if (gAiLaw.length) groups.push({ key: 'step5-ai-law', title: 'Hệ thống AI đang xét (Luật 134)', ids: gAiLaw })
+      return groups
+    }
+    if (stepNum === 7) {
+      const gNet = ids.filter(id => id.startsWith('N'))
+      const gSys = ids.filter(id => !id.startsWith('N'))
+      if (gNet.length) groups.push({ key: 'step7-network', title: 'Dịch vụ đang cung cấp tại Việt Nam', ids: gNet })
+      if (gSys.length) groups.push({ key: 'step7-system', title: 'Hệ thống thông tin tại Việt Nam', ids: gSys })
+      return groups
+    }
+    for (const id of ids) {
+      const lbl = question(id).scopeLabel
+      const last = groups[groups.length - 1]
+      if (!last || last.title !== lbl) groups.push({ key: `step${stepNum}-${groups.length}`, title: lbl, ids: [id] })
+      else last.ids.push(id)
+    }
+    return groups
   }
 
   function pipMeta(id: string) {
@@ -513,7 +778,28 @@ function survey(flow: FlowKind) {
       }
     }
 
+    for (const acc of workbench.querySelectorAll<HTMLElement>('details.sheet-section-accordion')) {
+      const badge = acc.querySelector<HTMLElement>('.scope-group-badge')
+      if (!badge) continue
+      const qRows = Array.from(acc.querySelectorAll<HTMLElement>('.q-row'))
+      const qAnswered = qRows.filter(r => Boolean(state.answers[r.id])).length
+      badge.textContent = `${qAnswered}/${qRows.length}`
+      badge.classList.toggle('is-complete', qRows.length > 0 && qAnswered === qRows.length)
+    }
+
     updateSessionBar()
+  }
+
+  function createInlineUrgentEl() {
+    const box = elClass(
+      'p',
+      'q-inline-urgent',
+      svgIcon('alert', 'icon icon-xs'),
+      el('span', 'Cần kích hoạt xử lý sự cố ngay (SC01): cô lập điểm lộ và báo đầu mối an ninh/pháp chế — không cần chờ xong khảo sát.'),
+    )
+    box.id = 'S02-urgent'
+    box.setAttribute('role', 'status')
+    return box
   }
 
   function syncQuestionSelectionInPlace(id: string, code: string) {
@@ -531,6 +817,16 @@ function survey(flow: FlowKind) {
         .filter(tok => tok && tok !== id + '-err')
       if (desc.length) fieldset.setAttribute('aria-describedby', desc.join(' '))
       else fieldset.removeAttribute('aria-describedby')
+    }
+
+    if (id === 'S02') {
+      const sub = row.querySelector<HTMLElement>('.q-sub')
+      const existingUrgent = document.getElementById('S02-urgent')
+      if (code === 'Y' && sub && !existingUrgent) {
+        sub.append(createInlineUrgentEl())
+      } else if (code !== 'Y' && existingUrgent) {
+        existingUrgent.remove()
+      }
     }
 
     if (isKleeneShort(q)) {
@@ -585,7 +881,7 @@ function survey(flow: FlowKind) {
         el('h1', code === 'N' ? 'Hoạt động ngoài phạm vi' : 'Chưa rõ phạm vi áp dụng'),
         el('p', annotateText(question('S01').help)),
         el('p', 'Hãy xác định người vận hành, người dùng dự kiến và một luồng dữ liệu trước khi đánh giá lại.'),
-        elClass('div', 'actions', button('Sửa câu trả lời S01', () => { state = normalize({}); edit('S01') }, 'primary')),
+        elClass('div', 'actions', button('Sửa câu trả lời S01', () => { state = normalize({}); setBeforeUnload(false); edit('S01') }, 'primary')),
       ),
     )
     show(card)
@@ -602,6 +898,7 @@ function survey(flow: FlowKind) {
     const { next, dropped, affected } = change(state, id, code)
     const added = next.visible.filter(key => !state.visible.includes(key))
     state = next
+    setBeforeUnload(hasAnyAnswer())
     revisit.delete(id)
     for (const key of dropped) {
       revisit.delete(key)
@@ -628,6 +925,7 @@ function survey(flow: FlowKind) {
       renderOutOfScope(code)
     } else {
       viewKind = 'FORM'
+      syncUrgentVisibility(viewKind)
       activeQuestionId = id
       const nextStepIds = stepQuestionIds(step)
       const isAllVisibleAnsweredNow = state.visible.every(key => Boolean(state.answers[key]))
@@ -636,12 +934,17 @@ function survey(flow: FlowKind) {
 
       if (sameStepShape && syncQuestionSelectionInPlace(id, code)) {
         syncLiveStatus()
+        const nextRow = document.getElementById(id)
+        if (nextRow && prevRowTop !== null) {
+          const delta = nextRow.getBoundingClientRect().top - prevRowTop
+          if (Math.abs(delta) > 1) window.scrollBy(0, delta)
+        }
       } else {
         const wasFocusedInsideRow = Boolean(document.activeElement && document.getElementById(id)?.contains(document.activeElement))
         newlyAddedIds = new Set(nextStepIds.filter(key => !prevStepIds.includes(key)))
         form(true)
         const nextRow = document.getElementById(id)
-        if (nextRow && prevRowTop !== null && !(id === 'S02' && code === 'Y')) {
+        if (nextRow && prevRowTop !== null) {
           const delta = nextRow.getBoundingClientRect().top - prevRowTop
           if (Math.abs(delta) > 1) window.scrollBy(0, delta)
         }
@@ -656,8 +959,7 @@ function survey(flow: FlowKind) {
       dropped.length ? 'Đã bỏ các câu không còn phù hợp và xóa đáp án liên quan.' : '',
       added.length ? `Đã thêm ${added.length} câu phù hợp với lựa chọn mới.` : '',
     ].filter(Boolean)
-    if (msgs.length) notice.textContent = msgs.join(' ')
-    if (id === 'S02' && code === 'Y') window.scrollTo(0, 0)
+    renderNotice(msgs.join(' '))
   }
 
   function renderField(
@@ -674,7 +976,7 @@ function survey(flow: FlowKind) {
     const rowClasses = [
       'q-row',
       shortMode ? 'is-short' : 'is-multi',
-      meta.isContiguous ? 'is-child' : '',
+      meta.isSubBranch ? 'is-child' : '',
       meta.isLastChild ? 'is-last-child' : '',
       id === activeQuestionId ? 'is-active' : '',
       hasError ? 'is-error' : '',
@@ -771,30 +1073,62 @@ function survey(flow: FlowKind) {
       sub.append(errEl)
     }
 
+    if (id === 'S02' && currentCode === 'Y') {
+      const urgentEl = createInlineUrgentEl()
+      describedBy.push(urgentEl.id)
+      sub.append(urgentEl)
+    }
+
     if (describedBy.length) group.setAttribute('aria-describedby', describedBy.join(' '))
     group.append(sub)
 
     if (!shortMode) {
       const multiWrap = elClass('div', 'q-multi-control')
       const maxLen = Math.max(...q.options.map(o => o.label.length))
-      const gridClass = q.options.length === 4 && maxLen <= 14 ? 'clause-grid is-compact-quad' : 'clause-grid'
+      const hasOddUnsure = q.options.length % 2 === 1 && q.options.some(o => o.code === 'U')
+      const gridClass = [
+        'clause-grid',
+        q.options.length === 4 && maxLen <= 14 ? 'is-compact-quad' : '',
+        hasOddUnsure ? 'has-unsure-row' : '',
+      ].filter(Boolean).join(' ')
       const grid = elClass('div', gridClass)
+
+      const optionGlossaryMap = new Map<string, GlossaryEntry>()
 
       for (const { code, label: optLabel } of q.options) {
         const checked = currentCode === code
         const box = elClass('span', 'clause-box')
         box.setAttribute('aria-hidden', 'true')
         if (checked) box.append(svgIcon('check', 'icon icon-xs'))
+        const optClasses = [
+          'clause-opt',
+          checked ? 'is-selected' : '',
+          hasOddUnsure && code === 'U' ? 'is-unsure-row' : '',
+        ].filter(Boolean).join(' ')
         const rowOpt = elClass(
           'label',
-          checked ? 'clause-opt is-selected' : 'clause-opt',
+          optClasses,
           radio(id, code, checked, () => answer(id, code)),
           box,
-          elClass('span', 'clause-text', annotateText(optLabel)),
+          elClass('span', 'clause-text', optLabel),
         )
         grid.append(rowOpt)
+        for (const entry of extractGlossaryEntries(optLabel)) {
+          if (!optionGlossaryMap.has(entry.id)) optionGlossaryMap.set(entry.id, entry)
+        }
       }
       multiWrap.append(grid)
+
+      if (optionGlossaryMap.size > 0) {
+        multiWrap.append(
+          elClass(
+            'div',
+            'clause-glossary-bar',
+            elClass('span', 'clause-glossary-label', 'Thuật ngữ liên quan:'),
+            ...Array.from(optionGlossaryMap.values()).map(entry => createTermChip(entry)),
+          ),
+        )
+      }
       group.append(multiWrap)
     }
 
@@ -804,6 +1138,7 @@ function survey(flow: FlowKind) {
 
   function form(keepPosition = false) {
     viewKind = 'FORM'
+    if (step > maxReachedStep) maxReachedStep = step
     const ids = stepQuestionIds(step)
     const totalInStep = ids.length
     const missing = ids.filter(id => !state.answers[id])
@@ -824,15 +1159,26 @@ function survey(flow: FlowKind) {
     const ratioBadge = elClass('span', allDoneInStep ? 'cal-ratio-badge is-complete' : 'cal-ratio-badge', `${answeredCount} / ${totalInStep}`)
     ratioBadge.id = 'cal-ratio-badge'
 
+    const mobMetaText = elClass('span', 'cal-mobile-meta', `Bước ${step}/7 · ${answeredCount}/${totalInStep} câu`)
+    mobMetaText.id = 'cal-mobile-meta'
+    const mobStepBtn = elClass(
+      'button',
+      'cal-mobile-step-btn',
+      mobMetaText,
+      svgIcon('chevron-down', 'icon icon-xs cal-mobile-chevron'),
+    ) as HTMLButtonElement
+    mobStepBtn.type = 'button'
+    mobStepBtn.id = 'cal-mobile-step-btn'
+    mobStepBtn.setAttribute('aria-expanded', 'false')
+    mobStepBtn.setAttribute('aria-controls', 'cal-mobile-drawer')
+
     const calHead = elClass(
       'div',
       'cal-head',
       elClass('span', 'cal-kicker', 'Thước tiến độ'),
-      elClass('span', 'cal-mobile-meta', `Bước ${step}/7 · ${answeredCount}/${totalInStep} câu`),
+      mobStepBtn,
       ratioBadge,
     )
-    const mobMeta = calHead.querySelector<HTMLElement>('.cal-mobile-meta')
-    if (mobMeta) mobMeta.id = 'cal-mobile-meta'
 
     const mobTrack = elClass('div', 'cal-mobile-track')
     mobTrack.setAttribute('aria-hidden', 'true')
@@ -840,6 +1186,25 @@ function survey(flow: FlowKind) {
     mobFill.id = 'cal-mobile-fill'
     mobFill.style.transform = `scaleX(${(totalInStep ? Math.max(0.04, answeredCount / totalInStep) : 0.04).toFixed(3)})`
     mobTrack.append(mobFill)
+
+    const mobDrawer = elClass('div', 'cal-mobile-drawer')
+    mobDrawer.id = 'cal-mobile-drawer'
+    mobDrawer.hidden = true
+    mobDrawer.setAttribute('role', 'region')
+    mobDrawer.setAttribute('aria-label', 'Chuyển nhanh giữa các bước')
+
+    mobStepBtn.onclick = () => {
+      const willOpen = mobDrawer.hidden
+      mobDrawer.hidden = !willOpen
+      mobStepBtn.setAttribute('aria-expanded', String(willOpen))
+    }
+    mobDrawer.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        mobDrawer.hidden = true
+        mobStepBtn.setAttribute('aria-expanded', 'false')
+        mobStepBtn.focus()
+      }
+    })
 
     const axisWrap = elClass('div', 'cal-axis-wrap')
     const thermTrack = elClass('div', 'cal-therm-track')
@@ -856,9 +1221,10 @@ function survey(flow: FlowKind) {
       const sIds = stepQuestionIds(s)
       const sAnswered = sIds.filter(id => Boolean(state.answers[id])).length
       const isCurrent = s === step
-      const isDone = sIds.length > 0 && sAnswered === sIds.length && (isCurrent || s < step || sAnswered > 0)
-      const canJumpStep = !isCurrent && sIds.length > 0 && (s < step || sAnswered > 0)
-      const statText = sIds.length > 0 && (isCurrent || s < step || sAnswered > 0) ? `${sAnswered}/${sIds.length}` : '—'
+      const isReachable = sIds.length > 0 && (s <= maxReachedStep || s < step || sAnswered > 0)
+      const isDone = sIds.length > 0 && sAnswered === sIds.length && (isCurrent || isReachable)
+      const canJumpStep = !isCurrent && isReachable
+      const statText = sIds.length > 0 && (isCurrent || isReachable) ? `${sAnswered}/${sIds.length}` : '—'
 
       const rowCls = [
         'cal-step-row',
@@ -887,6 +1253,36 @@ function survey(flow: FlowKind) {
         statEl,
       )
       axisWrap.append(stepNode)
+
+      const mobItemCls = [
+        'cal-mobile-step-item',
+        isCurrent ? 'is-current' : '',
+        isDone ? 'is-done' : '',
+        canJumpStep ? 'is-clickable' : '',
+      ].filter(Boolean).join(' ')
+      const mobItem = elClass(
+        'button',
+        mobItemCls,
+        elClass('span', 'cal-step-num', String(s).padStart(2, '0')),
+        elClass('span', 'cal-step-name', STEPS[s - 1]),
+        elClass('span', 'cal-step-stat', statText),
+      ) as HTMLButtonElement
+      mobItem.type = 'button'
+      mobItem.dataset.mobileStep = String(s)
+      if (isCurrent) mobItem.setAttribute('aria-current', 'step')
+      mobItem.disabled = !canJumpStep
+      if (canJumpStep) {
+        mobItem.onclick = () => {
+          mobDrawer.hidden = true
+          mobStepBtn.setAttribute('aria-expanded', 'false')
+          invalidIds.clear()
+          newlyAddedIds.clear()
+          step = s
+          activeQuestionId = sIds[0] ?? ''
+          form()
+        }
+      }
+      mobDrawer.append(mobItem)
 
       if (isCurrent) {
         const qRail = elClass('div', 'cal-q-rail')
@@ -934,7 +1330,7 @@ function survey(flow: FlowKind) {
     jumpBtn.id = 'cal-jump-btn'
     const calFoot = elClass('div', 'cal-foot', jumpBtn)
 
-    caliper.append(calHead, mobTrack, axisWrap, calFoot)
+    caliper.append(calHead, mobTrack, mobDrawer, axisWrap, calFoot)
 
     // Right Continuous Swiss Flat Sheet (.swiss-sheet)
     const coordEl = elClass(
@@ -944,9 +1340,8 @@ function survey(flow: FlowKind) {
     )
     coordEl.id = 'sheet-coord'
 
-    const sheetHeader = elClass(
-      'header',
-      'sheet-header',
+    const hasKleeneInStep = ids.some(id => isKleeneShort(question(id)))
+    const sheetHeaderNodes: HTMLElement[] = [
       elClass(
         'div',
         'sheet-header-meta',
@@ -954,12 +1349,17 @@ function survey(flow: FlowKind) {
         coordEl,
       ),
       elClass('h1', 'step-title', `Bước ${step}/7 · ${STEPS[step - 1]}`),
-      elClass(
-        'p',
-        'step-rule-note',
-        annotateText('Chỉ chọn Có khi đủ mọi thành phần, trừ câu ghi “ít nhất một”. Chọn Không nếu chắc chắn thiếu một phần. Chọn Chưa rõ nếu chưa kiểm tra đủ.'),
-      ),
-    )
+    ]
+    if (hasKleeneInStep) {
+      sheetHeaderNodes.push(
+        elClass(
+          'p',
+          'step-rule-note',
+          annotateText('Chỉ chọn Có khi đủ mọi thành phần, trừ câu ghi “ít nhất một”. Chọn Không nếu chắc chắn thiếu một phần. Chọn Chưa rõ nếu chưa kiểm tra đủ.'),
+        ),
+      )
+    }
+    const sheetHeader = elClass('header', 'sheet-header', ...sheetHeaderNodes)
 
     const valBanner = elClass('div', 'sheet-validation-banner')
     valBanner.id = 'validation-banner'
@@ -971,19 +1371,71 @@ function survey(flow: FlowKind) {
 
     const sheet = elClass('div', 'swiss-sheet', sheetHeader, valBanner)
 
-    ids.forEach((id, i) => {
-      const { scopeLabel } = question(id)
-      if (i === 0 || scopeLabel !== question(ids[i - 1]).scopeLabel) {
-        const band = elClass('h2', 'sheet-scope-band', el('span', scopeLabel))
-        if (i === 0) {
-          const countTag = elClass('span', 'scope-count-tag', `${totalInStep} CÂU TRONG BƯỚC`)
-          countTag.id = 'scope-count-label'
-          band.append(countTag)
+    if (totalInStep > 8) {
+      const groups = groupStepQuestions(step, ids)
+      const firstIncompleteKey = groups.find(g => g.ids.some(id => !state.answers[id]))?.key ?? groups[0]?.key
+      let posCounter = 0
+
+      for (const grp of groups) {
+        const hasInvalid = grp.ids.some(id => invalidIds.has(id) && !state.answers[id])
+        const hasActiveJump = grp.ids.includes(activeQuestionId)
+        const hasNewlyAdded = grp.ids.some(id => newlyAddedIds.has(id))
+        let isOpen: boolean
+        if (hasInvalid || hasActiveJump || hasNewlyAdded) {
+          isOpen = true
+          subgroupOpenState.set(grp.key, true)
+        } else if (subgroupOpenState.has(grp.key)) {
+          isOpen = subgroupOpenState.get(grp.key)!
+        } else {
+          isOpen = grp.key === firstIncompleteKey
+          subgroupOpenState.set(grp.key, isOpen)
         }
-        sheet.append(band)
+
+        const grpAnswered = grp.ids.filter(id => Boolean(state.answers[id])).length
+        const grpComplete = grp.ids.length > 0 && grpAnswered === grp.ids.length
+        const badge = elClass(
+          'span',
+          grpComplete ? 'scope-group-badge is-complete' : 'scope-group-badge',
+          `${grpAnswered}/${grp.ids.length}`,
+        )
+        badge.dataset.groupBadge = grp.key
+
+        const summaryEl = elClass(
+          'summary',
+          'sheet-scope-band sheet-accordion-summary',
+          elClass('span', 'sheet-accordion-title', grp.title),
+          elClass('span', 'sheet-accordion-meta', badge, svgIcon('chevron-down', 'icon chevron')),
+        )
+
+        const bodyEl = elClass('div', 'sheet-accordion-body')
+        for (const id of grp.ids) {
+          posCounter++
+          bodyEl.append(renderField(id, posCounter, totalInStep, hierarchy.get(id)!))
+        }
+
+        const acc = elClass('details', 'sheet-section-accordion', summaryEl, bodyEl) as HTMLDetailsElement
+        acc.dataset.subgroup = grp.key
+        acc.open = isOpen
+        acc.addEventListener('toggle', () => {
+          subgroupOpenState.set(grp.key, acc.open)
+        })
+        sheet.append(acc)
       }
-      sheet.append(renderField(id, i + 1, totalInStep, hierarchy.get(id)!))
-    })
+    } else {
+      ids.forEach((id, i) => {
+        const { scopeLabel } = question(id)
+        if (i === 0 || scopeLabel !== question(ids[i - 1]).scopeLabel) {
+          const band = elClass('h2', 'sheet-scope-band', el('span', scopeLabel))
+          if (i === 0) {
+            const countTag = elClass('span', 'scope-count-tag', `${totalInStep} CÂU TRONG BƯỚC`)
+            countTag.id = 'scope-count-label'
+            band.append(countTag)
+          }
+          sheet.append(band)
+        }
+        sheet.append(renderField(id, i + 1, totalInStep, hierarchy.get(id)!))
+      })
+    }
 
     const index = visibleSteps.indexOf(step)
     const leftGroup = elClass('div', 'sheet-footer-group')
@@ -1050,7 +1502,7 @@ function survey(flow: FlowKind) {
       let nearestDist = Infinity
       for (const id of currentIds) {
         const node = document.getElementById(id)
-        if (!node) continue
+        if (!node || node.closest('details.sheet-section-accordion:not([open])')) continue
         const dist = Math.abs(node.getBoundingClientRect().top - anchorY)
         if (dist < nearestDist) {
           nearestDist = dist
@@ -1120,18 +1572,31 @@ function survey(flow: FlowKind) {
     })
 
     const viewBtn = button('Xem kết quả', () => {
-      const result = evaluate(state.answers, new Date(), flow, edition, age())
+      const currentAge = age()
+      const result = evaluate(state.answers, new Date(), flow, edition, currentAge)
       if (result.mode === 'REPORT') {
         latestReport = result.report
         viewKind = 'REPORT'
         show(results(result.report, edit, current))
       } else {
-        blocked()
+        blocked(resolveBlockedReason(new Date(), currentAge))
       }
     }, 'primary')
     viewBtn.disabled = !!problem
 
-    body.append(elClass('div', 'actions', button('Quay lại', () => form()), viewBtn))
+    const summaryActionNodes: HTMLElement[] = [button('Quay lại', () => form()), viewBtn]
+    if (problem) {
+      const disabledNote = elClass(
+        'p',
+        'summary-disabled-note',
+        'Cần xử lý mâu thuẫn câu trả lời ở trên trước khi xem kết quả.',
+      )
+      disabledNote.id = 'summary-disabled-note'
+      viewBtn.setAttribute('aria-describedby', disabledNote.id)
+      summaryActionNodes.push(disabledNote)
+    }
+
+    body.append(elClass('div', 'actions summary-actions', ...summaryActionNodes))
     show(body)
   }
 
@@ -1149,14 +1614,14 @@ for (const btn of navButtons) {
 sessionReturnBtn.onclick = () => {
   if (!currentSession) return begin()
   activeInfoPage = null
+  activeHomeView = false
   updateNavActive(null)
   updateSessionBar()
   currentSession.resume()
 }
 
 brandHomeBtn.onclick = () => {
-  if (activeInfoPage && !currentSession) return begin()
-  if (currentSession) currentSession.reset()
+  if (currentSession) openHome()
   else begin()
 }
 

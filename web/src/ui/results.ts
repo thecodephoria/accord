@@ -57,7 +57,8 @@ function renderCriterionCard(f: Finding, edit: (id: string) => void, expandedByD
     elClass('span', 'rule-code', f.id),
     elClass('strong', 'rule-title', f.title),
   )
-  const preview = elClass('span', 'rule-preview', actionSummaryText(f))
+  const previewClass = f.status === 'NA' ? 'rule-preview is-na-preview' : 'rule-preview is-two-line'
+  const preview = elClass('span', previewClass, actionSummaryText(f))
   const summary = elClass(
     'summary',
     'rule-summary',
@@ -157,12 +158,29 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   // Forward declarations for cross-tier jump & filtering
   const topicSelect = selectField('Chủ đề', TOPICS)
   const statusSelect = selectField('Trạng thái', policy.statusLabels)
+  const countButtons: HTMLButtonElement[] = []
   const cardsContainer = elClass('div', 'criteria-list')
   cardsContainer.dataset.cards = ''
   const countStatus = elClass('p', 'criteria-count-status')
   countStatus.setAttribute('role', 'status')
+  const clearFilterBtn = button('Xóa bộ lọc', () => {
+    topicSelect.value = ''
+    statusSelect.value = ''
+    renderFilteredList()
+  }, 'btn-sm btn-ghost clear-filters-btn')
+  clearFilterBtn.hidden = true
+
+  function syncFilterIndicators() {
+    for (const btn of countButtons) {
+      const isActive = statusSelect.value !== '' && statusSelect.value === btn.dataset.statusCard
+      btn.classList.toggle('is-active', isActive)
+      btn.setAttribute('aria-pressed', String(isActive))
+    }
+    clearFilterBtn.hidden = !topicSelect.value && !statusSelect.value
+  }
 
   function renderFilteredList(openRuleId?: string) {
+    syncFilterIndicators()
     const shown = ordered.filter(f =>
       (!topicSelect.value || byTopic.get(f.id) === topicSelect.value) &&
       (!statusSelect.value || f.status === statusSelect.value))
@@ -194,6 +212,7 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   function printAll() {
     // Print the complete snapshot even when a filter or collapsed cards are active.
     const snapshot = shell.cloneNode(true) as HTMLElement
+    for (const c of snapshot.querySelectorAll('.count-card.is-active')) c.classList.remove('is-active')
     const cards = snapshot.querySelector('[data-cards]')!
     cards.replaceChildren(...ordered.map(f => renderCriterionCard(f, edit, true)))
     for (const d of snapshot.querySelectorAll('details')) d.open = true
@@ -231,13 +250,16 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     ) as HTMLButtonElement
     btn.type = 'button'
     btn.dataset.statusCard = st
+    btn.setAttribute('aria-pressed', 'false')
     btn.setAttribute('aria-label', `Lọc danh sách theo ${labelText}: ${counts[st]} tiêu chí`)
     btn.onclick = () => {
+      const wasOnlyThisStatus = statusSelect.value === st && !topicSelect.value
       topicSelect.value = ''
-      statusSelect.value = st
+      statusSelect.value = wasOnlyThisStatus ? '' : st
       renderFilteredList()
       tier4.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
     }
+    countButtons.push(btn)
     countsGrid.append(btn)
   }
 
@@ -387,6 +409,7 @@ export function results(report: Report, edit: (id: string) => void, current: () 
       'filter-controls',
       elClass('label', 'filter-field', el('span', 'Chủ đề'), topicSelect),
       elClass('label', 'filter-field', el('span', 'Trạng thái'), statusSelect),
+      clearFilterBtn,
     ),
     elClass('div', 'bulk-controls', expandAllBtn, collapseAllBtn),
   )

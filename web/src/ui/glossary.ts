@@ -252,6 +252,7 @@ function ensurePopover(): HTMLElement {
   pop.id = 'glossary-popover'
   pop.setAttribute('role', 'dialog')
   pop.setAttribute('aria-modal', 'false')
+  pop.tabIndex = -1
   pop.hidden = true
 
   pop.addEventListener('mouseenter', () => {
@@ -259,6 +260,24 @@ function ensurePopover(): HTMLElement {
   })
   pop.addEventListener('mouseleave', () => {
     if (!activePinned) scheduleClose()
+  })
+  pop.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return
+    const focusables = Array.from(
+      pop.querySelectorAll<HTMLElement>('button, a[href], [tabindex]:not([tabindex="-1"])'),
+    ).filter(node => !node.hasAttribute('disabled') && !node.hidden)
+    if (!focusables.length) return
+    const first = focusables[0]
+    const last = focusables[focusables.length - 1]
+    if (e.shiftKey) {
+      if (document.activeElement === first || !pop.contains(document.activeElement)) {
+        e.preventDefault()
+        last.focus()
+      }
+    } else if (document.activeElement === last || !pop.contains(document.activeElement)) {
+      e.preventDefault()
+      first.focus()
+    }
   })
 
   document.body.append(pop)
@@ -311,7 +330,7 @@ function scheduleClose() {
   }, 220)
 }
 
-function openPopover(trigger: HTMLButtonElement, entry: GlossaryEntry, pin: boolean) {
+function openPopover(trigger: HTMLButtonElement, entry: GlossaryEntry, pin: boolean, moveFocus = false) {
   clearTimers()
   const pop = ensurePopover()
   if (activeTrigger && activeTrigger !== trigger) {
@@ -328,6 +347,7 @@ function openPopover(trigger: HTMLButtonElement, entry: GlossaryEntry, pin: bool
   }
 
   const titleEl = elClass('strong', 'glossary-pop-title', entry.term)
+  titleEl.id = 'glossary-pop-title'
   const bodyEl = elClass('p', 'glossary-pop-body', entry.summary)
   const nodes: HTMLElement[] = [elClass('div', 'glossary-pop-head', titleEl, closeBtn), bodyEl]
 
@@ -343,6 +363,7 @@ function openPopover(trigger: HTMLButtonElement, entry: GlossaryEntry, pin: bool
   }
 
   pop.replaceChildren(...nodes)
+  pop.setAttribute('aria-labelledby', titleEl.id)
   pop.setAttribute('aria-label', `Giải thích thuật ngữ: ${entry.term}`)
   pop.hidden = false
 
@@ -352,12 +373,53 @@ function openPopover(trigger: HTMLButtonElement, entry: GlossaryEntry, pin: bool
   trigger.setAttribute('aria-describedby', pop.id)
 
   positionPopover(trigger, pop)
+  if (moveFocus) closeBtn.focus()
 }
 
-export function annotateText(text: string): DocumentFragment {
-  const frag = document.createDocumentFragment()
-  if (!text) return frag
+function wireTermTrigger(btn: HTMLButtonElement, entry: GlossaryEntry) {
+  let keyboardTriggered = false
+  btn.type = 'button'
+  btn.dataset.term = entry.id
+  btn.setAttribute('aria-expanded', 'false')
+  btn.setAttribute('aria-haspopup', 'dialog')
 
+  btn.addEventListener('mouseenter', () => {
+    window.clearTimeout(closeTimer)
+    if (activeTrigger === btn && activePinned) return
+    window.clearTimeout(openTimer)
+    openTimer = window.setTimeout(() => openPopover(btn, entry, false), 140)
+  })
+  btn.addEventListener('mouseleave', () => {
+    window.clearTimeout(openTimer)
+    if (!activePinned) scheduleClose()
+  })
+  btn.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') keyboardTriggered = true
+  })
+  btn.addEventListener('click', e => {
+    e.stopPropagation()
+    const fromKeyboard = keyboardTriggered || e.detail === 0
+    keyboardTriggered = false
+    if (activeTrigger === btn && activePinned) {
+      closeGlossaryPopover()
+    } else {
+      openPopover(btn, entry, true, fromKeyboard)
+    }
+  })
+}
+
+export function createTermChip(entry: GlossaryEntry, labelText = entry.term): HTMLButtonElement {
+  const btn = elClass('button', 'term-trigger clause-term-chip', labelText) as HTMLButtonElement
+  wireTermTrigger(btn, entry)
+  return btn
+}
+
+function scanTextTokens(
+  text: string,
+  onPlain: (slice: string) => void,
+  onMatch: (slice: string, pattern: TokenPattern) => void,
+) {
+  if (!text) return
   const lower = text.toLowerCase()
   const seenTerms = new Set<string>()
   const seenKeywords = new Set<string>()
@@ -380,52 +442,46 @@ export function annotateText(text: string): DocumentFragment {
       continue
     }
 
-    if (cursor > plainStart) {
-      frag.append(document.createTextNode(text.slice(plainStart, cursor)))
-    }
+    if (cursor > plainStart) onPlain(text.slice(plainStart, cursor))
 
     const slice = text.slice(cursor, cursor + matched.lower.length)
-    if (matched.kind === 'term' && matched.entry) {
-      const entry = matched.entry
-      seenTerms.add(entry.id)
-      const btn = elClass('button', 'term-trigger', slice) as HTMLButtonElement
-      btn.type = 'button'
-      btn.dataset.term = entry.id
-      btn.setAttribute('aria-expanded', 'false')
-      btn.setAttribute('aria-haspopup', 'dialog')
+    if (matched.kind === 'term' && matched.entry) seenTerms.add(matched.entry.id)
+    else seenKeywords.add(matched.lower)
 
-      btn.addEventListener('mouseenter', () => {
-        window.clearTimeout(closeTimer)
-        if (activeTrigger === btn && activePinned) return
-        window.clearTimeout(openTimer)
-        openTimer = window.setTimeout(() => openPopover(btn, entry, false), 140)
-      })
-      btn.addEventListener('mouseleave', () => {
-        window.clearTimeout(openTimer)
-        if (!activePinned) scheduleClose()
-      })
-      btn.addEventListener('click', e => {
-        e.stopPropagation()
-        if (activeTrigger === btn && activePinned) {
-          closeGlossaryPopover()
-        } else {
-          openPopover(btn, entry, true)
-        }
-      })
-
-      frag.append(btn)
-    } else {
-      seenKeywords.add(matched.lower)
-      frag.append(elClass('mark', 'kw-emphasis', slice))
-    }
-
+    onMatch(slice, matched)
     cursor += matched.lower.length
     plainStart = cursor
   }
 
-  if (plainStart < text.length) {
-    frag.append(document.createTextNode(text.slice(plainStart)))
-  }
+  if (plainStart < text.length) onPlain(text.slice(plainStart))
+}
 
+export function extractGlossaryEntries(text: string): GlossaryEntry[] {
+  const found: GlossaryEntry[] = []
+  scanTextTokens(
+    text,
+    () => {},
+    (_slice, pattern) => {
+      if (pattern.kind === 'term' && pattern.entry) found.push(pattern.entry)
+    },
+  )
+  return found
+}
+
+export function annotateText(text: string): DocumentFragment {
+  const frag = document.createDocumentFragment()
+  scanTextTokens(
+    text,
+    slice => frag.append(document.createTextNode(slice)),
+    (slice, matched) => {
+      if (matched.kind === 'term' && matched.entry) {
+        const btn = elClass('button', 'term-trigger', slice) as HTMLButtonElement
+        wireTermTrigger(btn, matched.entry)
+        frag.append(btn)
+      } else {
+        frag.append(elClass('mark', 'kw-emphasis', slice))
+      }
+    },
+  )
   return frag
 }
