@@ -181,17 +181,16 @@ A high-clarity daylight neutral architecture anchored by Midnight Obsidian (`#0b
 - **Label** (`700`, `0.73rem–0.76rem`, uppercase, tracking `0.055em`, tabular-nums): Workbench bay headers (`0A`, `0B`), spec ticket header, and rule section subheads.
 
 ## Layout
-- **Container:** `.wrap` constrained to `min(1200px, calc(100% - 2rem))` on Homepage and Results; `.work-shell` focused at `max-width: 52rem` (`832px`) for the 7-step survey and summary so reading lines remain comfortable.
+- **Container:** `.wrap` constrained to `min(1200px, calc(100% - 2rem))` on Homepage and Results; `.form-workbench` spans `min(1140px, 100%)` pairing a `224px` frameless floating Swiss Vernier ruler (`.swiss-caliper`) with a continuous Swiss flat sheet (`.swiss-sheet`), while `.work-shell` (`max-width: 52rem`) serves Summary and Out-of-Scope states.
 - **Architectural Guide Rails:** `.page-grid` projects four crisp 1px vertical rails aligned to the `1200px` frame (`±600px`, `±200px`).
 - **Homepage Asymmetric Grid:** `1.58fr / 1fr` hero splitting the Swiss 3-stage wayfinding rail + display headline from the midnight-obsidian live spec ticket, directly above a unified `0.86fr / 1.14fr` workbench (`0A` stacked context bay + `0B` 2×2 flow grid) and integrated action footer.
-- **Breakpoints:** Desktop `1280px–1440px+`, tablet/compact `<= 1024px` (workbench stacks to 1 column; 6 status cards become 3×2), mobile `<= 720px` (2-row sticky header; 2×2 flow grid becomes 1 column; 6 status cards become 2×3; `scroll-margin-top: 7.5rem`), narrow mobile `<= 390px` down to `320px` with zero horizontal overflow.
+- **Breakpoints:** Desktop `1280px–1440px+`, tablet/compact `<= 1024px` (workbench stacks to 1 column; 6 status cards become 3×2), form collapse `<= 860px` (`.swiss-caliper` collapses to a compact sticky strip; `.q-margin-num` yields to inline `Câu k/N` badges; `Có / Không / Chưa rõ` switches stack cleanly; multi-clause grids collapse to 1 column), mobile `<= 720px` (2-row sticky header; 2×2 flow grid becomes 1 column; 6 status cards become 2×3; `scroll-margin-top: 8.5rem`), narrow mobile `<= 390px` down to `320px` with zero horizontal overflow.
 
 ## Elevation & Depth
-Structural hairline borders do the primary separation work; soft ambient elevation appears only on the unified Homepage workbench, open criterion accordions, and floating glossary popovers.
+Structural hairline borders do the primary separation work; soft ambient elevation appears only on the unified Homepage workbench and floating glossary popovers — zero colored outer selection glow halos anywhere.
 
 ### Shadow Vocabulary
 - **Workbench Rest:** `0 1px 2px rgba(11, 21, 38, 0.04), 0 10px 28px rgba(11, 21, 38, 0.04)` — grounds the unified Step-Zero workbench over the vertical rail field.
-- **Active Selection Ring:** `0 0 0 2px rgba(27, 59, 200, 0.22)` — reinforces the 2px solid indigo border on selected cards and survey options without shifting layout.
 - **Floating Popover:** `0 12px 32px rgba(11, 21, 38, 0.14), 0 2px 6px rgba(11, 21, 38, 0.08)` — lifts the legal/technical glossary popover cleanly above body text.
 
 ## Shapes
@@ -200,9 +199,10 @@ Structural hairline borders do the primary separation work; soft ambient elevati
 
 ## Components
 - **Primary & Secondary Buttons (`.btn`, `.btn-primary`):** Sharp `3px` corners, minimum `44px` height, `0.6rem 1.05rem` padding. Primary fills Sovereign Indigo (`#1b3bc8`) with white ink, darkening to `#142ea3` on hover; disabled falls back to `#eef2f7` with `#64748b` text.
-- **Selectable Context & Flow Cards (`.choice-card`, `.flow-card`):** Tactile white architectural plates (`3px` radius, `1px` subtle border). Selected state activates `2px` Sovereign Indigo border, `#ebf1ff` wash, `2px` focus halo, solid indigo index chip (`01`), solid indigo `"Đang chọn"` badge, and filled indigo checkmark SVG.
+- **Selectable Context & Flow Cards (`.choice-card`, `.flow-card`):** Tactile white architectural plates (`3px` radius, `1px` subtle border). Selected state activates `2px` Sovereign Indigo border, `#ebf1ff` wash, solid indigo index chip (`01`), solid indigo `"Đang chọn"` badge, and filled indigo checkmark SVG (zero outer halo ring).
 - **Midnight Live Spec Ticket (`.spec-ticket`):** Signature dark `#0b1526` readout plate (`4px` radius) with subtle translucent row dividers, `#bfd6ff` uppercase header, and live-updating `Bối cảnh` / `Luồng xét` / `Bảo mật` values.
-- **Survey Question Card (`.question-card` & `.option-row`):** Displays `Câu k/N` + question ID badges, collapsible `Cách xác định`, optional contextual hint, inline error banner (`aria-describedby`), and full-width `48px` radio option cards with `"✓ Đang chọn"` confirmation.
+- **Frameless Swiss Vernier Caliper (`.swiss-caliper`):** Sticky left track etched directly onto `#f5f7fa` (`2px` vertical thermometer spine + 7 step ticks + expanded clickable question ticks with gliding cursor and semantic square pips), collapsing cleanly at `<= 860px`.
+- **Swiss Flat Sheet & Flush Kleene Switch (`.swiss-sheet`, `.q-row`, `.kleene-switch`, `.clause-grid`):** Continuous pure-white folio (`2px` radius) divided by 1px hairline rules with a `52px` left numbering column (`.q-margin-num`), contiguous parent-child `L`-branch lines (`.q-branch-elbow`), borderless `<fieldset class="q-fieldset">` + `<legend>` (zero border-straddling bug), inline-right flush 3-cell Kleene switch (`Có` `#0b6b52` / `Không` `#0b1526` / `Chưa rõ` `#8a4b08`) anchored beside `Cách xác định`, and compact 2-column `.clause-grid` options.
 - **Glossary Trigger & Popover (`.term-trigger`, `.glossary-popover`):** Dotted Sovereign Indigo underline opening via hover (140ms open / 220ms grace), click/tap, or keyboard (`Tab`/`Enter`/`Esc`), anchored cleanly below multi-line question legends and viewport-clamped for `320px` screens.
 - **4-Tier Results & Collapsible Criterion Cards (`.overview-panel`, `.counts-grid`, `.priority-card`, `.rule-card`):** Top `#0b1526` overview + 6 equal-height clickable status cards + export dock → Tier 2 callouts & `UNKNOWN` jump cards → Tier 3 numbered `01–03` priority cards → Tier 4 filterable collapsed criterion rows with bulk Expand/Collapse and full `printAll()` expansion.
 
@@ -217,6 +217,7 @@ Structural hairline borders do the primary separation work; soft ambient elevati
 
 ### Don't:
 - **Don't** add compliance percentages, radial score rings, or "Đã tuân thủ" badges anywhere on Homepage, Results, or Info pages.
+- **Don't** add outer selection glow rings (`box-shadow: 0 0 0 ...`) on selected frames or place borders directly on `<fieldset>` where `<legend>` borders can straddle text.
 - **Don't** place decorative one-sided accent bars on rounded cards or kickers/eyebrows above headings.
 - **Don't** use raw monospace fonts (`Menlo`/`Consolas`) for Vietnamese uppercase prose labels; keep Vietnamese UI text in self-hosted `Be Vietnam Pro` with `tabular-nums`.
 - **Don't** pre-fill `S03`/`S04` answers from the Homepage `0A` preview switcher or mutate `policy/*`, `data/*`, or evaluation logic during UI work.

@@ -183,9 +183,19 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
     '--radius-sm',
     '--dur-fast',
     '@media (prefers-reduced-motion: reduce)',
+    '.form-workbench',
+    '.swiss-caliper',
+    '.swiss-sheet',
+    '.kleene-switch',
+    '.clause-grid',
+    '.q-fieldset',
   ]) {
     expect(css.includes(token), `app.css missing ${token}`).toBe(true)
   }
+
+  expect(css.includes('0 0 0 2px var(--accent-ring)')).toBe(false)
+  expect(css.includes('0 0 0 3px var(--accent-ring)')).toBe(false)
+  expect(css.includes('border: 0;')).toBe(true)
 
   const resultsSrc = read('web/src/ui/results.ts')
   expect(resultsSrc.includes('exportControls(report, current, printAll)')).toBe(true)
