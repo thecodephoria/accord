@@ -23,7 +23,7 @@ const CONTEXTS: PreviewContext[] = [
     diffs: [
       { label: 'Chế tài', detail: 'Tắt tra cứu mức phạt NĐ 330/363 (V/W), vẫn giữ GAP cần sửa trước ra mắt.' },
       { label: 'Câu hỏi ẩn', detail: 'Bỏ qua câu hậu vận hành A13, A14, N08; AI08 và AN05 chuyển rà riêng.' },
-      { label: 'Trọng tâm', detail: 'Đồng ý (CN), phân quyền BaaS (CL), API AI và chuyển xuyên biên giới (XB01).' },
+      { label: 'Trọng tâm', detail: 'Đồng ý (CN), BaaS (CL), API AI và chuyển xuyên biên giới (XB01).' },
     ],
   },
   {
@@ -33,8 +33,8 @@ const CONTEXTS: PreviewContext[] = [
     title: 'Đang vận hành thật · Doanh nghiệp & Hộ KD',
     desc: 'Đối chiếu 11–14 văn bản luật Việt Nam, xếp 3 việc ưu tiên, căn cứ điều khoản và xuất PDF A4.',
     diffs: [
-      { label: 'Chế tài', detail: 'Bật tra cứu điều khoản phạt V/W cho các GAP khi sản phẩm đang vận hành.' },
-      { label: 'Câu hỏi đủ', detail: 'Xét đủ định kỳ (A13–A14, N08) và cấp độ hệ thống HT01–HT03 nếu là doanh nghiệp.' },
+      { label: 'Chế tài', detail: 'Bật tra cứu điều khoản phạt V/W cho GAP đang vận hành thực tế.' },
+      { label: 'Câu hỏi đủ', detail: 'Xét đủ định kỳ (A13–A14, N08) và cấp độ HT01–HT03 cho doanh nghiệp.' },
       { label: 'Đầu ra', detail: 'Xếp 3 việc ưu tiên, gắn căn cứ điều khoản và hồ sơ cần lưu giữ.' },
     ],
   },
@@ -173,7 +173,7 @@ export function home(start: (kind: FlowKind) => void, openPage: (page: InfoPageI
         'div',
         'context-panel-head',
         elClass('span', 'context-tag', tagText),
-        elClass('h3', 'context-panel-title', ctx.title),
+        elClass('h2', 'context-panel-title', ctx.title),
       ),
       elClass('p', 'context-panel-desc', ctx.desc),
       elClass('ul', 'context-diff-list', ...diffItems),
