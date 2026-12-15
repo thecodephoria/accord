@@ -16,7 +16,7 @@ export interface InfoPageContext {
 }
 
 interface PagesModule {
-  renderPage: (pageId: InfoPageId, ctx: InfoPageContext) => HTMLElement
+  renderPage: (pageId: InfoPageId, ctx: InfoPageContext) => HTMLElement | null
 }
 
 // Plug-in hook for WEB05 (web/src/ui/pages/index.ts) without creating conflicting files in WEB04.
@@ -233,7 +233,7 @@ function openInfoPage(pageId: InfoPageId) {
     },
   }
 
-  const pageEl = web05RenderPage ? web05RenderPage(pageId, ctx) : renderFallbackInfoPage(pageId, ctx)
+  const pageEl = (web05RenderPage && web05RenderPage(pageId, ctx)) || renderFallbackInfoPage(pageId, ctx)
   main.replaceChildren(pageEl)
   main.focus({ preventScroll: true })
   window.scrollTo(0, 0)
