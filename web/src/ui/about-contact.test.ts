@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeAll, expect, test } from 'vitest'
 import { policy, ready } from '../gate'
-import { buildMailtoHref, renderAboutContactPage } from './about-contact'
+import { buildMailtoHref, renderAboutPage, renderContactPage } from './about-contact'
 import { CONTACT_CONFIG } from './contact-config'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
@@ -99,14 +99,13 @@ test('buildMailtoHref encodes Vietnamese topic, release, and optional note clean
   expect(params.get('body')).toContain('Không đính kèm đáp án khảo sát')
 })
 
-test('renderAboutContactPage includes required credits, Lean 4 bounds, mailto link, and clears on cleanup', () => {
+test('renderAboutPage presents concise hierarchy, credits, and Lean 4 bounds without contact composer', () => {
   restoreDoc = installFakeDocument()
-  const { element, cleanup } = renderAboutContactPage({
+  const root = renderAboutPage({
     inSession: false,
     returnToSurvey: () => {},
     goHome: () => {},
-  })
-  const root = element as unknown as FakeNode
+  }) as unknown as FakeNode
 
   expect(root.textContent).toContain('Giới thiệu về Tuân thủ số')
   expect(root.textContent).toContain('Qoreveil')
@@ -117,21 +116,37 @@ test('renderAboutContactPage includes required credits, Lean 4 bounds, mailto li
   expect(root.textContent).toContain('L1–L18')
   expect(root.textContent).toContain('Điều Lean 4 bảo chứng')
   expect(root.textContent).toContain('Giới hạn trung thực')
-  expect(root.textContent).toContain('Liên hệ & Góp ý')
   expect(root.textContent).toContain('không chấm điểm phần trăm tuân thủ hay gắn nhãn “Đã tuân thủ”')
   expect(root.textContent).not.toMatch(/\d+\s*%\s*tuân thủ|tuân thủ\s*\d+\s*%/i)
-
-  expect(findAll(root, n => n.tagName === 'FORM')).toHaveLength(0)
+  expect(findAll(root, n => n.tagName === 'TEXTAREA')).toHaveLength(0)
 
   const links = findAll(root, n => n.tagName === 'A')
   const tanSonLink = links.find(a => a.href === CONTACT_CONFIG.partners.tanSonUrl)
   const authorLink = links.find(a => a.href === CONTACT_CONFIG.author.linkedinUrl)
-  const mailtoLink = links.find(a => a.href.startsWith('mailto:'))
-
   expect(tanSonLink?.rel).toBe('noopener noreferrer')
   expect(tanSonLink?.target).toBe('_blank')
   expect(authorLink?.rel).toBe('noopener noreferrer')
   expect(authorLink?.target).toBe('_blank')
+})
+
+test('renderContactPage opens as standalone page with zero-data mailto composer and cleans up state', () => {
+  restoreDoc = installFakeDocument()
+  const { element, cleanup } = renderContactPage({
+    inSession: false,
+    returnToSurvey: () => {},
+    goHome: () => {},
+  })
+  const root = element as unknown as FakeNode
+
+  expect(root.textContent).toContain('Liên hệ & Góp ý')
+  expect(root.textContent).toContain('Qoreveil')
+  expect(root.textContent).toContain('Công ty TNHH Luật Tân Sơn')
+  expect(root.textContent).toContain('Mạnh Nguyễn')
+  expect(root.textContent).not.toContain('Điều Lean 4 bảo chứng')
+  expect(findAll(root, n => n.tagName === 'FORM')).toHaveLength(0)
+
+  const links = findAll(root, n => n.tagName === 'A')
+  const mailtoLink = links.find(a => a.href.startsWith('mailto:'))
   expect(mailtoLink?.href).toContain(encodeURIComponent(policy.release))
 
   const noteInput = findAll(root, n => n.tagName === 'TEXTAREA')[0]
@@ -150,7 +165,7 @@ test('renderAboutContactPage includes required credits, Lean 4 bounds, mailto li
   expect(mailtoLink?.href).not.toContain(encodeURIComponent('Ghi chú kiểm thử'))
 })
 
-test('about-contact modules and footer satisfy CSP, pure-DOM, and credit invariants', () => {
+test('about-contact modules, app scroll routing, and footer satisfy CSP, pure-DOM, and credit invariants', () => {
   const files = ['web/src/ui/about-contact.ts', 'web/src/ui/contact-config.ts']
   const forbidden = [
     /\binnerHTML\b/,
@@ -164,6 +179,7 @@ test('about-contact modules and footer satisfy CSP, pure-DOM, and credit invaria
     /\bfetch\s*\(/,
     /<form\b/i,
     /https?:\/\/fonts\./,
+    /\.style\./,
   ]
   for (const file of files) {
     const src = read(file)
@@ -171,6 +187,11 @@ test('about-contact modules and footer satisfy CSP, pure-DOM, and credit invaria
       expect(pattern.test(src), `${file} matched forbidden ${pattern}`).toBe(false)
     }
   }
+
+  const appSrc = read('web/src/ui/app.ts')
+  expect(appSrc).not.toContain('#lien-he')
+  expect(appSrc).toContain('renderAboutPage(ctx)')
+  expect(appSrc).toContain('renderContactPage(ctx)')
 
   const html = read('web/index.html')
   expect(html).toContain('Qoreveil')

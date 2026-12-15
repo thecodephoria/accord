@@ -3,7 +3,7 @@ import { evaluate } from '../report'
 import { change, issues, label, normalize, question, startClock } from '../session'
 import type { FlowKind, Report, Step } from '../types'
 import { button, details, el, elClass, radio, scrollBehavior, source, svgIcon } from './dom'
-import { renderAboutContactPage } from './about-contact'
+import { renderAboutPage, renderContactPage } from './about-contact'
 import { annotateText, closeGlossaryPopover } from './glossary'
 import { home, type InfoPageId } from './home'
 import { cancelExport, pdfReady } from './export'
@@ -222,8 +222,10 @@ function openInfoPage(pageId: InfoPageId) {
   const customPage = web05RenderPage ? web05RenderPage(pageId, ctx) : null
   if (customPage) {
     pageEl = customPage
-  } else if (pageId === 'about' || pageId === 'contact') {
-    const rendered = renderAboutContactPage(ctx)
+  } else if (pageId === 'about') {
+    pageEl = renderAboutPage(ctx)
+  } else if (pageId === 'contact') {
+    const rendered = renderContactPage(ctx)
     cleanupInfoPage = rendered.cleanup
     pageEl = rendered.element
   } else {
@@ -231,14 +233,7 @@ function openInfoPage(pageId: InfoPageId) {
   }
   main.replaceChildren(pageEl)
   main.focus({ preventScroll: true })
-  if (pageId === 'contact') {
-    const dock = pageEl.querySelector<HTMLElement>('#lien-he')
-    if (dock && typeof dock.scrollIntoView === 'function') {
-      dock.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
-    }
-  } else {
-    window.scrollTo(0, 0)
-  }
+  window.scrollTo(0, 0)
 }
 
 function begin() {
