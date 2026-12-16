@@ -739,7 +739,7 @@ export function validateCatalogText(rawText) {
       }
 
       function search(k) {
-        if (++steps > MAX_STEPS) return true // shortcut: avoid false positive if a future rule has huge fan-in; upgrade to SAT solver if needed
+        if (++steps > MAX_STEPS) return false // unproven: fail closed so a rule that never reaches scope T cannot ship
         if (conflictTriggered()) return false
         const scopeVal = evalExpr(rule.scope, env, predicatesObj)
         if (scopeVal === 'F') return false
@@ -1002,12 +1002,27 @@ function runSelfTest() {
   deadRule.rules[1].scope = ['all', ['in', 'S03', 'Y'], ['not', ['in', 'S03', 'Y']]]
   expectFailCode('untriggerable rule', JSON.stringify(deadRule), 'UNTRIGGERABLE_RULE')
 
+  // Step budget must fail closed. Twelve always-visible questions, each with
+  // Y/N/U, exceed 50000 steps before a contradictory scope can be proven T.
+  const fanout = clone()
+  const fanQuestions = fanout.questions.slice(2, 14)
+  for (const q of fanQuestions) q.when = true
+  const fanIds = fanQuestions.map((q) => q.id)
+  const lastId = fanIds[fanIds.length - 1]
+  fanout.rules[1].scope = [
+    'all',
+    ['in', lastId, 'Y'],
+    ['not', ['in', lastId, 'Y']],
+    ...fanIds.map((id) => ['in', id, 'Y']),
+  ]
+  expectFailCode('untriggerable rule past step budget', JSON.stringify(fanout), 'UNTRIGGERABLE_RULE')
+
   // Relief window past 2030-12-31
   const badWindow = clone()
   badWindow.validUntilExclusive = '2031-01-01'
   expectFailCode('validUntilExclusive > 2030-12-31', JSON.stringify(badWindow), 'RELIEF_WINDOW_EXCEEDED')
 
-  console.log('validate-catalog self-test passed (decision-81, abc-34, schema v3, and 14 QA06 checks).')
+  console.log('validate-catalog self-test passed (decision-81, abc-34, schema v3, and QA06 checks).')
 }
 
 function main() {

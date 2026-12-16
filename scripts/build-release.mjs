@@ -37,19 +37,13 @@ const FORBIDDEN_DIST_NAME_PATTERNS = [
   /\.map$/i,
 ]
 
-const REQUIRED_CSP_TOKENS = [
-  "default-src 'none'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "font-src 'self'",
-  "img-src 'self' data:",
-  "connect-src 'none'",
-  "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'none'",
-  "frame-ancestors 'none'",
-  "worker-src 'none'",
-]
+const REQUIRED_SECURITY_HEADERS = {
+  'content-security-policy':
+    "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; worker-src 'none'",
+  'referrer-policy': 'no-referrer',
+  'x-content-type-options': 'nosniff',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+}
 
 export function sha256Utf8(text) {
   return createHash('sha256').update(Buffer.from(text, 'utf8')).digest('hex')
@@ -139,6 +133,54 @@ function walkFiles(dir) {
   return out
 }
 
+/**
+ * Cloudflare `_headers`: each path block must keep the four SPEC §7 security
+ * headers at those exact values. A `! Name` removal and a CSP that only
+ * contains the required tokens as a substring both fail.
+ */
+export function validateHeadersFile(headersPath) {
+  if (!fs.existsSync(headersPath)) {
+    fail(`Missing required security headers file: ${headersPath}`)
+  }
+  const headersRaw = fs.readFileSync(headersPath, 'utf8')
+  const blocks = []
+  let current = null
+  for (const line of headersRaw.split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith('#')) continue
+    if (/^[ \t]/.test(line)) {
+      if (!current) fail(`_headers has a header before any URL path: ${line.trim()}`)
+      current.lines.push(line.trim())
+      continue
+    }
+    current = { path: line.trim(), lines: [] }
+    blocks.push(current)
+  }
+  if (blocks.length === 0) fail(`_headers has no URL path: ${headersPath}`)
+
+  for (const block of blocks) {
+    const values = new Map()
+    for (const raw of block.lines) {
+      if (raw.startsWith('!')) {
+        const name = raw.slice(1).trim().toLowerCase()
+        if (!name || name.includes(':')) fail(`Malformed header removal on ${block.path}: ${raw}`)
+        if (Object.prototype.hasOwnProperty.call(REQUIRED_SECURITY_HEADERS, name)) {
+          fail(`_headers removes required security header '${name}' on ${block.path}`)
+        }
+        values.delete(name)
+        continue
+      }
+      const idx = raw.indexOf(':')
+      if (idx <= 0) fail(`Malformed _headers line on ${block.path}: ${raw}`)
+      values.set(raw.slice(0, idx).trim().toLowerCase(), raw.slice(idx + 1).trim())
+    }
+    for (const [name, expected] of Object.entries(REQUIRED_SECURITY_HEADERS)) {
+      if (values.get(name) !== expected) {
+        fail(`_headers ${name} on ${block.path} must equal the SPEC §7 value`)
+      }
+    }
+  }
+}
+
 export function validatePublicDir(publicDir) {
   if (!fs.existsSync(publicDir)) {
     fail(`Public directory not found: ${publicDir}`)
@@ -151,34 +193,7 @@ export function validatePublicDir(publicDir) {
     }
   }
   const headersPath = path.join(publicDir, '_headers')
-  if (!fs.existsSync(headersPath)) {
-    fail(`Missing required security headers file: ${headersPath}`)
-  }
-  const headersRaw = fs.readFileSync(headersPath, 'utf8')
-  const headers = {}
-  for (const line of headersRaw.split(/\r?\n/)) {
-    const trimmed = line.trim()
-    if (!trimmed || trimmed.startsWith('/*') || trimmed.startsWith('#')) continue
-    const idx = trimmed.indexOf(':')
-    if (idx > 0) {
-      headers[trimmed.slice(0, idx).trim().toLowerCase()] = trimmed.slice(idx + 1).trim()
-    }
-  }
-  const csp = headers['content-security-policy'] ?? ''
-  for (const token of REQUIRED_CSP_TOKENS) {
-    if (!csp.includes(token)) {
-      fail(`_headers CSP missing required directive '${token}'`)
-    }
-  }
-  if (headers['referrer-policy'] !== 'no-referrer') {
-    fail(`_headers Referrer-Policy must be 'no-referrer'`)
-  }
-  if (headers['x-content-type-options'] !== 'nosniff') {
-    fail(`_headers X-Content-Type-Options must be 'nosniff'`)
-  }
-  if (headers['permissions-policy'] !== 'camera=(), microphone=(), geolocation=()') {
-    fail(`_headers Permissions-Policy mismatch`)
-  }
+  validateHeadersFile(headersPath)
 }
 
 export function validateContactConfig(contactConfigPath) {
@@ -574,7 +589,7 @@ export function validateDistDirectory(distDir, { profile, release, policySha256 
 
   const relFiles = files.map((f) => path.relative(distDir, f).replace(/\\/g, '/'))
   if (!relFiles.includes('index.html')) fail('Missing index.html in built output')
-  if (!relFiles.includes('_headers')) fail('Missing _headers in built output')
+  validateHeadersFile(path.join(distDir, '_headers'))
   if (!relFiles.some((f) => /^assets\/index-.*\.js$/.test(f))) fail('Missing main JS chunk in built output')
   if (!relFiles.some((f) => /^assets\/index-.*\.css$/.test(f))) fail('Missing main CSS chunk in built output')
 

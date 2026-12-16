@@ -21,14 +21,56 @@ export const DEFAULT_REPO_ROOT = path.resolve(__dirname, '..')
 export const ALLOWED_AXIOMS = new Set(['propext', 'Classical.choice', 'Quot.sound'])
 
 /**
- * Strips Lean 4 comments (`-- ...` and nested `/- ... -/`) and double-quoted
- * string literals while preserving line breaks so line numbers remain intact.
+ * Strips Lean 4 comments (`-- ...` and nested `/- ... -/`) and string data
+ * while preserving line breaks so line numbers remain intact.
+ * A character literal such as `'"'` is not a string. Code inside an
+ * interpolated `s!"...{ ... }..."` stays visible to the keyword scan.
  */
+function isHexDigit(ch) {
+  return typeof ch === 'string' && ch.length === 1 && ((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F'))
+}
+
+function isIdentChar(ch) {
+  return typeof ch === 'string' && ch.length === 1 && ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch === '_' || ch === "'")
+}
+
+/** Exclusive end of a Lean character literal at `i`, or -1 when `source[i]` is not one. */
+function leanCharLiteralEnd(source, i) {
+  const n = source.length
+  if (source[i] !== "'" || i + 2 >= n) return -1
+  let j = i + 1
+  if (source[j] === '\\') {
+    j += 1
+    if (j >= n) return -1
+    const e = source[j]
+    if (e === 'x') {
+      if (j + 2 >= n || !isHexDigit(source[j + 1]) || !isHexDigit(source[j + 2])) return -1
+      j += 3
+    } else if (e === 'u') {
+      if (j + 4 >= n) return -1
+      for (let k = 1; k <= 4; k++) if (!isHexDigit(source[j + k])) return -1
+      j += 5
+    } else if (e === 'n' || e === 't' || e === 'r' || e === '\\' || e === "'" || e === '"' || e === '0') {
+      j += 1
+    } else {
+      return -1
+    }
+  } else if (source[j] === '\n' || source[j] === '\r' || source[j] === "'") {
+    return -1
+  } else {
+    j += 1
+  }
+  if (j < n && source[j] === "'") return j + 1
+  return -1
+}
+
 export function stripLeanCommentsAndStrings(source) {
   let out = ''
   let i = 0
   let blockDepth = 0
   const n = source.length
+
+  const blankChar = (ch) => (ch === '\n' ? '\n' : ' ')
 
   while (i < n) {
     const ch = source[i]
@@ -44,13 +86,12 @@ export function stripLeanCommentsAndStrings(source) {
         out += '  '
         i += 2
       } else {
-        out += ch === '\n' ? '\n' : ' '
+        out += blankChar(ch)
         i++
       }
       continue
     }
 
-    // Start of nested block comment
     if (ch === '/' && next === '-') {
       blockDepth = 1
       out += '  '
@@ -58,30 +99,104 @@ export function stripLeanCommentsAndStrings(source) {
       continue
     }
 
-    // Start of line comment
     if (ch === '-' && next === '-') {
-      while (i < n && source[i] !== '\n') {
+      while (i < n && source[i] !== '\n' && source[i] !== '\r') {
         out += ' '
         i++
       }
       continue
     }
 
-    // Double-quoted string literal
+    if (ch === "'") {
+      const charEnd = leanCharLiteralEnd(source, i)
+      if (charEnd > i) {
+        while (i < charEnd) {
+          out += blankChar(source[i])
+          i++
+        }
+        continue
+      }
+    }
+
     if (ch === '"') {
+      let hashStart = i - 1
+      let hashes = 0
+      while (hashStart >= 0 && source[hashStart] === '#') {
+        hashes++
+        hashStart--
+      }
+      const marker = hashStart >= 1 && source[hashStart] === '!' && source[hashStart - 1] === 's'
+        && (hashStart - 2 < 0 || !isIdentChar(source[hashStart - 2]))
       out += ' '
       i++
+      if (marker) {
+        let brace = 0
+        while (i < n) {
+          const sc = source[i]
+          if (brace === 0 && sc === '\\' && i + 1 < n) {
+            out += source[i + 1] === '\n' ? ' \n' : '  '
+            i += 2
+            continue
+          }
+          if (brace === 0 && sc === '"') {
+            let ok = true
+            for (let h = 0; h < hashes; h++) if (source[i + 1 + h] !== '#') ok = false
+            if (ok) {
+              out += ' '
+              i++
+              while (hashes > 0) {
+                out += ' '
+                i++
+                hashes--
+              }
+              break
+            }
+          }
+          if (sc === '{') {
+            brace++
+            out += sc
+            i++
+            continue
+          }
+          if (sc === '}' && brace > 0) {
+            brace--
+            out += sc
+            i++
+            continue
+          }
+          if (brace > 0) {
+            out += sc
+            i++
+            continue
+          }
+          out += blankChar(sc)
+          i++
+        }
+        continue
+      }
+
       while (i < n) {
         const sc = source[i]
         if (sc === '\\' && i + 1 < n) {
           out += source[i + 1] === '\n' ? ' \n' : '  '
           i += 2
         } else if (sc === '"') {
+          let ok = true
+          for (let h = 0; h < hashes; h++) if (source[i + 1 + h] !== '#') ok = false
+          if (ok) {
+            out += ' '
+            i++
+            while (hashes > 0) {
+              out += ' '
+              i++
+              hashes--
+            }
+            break
+          }
           out += ' '
           i++
-          break
         } else {
-          out += sc === '\n' ? '\n' : ' '
+          out += blankChar(sc)
           i++
         }
       }
