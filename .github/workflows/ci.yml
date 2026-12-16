@@ -60,13 +60,22 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install elan and locked Lean 4 toolchain
+      - name: Install pinned elan and locked Lean 4 toolchain
         run: |
           TOOLCHAIN="$(tr -d '[:space:]' < lean-toolchain)"
-          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          ELAN_VERSION=v4.5.0
+          ELAN_SHA256=797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4
+          curl -fsSL -o elan.tar.gz "https://github.com/leanprover/elan/releases/download/${ELAN_VERSION}/elan-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ELAN_SHA256}  elan.tar.gz" | sha256sum -c
+          tar -xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none
+          rm -f elan.tar.gz elan-init
           "$HOME/.elan/bin/elan" toolchain install "$TOOLCHAIN"
           "$HOME/.elan/bin/elan" default "$TOOLCHAIN"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       - name: Build Lean 4 policy library
         run: lake build
+
+      - name: Reject disallowed Lean axioms
+        run: node scripts/check-axioms.mjs

@@ -73,7 +73,7 @@ for (const line of rawHeaders.split(/\\r?\\n/)) {
   }
 }
 
-for (const key of ['Content-Security-Policy', 'Referrer-Policy', 'X-Content-Type-Options', 'Permissions-Policy']) {
+for (const key of ['Content-Security-Policy', 'Referrer-Policy', 'X-Content-Type-Options', 'Permissions-Policy', 'Strict-Transport-Security']) {
   if (!securityHeaders[key]) {
     throw new Error('Missing required header in web/public/_headers: ' + key);
   }

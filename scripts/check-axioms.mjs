@@ -3,7 +3,9 @@
  * Axiom & placeholder scanner for `policy/` (QA01a, SPEC §5 & §10).
  *
  * 1. Scans all `.lean` files under `policy/` (ignoring comments & string literals)
- *    and fails if `sorry`, `admit`, or `axiom` declarations appear.
+ *    and fails if `sorry`, `admit`, custom `axiom`, `sorryAx`, `native_decide`,
+ *    `initialize`, `@[init]`, `#eval`, or `run_cmd` appear. The last four are a
+ *    stopgap so an imported initializer cannot forge `#print axioms` stdout.
  * 2. Extracts all exported (non-`private`) theorems in `policy/Proofs.lean`
  *    and runs `lake env lean` to execute `#print axioms` on every theorem.
  *    Fails non-zero if any theorem fails to elaborate or depends on any axiom
@@ -228,8 +230,16 @@ function collectLeanFiles(dir) {
 
 const FORBIDDEN_PATTERNS = [
   { keyword: 'sorry', regex: /(?<![A-Za-z0-9_'])sorry(?![A-Za-z0-9_'])/ },
+  { keyword: 'sorryAx', regex: /(?<![A-Za-z0-9_'])sorryAx(?![A-Za-z0-9_'])/ },
   { keyword: 'admit', regex: /(?<![A-Za-z0-9_'])admit(?![A-Za-z0-9_'])/ },
   { keyword: 'axiom', regex: /(?<![A-Za-z0-9_'])axiom(?![A-Za-z0-9_'])/ },
+  { keyword: 'native_decide', regex: /(?<![A-Za-z0-9_'])native_decide(?![A-Za-z0-9_'])/ },
+  { keyword: 'initialize', regex: /(?<![A-Za-z0-9_'])initialize(?![A-Za-z0-9_'])/ },
+  { keyword: '@[init]', regex: /@\[\s*init\b/ },
+  { keyword: '#eval', regex: /#eval(?![A-Za-z0-9_'])/ },
+  { keyword: 'run_cmd', regex: /(?<![A-Za-z0-9_'])run_cmd(?![A-Za-z0-9_'])/ },
+  { keyword: 'ofReduceBool', regex: /(?<![A-Za-z0-9_'])ofReduceBool(?![A-Za-z0-9_'])/ },
+  { keyword: 'ofReduceNat', regex: /(?<![A-Za-z0-9_'])ofReduceNat(?![A-Za-z0-9_'])/ },
 ]
 
 /**
@@ -299,7 +309,20 @@ export function extractExportedTheorems(proofsSource) {
     scopes.pop()
   }
 
-  for (const line of lines) {
+  const stripInPrefixes = (line) => {
+    let rest = line
+    for (;;) {
+      const prefixed = /^\s*(?:set_option|variable|open|#guard_msgs|namespace)\s+(?:(?!\bin\b)\S+\s+)*in\s+([\s\S]*)$/.exec(rest)
+      if (prefixed) {
+        rest = prefixed[1]
+        continue
+      }
+      return rest
+    }
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
     const nsMatch = /^\s*namespace\s+([A-Za-z_][A-Za-z0-9_.']*)\s*$/.exec(line)
     if (nsMatch) {
       scopes.push({ kind: 'namespace', parts: nsMatch[1].split('.') })
@@ -318,22 +341,43 @@ export function extractExportedTheorems(proofsSource) {
       continue
     }
 
+    const declLine = stripInPrefixes(line)
     const thmMatch =
-      /^\s*(?:@\[[^\]]*\]\s*)*(?:(private|protected)\s+)?theorem\s+([^\s:({\[⦃]+)/.exec(line)
-    if (thmMatch) {
-      const visibility = thmMatch[1]
-      const rawName = thmMatch[2]
-      if (visibility === 'private') continue
-      const prefix = activeNamespaceParts().join('.')
-      const fullName = prefix ? `${prefix}.${rawName}` : rawName
-      if (!seen.has(fullName)) {
-        seen.add(fullName)
-        theorems.push(fullName)
-      }
+      /^\s*(?:@\[[^\]]*\]\s*)*((?:(?:noncomputable|unsafe|partial|private|protected)\s+)*)(theorem|lemma)(?:\s+([^\s:({\[⦃]+))?/.exec(declLine)
+    if (!thmMatch) continue
+    const mods = thmMatch[1]
+    let rawName = thmMatch[3]
+    if (!rawName) {
+      const next = /^\s*([A-Za-z_][A-Za-z0-9_'.]*)/.exec(lines[i + 1] ?? '')
+      rawName = next ? next[1] : ''
+    }
+    if (!rawName || /\bprivate\b/.test(mods)) continue
+    const prefix = activeNamespaceParts().join('.')
+    const fullName = prefix ? `${prefix}.${rawName}` : rawName
+    if (!seen.has(fullName)) {
+      seen.add(fullName)
+      theorems.push(fullName)
     }
   }
 
   return theorems
+}
+
+/** Exported theorem names in Proofs.lean, plus exported theorems in every other policy file. */
+export function collectPolicyTheorems(policyDir, proofsPath) {
+  const proofs = extractExportedTheorems(fs.readFileSync(proofsPath, 'utf8'))
+  const seen = new Set(proofs)
+  const siblings = []
+  for (const file of collectLeanFiles(policyDir)) {
+    if (path.resolve(file) === path.resolve(proofsPath)) continue
+    for (const name of extractExportedTheorems(fs.readFileSync(file, 'utf8'))) {
+      if (!seen.has(name)) {
+        seen.add(name)
+        siblings.push(name)
+      }
+    }
+  }
+  return { proofs, siblings, all: [...proofs, ...siblings] }
 }
 
 /**
@@ -394,9 +438,9 @@ export function runCheckAxioms(options = {}) {
   if (!fs.existsSync(proofsPath)) {
     throw new Error(`Proofs file not found: ${proofsPath}`)
   }
-  const proofsSource = fs.readFileSync(proofsPath, 'utf8')
-  const theorems = extractExportedTheorems(proofsSource)
-  if (theorems.length === 0) {
+  const collected = collectPolicyTheorems(policyDir, proofsPath)
+  const theorems = collected.all
+  if (collected.proofs.length === 0) {
     throw new Error(`No exported theorems extracted from ${proofsPath}`)
   }
 
@@ -429,7 +473,8 @@ export function runCheckAxioms(options = {}) {
 
   return {
     fileCount: scan.fileCount,
-    theoremCount: theorems.length,
+    theoremCount: collected.proofs.length,
+    siblingCount: collected.siblings.length,
     theorems,
     reportedCount: reported.size,
   }
@@ -459,7 +504,7 @@ if (isMain) {
     const opts = parseCliArgs(process.argv.slice(2))
     const res = runCheckAxioms(opts)
     console.log(
-      `[check-axioms] OK: scanned ${res.fileCount} .lean files (0 sorry/admit/custom axiom); verified ${res.theoremCount} exported theorems in Proofs.lean against {propext, Classical.choice, Quot.sound}.`,
+      `[check-axioms] OK: scanned ${res.fileCount} .lean files (0 sorry/admit/custom axiom; sorryAx, native_decide, initialize, @[init], #eval, run_cmd, ofReduceBool, and ofReduceNat forbidden); verified ${res.theoremCount} exported theorems in Proofs.lean plus ${res.siblingCount} sibling theorems against {propext, Classical.choice, Quot.sound}.`,
     )
   } catch (err) {
     console.error(`[check-axioms] FAILED: ${err instanceof Error ? err.message : String(err)}`)

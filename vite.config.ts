@@ -29,6 +29,15 @@ export default defineConfig(async ({ mode }) => {
   if (manifest.policySha256 !== policy.digest || manifest.guidanceSha256 !== guidance.digest ||
       manifest.release !== policy.value.release || manifest.edition !== (core ? 'core' : 'full'))
     throw new Error('Gói bảng tra và hướng dẫn không khớp tệp kê khai')
+  if (isProfileMode && (policy.value.state === 'approved' || manifest.state === 'approved')) {
+    const legalReview = process.env.TUANTHUSO_LEGAL_REVIEW
+    if (process.env.TUANTHUSO_RELEASE_GATE !== '1' || !legalReview) {
+      throw new Error('Gói approved chỉ được dựng qua build:release sau khi đối chiếu sổ rà')
+    }
+    const { validateLegalReviewLedger } = await import(resolve(repoRoot, 'scripts/build-release.mjs'))
+    const phase1 = parseJsonRejectDuplicateKeys(readFileSync(resolve(repoRoot, 'data/phase1.json'), 'utf8')).value
+    validateLegalReviewLedger(resolve(legalReview), policy.value, manifest, phase1)
+  }
   return {
     resolve: { alias: {
       '../../fixtures/policy.preview.json?raw': asset('policy') + '?raw',

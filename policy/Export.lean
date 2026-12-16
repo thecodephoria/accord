@@ -413,6 +413,16 @@ structure ConflictText where
   title : String
   message : String
 
+private def supplementaryPairs (j : Json) : Except String (List (String × String)) := do
+  match j.getObjVal? "supplementaryUrls" with
+  | .error _ => pure []
+  | .ok v =>
+    let arr ← v.getArr?
+    arr.toList.mapM fun item => do
+      let label ← getStrField? item "label"
+      let url ← getStrField? item "url"
+      pure (label, url)
+
 private def loadValidatedCatalogTexts
     (catalogPath : System.FilePath)
     (bundleMeta : BundleMeta)
@@ -446,9 +456,11 @@ private def loadValidatedCatalogTexts
     let sMile ← IO.ofExcept (getStrField? sj "milestone")
     let sKind ← IO.ofExcept (getStrField? sj "kind")
     let sNote ← IO.ofExcept (getStrField? sj "note")
+    let catalogSupp ← IO.ofExcept (supplementaryPairs sj)
+    let leanSupp := info.supplementaryUrls.map fun u => (u.label, u.url)
     if sTitle != info.title || sNum != info.number || sUrl != info.url ||
        sEff != info.effectiveDate.toString || sMile != info.milestone.toCode ||
-       sKind != info.kind.toCode || sNote != info.note then
+       sKind != info.kind.toCode || sNote != info.note || catalogSupp != leanSupp then
       throw <| IO.userError s!"Catalog source '{sid.toCode}' diverges from Lean Sources.infoOf"
   -- Validate questions: exact count 74, unique IDs, exact FactId.all order, exact Choice domain
   let qsJson ← IO.ofExcept (getObjField? j "questions" >>= Json.getArr?)

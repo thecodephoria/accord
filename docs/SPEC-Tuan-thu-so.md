@@ -336,7 +336,7 @@ Phần triển khai tối thiểu dùng các bảng nhỏ, tránh duyệt tích 
 | Nút hai đầu vào | `{"op":"and","left":2,"right":5}` hoặc `or`. Giữ thứ tự toán hạng để giải thích ổn định. |
 | Đầu ra | Mỗi câu có `when` là ID nút. Mỗi lỗi có `when`. Mỗi tiêu chí có bốn ID nút như mục 4. Các trường văn bản giữ nguyên. |
 
-**Tệp kê khai phát hành.** Sinh cùng một lần với bảng. Gồm `manifestVersion=3`, `release`, `edition`, `asOf`, `validFrom`, `validUntilExclusive`, `state`, `reviewed`, `enableZ`, `reconciledZ`, `sources`, `ruleIds`, `questionIds`, `sanctions` và hai trường `policySha256`, `guidanceSha256`. Các trường nguồn, mã, ánh xạ lấy từ mô hình đã lọc. `sources` ở đây là danh sách ID, còn bảng chứa dữ liệu nguồn theo ID. `policySha256` là SHA-256 của byte bảng cuối cùng, không tự băm chính tệp kê khai. Đối chiếu nội dung trùng giữa hai tệp trước khi chạy. Đóng bảng, tệp kê khai và guidance cùng phiên bản vào bản web. Dùng `integrity` là kết quả kiểm tra thực tế, cấm tin một cờ tự khai từ gói.
+**Tệp kê khai phát hành.** Sinh cùng một lần với bảng. Gồm `manifestVersion=3`, `release`, `edition`, `asOf`, `validFrom`, `validUntilExclusive`, `state`, `reviewed`, `enableZ`, `reconciledZ`, `sources`, `ruleIds`, `questionIds`, `sanctions` và hai trường `policySha256`, `guidanceSha256`. Các trường nguồn, mã, ánh xạ lấy từ mô hình đã lọc. `sources` ở đây là danh sách ID, còn bảng chứa dữ liệu nguồn theo ID. `policySha256` là SHA-256 của byte bảng cuối cùng, không tự băm chính tệp kê khai. Đối chiếu nội dung trùng giữa hai tệp trước khi chạy. Đóng bảng, tệp kê khai và guidance cùng phiên bản vào bản web. Dùng `integrity` là kết quả kiểm tra thực tế, cấm tin một cờ tự khai từ gói. Ô `releaseSha256` trên sổ rà không phải `policySha256` trần: đó là digest `LAW03` gồm mã băm bảng, mã băm guidance, toàn bộ đối tượng chế tài (kể cả `guide` và `pin`) và byte `web/src/ui/glossary.ts`. Đổi một trong các phần đó mà không ký lại digest thì `build:release` và `vite build --mode core|full` của gói `approved` đều bị chặn.
 
 Trình đọc phải từ chối chỉ số âm, trỏ sai miền, mã trạng thái không biết, đồ thị vòng hoặc bảng thiếu hàng. Dùng phép thử tại chỉ số 27, 28 và 29, lần lượt phải ra GAP, OK, UNKNOWN. Không dùng phép ép kiểu đúng hoặc sai của JavaScript cho chuỗi `"F"`.
 
@@ -466,6 +466,7 @@ Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'
 Referrer-Policy: no-referrer
 X-Content-Type-Options: nosniff
 Permissions-Policy: camera=(), microphone=(), geolocation=()
+Strict-Transport-Security: max-age=31536000; includeSubDomains
 ```
 
 Không nhúng script hoặc CSS nội tuyến. Hiện nội dung bằng text node, không đưa chuỗi vào `innerHTML`. Gửi các header từ hosting. Dùng `autocomplete="off"` và điều khiển giá trị biểu mẫu bằng trạng thái RAM. Xóa DOM chứa dữ liệu khi `pagehide`, dựng lại trang trống nếu `pageshow.persisted`. Không dựa duy nhất vào sự kiện đóng tab. Tham khảo [connect-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src) và [pageshow](https://developer.mozilla.org/en-US/docs/Web/API/Window/pageshow_event).

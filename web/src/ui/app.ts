@@ -404,6 +404,8 @@ function begin() {
 
 function survey(flow: FlowKind) {
   if (!current()) return
+  urgent.replaceChildren()
+  urgent.hidden = true
   closeGlossaryPopover()
   clearResetEscape()
   setBeforeUnload(false)

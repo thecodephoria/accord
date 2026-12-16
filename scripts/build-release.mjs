@@ -6,7 +6,8 @@
  *   2. Validates `policy.json`, `guidance.json`, and `manifest.json` (duplicate-key check, UTF-8 SHA-256,
  *      `state === 'approved'`, `reviewed === true`, no `draft` release tag, non-preview, valid date window, Z gate).
  *   3. Cross-checks `data/phase1.json` and `data/legal-review.csv` (118 rows, active profile rows `approved`,
- *      non-empty `reviewer`/`reviewedDate`, `releaseSha256 === manifest.policySha256`).
+ *      non-empty `reviewer`/`reviewedDate`, `releaseSha256` equal to the LAW03 digest of
+ *      policy bytes, guidance bytes, sanction text, and `web/src/ui/glossary.ts`).
  *   4. Builds into an isolated staging directory via Vite, verifies clean static output & <= 2 MiB gzipped budget,
  *      and atomically promotes the verified output to `dist/` (or `--out-dir`).
  */
@@ -18,7 +19,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import zlib from 'node:zlib'
-import { APPROVED_SOURCE_URLS, parseJsonRejectDuplicateKeys } from '../qa/validate-catalog.mjs'
+import { APPROVED_SOURCE_URLS, APPROVED_SUPPLEMENTARY_URLS, parseJsonRejectDuplicateKeys } from '../qa/validate-catalog.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 export const DEFAULT_REPO_ROOT = path.resolve(__dirname, '..')
@@ -43,10 +44,36 @@ const REQUIRED_SECURITY_HEADERS = {
   'referrer-policy': 'no-referrer',
   'x-content-type-options': 'nosniff',
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  'strict-transport-security': 'max-age=31536000; includeSubDomains',
 }
 
 export function sha256Utf8(text) {
   return createHash('sha256').update(Buffer.from(text, 'utf8')).digest('hex')
+}
+
+/** Stable object encoding so a sanction-guide edit changes the review digest. */
+export function canonicalJson(val) {
+  if (Array.isArray(val)) return `[${val.map(canonicalJson).join(',')}]`
+  if (val && typeof val === 'object') {
+    const keys = Object.keys(val).sort()
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(val[k])}`).join(',')}}`
+  }
+  return JSON.stringify(val)
+}
+
+/**
+ * LAW03 signature. Not the raw policy hash: guidance, the sanction objects
+ * (including guide and pin), and the glossary source are bound too.
+ */
+export function legalReviewDigest({ policySha256, guidanceSha256, sanctions, glossarySource }) {
+  const payload = [
+    'tuanthuso-law03-v1',
+    policySha256,
+    guidanceSha256,
+    sha256Utf8(canonicalJson(sanctions)),
+    sha256Utf8(glossarySource),
+  ].join('\n')
+  return sha256Utf8(payload)
 }
 
 export function isValidCalendarDate(str) {
@@ -134,9 +161,11 @@ function walkFiles(dir) {
 }
 
 /**
- * Cloudflare `_headers`: each path block must keep the four SPEC §7 security
- * headers at those exact values. A `! Name` removal and a CSP that only
- * contains the required tokens as a substring both fail.
+ * Cloudflare `_headers`: a `/*` block must carry the SPEC §7 security
+ * headers at those exact values, including HSTS. A `! Name` removal and a
+ * CSP that only contains the required tokens as a substring both fail.
+ * Another path block cannot be the only rule: Pages applies a block only
+ * when the request URL matches it.
  */
 export function validateHeadersFile(headersPath) {
   if (!fs.existsSync(headersPath)) {
@@ -156,6 +185,9 @@ export function validateHeadersFile(headersPath) {
     blocks.push(current)
   }
   if (blocks.length === 0) fail(`_headers has no URL path: ${headersPath}`)
+  if (!blocks.some((block) => block.path === '/*')) {
+    fail(`_headers must include a /* path so the security headers cover every URL`)
+  }
 
   for (const block of blocks) {
     const values = new Map()
@@ -286,6 +318,14 @@ function validatePolicyGraph(policy, manifest) {
     if (!src || !src.title || src.url !== APPROVED_SOURCE_URLS[sid]) {
       fail(`Source ${sid} failed URL allowlist verification`)
     }
+    if (src.supplementaryUrls != null) {
+      if (!Array.isArray(src.supplementaryUrls)) fail(`Source ${sid} supplementaryUrls must be a list`)
+      for (const item of src.supplementaryUrls) {
+        if (!item || typeof item.url !== 'string' || !APPROVED_SUPPLEMENTARY_URLS.has(item.url)) {
+          fail(`Source ${sid} supplementary URL is not allowlisted`)
+        }
+      }
+    }
   }
 
   for (const r of rules) {
@@ -345,7 +385,7 @@ function validateGuidanceBundle(policy, guidance, rawGuidance) {
   }
 }
 
-export function validateLegalReviewLedger(csvPath, policy, manifest, phase1) {
+export function validateLegalReviewLedger(csvPath, policy, manifest, phase1, glossaryPath = path.join(DEFAULT_REPO_ROOT, 'web/src/ui/glossary.ts')) {
   if (phase1.reviewSummary?.approvalStatus !== 'approved') {
     fail(`phase1.json reviewSummary.approvalStatus must be 'approved', got '${phase1.reviewSummary?.approvalStatus}'`)
   }
@@ -374,6 +414,15 @@ export function validateLegalReviewLedger(csvPath, policy, manifest, phase1) {
 
   const seenCritKeys = new Set()
   const seenSancKeys = new Set()
+  if (!fs.existsSync(glossaryPath)) {
+    fail(`Missing glossary bound by the legal review: ${glossaryPath}`)
+  }
+  const expectedDigest = legalReviewDigest({
+    policySha256: manifest.policySha256,
+    guidanceSha256: manifest.guidanceSha256,
+    sanctions: manifest.sanctions,
+    glossarySource: fs.readFileSync(glossaryPath, 'utf8'),
+  })
 
   for (let i = 0; i < dataRows.length; i++) {
     const r = dataRows[i]
@@ -405,8 +454,8 @@ export function validateLegalReviewLedger(csvPath, policy, manifest, phase1) {
     if (!isValidCalendarDate(reviewedDate)) {
       fail(`Legal review row (${key}) has invalid reviewedDate '${reviewedDate}'`)
     }
-    if (releaseSha256 !== manifest.policySha256) {
-      fail(`Legal review row (${key}) releaseSha256 mismatch: expected ${manifest.policySha256}, got '${releaseSha256 || '(empty)'}'`)
+    if (releaseSha256 !== expectedDigest) {
+      fail(`Legal review row (${key}) releaseSha256 mismatch: expected LAW03 digest binding policy, guidance, sanctions, and glossary, got '${releaseSha256 || '(empty)'}'`)
     }
   }
 
@@ -542,14 +591,6 @@ export function validateReleaseInputs({
   // 5. Profile & structural parity against phase1.json
   const profSpec = phase1.profiles?.[profile]
   if (!profSpec) fail(`Missing profile '${profile}' in phase1.json`)
-  const canonicalJson = (val) => {
-    if (Array.isArray(val)) return `[${val.map(canonicalJson).join(',')}]`
-    if (val && typeof val === 'object') {
-      const keys = Object.keys(val).sort()
-      return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(val[k])}`).join(',')}}`
-    }
-    return JSON.stringify(val)
-  }
   const sameJson = (a, b) => canonicalJson(a) === canonicalJson(b)
   if (!sameJson(manifest.sources, profSpec.sources)) fail(`manifest.sources diverges from phase1.profiles.${profile}.sources`)
   if (!sameJson(manifest.ruleIds, profSpec.rules) || !sameJson(policy.rules.map((r) => r.id), profSpec.rules)) {
@@ -575,6 +616,7 @@ export function validateReleaseInputs({
     manifest,
     policySha256: policyAsset.digest,
     guidanceSha256: guidanceAsset.digest,
+    legalReviewPath: resolvedLegalReview,
     today: checkToday,
   }
 }
@@ -658,6 +700,8 @@ export function buildRelease(options = {}) {
       env: {
         ...process.env,
         TUANTHUSO_BUNDLE_DIR: validated.bundleDir,
+        TUANTHUSO_RELEASE_GATE: '1',
+        TUANTHUSO_LEGAL_REVIEW: validated.legalReviewPath,
       },
     })
 

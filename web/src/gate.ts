@@ -5,6 +5,7 @@ import manifest from '../../fixtures/manifest.preview.json'
 import { profiles, sanctionOrder, sanctions, scheduleZ, sessionMaxAgeMinutes } from '../../data/phase1.json'
 import { check, validateGraph, type Policy } from './lookup'
 import { validateGuidance } from './guidance'
+import { APPROVED_SUPPLEMENTARY_URLS } from './approved-supplementary'
 import type { Edition } from './types'
 
 interface GateInput {
@@ -103,6 +104,13 @@ export async function verifyAssets(rawPolicy: string, rawGuidance: string) {
   for (const id of manifest.sources) {
     const source = p.sources[id]
     check(source.title && new URL(source.url).protocol === 'https:')
+    if (source.supplementaryUrls !== undefined) {
+      check(Array.isArray(source.supplementaryUrls))
+      for (const item of source.supplementaryUrls) {
+        check(item && typeof item.url === 'string' &&
+          (APPROVED_SUPPLEMENTARY_URLS as readonly string[]).includes(item.url))
+      }
+    }
   }
   check(p.rules.every(r => r.cites.every(c => manifest.sources.includes(c.source))))
   const deps = validateGraph(p)

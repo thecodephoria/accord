@@ -89,6 +89,12 @@ interface BuildReleaseApi {
     policySha256: string
   }
   sha256Utf8: (text: string) => string
+  legalReviewDigest: (input: {
+    policySha256: string
+    guidanceSha256: string
+    sanctions: unknown
+    glossarySource: string
+  }) => string
 }
 
 type GateModule = typeof import('../web/src/gate')
@@ -1526,12 +1532,19 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       fs.writeFileSync(path.join(approvedBundle, 'guidance.json'), guidanceRaw, 'utf8')
       fs.writeFileSync(path.join(approvedBundle, 'manifest.json'), manifestRaw, 'utf8')
 
-      // Sign temp legal-review.csv with reviewer + matching policySha256
+      // Sign temp legal-review.csv with reviewer + LAW03 digest (policy, guidance, sanctions, glossary)
       const rawCsvLines = fs.readFileSync(path.join(REPO_ROOT, 'data', 'legal-review.csv'), 'utf8').trimEnd().split(/\r?\n/)
+      const glossarySource = fs.readFileSync(path.join(REPO_ROOT, 'web', 'src', 'ui', 'glossary.ts'), 'utf8')
+      const reviewDigest = buildRel.legalReviewDigest({
+        policySha256,
+        guidanceSha256,
+        sanctions: fullManifest.sanctions,
+        glossarySource,
+      })
       const signedCsvLines = [rawCsvLines[0]]
       for (const line of rawCsvLines.slice(1)) {
         // Rows end with `,,2026-12-15,` (empty reviewer & releaseSha256)
-        signedCsvLines.push(line.replace(/,,(\d{4}-\d{2}-\d{2}),$/, `,Luật sư QA02,$1,${policySha256}`))
+        signedCsvLines.push(line.replace(/,,(\d{4}-\d{2}-\d{2}),$/, `,Luật sư QA02,$1,${reviewDigest}`))
       }
       const signedCsvPath = path.join(sandbox, 'legal-review-signed.csv')
       fs.writeFileSync(signedCsvPath, signedCsvLines.join('\n') + '\n', 'utf8')
