@@ -425,9 +425,9 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
   const html = read('web/index.html')
   expect(html.includes('<dialog')).toBe(false)
   expect(html.includes('id="session-bar"')).toBe(true)
-  expect(html.includes('data-page="about"')).toBe(true)
+  expect(html.includes('id="nav-home"')).toBe(true)
   expect(html.includes('data-page="scope"')).toBe(true)
-  expect(html.includes('data-page="privacy"')).toBe(true)
+  expect(html.includes('data-page="method"')).toBe(true)
   expect(html.includes('data-page="transparency"')).toBe(true)
   expect(html.includes('data-page="contact"')).toBe(true)
 
@@ -447,7 +447,7 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
     '--dur-fast',
     '@media (prefers-reduced-motion: reduce)',
     '.form-workbench',
-    '.swiss-caliper',
+    '.survey-stepper',
     '.swiss-sheet',
     '.kleene-switch',
     '.clause-grid',
@@ -515,6 +515,11 @@ test('WEB04 F13 results syncs Tier 1 .count-card.is-active/aria-pressed, toggles
   const host = results(evaluated.report, () => {}, () => true) as unknown as FakeNode
   document.body.append(host as unknown as Node)
 
+  expect(evaluated.report.entityKind).toBe('ORG')
+  const roleCols = host.querySelectorAll('.role-guide-col')
+  expect(roleCols).toHaveLength(3)
+  expect(host.querySelectorAll('.tier-index')).toHaveLength(0)
+
   const cards = host.querySelectorAll('.count-card')
   expect(cards).toHaveLength(6)
   for (const c of cards) {
@@ -554,7 +559,7 @@ test('WEB04 F3/F5/F6/F7/F8/F10/F11/F12/F17/F18/F19/F20/F23 app.ts structural & b
   // F3 & F5: inline reset confirm bar & single exit button
   expect(appSrc.includes('reset-confirm-bar')).toBe(true)
   expect(appSrc.includes('Xác nhận xóa phiên')).toBe(true)
-  expect(appSrc.includes('Đánh giá luồng khác')).toBe(true)
+  expect(appSrc.includes('Rà soát hoạt động khác')).toBe(true)
   expect(appSrc.includes("'Xóa phiên'")).toBe(false)
 
   // F6: #brand-home preserves active session via openHome()

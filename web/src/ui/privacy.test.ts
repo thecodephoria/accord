@@ -10,9 +10,11 @@ const read = (rel: string) => readFileSync(resolve(repoRoot, rel), 'utf8')
 interface FakeElement {
   nodeType: number
   tagName: string
+  id: string
   className: string
   textContent: string
   hidden: boolean
+  open: boolean
   title: string
   href: string
   target: string
@@ -32,9 +34,11 @@ function makeFakeElement(tag: string, text = ''): FakeElement {
   return {
     nodeType: tag ? 1 : 3,
     tagName: tag.toUpperCase(),
+    id: '',
     className: '',
     textContent: text,
     hidden: false,
+    open: false,
     title: '',
     href: '',
     target: '',
@@ -111,66 +115,47 @@ afterEach(() => {
   restore = undefined
 })
 
-test('privacy page renders RAM boundaries, lifecycle table, out-of-control items, and safe reporting rules', () => {
+test('method/privacy page renders plain privacy commitments, active 5-row lifecycle, co-brand credits, and no OPS01 draft toggle', () => {
   restore = installFakeDom()
   const root = renderPage('privacy', makeCtx()) as unknown as FakeElement
   expect(root).not.toBeNull()
 
   const h1 = findAll(root, el => el.tagName === 'H1')
   expect(h1).toHaveLength(1)
-  expect(collectText(h1[0])).toBe('Quyền riêng tư & Ranh giới dữ liệu')
+  expect(collectText(h1[0])).toBe('Cách làm & bảo mật dữ liệu')
 
   const fullText = collectText(root)
+  expect(fullText).toContain('Không tài khoản, không gửi dữ liệu đi đâu')
+  expect(fullText).toContain('Tự xóa sạch khi đóng trang')
+  expect(fullText).toContain('Phần bạn cần tự bảo quản')
+  expect(fullText).toContain('Qoreveil')
+  expect(fullText).toContain('Công ty TNHH Luật Tân Sơn')
+  expect(fullText).toContain('0109413968')
+  expect(fullText).toContain('Mạnh Nguyễn')
   expect(fullText).toContain(policy.release)
   expect(fullText).toContain("connect-src 'none'")
   expect(fullText).toContain(`${sessionMaxAgeMinutes} phút`)
-  expect(fullText).toContain('Xóa phiên không xóa tệp PDF đã tải về máy')
-  expect(fullText).toContain('F12 → Network')
+  expect(fullText).toContain('Nút làm lại không xóa tệp PDF đã tải về máy tính')
+  expect(fullText).toContain('F12 -> Network')
   expect(fullText).toContain(`XB01 · ${policy.release}`)
+  expect(fullText).not.toContain('OPS01')
+  expect(fullText).not.toContain('Cloudflare Pages')
   expect(fullText).not.toMatch(/\d+\s*%\s*tuân thủ|tuân thủ\s*\d+\s*%/i)
-})
 
-test('privacy page toggles cleanly between active internal state and unactivated Cloudflare Pages draft', () => {
-  restore = installFakeDom()
-  const root = renderPage('privacy', makeCtx()) as unknown as FakeElement
-
-  const tabs = findAll(root, el => el.tagName === 'BUTTON' && el.className.includes('pv-tab'))
-  expect(tabs).toHaveLength(2)
-  expect(tabs[0].getAttribute('aria-pressed')).toBe('true')
-  expect(tabs[1].getAttribute('aria-pressed')).toBe('false')
-
-  const banner = findAll(root, el => el.className.includes('pv-draft-banner'))[0]
-  const tbody = findAll(root, el => el.tagName === 'TBODY')[0]
-  expect(banner.hidden).toBe(true)
+  const lifecycleDrawer = findAll(root, el => el.id === 'audit-lifecycle')[0]
+  expect(lifecycleDrawer.open).toBe(false)
+  const tbody = findAll(lifecycleDrawer, el => el.tagName === 'TBODY')[0]
   expect(tbody.children).toHaveLength(5)
   expect(collectText(tbody)).toContain('Nhật ký tải trang')
-
-  tabs[1].onclick?.()
-  expect(tabs[1].getAttribute('aria-pressed')).toBe('true')
-  expect(tabs[1].className).toContain('is-selected')
-  expect(tabs[0].getAttribute('aria-pressed')).toBe('false')
-  expect(banner.hidden).toBe(false)
-  expect(tbody.children).toHaveLength(6)
-  expect(collectText(tbody)).toContain('Lưu lượng Cloudflare Pages')
-  expect(collectText(tbody)).toContain('Thống kê tổng hợp (dự kiến)')
-
-  const cfLinks = findAll(tbody, el => el.tagName === 'A')
-  expect(cfLinks).toHaveLength(1)
-  expect(cfLinks[0].target).toBe('_blank')
-  expect(cfLinks[0].rel).toBe('noopener noreferrer')
-  expect(cfLinks[0].href).toBe('https://www.cloudflare.com/privacypolicy/')
-  expect(cfLinks[0].onclick).toBeNull()
-  expect(cfLinks[0].title).toContain('Mở liên kết ngoài ở tab mới')
-  expect(cfLinks[0].getAttribute('aria-label')).toContain('không gửi dữ liệu phiên')
 })
 
-test('privacy page routes primary CTA by inSession state and cross-links info pages', () => {
+test('method page routes primary CTA by inSession state and cross-links scope and contact', () => {
   restore = installFakeDom()
   const opened: string[] = []
   let returned = 0
   let wentHome = 0
 
-  const inSessionRoot = renderPage('privacy', makeCtx({
+  const inSessionRoot = renderPage('method', makeCtx({
     inSession: true,
     returnToSurvey: () => { returned++ },
     openPage: p => { opened.push(p) },
@@ -182,26 +167,26 @@ test('privacy page routes primary CTA by inSession state and cross-links info pa
   resumeBtn.onclick?.()
   expect(returned).toBe(1)
 
-  const idleRoot = renderPage('privacy', makeCtx({
+  const idleRoot = renderPage('method', makeCtx({
     inSession: false,
     openPage: p => { opened.push(p) },
     goHome: () => { wentHome++ },
   })) as unknown as FakeElement
 
   const homeBtn = findAll(idleRoot, el => el.tagName === 'BUTTON' && el.className.includes('btn-primary'))[0]
-  expect(collectText(homeBtn)).toBe('Về trang đầu & chọn luồng dữ liệu')
+  expect(collectText(homeBtn)).toBe('Bắt đầu tự rà soát')
   homeBtn.onclick?.()
   expect(wentHome).toBe(1)
 
-  const navBtns = findAll(idleRoot, el => el.tagName === 'BUTTON' && collectText(el) === 'Liên hệ & Góp ý')
-  navBtns[0].onclick?.()
+  const contactBtn = findAll(idleRoot, el => el.tagName === 'BUTTON' && collectText(el) === 'Liên hệ & góp ý')[0]
+  contactBtn.onclick?.()
   expect(opened).toContain('contact')
 })
 
-test('privacy page obeys strict CSP, pure-DOM, no-hash, and Swiss surface invariants', () => {
+test('method page obeys strict CSP, pure-DOM, no-hash, and editorial surface invariants', () => {
   const files = [
     'web/src/ui/pages/index.ts',
-    'web/src/ui/pages/privacy.ts',
+    'web/src/ui/pages/method.ts',
     'web/src/styles/pages.css',
   ]
   const forbidden = [

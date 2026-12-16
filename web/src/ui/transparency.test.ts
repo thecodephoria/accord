@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeAll, expect, test } from 'vitest'
 import { reviewSummary, scheduleZ } from '../../../data/phase1.json'
-import { edition, policy, profiles, ready, sessionMaxAgeMinutes } from '../gate'
+import { policy, ready, sessionMaxAgeMinutes } from '../gate'
 import { renderPage, type InfoPageContext } from './pages'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
@@ -15,6 +15,7 @@ interface FakeElement {
   className: string
   textContent: string
   hidden: boolean
+  open: boolean
   dataset: Record<string, string>
   attrs: Record<string, string>
   children: (FakeElement | string)[]
@@ -34,6 +35,7 @@ function makeFakeElement(tag: string, text = ''): FakeElement {
     className: '',
     textContent: text,
     hidden: false,
+    open: false,
     dataset: {},
     attrs: {},
     children: [],
@@ -104,25 +106,21 @@ afterEach(() => {
   restore = undefined
 })
 
-test('transparency page renders release info, draft honesty, 1.1-1.3 history, 118-row ledger, L1-L18 bounds, and recall steps', () => {
+test('transparency view opens collapsible audit dossier drawers with release info, 118-row ledger, L1-L18, 6 statuses, and recall steps', () => {
   restore = installFakeDom()
   const root = renderPage('transparency', makeCtx()) as unknown as FakeElement
   expect(root).not.toBeNull()
 
   const h1 = findAll(root, el => el.tagName === 'H1')
   expect(h1).toHaveLength(1)
-  expect(collectText(h1[0])).toBe('Minh bạch & Phiên bản')
+  expect(collectText(h1[0])).toBe('Cách làm & bảo mật dữ liệu')
+
+  const drawers = findAll(root, el => el.tagName === 'DETAILS' && el.className === 'audit-drawer')
+  expect(drawers).toHaveLength(3)
+  for (const d of drawers) expect(d.open).toBe(true)
 
   const fullText = collectText(root)
   expect(fullText).toContain(policy.release)
-  expect(fullText).toContain('reviewed=false')
-
-  const specStrip = findAll(root, el => el.className.includes('tr-spec-strip'))[0]
-  const stripText = collectText(specStrip)
-  expect(stripText).toContain('Dự thảo · Chờ ký duyệt')
-  expect(stripText).toContain('Cổng Z đang khóa')
-  expect(stripText.indexOf('Dự thảo · Chờ ký duyệt')).toBeLessThan(stripText.indexOf('state=draft'))
-  expect(stripText.indexOf('Cổng Z đang khóa')).toBeLessThan(stripText.indexOf('enableZ=false'))
   expect(fullText).toContain('SHA-256')
   expect(fullText).toContain(scheduleZ.title)
   expect(fullText).toContain('01/07/2027')
@@ -141,36 +139,17 @@ test('transparency page renders release info, draft honesty, 1.1-1.3 history, 11
   expect(fullText).toContain("state='withdrawn'")
   expect(fullText).not.toMatch(/\b0\s*%|\d+\s*%\s*tuân thủ|tuân thủ\s*\d+\s*%/i)
 
+  for (const label of Object.values(policy.statusLabels)) {
+    expect(fullText).toContain(label)
+  }
+
   const codeSpans = findAll(root, el => el.className.includes('tr-code'))
   for (const span of codeSpans) {
     expect(/[\u00C0-\u024F\u1E00-\u1EFF]/.test(collectText(span))).toBe(false)
   }
-
-  const activeSources = profiles[edition].sources.join(', ')
-  expect(fullText).toContain(activeSources)
 })
 
-test('transparency TOC buttons update active state and jump smoothly without mutating URL hash', () => {
-  restore = installFakeDom()
-  const root = renderPage('transparency', makeCtx()) as unknown as FakeElement
-  const tocBtns = findAll(root, el => el.className.includes('tr-toc-btn'))
-  expect(tocBtns).toHaveLength(5)
-  expect(tocBtns[0].getAttribute('aria-current')).toBe('location')
-
-  let scrolled = 0
-  const sections = findAll(root, el => el.tagName === 'SECTION')
-  for (const sec of sections) {
-    sec.scrollIntoView = () => { scrolled++ }
-  }
-
-  tocBtns[2].onclick?.()
-  expect(tocBtns[2].getAttribute('aria-current')).toBe('location')
-  expect(tocBtns[2].className).toContain('is-active')
-  expect(tocBtns[0].getAttribute('aria-current')).toBeUndefined()
-  expect(scrolled).toBe(1)
-})
-
-test('transparency page routes primary CTA by inSession state and cross-links to scope/about/contact', () => {
+test('transparency view routes primary CTA by inSession state and cross-links to scope', () => {
   restore = installFakeDom()
   const opened: string[] = []
   let returned = 0
@@ -195,7 +174,7 @@ test('transparency page routes primary CTA by inSession state and cross-links to
   })) as unknown as FakeElement
 
   const homeBtn = findAll(idleRoot, el => el.tagName === 'BUTTON' && el.className.includes('btn-primary'))[0]
-  expect(collectText(homeBtn)).toBe('Về trang đầu & chọn luồng dữ liệu')
+  expect(collectText(homeBtn)).toBe('Bắt đầu tự rà soát')
   homeBtn.onclick?.()
   expect(wentHome).toBe(1)
 
@@ -204,11 +183,11 @@ test('transparency page routes primary CTA by inSession state and cross-links to
   expect(opened).toContain('scope')
 })
 
-test('transparency page obeys strict CSP, pure-DOM, no-hash, and Swiss surface invariants', () => {
+test('transparency dossier obeys strict CSP, pure-DOM, no-hash, and editorial invariants', () => {
   const files = [
     'web/src/ui/pages/index.ts',
     'web/src/ui/pages/shared.ts',
-    'web/src/ui/pages/transparency.ts',
+    'web/src/ui/pages/method.ts',
     'web/src/styles/pages.css',
   ]
   const forbidden = [

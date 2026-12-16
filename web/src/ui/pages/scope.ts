@@ -1,8 +1,7 @@
 import { scheduleZ } from '../../../../data/phase1.json'
 import { edition, guidance, policy, profiles, sanctions } from '../../gate'
-import type { Status } from '../../types'
 import type { InfoPageContext } from '../app'
-import { button, el, elClass, statusBadge, svgIcon } from '../dom'
+import { button, el, elClass, svgIcon } from '../dom'
 import { formatVnDate } from './shared'
 
 type SourceGroup = 'ALL' | 'P0' | 'P1' | 'SANCTION' | 'PENDING'
@@ -30,17 +29,6 @@ interface SourceRowData {
   supplementaryUrls: { label: string; url: string }[]
 }
 
-const STATUS_ORDER: Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT', 'NA']
-
-const STATUS_GUIDE: Record<Status, string> = {
-  GAP: 'Điểm tự khai còn thiếu (hoặc cần hoàn tất trước mở beta). Kèm bước xử lý và bằng chứng kiểm tra.',
-  REVIEW: 'Có dấu hiệu cần chuyên môn đánh giá, vướng ranh giới chủ thể hoặc nằm ngoài phần kết luận tự động.',
-  UNKNOWN: 'Thiếu dữ kiện quyết định. Báo cáo chỉ đích danh câu gốc đang chọn “Chưa rõ” để sửa ngay.',
-  OK: 'Ghi nhận bạn tự khai đã đáp ứng điểm được hỏi kèm minh chứng nên lưu — không phải chứng nhận.',
-  EXEMPT: 'Đáp ứng điều kiện miễn trừ hẹp (như Điều 38), luôn nhắc các nghĩa vụ không được miễn đi kèm.',
-  NA: 'Yếu tố pháp lý của tiêu chí chưa xuất hiện trong luồng đang xét; không cộng vào số đã thực hiện.',
-}
-
 const EXCLUSION_TITLES = [
   'Đăng ký kinh doanh, thuế & thanh toán',
   'Bản quyền mã AI & dữ liệu huấn luyện',
@@ -60,7 +48,7 @@ function docLink(url: string, text: string, ariaLabel: string, className = 'scop
 }
 
 function formatCodeRange(ids: string[]): string {
-  if (!ids.length) return '—'
+  if (!ids.length) return 'Không áp dụng'
   if (ids.length === 1) return ids[0]
   const parsed = ids.map(id => {
     const m = /^([A-Z]+)(\d+)$/.exec(id)
@@ -79,8 +67,8 @@ function formatCodeRange(ids: string[]): string {
 }
 
 function formatSourceRules(ids: string[], isSanction: boolean): { lead?: string; code?: string; tail?: string } {
-  if (!ids.length) return { tail: '—' }
-  if (isSanction) return { code: ids.join(', '), tail: ' (khi LIVE + GAP)' }
+  if (!ids.length) return { tail: 'Chưa áp dụng' }
+  if (isSanction) return { code: ids.join(', '), tail: ' (khi đang vận hành thật)' }
   if (ids.length <= 6) {
     const parsed = ids.map(id => {
       const m = /^([A-Z]+)(\d+)$/.exec(id)
@@ -114,20 +102,20 @@ function renderRulesCell(parts: { lead?: string; code?: string; tail?: string })
 function buildDomainEntries(activeRuleIds: string[]) {
   const byPrefix = (prefixes: string[]) => activeRuleIds.filter(id => prefixes.some(p => id.startsWith(p)))
   const specs = [
-    { prefixes: ['SC'], title: 'Sự cố khẩn cấp', desc: 'Cảnh báo cô lập điểm lộ dữ liệu ngay tại Bước 1.' },
-    { prefixes: ['DL'], title: 'Dữ liệu số', desc: 'Phân loại, chia sẻ và dữ liệu cốt lõi / quan trọng.' },
-    { prefixes: ['CN'], title: 'Đồng ý & Quyền cá nhân', desc: 'Cơ chế đồng ý, rút đồng ý và bảo vệ chủ thể dữ liệu.' },
-    { prefixes: ['HS'], title: 'Hồ sơ DPIA & BVDLCN', desc: 'Đánh giá tác động và bộ phận phụ trách bảo vệ dữ liệu.' },
-    { prefixes: ['CL'], title: 'Cloud, BaaS & Phân quyền', desc: 'Hợp đồng xử lý, kiểm soát truy cập hàng (RLS) & tách môi trường.' },
+    { prefixes: ['SC'], title: 'Xử lý sự cố lộ dữ liệu', desc: 'Cảnh báo cô lập điểm lộ dữ liệu và lộ tài khoản ngay ở bước đầu.' },
+    { prefixes: ['DL'], title: 'Phân loại & quản trị dữ liệu số', desc: 'Tách nhóm dữ liệu thường, dữ liệu quan trọng và dữ liệu cốt lõi.' },
+    { prefixes: ['CN'], title: 'Xin đồng ý & quyền của khách hàng', desc: 'Câu chữ xin phép rõ ràng, quyền rút đồng ý và bảo vệ thông tin cá nhân.' },
+    { prefixes: ['HS'], title: 'Hồ sơ đánh giá & miễn trừ quy mô nhỏ', desc: 'Xác định hộ kinh doanh, doanh nghiệp nhỏ có được miễn một phần hồ sơ hay không.' },
+    { prefixes: ['CL'], title: 'Phần mềm bên ngoài & lưu trữ đám mây', desc: 'Hợp đồng điện tử với bên bán phần mềm, phân quyền nhân viên và tách môi trường.' },
     {
       prefixes: ['AI'],
-      title: edition === 'core' ? 'Hệ thống AI (cơ bản)' : 'Hệ thống AI (nhánh P1)',
+      title: edition === 'core' ? 'Dùng AI xử lý dữ liệu khách hàng' : 'Dùng AI & phân loại hệ thống AI',
       desc: edition === 'core'
-        ? 'Bản lõi chưa gồm phân loại và thông báo AI03–AI07.'
-        : 'Vai trò, phân loại và thông báo hệ thống trí tuệ nhân tạo.',
+        ? 'Rà soát khi đưa nội dung thật vào AI; chưa gồm phần tự phân loại và thông báo hệ thống AI.'
+        : 'Đánh giá rủi ro khi dùng AI kèm phân loại, thông báo hệ thống trí tuệ nhân tạo.',
     },
-    { prefixes: ['XB'], title: 'Chuyển xuyên biên giới', desc: 'Gửi dữ liệu qua API AI hoặc hạ tầng BaaS ngoài Việt Nam.' },
-    { prefixes: ['AN', 'HT'], title: 'An ninh mạng & Cấp độ', desc: 'Ứng cứu sự cố, nhật ký 12 tháng và hồ sơ cấp độ hệ thống.' },
+    { prefixes: ['XB'], title: 'Đưa dữ liệu ra máy chủ nước ngoài', desc: 'Dùng công cụ AI, phần mềm bán hàng, email hoặc đám mây đặt ở ngoài Việt Nam.' },
+    { prefixes: ['AN', 'HT'], title: 'An ninh mạng & hệ thống thông tin', desc: 'Lưu nhật ký phục vụ kiểm tra và nghĩa vụ bảo vệ hệ thống đặt tại Việt Nam.' },
   ]
   return specs
     .map(spec => {
@@ -167,7 +155,7 @@ function buildSourceRows(activeSourceIds: string[], activeRuleIds: string[]): So
     const isSanction = raw.kind === 'sanction'
     const isP1 = !isSanction && raw.milestone === 'P1'
     const group: Exclude<SourceGroup, 'ALL'> = isSanction ? 'SANCTION' : isP1 ? 'P1' : 'P0'
-    const groupLabel = isSanction ? 'Tra cứu chế tài' : isP1 ? 'Nhánh AI P1' : 'Tiêu chí P0'
+    const groupLabel = isSanction ? 'Tra cứu chế tài' : isP1 ? 'Nhóm AI chuyên sâu' : 'Nhóm nền tảng'
     const ruleIds = isSanction ? (sanctionsBySource.get(id) ?? []) : (rulesBySource.get(id) ?? [])
     rows.push({
       id,
@@ -189,7 +177,7 @@ function buildSourceRows(activeSourceIds: string[], activeRuleIds: string[]): So
     note: zRaw?.note ?? 'Chưa dùng để kết luận hiện hành; chỉ kích hoạt khi có bản thay thế đã duyệt.',
     effectiveDate: formatVnDate(zRaw?.effectiveDate ?? scheduleZ.effectiveDate),
     group: 'PENDING',
-    groupLabel: 'Chờ hiệu lực Z',
+    groupLabel: 'Chờ hiệu lực',
     rulesParts: { lead: 'Dự kiến: ', code: scheduleZ.impactedRules.join(', ') },
     url: zRaw?.url ?? null,
     supplementaryUrls: Array.isArray(zRaw?.supplementaryUrls) ? zRaw.supplementaryUrls : [],
@@ -210,38 +198,18 @@ export function renderScopePage(ctx: InfoPageContext): HTMLElement {
   const activeSourceIds: string[] = activeProfile?.sources ?? Object.keys(policy.sources)
   const activeRuleIds: string[] = activeProfile?.rules ?? policy.rules.map(r => r.id)
   const activeQuestionIds: string[] = activeProfile?.questions ?? policy.questions.map(q => q.id)
-  const editionShort = edition === 'core' ? 'Phase 1 · P0 (core)' : 'Phase 1 · P1 (full)'
   const zCutoffVn = formatVnDate(scheduleZ.cutoffDate)
 
-  const page = elClass('article', 'scope-page')
-
-  // --- 1-Beat Masthead + Inline Midnight Obsidian Spec Strip ---
-  const specStrip = elClass(
-    'div',
-    'scope-spec-strip',
-    elClass('span', 'scope-spec-item', 'Phiên bản ', elClass('strong', 'scope-code', policy.release)),
-    elClass('span', 'scope-spec-sep', '·'),
-    elClass('span', 'scope-spec-item', 'Cấu hình ', el('strong', editionShort)),
-    elClass('span', 'scope-spec-sep', '·'),
-    elClass(
-      'span',
-      'scope-spec-item',
-      'Quy mô ',
-      el('strong', `${activeRuleIds.length} tiêu chí · ${activeQuestionIds.length} câu · ${activeSourceIds.length} nguồn`),
-    ),
-    elClass('span', 'scope-spec-sep', '·'),
-    elClass('span', 'scope-spec-item', 'Khóa nguồn Z ', el('strong', zCutoffVn)),
-  )
-  specStrip.setAttribute('aria-label', 'Thông số cấu hình hiện hành')
+  const page = elClass('article', 'page-shell scope-page')
 
   const lead = elClass(
     'p',
-    'scope-lead',
-    `Tóm tắt nhanh nhóm nghĩa vụ được đánh giá, phần nằm ngoài Phase 1, ${activeSourceIds.length} văn bản đối chiếu hiện hành và cổng khóa ${scheduleZ.title} chờ hiệu lực.`,
+    'page-lead',
+    `Tóm tắt các mảng được rà soát, phần chưa bao gồm trong Phase 1 và ${activeSourceIds.length} văn bản pháp luật áp dụng cho ${activeRuleIds.length} tiêu chí (${activeQuestionIds.length} câu hỏi), kèm cổng khóa ${scheduleZ.title} chờ hiệu lực.`,
   )
-  page.append(elClass('header', 'scope-head', el('h1', 'Phạm vi rà soát & căn cứ pháp lý'), lead, specStrip))
+  page.append(elClass('header', 'page-masthead', elClass('h1', 'page-title', 'Phạm vi & văn bản luật đối chiếu'), lead))
 
-  // --- Block 1: Static 5-Second Boundary Scan (In-Scope vs. Out-of-Scope) ---
+  // --- Block 1: In-Scope vs Out-of-Scope ---
   const domainGrid = elClass('div', 'scope-domain-grid')
   for (const item of buildDomainEntries(activeRuleIds)) {
     domainGrid.append(
@@ -265,20 +233,20 @@ export function renderScopePage(ctx: InfoPageContext): HTMLElement {
     elClass(
       'div',
       'scope-entity-row',
-      el('strong', 'Doanh nghiệp (ORG)'),
-      el('span', 'Xét đầy đủ nghĩa vụ dữ liệu, hồ sơ quy mô, an ninh mạng và cấp độ hệ thống (HT01–HT03).'),
+      el('strong', 'Doanh nghiệp vừa & nhỏ'),
+      el('span', 'Áp dụng cho cả doanh nghiệp công nghệ và ngoài ngành (ưu tiên đơn vị chưa có phòng IT, pháp chế riêng).'),
     ),
     elClass(
       'div',
       'scope-entity-row',
-      el('strong', 'Hộ KD & Cá nhân / Nhóm nhỏ'),
-      el('span', 'Không áp HT01–HT03; tách câu quy mô doanh nghiệp, giữ ngoại lệ hẹp Điều 38 và rà riêng AN07.'),
+      el('strong', 'Hộ kinh doanh & nhóm nhỏ'),
+      el('span', 'Tự động bỏ qua các yêu cầu chỉ dành cho doanh nghiệp lớn, giữ ngoại lệ hẹp Điều 38 cho hộ kinh doanh.'),
     ),
     elClass(
       'div',
       'scope-entity-row',
-      el('strong', 'Giai đoạn mở beta'),
-      el('span', 'Chuẩn bị mở beta tự tắt chỉ dẫn chế tài NĐ 330/363 và ẩn câu kỳ đầu (A13, A14, N08).'),
+      el('strong', 'Giai đoạn sắp triển khai'),
+      el('span', 'Chưa gắn tra cứu mức xử phạt hành chính nếu hoạt động chưa xử lý dữ liệu khách hàng thật.'),
     ),
   )
 
@@ -286,7 +254,7 @@ export function renderScopePage(ctx: InfoPageContext): HTMLElement {
     elClass(
       'div',
       'scope-bay-head',
-      el('h2', 'Nội dung được đánh giá'),
+      elClass('h2', 'editorial-h2', 'Nội dung được rà soát'),
       elClass('span', 'scope-pill is-in', 'Trong phạm vi Phase 1'),
     ),
     domainGrid,
@@ -295,10 +263,10 @@ export function renderScopePage(ctx: InfoPageContext): HTMLElement {
   if (edition === 'core' && activeProfile?.disclosure) {
     inChildren.push(elClass('p', 'scope-core-disclosure', activeProfile.disclosure))
   }
-  const bayIn = elClass('div', 'scope-boundary-bay', ...inChildren)
+  const bayIn = elClass('div', 'editorial-bay', ...inChildren)
 
   const exclusionList = elClass('div', 'scope-exclusion-list')
-  let zExclusionText = `${scheduleZ.title} (mã ${scheduleZ.sourceId}, hiệu lực dự kiến ${zCutoffVn}) — đang ở trạng thái chờ hiệu lực và không tính vào kết quả hiện hành.`
+  let zExclusionText = `${scheduleZ.title} (mã ${scheduleZ.sourceId}, hiệu lực dự kiến ${zCutoffVn}) đang ở trạng thái chờ hiệu lực và không tính vào kết quả hiện hành.`
   guidance.excludedFromPhase1.forEach((text, index) => {
     if (text.includes('39/2026/QH16') || text.includes('mã Z')) {
       zExclusionText = text
@@ -315,39 +283,37 @@ export function renderScopePage(ctx: InfoPageContext): HTMLElement {
   const zQuietNote = elClass(
     'div',
     'scope-z-note',
-    el('strong', `Nguồn chờ hiệu lực (mã ${scheduleZ.sourceId} · ${zCutoffVn}): `),
+    el('strong', `Văn bản chờ hiệu lực (${zCutoffVn}): `),
     zExclusionText,
-    ' Lọc tab ',
-    el('strong', 'Chờ hiệu lực'),
-    ' bên dưới để xem quy tắc cổng khóa.',
   )
 
   const bayOut = elClass(
     'div',
-    'scope-boundary-bay is-tinted',
+    'editorial-bay is-tinted',
     elClass(
       'div',
       'scope-bay-head',
-      el('h2', 'Chưa đánh giá trong Phase 1'),
+      elClass('h2', 'editorial-h2', 'Nội dung chưa đánh giá'),
       elClass('span', 'scope-pill is-out', 'Ngoài phạm vi'),
     ),
     exclusionList,
     zQuietNote,
+    elClass('div', 'scope-disclaimer-plate', guidance.disclaimer),
   )
 
-  const boundaryPanel = elClass('section', 'scope-panel', elClass('div', 'scope-boundary-split', bayIn, bayOut))
-  boundaryPanel.setAttribute('aria-label', 'Đối chiếu Trong và Ngoài phạm vi')
+  const boundaryPanel = elClass('section', 'page-section scope-panel', elClass('div', 'editorial-split scope-boundary-split', bayIn, bayOut))
+  boundaryPanel.setAttribute('aria-label', 'Đối chiếu trong và ngoài phạm vi')
   page.append(boundaryPanel)
 
-  // --- Block 2: Single Interactive Centerpiece — Legal Source Directory ---
+  // --- Block 2: Filterable Legal Source Directory ---
   const sourceRows = buildSourceRows(activeSourceIds, activeRuleIds)
   const countByGroup = (group: SourceGroup) =>
     group === 'ALL' ? sourceRows.length : sourceRows.filter(r => r.group === group).length
 
   const filterSpecs: { id: SourceGroup; label: string; isZ?: boolean }[] = [
     { id: 'ALL', label: 'Tất cả' },
-    { id: 'P0', label: 'Tiêu chí nền P0' },
-    { id: 'P1', label: 'Nhánh AI P1' },
+    { id: 'P0', label: 'Nhóm nền tảng' },
+    { id: 'P1', label: 'Nhóm AI chuyên sâu' },
     { id: 'SANCTION', label: 'Tra cứu chế tài' },
     { id: 'PENDING', label: `Chờ hiệu lực · ${zCutoffVn}`, isZ: true },
   ]
@@ -387,7 +353,7 @@ export function renderScopePage(ctx: InfoPageContext): HTMLElement {
 
     if (!visible.length) {
       const msg = activeFilter === 'P1' && edition === 'core'
-        ? (activeProfile?.disclosure ?? 'Bản lõi (core) chưa bật nhóm văn bản nhánh AI P1.')
+        ? (activeProfile?.disclosure ?? 'Cấu hình hiện tại chưa bật nhóm văn bản AI chuyên sâu.')
         : 'Không có văn bản nào thuộc bộ lọc đang chọn.'
       const emptyCell = elClass('td', 'scope-empty-cell', msg)
       emptyCell.colSpan = 6
@@ -469,112 +435,49 @@ export function renderScopePage(ctx: InfoPageContext): HTMLElement {
   const headRow = el(
     'tr',
     el('th', 'Mã'),
-    el('th', 'Văn bản pháp lý & Lưu ý đối chiếu'),
+    el('th', 'Văn bản pháp lý & lưu ý đối chiếu'),
     el('th', 'Hiệu lực'),
     el('th', 'Nhóm'),
     el('th', 'Tiêu chí liên quan'),
-    el('th', 'Nguồn gốc'),
+    el('th', 'Văn bản gốc'),
   )
-  const table = elClass('table', 'scope-source-table', el('thead', headRow), tbody)
+  const table = elClass('table', 'editorial-table scope-source-table', el('thead', headRow), tbody)
   const sourcesPanel = elClass(
     'section',
-    'scope-panel',
+    'page-section scope-panel',
     elClass(
       'div',
       'scope-panel-header',
       el(
         'div',
-        el('h2', 'Danh mục văn bản pháp lý đối chiếu'),
+        elClass('h2', 'editorial-h2', 'Danh mục văn bản pháp lý đối chiếu'),
         elClass(
           'p',
-          'scope-panel-sub',
-          `Bộ lọc duy nhất của trang để tra nhanh nguồn tiêu chí P0, nhánh AI P1, nghị định chế tài và nguồn chờ hiệu lực ${scheduleZ.sourceId}. Liên kết mở tab mới · 0 gửi dữ liệu phiên.`,
+          'editorial-prose-sm',
+          'Chọn bộ lọc để xem các văn bản nền tảng, nhánh AI chuyên sâu, nghị định chế tài và luật chờ hiệu lực. Liên kết mở tab mới trên trang chính phủ.',
         ),
       ),
       filterBar,
     ),
     zBanner,
-    elClass('div', 'scope-table-wrap', table),
+    elClass('div', 'editorial-table-wrap', table),
   )
   sourcesPanel.setAttribute('aria-label', 'Danh mục văn bản pháp lý đối chiếu')
   page.append(sourcesPanel)
 
-  // --- Block 3: Quiet Closing Reference (6 Statuses + Interpretation Limits) ---
-  const statusList = elClass('div', 'scope-lower-body')
-  for (const status of STATUS_ORDER) {
-    statusList.append(
-      elClass(
-        'div',
-        'scope-status-row',
-        statusBadge(status),
-        el('p', STATUS_GUIDE[status]),
-      ),
-    )
-  }
-
-  const statusesPanel = elClass(
-    'section',
-    'scope-panel',
-    elClass(
-      'div',
-      'scope-panel-header',
-      el(
-        'div',
-        el('h2', 'Cách đọc 6 trạng thái kết quả (0% điểm số)'),
-        elClass('p', 'scope-panel-sub', 'Mỗi tiêu chí trả về đúng 1 trong 6 trạng thái dựa trên logic 3 giá trị Có / Không / Chưa rõ.'),
-      ),
-    ),
-    statusList,
-  )
-
   const primaryAction = ctx.inSession
     ? button('Quay lại khảo sát đang làm', ctx.returnToSurvey, 'primary')
-    : button('Về trang đầu & chọn luồng dữ liệu', ctx.goHome, 'primary')
+    : button('Bắt đầu tự rà soát', ctx.goHome, 'primary')
 
-  const limitsPanel = elClass(
-    'section',
-    'scope-panel',
+  page.append(
     elClass(
       'div',
-      'scope-panel-header',
-      el(
-        'div',
-        el('h2', 'Giới hạn khi diễn giải kết quả'),
-        elClass('p', 'scope-panel-sub', 'Ranh giới giữa tự đánh giá logic và thẩm định thực tế.'),
-      ),
-    ),
-    elClass(
-      'div',
-      'scope-lower-body',
-      elClass(
-        'div',
-        'scope-limit-item',
-        el('strong', 'Không thay chứng nhận tuân thủ hay tư vấn pháp lý'),
-        el('span', '18 nhóm định lý Lean 4 kiểm chứng tính nhất quán quy tắc, không thay luật sư xác nhận cách hiểu luật.'),
-      ),
-      elClass(
-        'div',
-        'scope-limit-item',
-        el('strong', 'Mỗi lượt chỉ xét một luồng dữ liệu cụ thể'),
-        el('span', 'Sản phẩm có nhiều luồng (đăng nhập, prompt AI, log hành vi) cần đánh giá và lưu PDF riêng từng lượt.'),
-      ),
-      elClass(
-        'div',
-        'scope-limit-item',
-        el('strong', 'Không kiểm tra mã nguồn, BaaS hay hồ sơ thật'),
-        el('span', 'Mọi kết luận chỉ phản ánh đáp án bạn tự khai và lưu trong bộ nhớ RAM của tab hiện tại.'),
-      ),
-      elClass('div', 'scope-disclaimer-plate', guidance.disclaimer),
-      elClass(
-        'div',
-        'scope-bottom-actions',
-        primaryAction,
-        button('Giới thiệu & Lean 4', () => ctx.openPage('about')),
-        button('Minh bạch & Phiên bản', () => ctx.openPage('transparency')),
-      ),
+      'page-cta-bar',
+      primaryAction,
+      button('Cách làm & bảo mật', () => ctx.openPage('method')),
+      button('Liên hệ & góp ý', () => ctx.openPage('contact')),
     ),
   )
 
-  page.append(elClass('div', 'scope-lower-grid', statusesPanel, limitsPanel))
   return page
 }

@@ -1100,17 +1100,19 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       expect(t101Links).toHaveLength(12)
       expect(t101Links).not.toContain('https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-330-2026-nd-cp-470339.htm')
 
-      // Check 5 info pages on full (Scope 14+Z, Transparency 49/74/14, Contact mailto) while preserving RAM session
-      for (const pageId of ['about', 'scope', 'privacy', 'transparency', 'contact'] as const) {
+      // Check consolidated info pages on full (Scope 14+Z, Method/Audit 49/74/14, Contact mailto) while preserving RAM session
+      for (const pageId of ['scope', 'method', 'transparency', 'contact'] as const) {
         await fullPage.locator(`footer [data-page="${pageId}"]`).click()
         await pwExpect(fullPage.locator('#session-bar')).toBeVisible()
         if (pageId === 'scope') {
-          await pwExpect(fullPage.locator('.scope-spec-strip')).toContainText('49 tiêu chí · 74 câu · 14 nguồn')
+          await pwExpect(fullPage.locator('.scope-page')).toContainText('49 tiêu chí')
+          await pwExpect(fullPage.locator('.scope-page')).toContainText('74 câu hỏi')
+          await pwExpect(fullPage.locator('.scope-page')).toContainText('14 văn bản pháp luật')
         }
         if (pageId === 'transparency') {
-          await pwExpect(fullPage.locator('.tr-sheet')).toContainText('49 tiêu chí · 74 câu · 14 nguồn')
-          await pwExpect(fullPage.locator('.tr-sheet')).toContainText('build/full')
-          await pwExpect(fullPage.locator('.tr-sheet')).not.toContainText('preview=true')
+          await pwExpect(fullPage.locator('#audit-release')).toContainText('49 tiêu chí · 74 câu · 14 nguồn')
+          await pwExpect(fullPage.locator('#audit-release')).toContainText('build/full')
+          await pwExpect(fullPage.locator('#audit-release')).not.toContainText('preview=true')
         }
       }
       await fullPage.locator('#session-return').click()
@@ -1179,7 +1181,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         // Cut network completely after HOME is ready
         await context.setOffline(true)
 
-        for (const pId of ['about', 'scope', 'privacy', 'transparency', 'contact'] as const) {
+        for (const pId of ['scope', 'method', 'transparency', 'contact'] as const) {
           await page.locator(`footer [data-page="${pId}"]`).click()
           await assertCleanStorageAndUrl(page, srv.url)
         }
@@ -1392,7 +1394,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         )
         expect(resOverflow, `REPORT horizontal overflow at ${vp.label}`).toBe(true)
 
-        for (const pId of ['about', 'scope', 'privacy', 'transparency', 'contact'] as const) {
+        for (const pId of ['scope', 'method', 'transparency', 'contact'] as const) {
           await vpPage.locator(`footer [data-page="${pId}"]`).click()
           const pageOverflow = await vpPage.evaluate(
             () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,

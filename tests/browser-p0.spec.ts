@@ -241,6 +241,8 @@ test('static dist headers, core edition metadata, CSP connect-src block, and pro
   }
 
   await expect(page.locator('#brand-badge')).toHaveText('Bản thử nội bộ · core')
+  await expect(page.locator('#brand-home')).toContainText('Qoreveil')
+  await expect(page.locator('#brand-home')).toContainText('Luật Tân Sơn')
   await expect(page.locator('.home-view')).toContainText('44 tiêu chí')
 
   // Verify CSP connect-src 'none' blocks same-origin and cross-origin fetch()
@@ -578,8 +580,8 @@ test('zero network requests after HOME, empty Web Storage/cookie/URL, and pagehi
   expect(await completeSurvey(page, t01.answers)).toBe('REPORT')
   await assertCleanStorageAndUrl(page, expectedBase)
 
-  // Visit all 5 info pages while preserving session, then return
-  for (const pageId of ['about', 'scope', 'privacy', 'transparency', 'contact'] as const) {
+  // Visit consolidated info pages while preserving session, then return
+  for (const pageId of ['scope', 'method', 'transparency', 'contact'] as const) {
     await page.locator(`footer [data-page="${pageId}"]`).click()
     await assertCleanStorageAndUrl(page, expectedBase)
   }
@@ -619,13 +621,13 @@ test('WEB04 progress indicator (Bước X/7 · Câu k/N) and missing-answer vali
   await page.locator('#start').click()
 
   await expect(page.locator('h1.step-title')).toHaveText('Bước 1/7 · Phạm vi')
-  await expect(page.locator('#sheet-coord')).toHaveText('BƯỚC 01 / 07 · ĐÃ TRẢ LỜI 0/1 CÂU')
+  await expect(page.locator('#sheet-coord')).toHaveText('Đã trả lời 0/1 câu')
   await expect(page.locator('#cal-ratio-badge')).toHaveText('0 / 1')
   await expect(page.locator('#S01 .q-pos-badge')).toHaveText('Câu 1/1')
 
   // Answering S01=Y dynamically unlocks S02..S04 -> 1/4
   await selectQuestionOption(page, 'S01', 'Y')
-  await expect(page.locator('#sheet-coord')).toHaveText('BƯỚC 01 / 07 · ĐÃ TRẢ LỜI 1/4 CÂU')
+  await expect(page.locator('#sheet-coord')).toHaveText('Đã trả lời 1/4 câu')
   await expect(page.locator('#cal-ratio-badge')).toHaveText('1 / 4')
   await expect(page.locator('#S01 .q-pos-badge')).toHaveText('Câu 1/4')
   await expect(page.locator('#S04 .q-pos-badge')).toHaveText('Câu 4/4')
@@ -734,7 +736,7 @@ test('WEB04 glossary popovers via hover, click, keyboard (Enter/Esc) and 320px z
 
   // Also check 320px overflow across info pages and results
   await page.setViewportSize({ width: 320, height: 640 })
-  for (const pId of ['about', 'scope', 'privacy', 'transparency', 'contact'] as const) {
+  for (const pId of ['scope', 'method', 'transparency', 'contact'] as const) {
     await page.locator(`footer [data-page="${pId}"]`).click()
     const ok = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
     expect(ok, `overflow on info page ${pId}`).toBe(true)
@@ -743,7 +745,7 @@ test('WEB04 glossary popovers via hover, click, keyboard (Enter/Esc) and 320px z
   expect(guard.errors).toEqual([])
 })
 
-test('WEB05 5 info pages preserve URL & RAM survey, contact mailto composer + copy + pagehide reset', async ({ page, context, baseURL }) => {
+test('WEB05 consolidated info pages preserve URL & RAM survey, contact mailto composer + copy + pagehide reset', async ({ page, context, baseURL }) => {
   const guard = attachErrorGuards(page)
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await gotoHome(page)
@@ -758,17 +760,19 @@ test('WEB05 5 info pages preserve URL & RAM survey, contact mailto composer + co
   await page.locator('#sheet-next-btn').click()
   await selectQuestionOption(page, 'D01', 'OWNER')
 
-  const expectedTitles: Record<'about' | 'scope' | 'privacy' | 'transparency' | 'contact', string> = {
-    about: 'Giới thiệu về Tuân thủ số',
-    scope: 'Phạm vi rà soát & căn cứ pháp lý',
-    privacy: 'Quyền riêng tư & Ranh giới dữ liệu',
-    transparency: 'Minh bạch & Phiên bản',
-    contact: 'Liên hệ & Góp ý',
+  const expectedTitles: Record<'scope' | 'method' | 'transparency' | 'contact', string> = {
+    scope: 'Phạm vi & văn bản luật đối chiếu',
+    method: 'Cách làm & bảo mật dữ liệu',
+    transparency: 'Cách làm & bảo mật dữ liệu',
+    contact: 'Liên hệ & góp ý',
   }
 
-  for (const pageId of ['about', 'scope', 'privacy', 'transparency', 'contact'] as const) {
+  for (const pageId of ['scope', 'method', 'transparency', 'contact'] as const) {
     await page.locator(`footer [data-page="${pageId}"]`).click()
     await expect(page.locator('h1')).toHaveText(expectedTitles[pageId])
+    if (pageId === 'transparency') {
+      await expect(page.locator('#audit-release')).toHaveAttribute('open', '')
+    }
     await expect(page.locator('#session-bar')).toBeVisible()
     await expect(page.locator('#session-bar-text')).toContainText('Đang tạm rời khảo sát · Bước 2/7')
     await expect(page.locator('#session-return')).toHaveText('Quay lại khảo sát đang làm')

@@ -5,6 +5,7 @@ import { openFindings } from '../report'
 import { question } from '../session'
 import type { Finding, Report, Status } from '../types'
 import { button, details, el, elClass, scrollBehavior, source, statusBadge, svgIcon, type IconName } from './dom'
+import { friendlyFlowTitle, friendlyStageChip, PRACTICAL_ROLE_GROUPS } from './friendly-copy'
 import { annotateText } from './glossary'
 
 const TOPICS: Record<string, string> = {
@@ -143,11 +144,49 @@ function renderCriterionCard(f: Finding, edit: (id: string) => void, expandedByD
   return box
 }
 
+function overviewExecSummary(counts: Record<Status, number>): string {
+  const attention = counts.GAP + counts.REVIEW + counts.UNKNOWN
+  if (!attention) {
+    return 'Không có mục nào đang thiếu hoặc cần rà thêm theo thông tin bạn đã khai. Bấm vào từng thẻ số bên dưới để xem chi tiết.'
+  }
+  const parts: string[] = []
+  if (counts.GAP > 0) parts.push(`${counts.GAP} việc cần xử lý`)
+  if (counts.REVIEW > 0) parts.push(`${counts.REVIEW} mục cần hỏi thêm chuyên môn`)
+  if (counts.UNKNOWN > 0) parts.push(`${counts.UNKNOWN} mục còn thiếu thông tin`)
+  return `Ghi nhận ${parts.join(', ')}. Bấm vào từng thẻ số bên dưới để lọc nhanh danh sách.`
+}
+
+function renderPracticalRoleGuide(): HTMLElement {
+  const grid = elClass(
+    'div',
+    'role-guide-grid',
+    ...PRACTICAL_ROLE_GROUPS.map(group =>
+      elClass(
+        'div',
+        'role-guide-col',
+        el('h4', group.title),
+        elClass('p', 'role-guide-maps', `Ứng với vai trò: ${group.mapsTo}`),
+        el('p', group.detail),
+      ),
+    ),
+  )
+  return elClass(
+    'section',
+    'role-guide-card',
+    elClass(
+      'div',
+      'role-guide-head',
+      el('h3', 'Cách chia việc nếu đơn vị không có phòng IT hay pháp chế riêng'),
+      el('p', 'Các tên gọi vai trò trong từng tiêu chí được gom về 3 đầu mối xử lý thực tế:'),
+    ),
+    grid,
+  )
+}
+
 export function results(report: Report, edit: (id: string) => void, current: () => boolean) {
   const { findings, counts, firstThree, stage } = report
-  const flow = guidance.flows.find(f => f.id === report.flowKind)
   const created = new Date(report.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-  const editionLabel = report.edition === 'core' ? 'Cấu hình lõi (core)' : 'Cấu hình đầy đủ (full)'
+  const editionLabel = report.edition === 'core' ? 'Danh mục cơ bản' : 'Danh mục mở rộng AI'
 
   const byTopic = new Map(policy.rules.map(r => [r.id, r.topic]))
   const open = openFindings(findings)
@@ -155,7 +194,6 @@ export function results(report: Report, edit: (id: string) => void, current: () 
 
   const shell = elClass('div', 'results-shell')
 
-  // Forward declarations for cross-tier jump & filtering
   const topicSelect = selectField('Chủ đề', TOPICS)
   const statusSelect = selectField('Trạng thái', policy.statusLabels)
   const countButtons: HTMLButtonElement[] = []
@@ -210,7 +248,6 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   }
 
   function printAll() {
-    // Print the complete snapshot even when a filter or collapsed cards are active.
     const snapshot = shell.cloneNode(true) as HTMLElement
     for (const c of snapshot.querySelectorAll('.count-card.is-active')) c.classList.remove('is-active')
     const cards = snapshot.querySelector('[data-cards]')!
@@ -220,20 +257,19 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     try { window.print() } finally { snapshot.replaceWith(shell) }
   }
 
-  // =========================================================
-  // TẦNG 1 — Tổng quan kết quả (Hồ sơ, 6 thẻ số đếm, Xuất PDF & Sửa)
-  // =========================================================
+  // Overview + 6 Status Cards + Export & Edit
   const overviewTop = elClass(
     'div',
     'overview-top',
-    elClass('div', 'overview-meta', `${report.release} · ${created} (giờ Việt Nam)`),
+    elClass('div', 'overview-meta', `${created} (giờ Việt Nam) · ${report.release}`),
     el('h1', 'Kết quả tự đánh giá'),
+    elClass('p', 'overview-exec-summary', overviewExecSummary(counts)),
     elClass(
       'div',
       'overview-chips',
-      elClass('span', 'overview-chip', flow?.label ?? 'Hoạt động đang xét'),
+      elClass('span', 'overview-chip', friendlyFlowTitle(report.flowKind)),
       elClass('span', 'overview-chip', guidance.entityLabels[report.entityKind]),
-      elClass('span', 'overview-chip', guidance.stageLabels[stage]),
+      elClass('span', 'overview-chip', friendlyStageChip(stage)),
       elClass('span', 'overview-chip', `${editionLabel} · ${findings.length} tiêu chí`),
     ),
   )
@@ -280,13 +316,11 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   tier1.dataset.tier = '1'
   shell.append(tier1)
 
-  // =========================================================
-  // TẦNG 2 — Các vấn đề cần lưu ý (SC01, Câu Chưa rõ, Lưu ý ngữ cảnh, Phạm vi)
-  // =========================================================
+  // Notices, Unknowns, Practical Role Guide & Scope Details
   const tier2 = elClass(
     'section',
     'tier-block',
-    elClass('h2', 'tier-heading', elClass('span', 'tier-index', 'Tầng 2'), el('span', 'Các vấn đề cần lưu ý')),
+    elClass('h2', 'tier-heading', 'Lưu ý quan trọng & cách phân việc'),
   )
   tier2.dataset.tier = '2'
 
@@ -314,21 +348,19 @@ export function results(report: Report, edit: (id: string) => void, current: () 
           'unknown-card',
           el('h3', `${q.id} · ${q.title}`),
           el('p', annotateText(q.help)),
-          el('p', el('strong', 'Tiêu chí bị ảnh hưởng: '), affected.map(f => f.id).join(', ')),
-          button(`Sửa ${q.id}`, () => edit(q.id), 'btn-sm'),
+          el('p', el('strong', 'Tiêu chí liên quan: '), affected.map(f => f.id).join(', ')),
+          button(`Bổ sung ${q.id}`, () => edit(q.id), 'btn-sm'),
         ),
       )
     }
-    tier2.append(el('h3', `Câu đang chọn “Chưa rõ” (${counts.UNKNOWN} tiêu chí thiếu dữ kiện)`), unknownGrid)
+    tier2.append(el('h3', `Câu đang chọn "Chưa rõ" (${counts.UNKNOWN} tiêu chí thiếu dữ kiện)`), unknownGrid)
   }
+
+  tier2.append(renderPracticalRoleGuide())
 
   const callouts = elClass('div', 'callout-stack')
   if (stage !== 'LIVE') {
     callouts.append(elClass('div', 'context-callout is-caution', el('p', annotateText(guidance.preBetaSanctionNote))))
-  }
-  const roleNote = guidance.smallTeamRoleNote
-  if (roleNote.appliesToEntities.includes(report.entityKind)) {
-    callouts.append(elClass('div', 'context-callout', el('p', annotateText(roleNote.body))))
   }
   if (report.edition === 'core') {
     callouts.append(elClass('div', 'context-callout', el('p', profiles.core.disclosure)))
@@ -355,9 +387,7 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   tier2.append(scopeDetails)
   shell.append(tier2)
 
-  // =========================================================
-  // TẦNG 3 — Những việc nên ưu tiên (firstThree)
-  // =========================================================
+  // Top 3 Priorities
   if (firstThree.length) {
     const priorityGrid = elClass('div', 'priority-grid')
     firstThree.forEach((id, idx) => {
@@ -376,10 +406,13 @@ export function results(report: Report, edit: (id: string) => void, current: () 
       )
     })
 
+    const priorityTitle = stage === 'PRE_BETA'
+      ? '3 việc nên hoàn tất trước khi triển khai'
+      : '3 việc nên ưu tiên xử lý trước'
     const tier3 = elClass(
       'section',
       'tier-block',
-      elClass('h2', 'tier-heading', elClass('span', 'tier-index', 'Tầng 3'), el('span', guidance.priorityHeadings[stage])),
+      elClass('h2', 'tier-heading', priorityTitle),
       el('p', 'Thứ tự gợi ý của công cụ, không ấn định thời hạn pháp luật.'),
       priorityGrid,
     )
@@ -387,9 +420,7 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     shell.append(tier3)
   }
 
-  // =========================================================
-  // TẦNG 4 — Danh sách tiêu chí chi tiết (Mặc định thu gọn + Lọc + Mở/Thu tất cả)
-  // =========================================================
+  // Filterable Criteria Accordion List
   const expandAllBtn = button('Mở rộng tất cả', () => {
     for (const d of cardsContainer.querySelectorAll<HTMLDetailsElement>('details.rule-card')) d.open = true
   }, 'btn-sm')
@@ -417,7 +448,7 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   const tier4 = elClass(
     'section',
     'tier-block',
-    elClass('h2', 'tier-heading', elClass('span', 'tier-index', 'Tầng 4'), el('span', 'Danh sách tiêu chí chi tiết')),
+    elClass('h2', 'tier-heading', 'Chi tiết toàn bộ tiêu chí đối chiếu'),
     toolbar,
     countStatus,
     cardsContainer,

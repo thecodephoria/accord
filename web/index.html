@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Tuân thủ số · Tự đánh giá</title>
+  <title>Tuân thủ số · Qoreveil × Luật Tân Sơn</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/src/styles/app.css">
   <script type="module" src="/src/ui/app.ts"></script>
@@ -14,27 +14,28 @@
   <header class="site-header">
     <div class="wrap header-bar">
       <div class="brand-cluster">
-        <button id="brand-home" class="brand-btn" type="button" aria-label="Tuân thủ số — Về trang đầu">
-          <svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
-            <path d="M14 2.5 24.5 19.5 14 25.5 3.5 19.5Z" fill="none" stroke="#0B1526" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M14 2.5 24.5 19.5 14 16Z" fill="#1B3BC8" opacity=".18"/>
+        <button id="brand-home" class="brand-btn" type="button" aria-label="Tuân thủ số, sản phẩm của Qoreveil và Luật Tân Sơn. Về trang đầu">
+          <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+            <path d="M14 2.5 24.5 19.5 14 25.5 3.5 19.5Z" fill="none" stroke="#151922" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M14 2.5 24.5 19.5 14 16Z" fill="#1B3BC8" opacity=".16"/>
             <path d="M14 2.5v23M3.5 19.5 14 16l10.5 3.5" fill="none" stroke="#1B3BC8" stroke-width="1.6" stroke-linejoin="round"/>
           </svg>
-          <span class="brand-name">Tuân thủ số</span>
+          <span class="brand-lockup">
+            <span class="brand-name">Tuân thủ số</span>
+            <span class="brand-cobrand"><span class="cobrand-name">Qoreveil</span><span class="cobrand-sep" aria-hidden="true">×</span><span class="cobrand-name">Luật Tân Sơn</span></span>
+          </span>
         </button>
-        <span id="brand-badge" class="brand-badge">Bản thử nội bộ</span>
       </div>
       <nav class="site-nav" aria-label="Điều hướng chính">
-        <button type="button" data-page="about">Giới thiệu</button>
-        <button type="button" data-page="scope">Phạm vi</button>
-        <button type="button" data-page="privacy">Quyền riêng tư</button>
-        <button type="button" data-page="transparency">Minh bạch</button>
+        <button type="button" id="nav-home" class="nav-home-btn" aria-current="page">Tự rà soát</button>
+        <button type="button" data-page="scope">Phạm vi &amp; văn bản luật</button>
+        <button type="button" data-page="method">Cách làm &amp; bảo mật</button>
         <button type="button" data-page="contact">Liên hệ</button>
       </nav>
-      <div class="ram-pill" aria-label="Xử lý hoàn toàn trong bộ nhớ trình duyệt, không kết nối mạng">
+      <button type="button" id="header-privacy-btn" class="ram-pill" data-page="privacy" aria-label="Không lưu dữ liệu, xử lý ngay trên máy bạn. Xem chi tiết bảo mật">
         <span class="ram-dot" aria-hidden="true"></span>
-        <span>100% RAM · 0 kết nối mạng</span>
-      </div>
+        <span>Không lưu dữ liệu · Chạy trên máy bạn</span>
+      </button>
     </div>
   </header>
 
@@ -58,15 +59,19 @@
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <div class="footer-meta">
-        <span class="footer-credit">Sản phẩm hợp tác của <strong>Qoreveil</strong> × <a class="footer-ext-link" href="https://thuvienphapluat.vn/ma-so-thue/cong-ty-tnhh-luat-tan-son-mst-0109413968.html" target="_blank" rel="noopener noreferrer" title="Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên">Công ty TNHH Luật Tân Sơn</a> · Tác giả <a class="footer-ext-link" href="https://www.linkedin.com/in/manhnv/" target="_blank" rel="noopener noreferrer" title="Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên">Mạnh Nguyễn</a></span>
-        <span id="version" class="footer-version"></span>
-        <span class="footer-disclaimer">Chỉ dùng để tự đánh giá, không thay thế tư vấn pháp lý.</span>
+        <div class="footer-cobrand">
+          <span class="footer-credit">Sản phẩm hợp tác của <strong>Qoreveil</strong> <span class="cobrand-sep" aria-hidden="true">×</span> <a class="footer-ext-link" href="https://thuvienphapluat.vn/ma-so-thue/cong-ty-tnhh-luat-tan-son-mst-0109413968.html" target="_blank" rel="noopener noreferrer" title="Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên">Công ty TNHH Luật Tân Sơn</a> · Khởi xướng bởi <a class="footer-ext-link" href="https://www.linkedin.com/in/manhnv/" target="_blank" rel="noopener noreferrer" title="Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên">Mạnh Nguyễn</a></span>
+        </div>
+        <div class="footer-submeta">
+          <span id="brand-badge" class="brand-badge">Bản thử nội bộ</span>
+          <span id="version" class="footer-version"></span>
+          <span class="footer-disclaimer">Chỉ dùng để tự rà soát, không thay thế tư vấn pháp lý.</span>
+        </div>
       </div>
-      <nav class="footer-nav" aria-label="Tất cả trang thông tin">
-        <button type="button" data-page="about">Giới thiệu</button>
-        <button type="button" data-page="scope">Phạm vi</button>
-        <button type="button" data-page="privacy">Quyền riêng tư</button>
-        <button type="button" data-page="transparency">Minh bạch &amp; Phiên bản</button>
+      <nav class="footer-nav" aria-label="Trang thông tin">
+        <button type="button" data-page="scope">Phạm vi &amp; văn bản luật</button>
+        <button type="button" data-page="method">Cách làm &amp; bảo mật</button>
+        <button type="button" data-page="transparency">Hồ sơ kiểm chứng kỹ thuật</button>
         <button type="button" data-page="contact">Liên hệ</button>
       </nav>
     </div>

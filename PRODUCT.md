@@ -8,15 +8,17 @@ web
 
 ## Users
 
-Two primary blocks in Vietnam, across five roles:
-- **Solo builders, vibe-coding small teams (2–5 people), and household businesses** preparing to open beta (`PRE_BETA`) or already serving real users (`LIVE`) with apps built on BaaS, cloud, and third-party AI APIs. They need to know what must be fixed before launch versus what applies once live, without being misclassified under enterprise-only obligations or misled about legal exemptions.
-- **Vietnamese tech enterprises** (founders/COOs, CTOs/data engineers, legal/DPO leads) operating live digital products (`LIVE`). They need prioritized next actions, exact legal citations, evidence checklists, and traceable reasoning for a specific data flow.
+Primary audience in Vietnam (prioritizing organizations without internal IT or legal departments):
+- **Small and medium enterprises (both non-tech and tech SMEs)** and **household businesses** operating everyday digital workflows (customer lists, sales/CRM software, ads analytics, cloud drives, AI tools) or preparing to launch digital channels without dedicated IT, security, or legal staff.
+- **Solo builders and small vibe-coding teams (2–5 people)** preparing to launch beta (`PRE_BETA`) or running live products (`LIVE`) on BaaS, cloud, and AI APIs.
+
+Enterprises that already have dedicated IT/security and legal departments are not the primary UX target, though they may use the tool and its technical verification dossier as a reference.
 
 ## Product Purpose
 
-**Tuân thủ số** ("Tự đánh giá tuân thủ số") is a free, Vietnamese-language, browser-only self-assessment tool for digital compliance in Vietnam (digital data, personal data protection, cloud/AI, cross-border transfer, cybersecurity, and information systems). In a single session covering one concrete data flow, a user answers only the branch-relevant questions across up to 7 steps and receives a structured, traceable action report plus a locally generated A4 PDF.
+**Tuân thủ số** (a collaboration by **Qoreveil × Công ty TNHH Luật Tân Sơn**, initiated by Mạnh Nguyễn) is a free, Vietnamese-language, browser-only self-assessment tool for digital compliance in Vietnam (digital data, personal data protection, cloud/AI, cross-border transfer, cybersecurity, and information systems). In a single session covering one everyday data activity, a user answers only the branch-relevant questions across up to 7 steps and receives a structured, actionable report split across practical owners plus a locally generated A4 PDF.
 
-Success means a product owner, solo builder, CTO, or legal reviewer finishes a realistic scenario within 10 minutes without external explanation, understands the top 3 priorities and their legal basis, distinguishes build-time AI coding from runtime AI data processing, and never mistakes the report for official certification or legal advice.
+Success means an SME owner, household business operator, or product builder finishes a realistic scenario within 10 minutes without legal or IT jargon barriers, understands the top 3 priorities and who handles each item, distinguishes build-time AI coding from runtime AI data processing, and never mistakes the report for official certification or legal advice.
 
 ## Positioning
 
@@ -26,12 +28,12 @@ Every legal rule is formally modeled and mathematically proven in **Lean 4** (18
 
 - Used before launching a beta product (`PRE_BETA`) or while auditing an active digital service (`LIVE`) in Vietnam.
 - Each assessment covers one homogeneous data flow (`CONTENT`, `ACCOUNT`, `LOG`, or `OTHER`); users with multiple flows export a PDF for one flow, then clear the session and assess the next.
-- Accompanying artifacts include an offline-generated A4 PDF report (`pdf-lib`), official Vietnamese legal source links (11–14 enacted laws/decrees plus 1 tracked upcoming law `Z`), and 5 transparency/information pages (About & Vision including Lean 4, Scope, Privacy, Transparency & Versioning, Contact via local `mailto:`).
+- Accompanying artifacts include an offline-generated A4 PDF report (`pdf-lib`), official Vietnamese legal source links (11–14 enacted laws/decrees plus 1 tracked upcoming law `Z`), and 3 consolidated information pages (`Phạm vi & văn bản luật`, `Cách làm & bảo mật` with a collapsible specialist technical dossier, and `Liên hệ` via local `mailto:`).
 - Currently in internal draft release (`vn-2026.12.14-draft.4`, `state=draft`, `reviewed=false`) awaiting legal review sign-off before public launch.
 
 ## Capabilities and Constraints
 
-- **Pure UI scope for Wave 3.5 (`WEB04`):** Redesign homepage, visual system & subtle motion (`prefers-reduced-motion`), single-URL full-page SPA navigation preserving RAM state across info pages, dynamic step/question progress (`Câu k/N`) with inline missing-answer validation & smooth scroll, DOM-only keyword emphasis and interactive legal/technical term glossary (`glossary.ts`, hover/tap/keyboard), and a 4-tier Results page (Overview + 6 status counts + Export/Edit → Alerts/Unknowns/Context notes → Top 3 Priorities → Collapsible filterable criteria list with `printAll()` expansion).
+- **Warm Editorial Advisory UI redesign (ADR-003):** Clean, warm-paper (`#f8f8f6`) editorial design prioritizing plain Vietnamese business copy on the surface while preserving a collapsible specialist verification dossier (`Lean 4 L1–L18`, `SHA-256`, lifecycle register, 118-row review ledger); unified single-URL SPA navigation across `Tự rà soát`, `Phạm vi & văn bản luật`, `Cách làm & bảo mật`, and `Liên hệ` preserving RAM state; clean 7-step progress sidebar (`Câu k/N`) with plain-language inline helpers and DOM glossary popovers; executive Results page without technical tier badges or `%` scores, including universal 3-owner guidance and PDF/print primary export actions.
 - **Strict technical invariants (never break):**
   - Do not modify `policy/*`, `data/*`, `fixtures/*.json`, `web/public/_headers`, or evaluation logic in `web/src/{gate,lookup,session,report,guidance}.ts`.
   - 100% RAM-only, 1 fixed URL (no query/hash routing), zero network after boot (`connect-src 'none'`), zero `localStorage`/`sessionStorage`/`IndexedDB`/cookies/service workers.
@@ -44,10 +46,9 @@ Every legal rule is formally modeled and mathematically proven in **Lean 4** (18
 
 ## Brand Commitments
 
-- Product name: **Tuân thủ số** (with internal status label **Bản thử nội bộ** while in draft).
-- Tone & aesthetic constraint from user brief: **clean, minimal, refined/premium, and trustworthy** (*sạch sẽ, tối giản, cao cấp và tin cậy*).
-- Previous teal palette (`#006e60`), `#f6f9f7` paper ground, and shield SVG mark are **not** binding; the redesign is free to replace the visual palette and brand mark while preserving high clarity across the 6 semantic status states.
-- Homepage first viewport must clearly differentiate the two primary usage contexts (**Vibe-coding / small teams preparing for beta** vs **Enterprises operating live**) before the user selects a data flow and starts.
+- Product name: **Tuân thủ số** · **Qoreveil × Luật Tân Sơn** (with quiet draft status badge `#brand-badge` in footer while in draft).
+- Tone & aesthetic constraint from user brief: **friendly, clean, refined, and trustworthy** (*thân thiện, cao cấp và sạch sẽ*) under a *Warm Editorial Advisory* aesthetic (`#f8f8f6` paper ground, `#ffffff` cards, `#1b3bc8` indigo accent).
+- Homepage focuses immediately on selecting one everyday data activity (with parallel examples for non-tech SMEs/household businesses and product builders), without non-selectable comparison tabs or dark technical spec tickets.
 
 ## Evidence on Hand
 

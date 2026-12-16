@@ -4,6 +4,7 @@ import { makeMarkdown } from '../markdown'
 import { openFindings } from '../report'
 import type { Report } from '../types'
 import { button, details, el, elClass, svgIcon } from './dom'
+import { friendlyFlowTitle } from './friendly-copy'
 
 // Load once during BOOT so a missing PDF module still leaves local printing available.
 export const pdfReady = import('../pdf').then(module => module.makePdf, () => undefined)
@@ -28,7 +29,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   const mdFilename = 'tu-danh-gia-' + dateStamp + '.md'
   const openCount = openFindings(report.findings).length
   const priorityCount = report.firstThree.length
-  const flowLabel = guidance.flows.find(f => f.id === report.flowKind)?.label ?? 'Hoạt động đang xét'
+  const flowLabel = friendlyFlowTitle(report.flowKind)
   const entityLabel = guidance.entityLabels[report.entityKind]
   const stageLabel = guidance.stageLabels[report.stage]
   const sc01Active = report.findings.some(f => f.id === 'SC01' && (f.status === 'REVIEW' || f.status === 'GAP'))
@@ -38,15 +39,23 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   status.setAttribute('aria-live', 'polite')
 
   const download = button('Tải PDF', save, 'primary')
-  const downloadMd = button('Tải Markdown (.md)', saveMarkdown)
+  const print = button('In để lưu PDF', () => { if (current()) printAll() })
   const open = el('a', svgIcon('external', 'icon icon-xs'), el('span', 'Mở PDF để lưu'))
   open.className = 'btn export-open-link'
   open.target = '_blank'
   open.rel = 'noopener noreferrer'
   open.hidden = true
   open.onclick = () => current()
-  const print = button('In để lưu PDF', () => { if (current()) printAll() })
-  const actions = elClass('div', 'actions export-actions', download, downloadMd, open, print)
+  const actions = elClass('div', 'actions export-actions', download, print, open)
+
+  const downloadMd = button('Tải Markdown (.md)', saveMarkdown, 'btn-sm btn-ghost export-md-btn')
+  const mdRow = elClass(
+    'div',
+    'export-md-row',
+    elClass('span', 'export-md-label', 'Định dạng văn bản cho công cụ AI / kỹ thuật:'),
+    downloadMd,
+    elClass('span', 'export-mono export-md-name', mdFilename),
+  )
 
   async function saveMarkdown() {
     if (downloadMd.disabled || !current()) return
@@ -149,12 +158,13 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     'export-card',
     head,
     actions,
+    mdRow,
     status,
     preview,
     elClass(
       'p',
       'export-security-note',
-      'Hãy lưu báo cáo trước khi chuyển luồng. Xóa phiên không xóa tệp đã lưu hoặc bản đồng bộ trên thiết bị.',
+      'Hãy lưu báo cáo trước khi chuyển sang hoạt động khác. Xóa phiên không xóa tệp đã lưu hoặc bản đồng bộ trên thiết bị.',
     ),
   )
   card.setAttribute('aria-label', 'Xuất báo cáo PDF')

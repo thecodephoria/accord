@@ -3,7 +3,8 @@ import { evaluate } from '../report'
 import { change, issues, label, normalize, question, startClock } from '../session'
 import type { FlowKind, Report, Step } from '../types'
 import { button, details, el, elClass, radio, scrollBehavior, source, svgIcon } from './dom'
-import { renderAboutPage, renderContactPage } from './about-contact'
+import { renderContactPage } from './about-contact'
+import { friendlyFlowTitle, PLAIN_QUESTION_NOTES } from './friendly-copy'
 import { annotateText, closeGlossaryPopover, createTermChip, extractGlossaryEntries, type GlossaryEntry } from './glossary'
 import { home, type InfoPageId } from './home'
 import { cancelExport, pdfReady } from './export'
@@ -31,7 +32,9 @@ const sessionBar = document.querySelector<HTMLElement>('#session-bar')!
 const sessionBarText = document.querySelector<HTMLElement>('#session-bar-text')!
 const sessionReturnBtn = document.querySelector<HTMLButtonElement>('#session-return')!
 const brandHomeBtn = document.querySelector<HTMLButtonElement>('#brand-home')!
-const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-page]'))
+const navHomeBtn = document.querySelector<HTMLButtonElement>('#nav-home')
+const pageActionButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-page]'))
+const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.site-nav [data-page], .footer-nav [data-page]'))
 const siteHeader = document.querySelector<HTMLElement>('.site-header')
 
 function syncHeaderHeight() {
@@ -105,7 +108,7 @@ function renderNotice(ephemeral = '') {
   const parts = [
     ephemeral,
     expiryWarned
-      ? 'Phiên làm việc sẽ tự đóng sau tối đa 15 phút nữa (giới hạn 480 phút trong RAM). Hãy xuất PDF để lưu lại kết quả.'
+      ? 'Phiên làm việc sẽ tự đóng sau tối đa 15 phút nữa (giới hạn 480 phút trên trình duyệt). Hãy tải PDF để lưu lại kết quả.'
       : '',
   ].filter(Boolean)
   if (parts.length) notice.textContent = parts.join(' ')
@@ -118,8 +121,15 @@ function syncUrgentVisibility(viewMode: 'HOME' | 'INFO' | 'FORM' | 'SUMMARY' | '
 }
 
 function updateNavActive(pageId: InfoPageId | null) {
+  const canonical: InfoPageId | null =
+    pageId === 'about' || pageId === 'privacy' || pageId === 'transparency' ? 'method' : pageId
+  if (navHomeBtn) {
+    if (pageId === null) navHomeBtn.setAttribute('aria-current', 'page')
+    else navHomeBtn.removeAttribute('aria-current')
+  }
   for (const btn of navButtons) {
-    const isCurrent = pageId !== null && btn.dataset.page === pageId
+    const target = btn.dataset.page
+    const isCurrent = pageId !== null && (target === canonical || (pageId === 'transparency' && target === 'transparency'))
     if (isCurrent) btn.setAttribute('aria-current', 'page')
     else btn.removeAttribute('aria-current')
   }
@@ -188,7 +198,7 @@ function describeBlockedReason(reason: string) {
     case 'SESSION_EXPIRED':
       return {
         title: 'Phiên làm việc đã hết thời hạn',
-        body: `Phiên tự đánh giá chỉ giữ trong RAM tối đa ${sessionMaxAgeMinutes} phút (8 giờ) để bảo vệ quyền riêng tư trên thiết bị.`,
+        body: `Phiên tự đánh giá chỉ giữ trên trình duyệt tối đa ${sessionMaxAgeMinutes} phút (8 giờ) để bảo vệ quyền riêng tư trên thiết bị.`,
         recovery: 'Hãy tải lại trang để bắt đầu phiên đánh giá mới.',
       }
     case 'INVALID_SESSION_AGE':
@@ -286,29 +296,17 @@ function renderFallbackInfoPage(pageId: InfoPageId, ctx: InfoPageContext): HTMLE
         el('ul', ...guidance.excludedFromPhase1.map(s => el('li', s))),
       )
     }
-    wrap.append(el('h1', 'Phạm vi rà soát'), elClass('section', 'info-card', ...cards))
-  } else if (pageId === 'privacy') {
-    wrap.append(
-      el('h1', 'Quyền riêng tư'),
-      elClass(
-        'section',
-        'info-card',
-        el('h2', 'Xử lý 100% cục bộ trong RAM trình duyệt'),
-        el('p', 'Bản thử chỉ giữ lựa chọn và kết quả trong bộ nhớ RAM của tab hiện tại. Không gọi mạng sau khi tải trang, không cookie, không dùng bộ nhớ lưu trữ bền trên trình duyệt và không ghi đáp án vào URL. Xóa phiên, tải lại hoặc rời trang sẽ xóa sạch dữ liệu.'),
-        el('h2', 'Nhật ký hạ tầng & phần ngoài kiểm soát'),
-        el('p', 'Khi tải trang, máy chủ tĩnh/CDN có thể nhận địa chỉ IP, thời điểm và thông tin trình duyệt. Xóa phiên không xóa tệp PDF bạn đã lưu trên máy, bản đồng bộ đám mây của thiết bị hay lượt truy cập tới website bên xuất bản văn bản luật khi bạn chủ động mở liên kết ngoài.'),
-      ),
-    )
+    wrap.append(el('h1', 'Phạm vi & văn bản luật đối chiếu'), elClass('section', 'info-card', ...cards))
   } else {
     wrap.append(
-      el('h1', 'Minh bạch & Phiên bản'),
+      el('h1', 'Cách làm & bảo mật dữ liệu'),
       elClass(
         'section',
         'info-card',
-        el('h2', 'Thông tin bản phát hành hiện hành'),
-        el('p', `Phiên bản: ${policy?.release ?? '—'} · Mốc rà soát: ${policy?.asOf.split('-').reverse().join('/') ?? '—'} · Cấu hình: ${edition} · Trạng thái: bản thử nội bộ chờ duyệt pháp lý.`),
-        el('h2', 'Lịch sử thay đổi 1.2 → 1.3'),
-        el('p', 'Bản 1.3 bổ sung nhóm hộ kinh doanh, cá nhân/nhóm nhỏ làm sản phẩm bằng vibe coding, giai đoạn chuẩn bị mở beta (tắt tra cứu chế tài khi chưa có người dùng thật) và tiêu chí AN07, đồng thời bảo toàn 100% kết quả doanh nghiệp đang vận hành (L16).'),
+        el('h2', 'Xử lý ngay trên trình duyệt, không lưu dữ liệu'),
+        el('p', 'Công cụ giữ lựa chọn và kết quả trong bộ nhớ tạm của tab hiện tại. Không gửi dữ liệu đi đâu, không cookie và không ghi đáp án vào URL. Tải lại hoặc rời trang sẽ xóa sạch dữ liệu.'),
+        el('h2', 'Thông tin phiên bản'),
+        el('p', `Phiên bản: ${policy?.release ?? 'n/a'} · Mốc rà soát: ${policy?.asOf.split('-').reverse().join('/') ?? 'n/a'} · Cấu hình: ${edition}.`),
       ),
     )
   }
@@ -372,8 +370,6 @@ function openInfoPage(pageId: InfoPageId) {
   const customPage = web05RenderPage ? web05RenderPage(pageId, ctx) : null
   if (customPage) {
     pageEl = customPage
-  } else if (pageId === 'about') {
-    pageEl = renderAboutPage(ctx)
   } else if (pageId === 'contact') {
     const rendered = renderContactPage(ctx)
     cleanupInfoPage = rendered.cleanup
@@ -383,7 +379,13 @@ function openInfoPage(pageId: InfoPageId) {
   }
   main.replaceChildren(pageEl)
   main.focus({ preventScroll: true })
-  window.scrollTo(0, 0)
+  if (pageId === 'privacy') {
+    document.getElementById('method-privacy')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+  } else if (pageId === 'transparency') {
+    document.getElementById('audit-dossier')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+  } else {
+    window.scrollTo(0, 0)
+  }
 }
 
 function begin() {
@@ -431,8 +433,7 @@ function survey(flow: FlowKind) {
   let newlyAddedIds = new Set<string>()
   let activeQuestionId = 'S01'
   let lastThermRatio = 0.08
-  const context = guidance.flows.find(f => f.id === flow)
-  const flowLabel = context?.label ?? 'Hoạt động đang xét'
+  const flowLabel = friendlyFlowTitle(flow)
 
   function hasAnyAnswer() {
     return Object.keys(state.answers).length > 0
@@ -440,7 +441,7 @@ function survey(flow: FlowKind) {
 
   function renderExitActions(actionsEl: HTMLElement) {
     clearResetEscape()
-    const exitBtn = button('Đánh giá luồng khác', () => {
+    const exitBtn = button('Rà soát hoạt động khác', () => {
       if (!hasAnyAnswer()) {
         begin()
         return
@@ -463,7 +464,7 @@ function survey(flow: FlowKind) {
     const bar = elClass(
       'div',
       'reset-confirm-bar',
-      elClass('span', 'reset-confirm-text', 'Xóa toàn bộ câu trả lời và kết quả trong tab để đánh giá luồng khác?'),
+      elClass('span', 'reset-confirm-text', 'Xóa toàn bộ câu trả lời và kết quả hiện tại để rà soát hoạt động khác?'),
       elClass('div', 'reset-confirm-actions', cancelBtn, confirmBtn),
     )
     bar.setAttribute('role', 'region')
@@ -616,18 +617,6 @@ function survey(flow: FlowKind) {
     return groups
   }
 
-  function pipMeta(id: string) {
-    if (invalidIds.has(id) && !state.answers[id]) return { cls: 'is-missing', sym: '!' }
-    const val = state.answers[id]
-    if (!val) return { cls: '', sym: '·' }
-    if (isKleeneShort(question(id))) {
-      if (val === 'Y') return { cls: 'ans-Y', sym: '✓' }
-      if (val === 'N') return { cls: 'ans-N', sym: '−' }
-      return { cls: 'ans-U', sym: '?' }
-    }
-    return { cls: 'ans-CLAUSE', sym: '✓' }
-  }
-
   function computeHierarchy(stepNum: Step, ids: string[]) {
     const posById = new Map(ids.map((id, i) => [id, i]))
     const rows = ids.map((id, i) => {
@@ -713,45 +702,19 @@ function survey(flow: FlowKind) {
 
     const coord = workbench.querySelector<HTMLElement>('#sheet-coord')
     if (coord) {
-      coord.textContent = `BƯỚC ${String(step).padStart(2, '0')} / 07 · ĐÃ TRẢ LỜI ${answeredCount}/${totalInStep} CÂU`
+      coord.textContent = `Đã trả lời ${answeredCount}/${totalInStep} câu`
     }
-
-    const rail = workbench.querySelector<HTMLElement>('#cal-q-rail')
-    const cursor = workbench.querySelector<HTMLElement>('#cal-vernier-cursor')
-    let activeBtn: HTMLElement | null = null
 
     ids.forEach(id => {
       const isActive = id === activeQuestionId
       const row = document.getElementById(id)
       if (row) row.classList.toggle('is-active', isActive)
-
-      const tick = rail?.querySelector<HTMLElement>(`[data-tick="${id}"]`) ?? null
-      if (tick) {
-        tick.classList.toggle('is-active', isActive)
-        const pip = pipMeta(id)
-        tick.classList.remove('is-missing', 'ans-Y', 'ans-N', 'ans-U', 'ans-CLAUSE')
-        if (pip.cls) tick.classList.add(pip.cls)
-        const pipNode = tick.querySelector<HTMLElement>('.cal-q-pip')
-        if (pipNode) pipNode.textContent = pip.sym
-        if (isActive) activeBtn = tick
-      }
     })
-
-    if (cursor && activeBtn) {
-      const offsetTop = (activeBtn as HTMLElement).offsetTop
-      cursor.style.transform = `translateY(${offsetTop}px)`
-      if (rail && rail.scrollHeight > rail.clientHeight) {
-        const top = (activeBtn as HTMLElement).offsetTop
-        const bottom = top + (activeBtn as HTMLElement).offsetHeight
-        if (top < rail.scrollTop) rail.scrollTop = Math.max(0, top - 6)
-        else if (bottom > rail.scrollTop + rail.clientHeight) rail.scrollTop = bottom - rail.clientHeight + 6
-      }
-    }
 
     const jumpBtn = workbench.querySelector<HTMLButtonElement>('#cal-jump-btn')
     if (jumpBtn) {
       if (missing.length) {
-        jumpBtn.textContent = `Câu ${missing[0]} chưa làm ↓`
+        jumpBtn.textContent = 'Đến câu chưa trả lời ↓'
         jumpBtn.onclick = () => focusQuestion(missing[0], true)
       } else {
         jumpBtn.textContent = `Đủ ${totalInStep}/${totalInStep} · Tiếp tục ↓`
@@ -770,8 +733,9 @@ function survey(flow: FlowKind) {
     if (valBanner && valText) {
       const remainingInvalid = ids.filter(id => invalidIds.has(id) && !state.answers[id])
       if (remainingInvalid.length) {
+        const firstPos = ids.indexOf(remainingInvalid[0]) + 1
         valBanner.classList.add('is-visible')
-        valText.textContent = `Còn ${remainingInvalid.length} câu chưa trả lời trong bước này. Vui lòng chọn phương án cho câu ${remainingInvalid[0]}.`
+        valText.textContent = `Còn ${remainingInvalid.length} câu chưa trả lời trong bước này. Vui lòng chọn phương án cho câu ${firstPos} (${remainingInvalid[0]}).`
       } else {
         valBanner.classList.remove('is-visible')
         valText.textContent = ''
@@ -880,8 +844,8 @@ function survey(flow: FlowKind) {
         'info-card',
         el('h1', code === 'N' ? 'Hoạt động ngoài phạm vi' : 'Chưa rõ phạm vi áp dụng'),
         el('p', annotateText(question('S01').help)),
-        el('p', 'Hãy xác định người vận hành, người dùng dự kiến và một luồng dữ liệu trước khi đánh giá lại.'),
-        elClass('div', 'actions', button('Sửa câu trả lời S01', () => { state = normalize({}); setBeforeUnload(false); edit('S01') }, 'primary')),
+        el('p', 'Hãy xác định đơn vị vận hành, người dùng dự kiến và một hoạt động cụ thể trước khi đánh giá lại.'),
+        elClass('div', 'actions', button('Sửa câu trả lời đầu tiên', () => { state = normalize({}); setBeforeUnload(false); edit('S01') }, 'primary')),
       ),
     )
     show(card)
@@ -1007,10 +971,9 @@ function survey(flow: FlowKind) {
       'div',
       'question-badges',
       elClass('span', 'q-pos-badge', `Câu ${pos}/${total}`),
-      elClass('span', 'q-id-badge', id),
     )
-    if (meta.isSubBranch && meta.anchorParent) {
-      badges.append(elClass('span', 'q-branch-badge', `↳ Mở nhánh từ ${meta.anchorParent}`))
+    if (meta.isSubBranch) {
+      badges.append(elClass('span', 'q-branch-badge', 'Câu hỏi chi tiết thêm'))
     }
 
     const legend = elClass(
@@ -1049,6 +1012,13 @@ function survey(flow: FlowKind) {
     }
 
     const sub = elClass('div', 'q-sub')
+    const plainNote = PLAIN_QUESTION_NOTES[id]
+    if (plainNote) {
+      const plainEl = elClass('p', 'question-plain-note', plainNote)
+      plainEl.id = id + '-plain'
+      describedBy.push(plainEl.id)
+      sub.append(plainEl)
+    }
     const helpDetails = details('Cách xác định', el('p', annotateText(q.help)))
     helpDetails.className = 'question-help'
     helpDetails.open = openHelpIds.has(id)
@@ -1058,6 +1028,7 @@ function survey(flow: FlowKind) {
     })
     sub.append(helpDetails)
 
+    const context = guidance.flows.find(f => f.id === flow)
     const hint = context?.focus.includes(id) && context.hints[id as keyof typeof context.hints]
     if (hint) {
       const hintEl = elClass('p', 'question-hint', annotateText(hint))
@@ -1152,9 +1123,9 @@ function survey(flow: FlowKind) {
     const hierarchy = computeHierarchy(step, ids)
     const visibleSteps = [...new Set(state.visible.map(id => question(id).step))]
 
-    // Left Floating Frameless Swiss Vernier Ruler (.swiss-caliper)
-    const caliper = elClass('aside', 'swiss-caliper')
-    caliper.setAttribute('aria-label', 'Thước tiến độ từng bước và từng câu hỏi')
+    // Left 7-Step Progress Stepper (.survey-stepper)
+    const caliper = elClass('aside', 'survey-stepper')
+    caliper.setAttribute('aria-label', 'Tiến độ 7 bước khảo sát')
 
     const ratioBadge = elClass('span', allDoneInStep ? 'cal-ratio-badge is-complete' : 'cal-ratio-badge', `${answeredCount} / ${totalInStep}`)
     ratioBadge.id = 'cal-ratio-badge'
@@ -1175,7 +1146,7 @@ function survey(flow: FlowKind) {
     const calHead = elClass(
       'div',
       'cal-head',
-      elClass('span', 'cal-kicker', 'Thước tiến độ'),
+      elClass('span', 'cal-kicker', 'Tiến độ 7 bước'),
       mobStepBtn,
       ratioBadge,
     )
@@ -1283,46 +1254,6 @@ function survey(flow: FlowKind) {
         }
       }
       mobDrawer.append(mobItem)
-
-      if (isCurrent) {
-        const qRail = elClass('div', 'cal-q-rail')
-        qRail.id = 'cal-q-rail'
-        const cursor = elClass('span', 'cal-vernier-cursor')
-        cursor.id = 'cal-vernier-cursor'
-        cursor.setAttribute('aria-hidden', 'true')
-        qRail.append(cursor)
-
-        for (const id of ids) {
-          const q = question(id)
-          const h = hierarchy.get(id)!
-          const pip = pipMeta(id)
-          const tickBtn = elClass(
-            'button',
-            [
-              'cal-q-btn',
-              h.isSubBranch ? 'is-child' : '',
-              id === activeQuestionId ? 'is-active' : '',
-              pip.cls,
-            ].filter(Boolean).join(' '),
-          ) as HTMLButtonElement
-          tickBtn.type = 'button'
-          tickBtn.dataset.tick = id
-          tickBtn.title = `${id} · ${q.title}`
-          tickBtn.onclick = () => focusQuestion(id, true)
-
-          const labelSpan = elClass(
-            'span',
-            'cal-q-label',
-            elClass('span', 'cal-q-code', h.isSubBranch ? `↳ ${id}` : id),
-            elClass('span', 'cal-q-short', ` · ${q.title}`),
-          )
-          const pipSpan = elClass('span', 'cal-q-pip', pip.sym)
-          pipSpan.setAttribute('aria-hidden', 'true')
-          tickBtn.append(labelSpan, pipSpan)
-          qRail.append(tickBtn)
-        }
-        axisWrap.append(qRail)
-      }
     }
 
     const jumpBtn = elClass('button', 'cal-jump-missing') as HTMLButtonElement
@@ -1332,11 +1263,11 @@ function survey(flow: FlowKind) {
 
     caliper.append(calHead, mobTrack, mobDrawer, axisWrap, calFoot)
 
-    // Right Continuous Swiss Flat Sheet (.swiss-sheet)
+    // Right Continuous Flat Sheet (.swiss-sheet)
     const coordEl = elClass(
       'span',
       'step-coord',
-      `BƯỚC ${String(step).padStart(2, '0')} / 07 · ĐÃ TRẢ LỜI ${answeredCount}/${totalInStep} CÂU`,
+      `Đã trả lời ${answeredCount}/${totalInStep} câu`,
     )
     coordEl.id = 'sheet-coord'
 
@@ -1560,9 +1491,9 @@ function survey(flow: FlowKind) {
         const row = elClass(
           'div',
           'summary-row',
-          el('p', `${id} · ${question(id).title}`),
+          el('p', question(id).title),
           el('strong', label(state.answers, id)),
-          button('Sửa ' + id, () => edit(id), 'link'),
+          button('Sửa', () => edit(id), 'link'),
         )
         if (revisit.has(id)) row.prepend(elClass('span', 'revisit-badge', 'Kiểm tra lại sau khi sửa câu trước'))
         section.append(row)
@@ -1604,10 +1535,26 @@ function survey(flow: FlowKind) {
 }
 
 // Wire global SPA navigation & session return bar
-for (const btn of navButtons) {
+for (const btn of pageActionButtons) {
   btn.onclick = () => {
     const id = btn.dataset.page as InfoPageId | undefined
     if (id) openInfoPage(id)
+  }
+}
+
+if (navHomeBtn) {
+  navHomeBtn.onclick = () => {
+    if (activeInfoPage !== null && currentSession) {
+      activeInfoPage = null
+      activeHomeView = false
+      updateNavActive(null)
+      updateSessionBar()
+      currentSession.resume()
+    } else if (currentSession) {
+      openHome()
+    } else {
+      begin()
+    }
   }
 }
 

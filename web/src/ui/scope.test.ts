@@ -115,16 +115,17 @@ afterEach(() => {
   restore = undefined
 })
 
-test('scope page renders all required content blocks, sources, exclusions, statuses, and disclaimer', () => {
+test('scope page renders all required content blocks, sources, exclusions, and disclaimer without status-legend duplication', () => {
   restore = installFakeDom()
   const root = renderPage('scope', makeCtx()) as unknown as FakeElement
   expect(root).not.toBeNull()
 
   const h1 = findAll(root, el => el.tagName === 'H1')
   expect(h1).toHaveLength(1)
-  expect(collectText(h1[0])).toBe('Phạm vi rà soát & căn cứ pháp lý')
+  expect(collectText(h1[0])).toBe('Phạm vi & văn bản luật đối chiếu')
 
   const fullText = collectText(root)
+  expect(findAll(root, el => el.className.includes('scope-spec-strip'))).toHaveLength(0)
   for (const id of profiles[edition].sources) {
     expect(fullText).toContain(policy.sources[id].title)
   }
@@ -133,9 +134,7 @@ test('scope page renders all required content blocks, sources, exclusions, statu
   }
   expect(fullText).toContain(scheduleZ.title)
   expect(fullText).toContain(guidance.disclaimer)
-  for (const label of Object.values(policy.statusLabels)) {
-    expect(fullText).toContain(label)
-  }
+  expect(fullText).not.toContain('Cách đọc 6 trạng thái kết quả')
 
   const externalLinks = findAll(root, el => el.tagName === 'A')
   expect(externalLinks.length).toBeGreaterThanOrEqual(profiles[edition].sources.length)
@@ -196,13 +195,12 @@ test('scope page routes primary CTA by inSession state and keeps other pages on 
     goHome: () => { wentHome++ },
   })) as unknown as FakeElement
   const homeBtn = findAll(idleRoot, el => el.tagName === 'BUTTON' && el.className.includes('btn-primary'))[0]
-  expect(collectText(homeBtn)).toBe('Về trang đầu & chọn luồng dữ liệu')
+  expect(collectText(homeBtn)).toBe('Bắt đầu tự rà soát')
   homeBtn.onclick?.()
   expect(wentHome).toBe(1)
 
-  for (const id of ['about', 'contact'] as const) {
-    expect(renderPage(id, makeCtx())).toBeNull()
-  }
+  expect(renderPage('contact', makeCtx())).toBeNull()
+  expect(renderPage('method', makeCtx())).not.toBeNull()
 })
 
 test('scope page obeys strict CSP, pure-DOM, no-hash, and Swiss surface invariants', () => {

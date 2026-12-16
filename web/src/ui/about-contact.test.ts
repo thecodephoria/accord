@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeAll, expect, test } from 'vitest'
 import { edition, policy, ready } from '../gate'
-import { buildMailtoHref, buildMailtoPayload, renderAboutPage, renderContactPage } from './about-contact'
+import { buildMailtoHref, buildMailtoPayload, renderContactPage } from './about-contact'
 import { CONTACT_CONFIG } from './contact-config'
 import { sourceLink } from './dom'
 import { home } from './home'
@@ -123,41 +123,31 @@ test('buildMailtoHref encodes Vietnamese topic, release, edition, rule, and opti
   expect(payload.copyText).toContain('Tiêu đề:')
 })
 
-test('renderAboutPage presents concise hierarchy, credits, and Lean 4 bounds without contact composer', () => {
+test('home renders 4 friendly activity cards without 0A comparison tabs, dark spec-ticket, or status legend grid', () => {
   restoreDoc = installFakeDocument()
-  const root = renderAboutPage({
-    inSession: false,
-    returnToSurvey: () => {},
-    goHome: () => {},
-  }) as unknown as FakeNode
+  const started: string[] = []
+  const opened: string[] = []
+  const root = home(k => started.push(k), p => opened.push(p)) as unknown as FakeNode
 
-  expect(root.textContent).toContain('Giới thiệu về Tuân thủ số')
-  expect(root.textContent).toContain('Qoreveil')
-  expect(root.textContent).toContain('Công ty TNHH Luật Tân Sơn')
-  expect(root.textContent).toContain('0109413968')
-  expect(root.textContent).toContain('Mạnh Nguyễn')
-  expect(root.textContent).toContain('Lean 4')
-  expect(root.textContent).toContain('L1–L18')
-  expect(root.textContent).toContain('Điều Lean 4 bảo chứng')
-  expect(root.textContent).toContain('Giới hạn trung thực')
-  expect(root.textContent).toContain('Tầm nhìn & Lộ trình phát triển')
-  expect(root.textContent).toContain('39/2026/QH16')
-  expect(root.textContent).toContain('01/07/2027')
-  expect(root.textContent).toContain('không chấm điểm phần trăm tuân thủ hay gắn nhãn “Đã tuân thủ”')
-  expect(root.textContent).not.toMatch(/\d+\s*%\s*tuân thủ|tuân thủ\s*\d+\s*%/i)
-  expect(findAll(root, n => n.tagName === 'TEXTAREA')).toHaveLength(0)
+  expect(findAll(root, n => n.getAttribute('role') === 'tablist')).toHaveLength(0)
+  expect(findAll(root, n => n.className.includes('spec-ticket'))).toHaveLength(0)
+  expect(findAll(root, n => n.className.includes('status-legend-grid'))).toHaveLength(0)
 
-  const links = findAll(root, n => n.tagName === 'A')
-  const tanSonLink = links.find(a => a.href === CONTACT_CONFIG.partners.tanSonUrl)
-  const authorLink = links.find(a => a.href === CONTACT_CONFIG.author.linkedinUrl)
-  expect(tanSonLink?.rel).toBe('noopener noreferrer')
-  expect(tanSonLink?.target).toBe('_blank')
-  expect(tanSonLink?.onclick).toBeUndefined()
-  expect(tanSonLink?.title).toContain('Mở liên kết ngoài ở tab mới')
-  expect(tanSonLink?.getAttribute('aria-label')).toContain('không gửi dữ liệu phiên')
-  expect(authorLink?.rel).toBe('noopener noreferrer')
-  expect(authorLink?.target).toBe('_blank')
-  expect(authorLink?.onclick).toBeUndefined()
+  const fullText = root.textContent
+  expect(fullText).toContain('Tài liệu, tin nhắn và nội dung đưa vào AI')
+  expect(fullText).toContain('Danh sách khách hàng, nhân sự và tài khoản')
+  expect(fullText).toContain('Đo lường quảng cáo, truy cập web và nhật ký hệ thống')
+  expect(fullText).toContain('Gửi email tự động và kết nối giữa các phần mềm')
+  expect(fullText).toContain('Qoreveil × Luật Tân Sơn')
+
+  const flowRadios = findAll(root, n => n.tagName === 'INPUT' && n.type === 'radio')
+  expect(flowRadios).toHaveLength(4)
+  flowRadios[1].checked = true
+  flowRadios[1].onchange?.()
+
+  const startBtn = findAll(root, n => n.id === 'start')[0]
+  startBtn.onclick?.()
+  expect(started).toEqual(['ACCOUNT'])
 })
 
 test('renderContactPage opens as standalone page with zero-data mailto composer and cleans up state', () => {
@@ -169,19 +159,27 @@ test('renderContactPage opens as standalone page with zero-data mailto composer 
   })
   const root = element as unknown as FakeNode
 
-  expect(root.textContent).toContain('Liên hệ & Góp ý')
-  expect(root.textContent).toContain('Công khai')
+  expect(root.textContent).toContain('Liên hệ & góp ý')
   expect(root.textContent).not.toContain('Đầu mối thử nghiệm nội bộ')
   expect(root.textContent).not.toContain('Nội bộ (placeholder)')
   expect(root.textContent).toContain('Qoreveil')
   expect(root.textContent).toContain('Công ty TNHH Luật Tân Sơn')
+  expect(root.textContent).toContain('0109413968')
   expect(root.textContent).toContain('Mạnh Nguyễn')
-  expect(root.textContent).not.toContain('Điều Lean 4 bảo chứng')
+  expect(findAll(root, n => n.className.includes('ac-spec-strip'))).toHaveLength(0)
   expect(findAll(root, n => n.tagName === 'FORM')).toHaveLength(0)
 
   const links = findAll(root, n => n.tagName === 'A')
   const mailtoLink = links.find(a => a.href.startsWith('mailto:'))
   expect(mailtoLink?.href).toContain(encodeURIComponent(policy.release))
+
+  const tanSonLink = links.find(a => a.href === CONTACT_CONFIG.partners.tanSonUrl)
+  const authorLink = links.find(a => a.href === CONTACT_CONFIG.author.linkedinUrl)
+  expect(tanSonLink?.rel).toBe('noopener noreferrer')
+  expect(tanSonLink?.target).toBe('_blank')
+  expect(tanSonLink?.getAttribute('aria-label')).toContain('không gửi dữ liệu phiên')
+  expect(authorLink?.rel).toBe('noopener noreferrer')
+  expect(authorLink?.target).toBe('_blank')
 
   const noteInput = findAll(root, n => n.tagName === 'TEXTAREA')[0]
   const ruleSelect = findAll(root, n => n.tagName === 'SELECT')[0]
@@ -207,7 +205,7 @@ test('renderContactPage opens as standalone page with zero-data mailto composer 
 })
 
 test('about-contact modules, app scroll routing, and footer satisfy CSP, pure-DOM, and credit invariants', () => {
-  const files = ['web/src/ui/about-contact.ts', 'web/src/ui/contact-config.ts']
+  const files = ['web/src/ui/about-contact.ts', 'web/src/ui/contact-config.ts', 'web/src/ui/friendly-copy.ts']
   const forbidden = [
     /\binnerHTML\b/,
     /\bouterHTML\b/,
@@ -231,21 +229,25 @@ test('about-contact modules, app scroll routing, and footer satisfy CSP, pure-DO
 
   const appSrc = read('web/src/ui/app.ts')
   expect(appSrc).not.toContain('#lien-he')
-  expect(appSrc).toContain('renderAboutPage(ctx)')
   expect(appSrc).toContain('renderContactPage(ctx)')
 
   const html = read('web/index.html')
   expect(html).toContain('Qoreveil')
+  expect(html).toContain('Luật Tân Sơn')
   expect(html).toContain(CONTACT_CONFIG.partners.tanSonUrl)
   expect(html).toContain(CONTACT_CONFIG.author.linkedinUrl)
   expect(html).toContain('rel="noopener noreferrer"')
   expect(html).toContain('<span id="brand-badge" class="brand-badge">Bản thử nội bộ</span>')
+
   const navMatch = html.match(/<nav class="site-nav"[\s\S]*?<\/nav>/)
-  expect(navMatch?.[0]).toContain('data-page="transparency"')
-  expect(navMatch?.[0]).toContain('Minh bạch')
-  for (const page of ['about', 'scope', 'privacy', 'transparency', 'contact']) {
-    expect(html).toContain(`data-page="${page}"`)
-  }
+  expect(navMatch?.[0]).toContain('id="nav-home"')
+  expect(navMatch?.[0]).toContain('data-page="scope"')
+  expect(navMatch?.[0]).toContain('data-page="method"')
+  expect(navMatch?.[0]).toContain('data-page="contact"')
+
+  const footerMatch = html.match(/<footer class="site-footer"[\s\S]*?<\/footer>/)
+  expect(footerMatch?.[0]).toContain('<span id="brand-badge"')
+  expect(footerMatch?.[0]).toContain('data-page="transparency"')
 })
 
 test('sourceLink uses non-blocking external cue without window.confirm', () => {
@@ -257,57 +259,4 @@ test('sourceLink uses non-blocking external cue without window.confirm', () => {
   expect(link.onclick).toBeUndefined()
   expect(link.title).toContain('Mở liên kết ngoài ở tab mới')
   expect(link.getAttribute('aria-label')).toContain('không gửi dữ liệu phiên')
-})
-
-test('home renders non-selectable 0A comparison tabs and keeps spec-ticket bound to 0B flow only', () => {
-  restoreDoc = installFakeDocument()
-  const started: string[] = []
-  const opened: string[] = []
-  const root = home(k => started.push(k), p => opened.push(p)) as unknown as FakeNode
-
-  // 0A has role="tablist" / role="tab" / role="tabpanel" without choice-card or Đang chọn
-  const tablists = findAll(root, n => n.getAttribute('role') === 'tablist')
-  expect(tablists).toHaveLength(1)
-  const tabs = findAll(root, n => n.getAttribute('role') === 'tab')
-  const panels = findAll(root, n => n.getAttribute('role') === 'tabpanel')
-  expect(tabs).toHaveLength(2)
-  expect(panels).toHaveLength(2)
-  expect(tabs[0].getAttribute('aria-selected')).toBe('true')
-  expect(tabs[1].getAttribute('aria-selected')).toBe('false')
-  expect(panels[0].hidden).toBe(false)
-  expect(panels[1].hidden).toBe(true)
-
-  const compareWrap = findAll(root, n => n.className.includes('context-compare'))[0]
-  expect(findAll(compareWrap, n => n.className.includes('choice-card'))).toHaveLength(0)
-  expect(compareWrap.textContent).not.toContain('Đang chọn')
-  expect(root.textContent).toContain('Bạn sẽ xác nhận chính xác ở Bước 1')
-
-  // Spec ticket shows static Bối cảnh and updates Luồng xét only on 0B radio change
-  const specTicket = findAll(root, n => n.className.includes('spec-ticket'))[0]
-  const specVals = findAll(specTicket, n => n.className === 'spec-val')
-  expect(specVals[0].textContent).toBe('Xác nhận tại Bước 1')
-  const initialFlowSpec = specVals[1].textContent
-
-  tabs[1].onclick?.()
-  expect(tabs[1].getAttribute('aria-selected')).toBe('true')
-  expect(tabs[0].getAttribute('aria-selected')).toBe('false')
-  expect(panels[0].hidden).toBe(true)
-  expect(panels[1].hidden).toBe(false)
-  expect(specVals[0].textContent).toBe('Xác nhận tại Bước 1')
-  expect(specVals[1].textContent).toBe(initialFlowSpec)
-
-  // Keyboard ArrowLeft switches back to tab 0
-  let prevented = false
-  tabs[1].onkeydown?.({ key: 'ArrowLeft', preventDefault: () => { prevented = true } })
-  expect(prevented).toBe(true)
-  expect(tabs[0].getAttribute('aria-selected')).toBe('true')
-  expect(tabs[0].focused).toBe(true)
-
-  // Changing 0B flow updates spec-ticket Luồng xét
-  const flowRadios = findAll(root, n => n.tagName === 'INPUT' && n.type === 'radio')
-  expect(flowRadios.length).toBeGreaterThanOrEqual(2)
-  flowRadios[1].checked = true
-  flowRadios[1].onchange?.()
-  expect(specVals[1].textContent).not.toBe(initialFlowSpec)
-  expect(specVals[1].textContent).toContain('02 ·')
 })
