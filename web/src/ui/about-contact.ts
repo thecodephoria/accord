@@ -297,7 +297,13 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
   mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), '', release, edition)
 
   const copyLabel = el('span', UI_COPY.contactPage.copyBtn)
-  const copyBtn = el('button', svgIcon('copy', 'icon'), copyLabel)
+  const copyIconStack = elClass(
+    'span',
+    'ac-copy-icon-stack',
+    svgIcon('copy', 'icon ac-ic-copy'),
+    svgIcon('check', 'icon ac-ic-check'),
+  )
+  const copyBtn = el('button', copyIconStack, copyLabel)
   copyBtn.type = 'button'
   copyBtn.className = 'btn ac-copy-btn'
 
@@ -348,10 +354,12 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
     const ok = await copyEmailText(copyText)
     if (ok) {
       copyLabel.textContent = UI_COPY.contactPage.copiedBtn
+      copyBtn.classList.toggle('is-copied', true)
       copyStatus.textContent = UI_COPY.contactPage.copiedStatus(CONTACT_CONFIG.email)
       if (typeof window !== 'undefined') {
         copyResetTimer = window.setTimeout(() => {
           copyLabel.textContent = UI_COPY.contactPage.copyBtn
+          copyBtn.classList.toggle('is-copied', false)
         }, 3000)
       }
     } else {
@@ -464,6 +472,7 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
     }
     noteInput.value = ''
     copyLabel.textContent = UI_COPY.contactPage.copyBtn
+    copyBtn.classList.toggle('is-copied', false)
     copyStatus.textContent = ''
     directCopyBtn.textContent = UI_COPY.contactPage.directCopyBtn
     directCopyBtn.classList.toggle('is-done', false)

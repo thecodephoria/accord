@@ -1,7 +1,7 @@
 import { guidance } from '../gate'
 import type { FlowKind } from '../types'
 import { UI_COPY } from './copy'
-import { details, el, elClass, radio, svgIcon, type IconName } from './dom'
+import { el, elClass, radio, svgIcon, type IconName } from './dom'
 import { pageHero } from './pages/shared'
 
 export type InfoPageId = 'about' | 'scope' | 'privacy' | 'contact' | 'transparency'
@@ -35,13 +35,16 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
   const flowGrid = elClass('div', 'flow-grid')
   flowGrid.id = 'flows'
 
-  const multiBody = elClass('div', 'multi-examples', el('p', UI_COPY.home.multiLead))
   const flowCards: { id: FlowKind; card: HTMLElement }[] = []
+  const selectedName = elClass('strong', 'selected-flow-name')
+  const selectedNote = elClass('p', 'selected-flow', el('span', UI_COPY.home.selectedPrefix), ' ', selectedName)
+  selectedNote.setAttribute('aria-live', 'polite')
 
   function syncFlowSelection() {
     for (const item of flowCards) {
       item.card.classList.toggle('is-selected', item.id === selectedFlow)
     }
+    selectedName.textContent = flows.find(f => f.id === selectedFlow)?.label ?? ''
   }
 
   for (const item of flows) {
@@ -70,9 +73,8 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
     )
     flowCards.push({ id, card })
     flowGrid.append(card)
-
-    multiBody.append(el('div', el('h3', item.label), ...item.examples.map(s => el('p', s))))
   }
+  syncFlowSelection()
 
   const flowFieldset = elClass(
     'fieldset',
@@ -91,11 +93,7 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
   startBtn.type = 'button'
   startBtn.onclick = () => start(selectedFlow)
 
-  const multiDetails = details(UI_COPY.home.multiSummary, multiBody)
-  multiDetails.id = 'multi'
-  multiDetails.className = 'multi-details'
-
-  const selectorFoot = elClass('div', 'selector-foot', startBtn, multiDetails)
+  const selectorFoot = elClass('div', 'selector-foot', startBtn, selectedNote)
 
   const selector = elClass(
     'section',

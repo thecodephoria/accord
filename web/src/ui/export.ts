@@ -4,7 +4,7 @@ import { makeMarkdown } from '../markdown'
 import { openFindings } from '../report'
 import type { Report } from '../types'
 import { UI_COPY } from './copy'
-import { details, el, elClass, svgIcon } from './dom'
+import { details, el, elClass, raf, svgIcon } from './dom'
 
 // Load once during BOOT so a missing PDF module still leaves local printing available.
 export const pdfReady = import('../pdf').then(module => module.makePdf, () => undefined)
@@ -38,6 +38,16 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   status.setAttribute('role', 'status')
   status.setAttribute('aria-live', 'polite')
 
+  function setStatus(message: string, success = false) {
+    status.classList.remove('is-success')
+    if (success) {
+      status.replaceChildren(svgIcon('check', 'icon icon-xs export-status-check'), el('span', message))
+      raf(() => status.classList.add('is-success'))
+    } else {
+      status.textContent = message
+    }
+  }
+
   const downloadLabel = el('span', UI_COPY.export.downloadPdf)
   const download = elClass('button', 'btn primary export-btn-primary', svgIcon('download', 'icon icon-sm'), downloadLabel) as HTMLButtonElement
   download.type = 'button'
@@ -65,7 +75,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     if (downloadMd.disabled || !current()) return
     const token = generation
     downloadMd.disabled = true
-    status.textContent = UI_COPY.export.creatingMd
+    setStatus(UI_COPY.export.creatingMd)
     try {
       const text = await makeMarkdown(report)
       if (generation !== token || !current()) return
@@ -75,10 +85,10 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.href = mdUrl
       link.download = mdFilename
       link.click()
-      status.textContent = UI_COPY.export.createdMd(mdFilename)
+      setStatus(UI_COPY.export.createdMd(mdFilename), true)
     } catch {
       if (generation !== token || !current()) return
-      status.textContent = UI_COPY.export.mdError
+      setStatus(UI_COPY.export.mdError)
     } finally {
       if (generation === token) downloadMd.disabled = false
     }
@@ -91,7 +101,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     download.disabled = true
     open.hidden = true
     open.removeAttribute('href')
-    status.textContent = UI_COPY.export.creatingPdf
+    setStatus(UI_COPY.export.creatingPdf)
     try {
       const makePdf = await pdfReady
       if (generation !== token) return
@@ -105,17 +115,17 @@ export function exportControls(report: Report, current: () => boolean, printAll:
         cancelExport()
         open.hidden = true
         open.removeAttribute('href')
-        status.textContent = UI_COPY.export.pdfExpired
+        setStatus(UI_COPY.export.pdfExpired)
       }, 60_000)
       const link = el('a')
       link.href = url
       link.download = filename
       link.click()
-      status.textContent = UI_COPY.export.createdPdf
+      setStatus(UI_COPY.export.createdPdf, true)
       downloadLabel.textContent = UI_COPY.export.downloadPdf
     } catch {
       if (generation !== token || !current()) return
-      status.textContent = open.hidden ? UI_COPY.export.pdfError : UI_COPY.export.pdfPopupError
+      setStatus(open.hidden ? UI_COPY.export.pdfError : UI_COPY.export.pdfPopupError)
       downloadLabel.textContent = UI_COPY.export.retryPdf
     } finally {
       if (generation === token) download.disabled = false

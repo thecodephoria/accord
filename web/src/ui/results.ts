@@ -4,7 +4,7 @@ import { openFindings } from '../report'
 import { question } from '../session'
 import type { Finding, Report, Status } from '../types'
 import { UI_COPY } from './copy'
-import { button, details, el, elClass, scrollBehavior, source, statusBadge, svgIcon, type IconName } from './dom'
+import { button, details, el, elClass, scrollBehavior, source, statusBadge, svgIcon, animateCount, observeReveal, tagReveal, prefersReducedMotion, raf, type IconName } from './dom'
 import { exportControls } from './export'
 import { annotateText } from './glossary'
 import { factStrong, pageHero } from './pages/shared'
@@ -150,6 +150,22 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   const ordered = [...open, ...findings.filter(f => !open.includes(f))]
 
   const shell = elClass('div', 'results-shell')
+
+  const runCountUp = () => {
+    if (prefersReducedMotion()) {
+      shell.querySelectorAll<HTMLElement>('.count-card-val').forEach(el => {
+        const t = Number(el.dataset.target ?? el.textContent ?? 0)
+        if (Number.isFinite(t)) el.textContent = String(t)
+      })
+      return
+    }
+    shell.querySelectorAll<HTMLElement>('.count-card-val').forEach((el, i) => {
+      const t = Number(el.dataset.target ?? 0)
+      if (!Number.isFinite(t)) return
+      el.style.transition = 'none'
+      window.setTimeout(() => animateCount(el, t), i * 50)
+    })
+  }
 
   let activeFilter: DutyChipFilter = open.length > 0 ? 'ACTIONABLE' : 'ALL'
   let activeTopic = ''
@@ -377,7 +393,11 @@ export function results(report: Report, edit: (id: string) => void, current: () 
       elClass(
         'span',
         'count-card-foot',
-        elClass('span', 'count-card-val', String(val)),
+        (() => {
+          const v = elClass('span', 'count-card-val', '0')
+          v.dataset.target = String(val)
+          return v
+        })(),
         elClass('span', 'count-card-cue', 'Xem →'),
       ),
     ) as HTMLButtonElement
@@ -397,12 +417,21 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   }
   countsGrid.append(priorityCluster, calmCluster)
 
+  const distBar = elClass('div', 'status-dist-bar')
+  distBar.setAttribute('aria-hidden', 'true')
+  for (const st of STATUS_ORDER) {
+    if (counts[st] <= 0) continue
+    const seg = elClass('span', `status-dist-seg ${st}`)
+    seg.style.flexGrow = String(counts[st])
+    distBar.append(seg)
+  }
+
   const exportDock = exportControls(report, current, printAll)
   const overviewPanel = elClass(
     'section',
     'res-section res-overview',
     resultsHero,
-    elClass('div', 'overview-panel', countsGrid),
+    elClass('div', 'overview-panel', countsGrid, ...(distBar.children.length ? [distBar] : [])),
     exportDock,
     elClass('p', 'overview-disclaimer', report.disclaimer),
   )
@@ -595,6 +624,12 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   )
   dutiesSection.dataset.section = 'duties'
   shell.append(dutiesSection)
+
+  raf(() => {
+    tagReveal(shell)
+    observeReveal(shell)
+    runCountUp()
+  })
 
   return shell
 }

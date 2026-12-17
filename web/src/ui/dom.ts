@@ -248,3 +248,66 @@ export function prefersReducedMotion(): boolean {
 export function scrollBehavior(): ScrollBehavior {
   return prefersReducedMotion() ? 'auto' : 'smooth'
 }
+
+// ---- Premium motion helpers (CSS-only animations need one trigger) ----
+
+export function raf(cb: (t: number) => void): void {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(cb)
+  else cb(0)
+}
+
+function nowMs(): number {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now()
+}
+
+export function animateCount(el: HTMLElement, target: number, durationMs = 600): void {
+  if (!el || !Number.isFinite(target)) return
+  const final = Math.max(0, Math.floor(target))
+  const reduced = prefersReducedMotion()
+  if (reduced || final <= 0) { el.textContent = String(final); return }
+  const start = nowMs()
+  const tick = (at: number) => {
+    const t = Math.min(1, (at - start) / durationMs)
+    const eased = 1 - Math.pow(1 - t, 3)
+    el.textContent = String(Math.round(final * eased))
+    if (t < 1) raf(tick)
+    else el.textContent = String(final)
+  }
+  raf(tick)
+}
+
+let revealObserver: IntersectionObserver | null = null
+export function observeReveal(root: ParentNode): void {
+  if (prefersReducedMotion()) {
+    root.querySelectorAll<HTMLElement>('.reveal').forEach(el => el.classList.add('is-revealed'))
+    return
+  }
+  if (typeof IntersectionObserver === 'undefined') {
+    root.querySelectorAll<HTMLElement>('.reveal').forEach(el => el.classList.add('is-revealed'))
+    return
+  }
+  revealObserver ??= new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (e.isIntersecting) {
+        ;(e.target as HTMLElement).classList.add('is-revealed')
+        revealObserver?.unobserve(e.target)
+      }
+    }
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 })
+  root.querySelectorAll('.reveal').forEach(el => revealObserver!.observe(el))
+}
+
+export function tagReveal(root: ParentNode): void {
+  const selectors = ['.journey-item', '.priority-card', '.info-pillar-card', '.unknown-card', '.status-guide-card']
+  for (const sel of selectors) root.querySelectorAll(sel).forEach(el => el.classList.add('reveal'))
+}
+
+export function withViewTransition(update: () => void): void {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
+  if (prefersReducedMotion() || typeof doc.startViewTransition !== 'function') {
+    update()
+    return
+  }
+  doc.startViewTransition(update)
+}
+

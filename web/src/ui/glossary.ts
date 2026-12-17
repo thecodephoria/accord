@@ -247,7 +247,7 @@ function positionPopover(trigger: HTMLElement, pop: HTMLElement) {
 }
 
 function ensurePopover(): HTMLElement {
-  if (popoverEl && popoverEl.isConnected) return popoverEl
+  if (popoverEl && popoverEl.isConnected && document.body.contains(popoverEl)) return popoverEl
   const pop = elClass('div', 'glossary-popover')
   pop.id = 'glossary-popover'
   pop.setAttribute('role', 'dialog')
@@ -309,6 +309,8 @@ function ensurePopover(): HTMLElement {
   return pop
 }
 
+let lastClosedAt = 0
+
 export function closeGlossaryPopover() {
   clearTimers()
   if (activeTrigger) {
@@ -318,6 +320,8 @@ export function closeGlossaryPopover() {
   }
   activePinned = false
   if (popoverEl) {
+    if (!popoverEl.hidden) lastClosedAt = Date.now()
+    popoverEl.removeAttribute('data-instant')
     popoverEl.hidden = true
     popoverEl.replaceChildren()
   }
@@ -330,9 +334,11 @@ function scheduleClose() {
   }, 220)
 }
 
-function openPopover(trigger: HTMLButtonElement, entry: GlossaryEntry, pin: boolean, moveFocus = false) {
+function openPopover(trigger: HTMLButtonElement, entry: GlossaryEntry, pin: boolean, moveFocus = false, instant = false) {
   clearTimers()
   const pop = ensurePopover()
+  if (instant) pop.setAttribute('data-instant', '')
+  else pop.removeAttribute('data-instant')
   if (activeTrigger && activeTrigger !== trigger) {
     activeTrigger.setAttribute('aria-expanded', 'false')
     activeTrigger.removeAttribute('aria-describedby')
@@ -387,7 +393,12 @@ function wireTermTrigger(btn: HTMLButtonElement, entry: GlossaryEntry) {
     window.clearTimeout(closeTimer)
     if (activeTrigger === btn && activePinned) return
     window.clearTimeout(openTimer)
-    openTimer = window.setTimeout(() => openPopover(btn, entry, false), 140)
+    const warm = Boolean(activeTrigger && popoverEl && !popoverEl.hidden) || (Date.now() - lastClosedAt < 300)
+    if (warm) {
+      openPopover(btn, entry, false, false, true)
+    } else {
+      openTimer = window.setTimeout(() => openPopover(btn, entry, false, false, false), 140)
+    }
   })
   btn.addEventListener('mouseleave', () => {
     window.clearTimeout(openTimer)

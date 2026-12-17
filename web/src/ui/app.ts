@@ -4,7 +4,7 @@ import { change, issues, label, normalize, question, startClock } from '../sessi
 import type { FlowKind, Report, Step } from '../types'
 import { renderAboutPage, renderContactPage } from './about-contact'
 import { UI_COPY } from './copy'
-import { button, details, el, elClass, radio, scrollBehavior, svgIcon } from './dom'
+import { button, details, el, elClass, radio, scrollBehavior, svgIcon, prefersReducedMotion, observeReveal, tagReveal, raf, withViewTransition } from './dom'
 import { cancelExport, pdfReady } from './export'
 import { annotateText, closeGlossaryPopover } from './glossary'
 import { home, type InfoPageId } from './home'
@@ -37,6 +37,25 @@ const brandHomeBtn = document.querySelector<HTMLButtonElement>('#brand-home')!
 const footerHomeBtn = document.querySelector<HTMLButtonElement>('#footer-home')
 const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-page]'))
 const siteHeader = document.querySelector<HTMLElement>('.site-header')
+const siteNav = document.querySelector<HTMLElement>('.site-nav')
+let navIndicator: HTMLElement | null = null
+if (siteNav) {
+  navIndicator = elClass('span', 'nav-indicator')
+  navIndicator.setAttribute('aria-hidden', 'true')
+  siteNav.classList.add('has-indicator')
+  siteNav.append(navIndicator)
+}
+
+function syncNavIndicator() {
+  if (!siteNav || !navIndicator) return
+  const activeBtn = siteNav.querySelector<HTMLButtonElement>('button[aria-current="page"]')
+  if (!activeBtn || activeBtn.offsetWidth <= 0) {
+    navIndicator.classList.remove('is-visible')
+    return
+  }
+  navIndicator.style.transform = `translateX(${activeBtn.offsetLeft}px) scaleX(${activeBtn.offsetWidth})`
+  navIndicator.classList.add('is-visible')
+}
 
 let lastHeaderH = 0
 function syncHeaderHeight() {
@@ -46,6 +65,7 @@ function syncHeaderHeight() {
     lastHeaderH = h
     document.documentElement.style.setProperty('--header-h', `${h}px`)
   }
+  syncNavIndicator()
 }
 syncHeaderHeight()
 if (siteHeader && typeof ResizeObserver !== 'undefined') {
@@ -156,6 +176,7 @@ function updateNavActive(pageId: InfoPageId | null) {
     if (isCurrent) btn.setAttribute('aria-current', 'page')
     else btn.removeAttribute('aria-current')
   }
+  syncNavIndicator()
 }
 
 function updateSessionBar() {
@@ -327,7 +348,12 @@ function openHome() {
   updateSessionBar()
   syncUrgentVisibility('HOME')
   renderNotice()
-  main.replaceChildren(home(survey, openInfoPage))
+  const homeView = home(survey, openInfoPage)
+  tagReveal(homeView)
+  withViewTransition(() => {
+    main.replaceChildren(homeView)
+  })
+  raf(() => observeReveal(homeView))
   main.focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
@@ -379,7 +405,11 @@ function openInfoPage(pageId: InfoPageId) {
     pageEl = renderAboutPage(ctx)
   }
   pageEl.classList.add('is-view-enter')
-  main.replaceChildren(pageEl)
+  tagReveal(pageEl)
+  withViewTransition(() => {
+    main.replaceChildren(pageEl)
+  })
+  raf(() => observeReveal(pageEl))
   main.focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
@@ -394,7 +424,10 @@ function begin() {
   if (versionEl) {
     versionEl.textContent = `${UI_COPY.footer.releasePrefix} ${policy.release} · ${UI_COPY.footer.asOfPrefix} ${asOfVn}`
   }
-  main.append(home(survey, openInfoPage))
+  const homeView = home(survey, openInfoPage)
+  tagReveal(homeView)
+  main.append(homeView)
+  raf(() => observeReveal(homeView))
   main.focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
@@ -514,6 +547,8 @@ function survey(flow: FlowKind) {
     reset,
   }
 
+  let enterDirection: 'next' | 'prev' | 'none' = 'none'
+
   function show(body: HTMLElement, keepPosition = false) {
     if (!current()) return
     if (viewKind !== 'FORM') setFormScrollSpy(null)
@@ -526,7 +561,12 @@ function survey(flow: FlowKind) {
     updateSessionBar()
     syncUrgentVisibility(viewKind, step)
     renderNotice()
-    if (!keepPosition) body.classList.add('is-view-enter')
+    if (!keepPosition) {
+      if (enterDirection === 'next') body.classList.add('is-view-enter-next')
+      else if (enterDirection === 'prev') body.classList.add('is-view-enter-prev')
+      else body.classList.add('is-view-enter')
+      enterDirection = 'none'
+    }
     const footerClass = viewKind === 'FORM' ? 'actions end form-end' : 'actions end'
     const actions = elClass('div', footerClass)
     renderExitActions(actions)
@@ -816,6 +856,7 @@ function survey(flow: FlowKind) {
         input.checked = selected
         lbl.classList.toggle('is-selected', selected)
       })
+      syncSegThumb(segGroup)
       return true
     }
 
@@ -920,6 +961,23 @@ function survey(flow: FlowKind) {
       added.length ? UI_COPY.survey.branchAddedMsg(added.length) : '',
     ].filter(Boolean)
     renderNotice(msgs.join(' '))
+  }
+
+  function syncSegThumb(segGroup: HTMLElement) {
+    let thumb = segGroup.querySelector<HTMLElement>('.seg-thumb')
+    if (!thumb) {
+      thumb = elClass('span', 'seg-thumb')
+      thumb.setAttribute('aria-hidden', 'true')
+      segGroup.prepend(thumb)
+    }
+    const opts = Array.from(segGroup.querySelectorAll<HTMLElement>('.seg-opt'))
+    const idx = opts.findIndex(o => o.classList.contains('is-selected'))
+    if (idx >= 0 && opts.length) {
+      thumb.style.transform = `translateX(${idx * 100}%)`
+      const tone = (opts[idx].dataset.tone as string) || 'neutral'
+      thumb.dataset.tone = tone
+    }
+    if (prefersReducedMotion()) thumb.style.transition = 'none'
   }
 
   function renderClozeControl(id: string, q: ReturnType<typeof question>, currentCode: string | undefined) {
@@ -1098,6 +1156,7 @@ function survey(flow: FlowKind) {
         lbl.dataset.tone = tone
         seg.append(lbl)
       }
+      if (currentCode) syncSegThumb(seg)
       group.append(seg)
     } else {
       const hasOddUnsure = q.options.length % 2 === 1 && q.options.some(o => o.code === 'U')
@@ -1268,6 +1327,7 @@ function survey(flow: FlowKind) {
         ;(stepNode as HTMLButtonElement).onclick = () => {
           invalidIds.clear()
           newlyAddedIds.clear()
+          enterDirection = s > step ? 'next' : 'prev'
           step = s
           activeQuestionId = sIds[0] ?? ''
           form()
@@ -1305,6 +1365,7 @@ function survey(flow: FlowKind) {
           mobStepBtn.setAttribute('aria-expanded', 'false')
           invalidIds.clear()
           newlyAddedIds.clear()
+          enterDirection = s > step ? 'next' : 'prev'
           step = s
           activeQuestionId = sIds[0] ?? ''
           form()
@@ -1401,6 +1462,7 @@ function survey(flow: FlowKind) {
         newlyAddedIds.clear()
         step = curSteps[Math.max(0, curIdx - 1)]
         activeQuestionId = stepQuestionIds(step)[0] ?? ''
+        enterDirection = 'prev'
         form()
       }))
     }
@@ -1420,16 +1482,21 @@ function survey(flow: FlowKind) {
         newlyAddedIds.clear()
         activeQuestionId = curMissing[0]
         form(true)
+        raf(() => {
+          document.getElementById('validation-banner')?.classList.add('sheet-transient-error')
+        })
         focusQuestion(curMissing[0], true)
       } else if (curSteps[curIdx + 1]) {
         invalidIds.clear()
         newlyAddedIds.clear()
         step = curSteps[curIdx + 1]
         activeQuestionId = stepQuestionIds(step)[0] ?? ''
+        enterDirection = 'next'
         form()
       } else {
         invalidIds.clear()
         newlyAddedIds.clear()
+        enterDirection = 'next'
         summary()
       }
     }, 'primary')
@@ -1444,7 +1511,7 @@ function survey(flow: FlowKind) {
     syncHeaderHeight()
     syncLiveStatus(lastProgressRatio)
 
-    requestAnimationFrame(() => {
+    raf(() => {
       syncLiveStatus(targetRatio)
     })
 
@@ -1543,7 +1610,7 @@ function survey(flow: FlowKind) {
     }, 'primary')
     viewBtn.disabled = !!problem
 
-    const summaryActionNodes: HTMLElement[] = [button(UI_COPY.summary.backBtn, () => form()), viewBtn]
+    const summaryActionNodes: HTMLElement[] = [button(UI_COPY.summary.backBtn, () => { enterDirection = 'prev'; form() }), viewBtn]
     if (problem) {
       const disabledNote = elClass('p', 'summary-disabled-note', UI_COPY.summary.conflictNote)
       disabledNote.id = 'summary-disabled-note'
@@ -1583,6 +1650,12 @@ function goHomePreservingSession() {
 brandHomeBtn.onclick = goHomePreservingSession
 if (footerHomeBtn) footerHomeBtn.onclick = goHomePreservingSession
 
+function wireGlobalMotion() {
+  const onScroll = () => siteHeader?.classList.toggle('is-scrolled', window.scrollY > 8)
+  window.addEventListener('scroll', onScroll, { passive: true })
+  onScroll()
+}
+
 const boot = Promise.all([ready, pdfReady])
 let departed = false
 function startPage() {
@@ -1590,6 +1663,7 @@ function startPage() {
   void boot.then(() => { if (!departed) begin() })
 }
 startPage()
+wireGlobalMotion()
 window.addEventListener('pagehide', () => { departed = true; clear() })
 window.addEventListener('pageshow', e => { if (e.persisted) startPage() })
 document.addEventListener('visibilitychange', () => { if (active && !document.hidden) current() })

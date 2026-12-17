@@ -610,3 +610,70 @@ test('question-ui covers concise sidebar labels for all catalog questions and va
     }
   }
 })
+
+test('Carbon motion system tokens, exit transitions, directional step fix, warm glossary, and results bar hold', () => {
+  const css = read('web/src/styles/app.css')
+  for (const token of [
+    '--dur-fast-01: 70ms',
+    '--dur-fast-02: 110ms',
+    '--dur-moderate-01: 150ms',
+    '--dur-moderate-02: 240ms',
+    '--dur-slow-01: 400ms',
+    '--ease-productive-entrance',
+    '--ease-productive-exit',
+    '--ease-expressive-entrance',
+    'interpolate-size: allow-keywords',
+    'details::details-content',
+    '@starting-style',
+    'allow-discrete',
+    '.home-view .page-hero-main .page-h1',
+    'animation-timeline: scroll(root block)',
+    'view-transition-name: site-header',
+    '.nav-indicator',
+    '.ac-copy-icon-stack',
+    '.status-dist-bar',
+  ]) {
+    expect(css.includes(token), `app.css missing ${token}`).toBe(true)
+  }
+  expect(css.includes('@keyframes radioPop')).toBe(false)
+  expect(css.includes('.criteria-list:not(.is-flipping)')).toBe(false)
+  expect(css.includes('.opt-card.is-selected::before')).toBe(false)
+
+  // Directional step jump compares s > step BEFORE mutating step
+  const appSrc = read('web/src/ui/app.ts')
+  expect(appSrc).toMatch(/enterDirection = s > step \? 'next' : 'prev'\s+step = s/)
+  expect(appSrc.includes('withViewTransition')).toBe(true)
+  expect(appSrc.includes('syncNavIndicator')).toBe(true)
+
+  // Results renders proportional 6-status hairline without scores/percentages and without .is-flipping flash
+  restoreDoc = installFakeDocument()
+  const evaluated = evaluate(fullCases.cases[0].answers, new Date(sampleReport.generatedAt), 'CONTENT', edition)
+  expect(evaluated.mode).toBe('REPORT')
+  if (evaluated.mode !== 'REPORT') return
+
+  const host = results(evaluated.report, () => {}, () => true) as unknown as FakeNode
+  const distBar = host.querySelector('.status-dist-bar')
+  expect(distBar).not.toBeNull()
+  expect(distBar!.getAttribute('aria-hidden')).toBe('true')
+  const segs = distBar!.querySelectorAll('.status-dist-seg')
+  expect(segs.length).toBeGreaterThan(0)
+  expect(distBar!.textContent).toBe('')
+
+  const gapCard = host.querySelectorAll('.count-card').find(c => c.dataset.statusCard === 'GAP')!
+  gapCard.click()
+  const cardsBox = host.querySelector('.criteria-list')!
+  expect(cardsBox.classList.contains('is-flipping')).toBe(false)
+
+  // Glossary sets data-instant when switching immediately between two terms while open
+  const entries = extractGlossaryEntries('Chỉ chủ sở hữu hoặc hộ kinh doanh sử dụng BaaS.')
+  const chip1 = createTermChip(entries[0])
+  const chip2 = createTermChip(entries[1])
+  document.body.append(chip1 as unknown as Node, chip2 as unknown as Node)
+  chip1.dispatchEvent({ type: 'click', detail: 1 } as unknown as Event)
+  const pop = document.body.querySelector('#glossary-popover') as unknown as FakeNode
+  expect(pop.hidden).toBe(false)
+  expect(pop.hasAttribute('data-instant')).toBe(false)
+  chip2.dispatchEvent({ type: 'mouseenter' } as unknown as Event)
+  expect(pop.hasAttribute('data-instant')).toBe(true)
+  closeGlossaryPopover()
+})
