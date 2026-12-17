@@ -1,6 +1,6 @@
 # Design System: Tuân thủ số (`Qoreveil × Luật Tân Sơn`)
 
-**Direction:** Carbon White Editorial — pairing IBM Carbon's sharp 0px architectural clarity on a pure white `#FFFFFF` canvas with crisp Civic Cobalt `#0043CE` primary controls and warm, plain-Vietnamese legal guidance built first for non-IT household businesses and SMEs while remaining rigorous enough for large enterprises and engineering teams.
+**Direction:** Carbon White Editorial (2px Architectural Radii) — pairing Carbon's architectural clarity on a pure white `#FFFFFF` canvas with a subtle uniform `2px` corner radius, crisp Civic Cobalt `#0043CE` primary controls, and warm, plain-Vietnamese legal guidance built first for non-IT household businesses and SMEs while remaining rigorous enough for large enterprises and engineering teams.
 
 ---
 
@@ -63,7 +63,7 @@
 
 ## 4. Geometry, Layout & Components
 
-- **Strict Carbon 0px Geometry (`--radius: 0px`):** All cards, buttons, inputs, drawers, dropdown menus, and status tiles use crisp `0px` corners. Circular `50%` radii are reserved strictly for `.radio-dot` and `.tone-dot` semantic indicators.
+- **Uniform `2px` Architectural Radii (`--radius: 2px`, `--r-xs`/`--r-sm`/`--r-md`):** Subtle, consistent `2px` corners across micro badges/tags, interactive controls/inputs/callouts, and cards/tiles/popovers/sheets (`calc(var(--r-md) - 1px)` inner fit on joined KPI tiles). Circular `50%` radii remain reserved for `.radio-dot`, `.cal-q-dot`, and `.session-bar-dot` indicators, with `999px` pill tracks for slim progress bars and `0px` enforced on `@media print`.
 - **Homepage (3 Beats, CTA Above Fold on `1440×900`):**
   1. Asymmetric 7/5 hero (2-line headline + short subtitle left; 3-row architectural hairline facts right).
   2. 2×2 everyday activity selector (`.flow-card` with circular `.radio-dot` + clockwise border-trace animation) and primary `#start` CTA cleanly above `y = 900`.
