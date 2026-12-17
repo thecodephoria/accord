@@ -753,8 +753,21 @@ test('WEB05 4 unified info pages preserve URL & RAM survey, contact mailto compo
   await gotoHome(page)
   const expectedBase = baseURL ?? 'http://127.0.0.1:4179'
 
+  // Idle state: fixed 2-cluster header (no #header-cta), zero nav shift, footer home link returns to Home
+  await expect(page.locator('#header-cta')).toHaveCount(0)
+  const navXHome = Math.round((await page.locator('.site-nav').boundingBox())!.x)
+  await page.locator('header [data-page="scope"]').click()
+  const navXIdleInfo = Math.round((await page.locator('.site-nav').boundingBox())!.x)
+  expect(navXIdleInfo).toBe(navXHome)
+  await expect(page.locator('#session-bar')).toBeHidden()
+  await expect(page.locator('.info-bottom-actions')).toHaveCount(0)
+  await page.locator('#footer-home').click()
+  await expect(page.locator('#start')).toBeVisible()
+
   // Start survey and answer Step 1 + D01 on Step 2
   await page.locator('#start').click()
+  const navXForm = Math.round((await page.locator('.site-nav').boundingBox())!.x)
+  expect(navXForm).toBe(navXHome)
   await selectQuestionOption(page, 'S01', 'Y')
   await selectQuestionOption(page, 'S02', 'N')
   await selectQuestionOption(page, 'S03', 'ORG')
@@ -772,9 +785,12 @@ test('WEB05 4 unified info pages preserve URL & RAM survey, contact mailto compo
   for (const pageId of ['scope', 'privacy', 'about', 'contact'] as const) {
     await page.locator(`footer [data-page="${pageId}"]`).click()
     await expect(page.locator('h1')).toHaveText(expectedTitles[pageId])
+    const navXPaused = Math.round((await page.locator('.site-nav').boundingBox())!.x)
+    expect(navXPaused).toBe(navXHome)
     await expect(page.locator('#session-bar')).toBeVisible()
     await expect(page.locator('#session-bar-text')).toContainText('Đang tạm dừng khảo sát · Bước 2/7')
-    await expect(page.locator('#session-return')).toHaveText('Quay lại khảo sát đang làm')
+    await expect(page.locator('#session-return')).toHaveText('Quay lại khảo sát')
+    await expect(page.locator('.info-bottom-actions')).toHaveCount(0)
     expect(page.url()).toBe(`${expectedBase}/`)
   }
 

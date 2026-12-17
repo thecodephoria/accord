@@ -135,36 +135,13 @@ test('privacy page renders production Cloudflare Pages boundaries, 4-row lifecyc
   expect(cfLinks[0].rel).toBe('noopener noreferrer')
 })
 
-test('privacy page routes primary CTA by inSession state and cross-links unified pages', () => {
+test('privacy page omits redundant bottom action strip in both idle and inSession states', () => {
   restore = installFakeDom()
-  const opened: string[] = []
-  let returned = 0
-  let wentHome = 0
-
-  const inSessionRoot = renderPage('privacy', makeCtx({
-    inSession: true,
-    returnToSurvey: () => { returned++ },
-    openPage: p => { opened.push(p) },
-    goHome: () => { wentHome++ },
-  })) as unknown as FakeElement
-
-  const resumeBtn = findAll(inSessionRoot, el => el.tagName === 'BUTTON' && el.className.includes('btn-primary'))[0]
-  resumeBtn.onclick?.()
-  expect(returned).toBe(1)
-
-  const idleRoot = renderPage('privacy', makeCtx({
-    inSession: false,
-    openPage: p => { opened.push(p) },
-    goHome: () => { wentHome++ },
-  })) as unknown as FakeElement
-
-  const homeBtn = findAll(idleRoot, el => el.tagName === 'BUTTON' && el.className.includes('btn-primary'))[0]
-  homeBtn.onclick?.()
-  expect(wentHome).toBe(1)
-
-  const contactBtn = findAll(idleRoot, el => el.tagName === 'BUTTON' && collectText(el) === 'Liên hệ')[0]
-  contactBtn.onclick?.()
-  expect(opened).toContain('contact')
+  for (const inSession of [false, true]) {
+    const root = renderPage('privacy', makeCtx({ inSession })) as unknown as FakeElement
+    expect(findAll(root, el => el.className.includes('info-bottom-actions'))).toHaveLength(0)
+    expect(findAll(root, el => el.tagName === 'BUTTON')).toHaveLength(0)
+  }
 })
 
 test('privacy page obeys strict CSP, pure-DOM, and no-hash invariants', () => {

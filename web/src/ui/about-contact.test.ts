@@ -175,6 +175,7 @@ test('renderAboutPage presents merged About + Transparency with pure serif Qorev
   expect(tanSonLink?.onclick).toBeUndefined()
   expect(authorLink?.rel).toBe('noopener noreferrer')
   expect(authorLink?.target).toBe('_blank')
+  expect(findAll(root, n => n.className.includes('info-bottom-actions'))).toHaveLength(0)
 })
 
 test('renderContactPage opens as standalone page with zero-data mailto composer and cleans up state', () => {
@@ -217,6 +218,26 @@ test('renderContactPage opens as standalone page with zero-data mailto composer 
   expect(ruleSelect.value).toBe('')
   expect(mailtoLink?.href).not.toContain(encodeURIComponent('Ghi chú kiểm thử'))
   expect(mailtoLink?.href).not.toContain(encodeURIComponent('XB01'))
+  expect(findAll(root, n => n.className.includes('info-bottom-actions'))).toHaveLength(0)
+})
+
+test('about and contact pages omit redundant bottom action strip even during an active session', () => {
+  restoreDoc = installFakeDocument()
+
+  const aboutRoot = renderAboutPage({
+    inSession: true,
+    returnToSurvey: () => {},
+    goHome: () => {},
+  }) as unknown as FakeNode
+  expect(findAll(aboutRoot, n => n.className.includes('info-bottom-actions'))).toHaveLength(0)
+
+  const { element: contactEl } = renderContactPage({
+    inSession: true,
+    returnToSurvey: () => {},
+    goHome: () => {},
+  })
+  const contactRoot = contactEl as unknown as FakeNode
+  expect(findAll(contactRoot, n => n.className.includes('info-bottom-actions'))).toHaveLength(0)
 })
 
 test('about-contact modules, app routing, and header/footer satisfy CSP, pure-DOM, and 4-page IA invariants', () => {
@@ -253,6 +274,9 @@ test('about-contact modules, app routing, and header/footer satisfy CSP, pure-DO
   for (const page of ['scope', 'privacy', 'about', 'contact']) {
     expect(navMatch?.[0]).toContain(`data-page="${page}"`)
   }
+  expect(html).not.toContain('id="header-cta"')
+  expect(html).toContain('id="footer-home"')
+  expect(html).toContain('Về trang tự rà soát')
 })
 
 test('sourceLink uses non-blocking external cue without window.confirm', () => {

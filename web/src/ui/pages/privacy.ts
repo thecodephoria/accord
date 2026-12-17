@@ -1,7 +1,7 @@
 import { policy, sessionMaxAgeMinutes } from '../../gate'
 import type { InfoPageContext } from '../app'
 import { UI_COPY } from '../copy'
-import { button, details, el, elClass, svgIcon } from '../dom'
+import { details, el, elClass, svgIcon } from '../dom'
 import { formatVnDate } from './shared'
 
 const CLOUDFLARE_POLICY_URL = 'https://www.cloudflare.com/privacypolicy/'
@@ -17,7 +17,7 @@ function externalLink(label: string, url: string): HTMLAnchorElement {
   return link
 }
 
-export function renderPrivacyPage(ctx: InfoPageContext): HTMLElement {
+export function renderPrivacyPage(_ctx: InfoPageContext): HTMLElement {
   const release = policy?.release ?? 'vn-2026.12.16'
   const asOfVn = formatVnDate(policy?.asOf)
 
@@ -91,19 +91,6 @@ export function renderPrivacyPage(ctx: InfoPageContext): HTMLElement {
   )
   techVerify.className = 'tech-drawer'
 
-  const primaryAction = ctx.inSession
-    ? button(UI_COPY.common.backToSurvey, ctx.returnToSurvey, 'primary')
-    : button(UI_COPY.common.backHome, ctx.goHome, 'primary')
-
-  const actions = elClass(
-    'div',
-    'info-bottom-actions',
-    primaryAction,
-    button(UI_COPY.nav.items[0].label, () => ctx.openPage('scope')),
-    button(UI_COPY.nav.items[2].label, () => ctx.openPage('about')),
-    button(UI_COPY.nav.items[3].label, () => ctx.openPage('contact')),
-  )
-
-  page.append(head, pillars, tablePanel, techVerify, actions)
+  page.append(head, pillars, tablePanel, techVerify)
   return page
 }

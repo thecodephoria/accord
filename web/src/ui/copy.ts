@@ -26,13 +26,11 @@ export const UI_COPY = {
       { id: 'about' as const, label: 'Giới thiệu & Minh bạch' },
       { id: 'contact' as const, label: 'Liên hệ' },
     ],
-    ctaStart: 'Bắt đầu ngay',
-    ctaResume: 'Tiếp tục rà soát',
   },
 
   sessionBar: {
     pausedPrefix: 'Đang tạm dừng khảo sát',
-    resumeBtn: 'Quay lại khảo sát đang làm',
+    resumeBtn: 'Quay lại khảo sát',
     expiryWarn: 'Phiên làm việc sẽ tự đóng sau tối đa 15 phút nữa (giới hạn 8 giờ trong bộ nhớ tạm). Hãy tải báo cáo PDF để lưu lại kết quả.',
   },
 
@@ -315,6 +313,7 @@ export const UI_COPY = {
 
   footer: {
     colNavHeading: 'Thông tin',
+    homeLink: 'Về trang tự rà soát',
     colReleaseHeading: 'Bản phát hành',
     releasePrefix: 'Phiên bản',
     asOfPrefix: 'Mốc luật',
@@ -323,8 +322,6 @@ export const UI_COPY = {
   },
 
   common: {
-    backToSurvey: 'Quay lại khảo sát đang làm',
-    backHome: 'Về trang đầu để rà soát',
     reloadBtn: 'Tải lại trang',
     closeLabel: 'Đóng',
   },

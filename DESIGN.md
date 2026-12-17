@@ -7,7 +7,7 @@
 ## 1. Visual Theme & Identity
 
 - **Co-brand Lockup:** Pure editorial `IBM Plex Serif` typography (`Qoreveil × Luật Tân Sơn`) with a crisp Civic Cobalt `#0043CE` multiplication sign (`×`), zero decorative circle-plus badges or gimmicky icons. Full legal credit: `Công ty TNHH Luật Tân Sơn` (MST `0109413968`), author `Mạnh Nguyễn`.
-- **Header & Footer:** Pure white Carbon sticky header (`#FFFFFF`, `1px solid #DDE3EC`, deep slate `#0F172A` ink, Cobalt `#0043CE` primary CTA & active indicator, 4 unified nav links, `#header-cta` hidden during active survey/summary/results). Clean 2-tier 3-column footer grounded on whisper-light Cool Ice (`#F6F8FB`) with subtle hover-only link underlines and zero brand duplication.
+- **Header & Footer:** Pure white Carbon sticky header (`#FFFFFF`, `1px solid #DDE3EC`, deep slate `#0F172A` ink, Cobalt `#0043CE` active indicator) with a permanently locked 2-cluster layout (Brand left, 4 unified nav links right — zero horizontal nav shift across every view and session state; no `#header-cta`). Sole paused-session return control is the sticky `#session-bar` (`#F0F5FF` wash, Cobalt dot, 3-level typographic progress on desktop, compact 1-row `~48px` `top: 0` sticky bar on `<= 640px`, single `← Quay lại khảo sát` CTA). Clean 2-tier 3-column footer grounded on whisper-light Cool Ice (`#F6F8FB`) with `#footer-home` (`Về trang tự rà soát`) + 4 unified nav links, subtle hover-only link underlines, and zero brand duplication.
 - **Zero-Score Rule:** Never display compliance percentage scores or `"Đã tuân thủ"` labels. Always show exact counts across the 6 legally traceable statuses with dual signal (vivid color + distinct SVG icon).
 
 ---
@@ -79,7 +79,7 @@
   2. Attention block (SC01, UNKNOWN questions, context callouts, collapsible scope summary).
   3. 3 Priority cards using CSS `subgrid` (`grid-row: span 5; grid-template-rows: subgrid`) so all `Phụ trách:` divider hairlines and footer rows align `0.0px` horizontally across all 3 columns.
   4. Expandable duty rows with fixed `196px` status badge column (`0px` title rail spread), default `Cần làm & xem xét` filter + reconciled filter chips (`Đã có`, `Được miễn`, `Không áp dụng`, `Tất cả`).
-- **4 Unified Info Pages:** `Phạm vi & Pháp lý` (14+1 laws with hairline tabular filter chip counts + 6 status guide cards with `3px` colored top Carbon rules), `Quyền riêng tư` (production Cloudflare Pages lifecycle table), `Giới thiệu & Minh bạch` (editorial co-brand showcase + collapsible Lean 4 / 118-row verification drawer), `Liên hệ` (zero-`<form>` `mailto:` composer).
+- **4 Unified Info Pages:** `Phạm vi & Pháp lý` (14+1 laws with hairline tabular filter chip counts + 6 status guide cards with `3px` colored top Carbon rules), `Quyền riêng tư` (production Cloudflare Pages lifecycle table), `Giới thiệu & Minh bạch` (editorial co-brand showcase + collapsible Lean 4 / 118-row verification drawer), `Liên hệ` (zero-`<form>` `mailto:` composer). Zero bottom action strips (`.info-bottom-actions` removed) so sticky `#session-bar` is the sole resume CTA when paused and footer `#footer-home` + header brand logo handle idle return.
 
 ---
 

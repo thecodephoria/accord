@@ -3,7 +3,7 @@ import { edition, guidance, policy, profiles } from '../../gate'
 import type { Status } from '../../types'
 import type { InfoPageContext } from '../app'
 import { UI_COPY } from '../copy'
-import { button, el, elClass, statusBadge, svgIcon } from '../dom'
+import { el, elClass, statusBadge, svgIcon } from '../dom'
 import { formatVnDate } from './shared'
 
 type LawGroup = 'ALL' | 'PERSONAL' | 'DATA' | 'CYBER' | 'AI' | 'SANCTION' | 'PENDING'
@@ -92,7 +92,7 @@ function buildSourceRows(activeSourceIds: string[]): SourceRowData[] {
   return rows
 }
 
-export function renderScopePage(ctx: InfoPageContext): HTMLElement {
+export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
   const activeProfile = profiles[edition]
   const activeSourceIds: string[] = activeProfile?.sources ?? Object.keys(policy.sources)
   const activeRuleIds: string[] = activeProfile?.rules ?? policy.rules.map(r => r.id)
@@ -283,18 +283,6 @@ export function renderScopePage(ctx: InfoPageContext): HTMLElement {
     elClass('ul', 'info-list', ...guidance.excludedFromPhase1.map(item => el('li', item))),
   )
 
-  const primaryAction = ctx.inSession
-    ? button(UI_COPY.common.backToSurvey, ctx.returnToSurvey, 'primary')
-    : button(UI_COPY.common.backHome, ctx.goHome, 'primary')
-
-  const actions = elClass(
-    'div',
-    'info-bottom-actions',
-    primaryAction,
-    button(UI_COPY.nav.items[1].label, () => ctx.openPage('privacy')),
-    button(UI_COPY.nav.items[2].label, () => ctx.openPage('about')),
-  )
-
-  page.append(head, lawsPanel, statusSection, excludedSection, actions)
+  page.append(head, lawsPanel, statusSection, excludedSection)
   return page
 }
