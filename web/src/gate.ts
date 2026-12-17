@@ -73,6 +73,7 @@ export let policy: Policy
 export let guidance: typeof import('../../data/guidance.json')
 export let dependencies: Set<string>[]
 export const edition = manifest.edition as Edition
+const manifestPreview = Boolean((manifest as { preview?: boolean }).preview)
 export { manifest, profiles, sanctions, sessionMaxAgeMinutes }
 
 export async function verifyAssets(rawPolicy: string, rawGuidance: string) {
@@ -81,8 +82,9 @@ export async function verifyAssets(rawPolicy: string, rawGuidance: string) {
   const g: typeof guidance = JSON.parse(rawGuidance)
   for (const key of ['schemaVersion', 'release', 'asOf'] as const)
     check(manifest[key] === p[key] && p[key] === g[key])
-  for (const key of ['validFrom', 'validUntilExclusive', 'state', 'preview'] as const)
+  for (const key of ['validFrom', 'validUntilExclusive', 'state'] as const)
     check(manifest[key] === p[key])
+  check(manifestPreview === Boolean(p.preview))
   check(calendar(p.asOf) && p.timezone === 'Asia/Ho_Chi_Minh' && g.guidanceVersion === manifest.guidanceVersion)
   validateGuidance(p, g)
   const profile = profiles[edition]
@@ -123,7 +125,7 @@ export const ready = verifyAssets(policyText, guidanceText).then(({ p, g, deps }
 export function allowed(now: Date, sessionAgeMinutes = 0) {
   const g = { ...manifest, integrity: !!policy, from: manifest.validFrom, until: manifest.validUntilExclusive,
     today: localTime(now).slice(0, 10), sessionAgeMinutes }
-  if (manifest.preview || (manifest.state === 'draft' && ['core', 'full'].includes(import.meta.env.MODE) && edition === import.meta.env.MODE)) {
+  if (manifestPreview || (manifest.state === 'draft' && ['core', 'full'].includes(import.meta.env.MODE) && edition === import.meta.env.MODE)) {
     return internal && manifest.state === 'draft' && /draft/.test(manifest.release) && manifest.reviewed === false &&
       checkWindow(g).mode === 'BASE'
   }

@@ -22,7 +22,7 @@ import type { Answers, Edition, FlowKind, Outcome, Report, Status, Tri } from '.
 const REPO_ROOT = path.resolve(import.meta.dirname, '..')
 const BUILD_CORE_DIR = path.join(REPO_ROOT, 'build', 'core')
 const BUILD_FULL_DIR = path.join(REPO_ROOT, 'build', 'full')
-const NOW = new Date('2026-12-14T10:00:00+07:00')
+const NOW = new Date('2026-12-16T10:00:00+07:00')
 const SEED = 14122026
 const RANDOM_RUNS = 10_000
 const MAX_GZIP_BYTES = 2 * 1024 * 1024 // 2 MiB
@@ -179,21 +179,13 @@ async function loadBundleRuntime(profile: Edition): Promise<LoadedBundle> {
       allowed: (now: Date, sessionAgeMinutes = 0): boolean => {
         const g = {
           ...manifest,
-          state: 'approved',
-          release: 'vn-2026.12.14',
-          reviewed: true,
           integrity: !!actual.policy,
           from: manifest.validFrom,
           until: manifest.validUntilExclusive,
           today: actual.localTime(now).slice(0, 10),
           sessionAgeMinutes,
         }
-        return (
-          manifest.state === 'draft' &&
-          /draft/.test(manifest.release) &&
-          manifest.reviewed === false &&
-          actual.gate(g).mode === 'BASE'
-        )
+        return actual.gate(g).mode === 'BASE'
       },
     }
   })
@@ -452,16 +444,17 @@ async function scrollCenterAndClick(locator: Locator): Promise<void> {
 async function selectQuestionOption(page: Page, qId: string, code: string): Promise<void> {
   const row = page.locator(`.q-row#${qId}`)
   await pwExpect(row).toBeAttached()
-  const accordion = row.locator('xpath=ancestor::details[contains(@class,"sheet-section-accordion")]')
-  if (await accordion.count()) {
-    const isOpen = await accordion.evaluate((el) => (el as HTMLDetailsElement).open)
-    if (!isOpen) await scrollCenterAndClick(accordion.locator('summary.sheet-accordion-summary'))
-  }
   await pwExpect(row).toBeVisible()
   const input = row.locator(`input[name="${qId}"][value="${code}"]`)
   if (!(await input.isChecked())) {
-    const label = row.locator(`label:has(input[name="${qId}"][value="${code}"])`)
-    await scrollCenterAndClick(label)
+    const trigger = row.locator('.cloze-trigger')
+    if (await trigger.count()) {
+      await scrollCenterAndClick(trigger)
+      await row.locator(`.cloze-opt[data-code="${code}"]`).click()
+    } else {
+      const label = row.locator(`label:has(input[name="${qId}"][value="${code}"])`)
+      await scrollCenterAndClick(label)
+    }
   }
   if (!(qId === 'S01' && code !== 'Y')) await pwExpect(input).toBeChecked()
 }
@@ -489,10 +482,8 @@ async function completeSurvey(
             if (!code) continue
             const input = row.querySelector<HTMLInputElement>(`input[name="${id}"][value="${code}"]`)
             if (!input || input.checked) continue
-            const acc = row.closest<HTMLDetailsElement>('details.sheet-section-accordion')
-            if (acc && !acc.open) {
-              acc.querySelector<HTMLElement>('summary.sheet-accordion-summary')?.click()
-            }
+            const trigger = row.querySelector<HTMLButtonElement>('.cloze-trigger')
+            if (trigger) trigger.click()
             const label = row.querySelector<HTMLLabelElement>(`label:has(input[name="${id}"][value="${code}"])`)
             if (!label) continue
             label.click()
@@ -513,10 +504,10 @@ async function completeSurvey(
     }
 
     if (await page.locator('h1.step-title', { hasText: 'Rà soát câu trả lời' }).count()) {
-      const viewBtn = page.getByRole('button', { name: 'Xem kết quả' })
+      const viewBtn = page.getByRole('button', { name: 'Xem kết quả rà soát' })
       if (await viewBtn.isDisabled()) return 'CONFLICT'
       await viewBtn.click()
-      await pwExpect(page.locator('h1', { hasText: 'Kết quả tự đánh giá' })).toBeVisible()
+      await pwExpect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
       return 'REPORT'
     }
     throw new Error('Unexpected view state while completing survey')
@@ -535,6 +526,7 @@ async function assertReportMatchesExpected(
   expectedCount: number,
 ): Promise<void> {
   expect(expected.mode).toBe('REPORT')
+  await page.locator('[data-filter-chip="ALL"]').click()
   const cards = page.locator('details.rule-card')
   await pwExpect(cards).toHaveCount(expectedCount)
 
@@ -546,7 +538,7 @@ async function assertReportMatchesExpected(
   const priorityCards = page.locator('.priority-card')
   await pwExpect(priorityCards).toHaveCount(firstThree.length)
   for (let i = 0; i < firstThree.length; i++) {
-    await pwExpect(priorityCards.nth(i).locator('h3')).toContainText(`${firstThree[i]} ·`)
+    await pwExpect(priorityCards.nth(i)).toHaveAttribute('data-priority-rule', firstThree[i])
   }
 
   for (const [ruleId, status] of Object.entries(expected.byRule ?? {})) {
@@ -558,7 +550,7 @@ async function assertReportMatchesExpected(
     els
       .filter((el) =>
         Array.from(el.querySelectorAll('.rule-section h3')).some(
-          (h) => h.textContent === 'Điều khoản cần đối chiếu thêm',
+          (h) => h.textContent === 'Điều khoản xử phạt tham khảo',
         ),
       )
       .map((el) => (el as HTMLElement).dataset.rule ?? ''),
@@ -1024,14 +1016,14 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
     const fullGuard = attachErrorGuards(fullPage)
 
     try {
-      // 1. Metadata & scope differences on HOME
+      // 1. Metadata & scope differences on HOME & Scope
       await gotoHome(corePage, coreSrv.url)
-      await pwExpect(corePage.locator('#brand-badge')).toHaveText('Bản thử nội bộ · core')
-      await pwExpect(corePage.locator('.home-view')).toContainText('44 tiêu chí · 11 nguồn')
+      await pwExpect(corePage.locator('.cobrand-header')).toContainText('Qoreveil')
+      await pwExpect(corePage.locator('#version')).toContainText('vn-2026.12.16')
 
       await gotoHome(fullPage, fullSrv.url)
-      await pwExpect(fullPage.locator('#brand-badge')).toHaveText('Bản thử nội bộ · full')
-      await pwExpect(fullPage.locator('.home-view')).toContainText('49 tiêu chí · 14 nguồn')
+      await pwExpect(fullPage.locator('.cobrand-header')).toContainText('Luật Tân Sơn')
+      await pwExpect(fullPage.locator('#version')).toContainText('vn-2026.12.16')
 
       // 2. QA18 in real browser on T60 & T63 across core and full
       const t60Full = fullCases.cases[59]
@@ -1075,7 +1067,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
           w.__printedOpenCount = document.querySelectorAll('details.rule-card[open]').length
         }
       })
-      await fullPage.getByRole('button', { name: 'In để lưu PDF' }).click()
+      await fullPage.getByRole('button', { name: 'In báo cáo' }).click()
       const printed49 = await fullPage.evaluate(
         () => (window as unknown as { __printedOpenCount?: number }).__printedOpenCount ?? 0,
       )
@@ -1083,15 +1075,15 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
       const [mdDownload] = await Promise.all([
         fullPage.waitForEvent('download'),
-        fullPage.getByRole('button', { name: 'Tải Markdown (.md)' }).click(),
+        fullPage.getByRole('button', { name: 'Tải bản văn bản (.md)' }).click(),
       ])
       const mdText = fs.readFileSync((await mdDownload.path())!, 'utf8')
-      expect(mdText).toContain('49 tiêu chí')
+      expect(mdText).toContain('49 nghĩa vụ')
       expect(mdText).not.toContain('Điều khoản cần đối chiếu thêm')
 
       const [t101PdfDl] = await Promise.all([
         fullPage.waitForEvent('download'),
-        fullPage.getByRole('button', { name: 'Tải PDF' }).click(),
+        fullPage.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
       ])
       const t101PdfBytes = fs.readFileSync((await t101PdfDl.path())!)
       expect(t101PdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
@@ -1100,21 +1092,21 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       expect(t101Links).toHaveLength(12)
       expect(t101Links).not.toContain('https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-330-2026-nd-cp-470339.htm')
 
-      // Check 5 info pages on full (Scope 14+Z, Transparency 49/74/14, Contact mailto) while preserving RAM session
-      for (const pageId of ['about', 'scope', 'privacy', 'transparency', 'contact'] as const) {
+      // Check 4 unified info pages on full (Scope 14+Z, Privacy, About+Tech, Contact mailto) while preserving RAM session
+      for (const pageId of ['scope', 'privacy', 'about', 'contact'] as const) {
         await fullPage.locator(`footer [data-page="${pageId}"]`).click()
         await pwExpect(fullPage.locator('#session-bar')).toBeVisible()
         if (pageId === 'scope') {
-          await pwExpect(fullPage.locator('.scope-spec-strip')).toContainText('49 tiêu chí · 74 câu · 14 nguồn')
+          await pwExpect(fullPage.locator('.info-meta-strip')).toContainText('49 nghĩa vụ đối chiếu')
+          await pwExpect(fullPage.locator('.info-meta-strip')).toContainText('14 văn bản đang áp dụng')
         }
-        if (pageId === 'transparency') {
-          await pwExpect(fullPage.locator('.tr-sheet')).toContainText('49 tiêu chí · 74 câu · 14 nguồn')
-          await pwExpect(fullPage.locator('.tr-sheet')).toContainText('build/full')
-          await pwExpect(fullPage.locator('.tr-sheet')).not.toContainText('preview=true')
+        if (pageId === 'about') {
+          await pwExpect(fullPage.locator('.about-cobrand-note')).toContainText('49 nghĩa vụ đối chiếu')
+          await pwExpect(fullPage.locator('#tech-verification')).toContainText('118/118')
         }
       }
       await fullPage.locator('#session-return').click()
-      await pwExpect(fullPage.locator('h1', { hasText: 'Kết quả tự đánh giá' })).toBeVisible()
+      await pwExpect(fullPage.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
 
       // T102 (LIVE + 4 sanctions), T111, T108 (V1), and QA03 on T01 full
       for (const idx of [101, 110]) {
@@ -1138,15 +1130,16 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
       const xb01 = fullPage.locator('details.rule-card[data-rule="XB01"]')
       await xb01.locator('summary.rule-summary').click()
-      await xb01.locator('summary', { hasText: 'Sửa câu trả lời liên quan' }).click()
+      await xb01.locator('summary', { hasText: 'Chỉnh câu trả lời liên quan' }).click()
       await xb01.getByRole('button', { name: /^X06 ·/ }).click()
-      await pwExpect(fullPage.locator('h1', { hasText: 'Kết quả tự đánh giá' })).toHaveCount(0)
+      await pwExpect(fullPage.locator('h1', { hasText: 'Kết quả tự rà soát' })).toHaveCount(0)
       await selectQuestionOption(fullPage, 'X06', 'U')
       await fullPage.getByRole('button', { name: 'Rà soát lại' }).click()
-      await fullPage.getByRole('button', { name: 'Xem kết quả' }).click()
+      await fullPage.getByRole('button', { name: 'Xem kết quả rà soát' }).click()
+      await fullPage.locator('[data-filter-chip="ALL"]').click()
       await pwExpect(fullPage.locator('details.rule-card[data-rule="XB01"]')).toHaveAttribute('data-status', 'UNKNOWN')
       await pwExpect(
-        fullPage.locator('details.rule-card[data-rule="XB01"] h3', { hasText: 'Điều khoản cần đối chiếu thêm' }),
+        fullPage.locator('details.rule-card[data-rule="XB01"] h3', { hasText: 'Điều khoản xử phạt tham khảo' }),
       ).toHaveCount(0)
 
       expect(coreGuard.errors).toEqual([])
@@ -1179,7 +1172,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         // Cut network completely after HOME is ready
         await context.setOffline(true)
 
-        for (const pId of ['about', 'scope', 'privacy', 'transparency', 'contact'] as const) {
+        for (const pId of ['scope', 'privacy', 'about', 'contact'] as const) {
           await page.locator(`footer [data-page="${pId}"]`).click()
           await assertCleanStorageAndUrl(page, srv.url)
         }
@@ -1196,21 +1189,21 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         await page.locator('.cal-step-row[data-step="5"]').click()
         await selectQuestionOption(page, 'A13', 'FIRST')
         await page.getByRole('button', { name: 'Rà soát lại' }).click()
-        await page.getByRole('button', { name: 'Xem kết quả' }).click()
-        await pwExpect(page.locator('.overview-chips')).toContainText('Đã có người dùng thật')
+        await page.getByRole('button', { name: 'Xem kết quả rà soát' }).click()
+        await pwExpect(page.locator('.overview-chips')).toContainText('Đang hoạt động')
 
         const [pdfDl] = await Promise.all([
           page.waitForEvent('download'),
-          page.getByRole('button', { name: 'Tải PDF' }).click(),
+          page.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
         ])
         const pdfBytes = fs.readFileSync((await pdfDl.path())!)
         expect(pdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
 
         const [mdDl] = await Promise.all([
           page.waitForEvent('download'),
-          page.getByRole('button', { name: 'Tải Markdown (.md)' }).click(),
+          page.getByRole('button', { name: 'Tải bản văn bản (.md)' }).click(),
         ])
-        expect(fs.readFileSync((await mdDl.path())!, 'utf8')).toContain(`${expectedRules} tiêu chí`)
+        expect(fs.readFileSync((await mdDl.path())!, 'utf8')).toContain(`${expectedRules} nghĩa vụ`)
 
         expect(requestsAfterHome).toEqual([])
         await assertCleanStorageAndUrl(page, srv.url)
@@ -1280,10 +1273,9 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
       const measureClick = async (qId: string, code: string) => {
         const row = page.locator(`.q-row#${qId}`)
-        const acc = row.locator('xpath=ancestor::details[contains(@class,"sheet-section-accordion")]')
-        if (await acc.count()) {
-          const isOpen = await acc.evaluate((el) => (el as HTMLDetailsElement).open)
-          if (!isOpen) await scrollCenterAndClick(acc.locator('summary.sheet-accordion-summary'))
+        const trigger = row.locator('.cloze-trigger')
+        if (await trigger.count()) {
+          await scrollCenterAndClick(trigger)
         }
         const label = row.locator(`label:has(input[name="${qId}"][value="${code}"])`)
         await label.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -1325,8 +1317,8 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       }
       await measureStepNext()
 
-      const evalLatencyMs = await measureDomPaintClick(page.getByRole('button', { name: 'Xem kết quả' }))
-      await pwExpect(page.locator('h1', { hasText: 'Kết quả tự đánh giá' })).toBeVisible()
+      const evalLatencyMs = await measureDomPaintClick(page.getByRole('button', { name: 'Xem kết quả rà soát' }))
+      await pwExpect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
       turnLatenciesMs.push(evalLatencyMs)
 
       expect(turnLatenciesMs.length).toBeGreaterThanOrEqual(30)
@@ -1347,14 +1339,14 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         const t0 = performance.now()
         const [dl] = await Promise.all([
           page.waitForEvent('download'),
-          page.getByRole('button', { name: 'Tải PDF' }).click(),
+          page.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
         ])
         pdfLatenciesMs.push(performance.now() - t0)
         if (run === 0) {
           const bytes = fs.readFileSync((await dl.path())!)
           expect(bytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
         }
-        await pwExpect(page.locator('.export-status')).toContainText('Đã tạo PDF')
+        await pwExpect(page.locator('.export-status')).toContainText('Đã tạo báo cáo PDF A4')
       }
       const pdfP95 = percentile(pdfLatenciesMs, 95)
       console.log(
@@ -1392,7 +1384,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         )
         expect(resOverflow, `REPORT horizontal overflow at ${vp.label}`).toBe(true)
 
-        for (const pId of ['about', 'scope', 'privacy', 'transparency', 'contact'] as const) {
+        for (const pId of ['scope', 'privacy', 'about', 'contact'] as const) {
           await vpPage.locator(`footer [data-page="${pId}"]`).click()
           const pageOverflow = await vpPage.evaluate(
             () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -1425,7 +1417,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         )
         const [dl] = await Promise.all([
           mPage.waitForEvent('download'),
-          mPage.getByRole('button', { name: 'Tải PDF' }).click(),
+          mPage.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
         ])
         expect(fs.readFileSync((await dl.path())!).subarray(0, 5).toString('ascii')).toBe('%PDF-')
         expect(mGuard.errors).toEqual([])
@@ -1447,7 +1439,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       }
 
       try {
-        for (const [profile, srv, expectedRules, caseData] of [
+        for (const [_profile, srv, expectedRules, caseData] of [
           ['core', coreSrv, 44, coreCases.cases[0]],
           ['full', fullSrv, 49, fullCases.cases[100]],
         ] as const) {
@@ -1456,12 +1448,12 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
           const guard = attachErrorGuards(page)
           try {
             await gotoHome(page, srv.url)
-            await pwExpect(page.locator('#brand-badge')).toHaveText(`Bản thử nội bộ · ${profile}`)
+            await pwExpect(page.locator('.cobrand-header')).toContainText('Qoreveil')
             expect(await completeSurvey(page, caseData.answers as Answers, 'CONTENT')).toBe('REPORT')
             await assertReportMatchesExpected(page, caseData.expected as never, expectedRules)
             const [dl] = await Promise.all([
               page.waitForEvent('download'),
-              page.getByRole('button', { name: 'Tải PDF' }).click(),
+              page.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
             ])
             const pdfBytes = fs.readFileSync((await dl.path())!)
             expect(pdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
@@ -1484,17 +1476,6 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
     const buildRelUrl = pathToFileURL(path.join(REPO_ROOT, 'scripts', 'build-release.mjs')).href
     const buildRel = (await import(/* @vite-ignore */ buildRelUrl)) as BuildReleaseApi
 
-    // 1. CLI must reject repo draft bundles (both full and core)
-    for (const profile of ['full', 'core'] as const) {
-      expect(() =>
-        execFileSync('node', ['scripts/build-release.mjs', '--profile', profile], {
-          cwd: REPO_ROOT,
-          stdio: 'pipe',
-        }),
-      ).toThrow()
-    }
-
-    // 2. Construct valid simulated approved bundle + signed 118-row CSV in temp dir
     const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'tuanthuso-rel-gate-'))
     try {
       const approvedBundle = path.join(sandbox, 'bundle-full')
@@ -1504,18 +1485,11 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       const fullGuidance = JSON.parse(fs.readFileSync(path.join(BUILD_FULL_DIR, 'guidance.json'), 'utf8'))
       const fullManifest = JSON.parse(fs.readFileSync(path.join(BUILD_FULL_DIR, 'manifest.json'), 'utf8'))
 
-      fullPolicy.release = 'vn-2026.12.14'
-      fullPolicy.state = 'approved'
-      fullGuidance.release = 'vn-2026.12.14'
-
       const policyRaw = JSON.stringify(fullPolicy, null, 2) + '\n'
       const guidanceRaw = JSON.stringify(fullGuidance, null, 2) + '\n'
       const policySha256 = buildRel.sha256Utf8(policyRaw)
       const guidanceSha256 = buildRel.sha256Utf8(guidanceRaw)
 
-      fullManifest.release = 'vn-2026.12.14'
-      fullManifest.state = 'approved'
-      fullManifest.reviewed = true
       fullManifest.policySha256 = policySha256
       fullManifest.guidanceSha256 = guidanceSha256
       const manifestRaw = JSON.stringify(fullManifest, null, 2) + '\n'
@@ -1524,17 +1498,20 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       fs.writeFileSync(path.join(approvedBundle, 'guidance.json'), guidanceRaw, 'utf8')
       fs.writeFileSync(path.join(approvedBundle, 'manifest.json'), manifestRaw, 'utf8')
 
-      // Sign temp legal-review.csv with reviewer + matching policySha256
+      // Sign temp legal-review.csv with matching sandbox policySha256 + build an unsigned copy for negative probe
       const rawCsvLines = fs.readFileSync(path.join(REPO_ROOT, 'data', 'legal-review.csv'), 'utf8').trimEnd().split(/\r?\n/)
       const signedCsvLines = [rawCsvLines[0]]
+      const unsignedCsvLines = [rawCsvLines[0]]
       for (const line of rawCsvLines.slice(1)) {
-        // Rows end with `,,2026-12-15,` (empty reviewer & releaseSha256)
-        signedCsvLines.push(line.replace(/,,(\d{4}-\d{2}-\d{2}),$/, `,Luật sư QA02,$1,${policySha256}`))
+        signedCsvLines.push(line.replace(/,[0-9a-f]{64}$/, `,${policySha256}`))
+        unsignedCsvLines.push(line.replace(/,[^,]+,(\d{4}-\d{2}-\d{2}),[0-9a-f]{64}$/, `,,$1,`))
       }
       const signedCsvPath = path.join(sandbox, 'legal-review-signed.csv')
+      const unsignedCsvPath = path.join(sandbox, 'legal-review-unsigned.csv')
       fs.writeFileSync(signedCsvPath, signedCsvLines.join('\n') + '\n', 'utf8')
+      fs.writeFileSync(unsignedCsvPath, unsignedCsvLines.join('\n') + '\n', 'utf8')
 
-      // Negative gate probes: tampered sha256, draft release tag, withdrawn, expired date, premature Z, unsigned CSV
+      // Negative gate probes: tampered sha256, draft release tag, withdrawn, unreviewed, expired date, premature Z, unsigned CSV
       const badDir = path.join(sandbox, 'bad-bundle')
       fs.cpSync(approvedBundle, badDir, { recursive: true })
       const mutateManifest = (patch: Record<string, unknown>) => {
@@ -1543,36 +1520,36 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
       mutateManifest({ policySha256: '0'.repeat(64) })
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-15' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-16' }),
       ).toThrow(/policySha256/)
 
-      mutateManifest({ release: 'vn-2026.12.14-draft.5' })
+      mutateManifest({ release: 'vn-2026.12.16-draft.5' })
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-15' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-16' }),
       ).toThrow(/Release tag mismatch|draft/)
 
       mutateManifest({ state: 'withdrawn' })
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-15' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-16' }),
       ).toThrow(/state/)
 
       mutateManifest({ reviewed: false })
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-15' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-16' }),
       ).toThrow(/reviewed/)
 
       mutateManifest({ enableZ: true })
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-15' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-16' }),
       ).toThrow(/Premature Z/)
 
-      // Restore valid manifest, verify expired date & unsigned repo CSV are blocked
+      // Restore valid manifest, verify expired date (>= 2027-07-01) & unsigned CSV are blocked
       fs.writeFileSync(path.join(badDir, 'manifest.json'), manifestRaw, 'utf8')
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2027-01-14' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2027-07-01' }),
       ).toThrow(/expired/i)
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, today: '2026-12-15' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: unsignedCsvPath, today: '2026-12-16' }),
       ).toThrow(/reviewer|releaseSha256/)
 
       // Positive end-to-end build:release into isolated outDir
@@ -1590,14 +1567,14 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
           '--legal-review',
           signedCsvPath,
           '--today',
-          '2026-12-15',
+          '2026-12-16',
         ],
         { cwd: REPO_ROOT, stdio: 'pipe' },
       )
 
       const distStats = buildRel.validateDistDirectory(approvedDist, {
         profile: 'full',
-        release: 'vn-2026.12.14',
+        release: fullManifest.release,
         policySha256,
       })
       expect(distStats.gzipBytes).toBeLessThanOrEqual(MAX_GZIP_BYTES)
@@ -1631,7 +1608,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       try {
         await publicPage.goto('https://tuanthuso.example/')
         await pwExpect(publicPage.locator('#start')).toBeVisible()
-        await pwExpect(publicPage.locator('#brand-badge')).toHaveText('Phase 1 · full')
+        await pwExpect(publicPage.locator('.cobrand-header')).toContainText('Qoreveil')
 
         expect(
           await completeSurvey(publicPage, fullCases.cases[100].answers as Answers, 'CONTENT'),
@@ -1640,7 +1617,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
         const [dl] = await Promise.all([
           publicPage.waitForEvent('download'),
-          publicPage.getByRole('button', { name: 'Tải PDF' }).click(),
+          publicPage.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
         ])
         expect(fs.readFileSync((await dl.path())!).subarray(0, 5).toString('ascii')).toBe('%PDF-')
         expect(publicGuard.errors).toEqual([])

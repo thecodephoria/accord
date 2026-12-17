@@ -1,5 +1,6 @@
 import { policy } from '../gate'
 import type { Status } from '../types'
+import { UI_COPY } from './copy'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -72,9 +73,9 @@ export function svgIcon(name: IconName, className = 'icon'): SVGSVGElement {
       svgEl('path', { d: 'M2.5 12h4.5l2.8-7.5 4.4 15 2.8-7.5h4.5' }),
     ],
     OTHER: () => [
-      svgEl('rect', { x: '3.5', y: '3.5', width: '6.5', height: '6.5', rx: '1' }),
-      svgEl('rect', { x: '14', y: '3.5', width: '6.5', height: '6.5', rx: '1' }),
-      svgEl('rect', { x: '3.5', y: '14', width: '6.5', height: '6.5', rx: '1' }),
+      svgEl('rect', { x: '3.5', y: '3.5', width: '6.5', height: '6.5' }),
+      svgEl('rect', { x: '14', y: '3.5', width: '6.5', height: '6.5' }),
+      svgEl('rect', { x: '3.5', y: '14', width: '6.5', height: '6.5' }),
       svgEl('path', { d: 'M14 17.25h6.5M17.25 14v6.5' }),
     ],
     'arrow-right': () => [
@@ -118,11 +119,11 @@ export function svgIcon(name: IconName, className = 'icon'): SVGSVGElement {
       svgEl('path', { d: 'M7 5l5 5 5-5M7 19l5-5 5 5' }),
     ],
     mail: () => [
-      svgEl('rect', { x: '3', y: '5', width: '18', height: '14', rx: '1.5' }),
+      svgEl('rect', { x: '3', y: '5', width: '18', height: '14' }),
       svgEl('path', { d: 'm3 7 9 6 9-6' }),
     ],
     copy: () => [
-      svgEl('rect', { x: '9', y: '9', width: '11', height: '11', rx: '1.5' }),
+      svgEl('rect', { x: '9', y: '9', width: '11', height: '11' }),
       svgEl('path', { d: 'M5 15H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 3h9A1.5 1.5 0 0 1 14.5 4.5V6' }),
     ],
     'status-GAP': () => [
@@ -155,10 +156,28 @@ export function svgIcon(name: IconName, className = 'icon'): SVGSVGElement {
   return svg
 }
 
+export function coBrandLockup(variant: 'header' | 'footer' | 'showcase' = 'showcase'): HTMLElement {
+  const x = elClass('span', 'cobrand-x', '×')
+  x.setAttribute('aria-hidden', 'true')
+  const wrap = elClass(
+    'span',
+    `cobrand cobrand-${variant}`,
+    elClass('span', 'cobrand-left', UI_COPY.brand.partnerLeft),
+    x,
+    elClass('span', 'cobrand-right', UI_COPY.brand.partnerRight),
+  )
+  wrap.setAttribute('aria-label', UI_COPY.brand.partnerAria)
+  return wrap
+}
+
 export function statusBadge(status: Status, labelText?: string) {
   const text = labelText ?? policy?.statusLabels?.[status] ?? status
-  const badge = elClass('span', `status-badge ${status}`, svgIcon(`status-${status}` as IconName, 'icon status-icon'), el('span', text))
-  return badge
+  return elClass(
+    'span',
+    `status-badge ${status}`,
+    svgIcon(`status-${status}` as IconName, 'icon status-icon'),
+    el('span', text),
+  )
 }
 
 export function button(text: string, click: () => void, style = '') {

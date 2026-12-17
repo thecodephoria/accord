@@ -11,7 +11,7 @@ import type { Answers, Edition, FlowKind, Outcome, Report, Status, Tri } from '.
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..')
 const BUILD_CORE_DIR = path.join(REPO_ROOT, 'build', 'core')
-const NOW = new Date('2026-12-14T10:00:00+07:00')
+const NOW = new Date('2026-12-16T10:00:00+07:00')
 const SEED = 14122026
 const RANDOM_RUNS = 10_000
 
@@ -149,21 +149,13 @@ beforeAll(async () => {
       allowed: (now: Date, sessionAgeMinutes = 0): boolean => {
         const g = {
           ...coreManifest,
-          state: 'approved',
-          release: 'vn-2026.12.14',
-          reviewed: true,
           integrity: !!actual.policy,
           from: coreManifest.validFrom,
           until: coreManifest.validUntilExclusive,
           today: actual.localTime(now).slice(0, 10),
           sessionAgeMinutes,
         }
-        return (
-          coreManifest.state === 'draft' &&
-          /draft/.test(coreManifest.release) &&
-          coreManifest.reviewed === false &&
-          actual.gate(g).mode === 'BASE'
-        )
+        return actual.gate(g).mode === 'BASE'
       },
     }
   })
@@ -490,10 +482,11 @@ describe('QA01a core parity & negative gates', () => {
       expect(
         gateMod.gate({
           ...coreManifest,
+          state: 'draft',
           integrity: true,
           from: coreManifest.validFrom,
           until: coreManifest.validUntilExclusive,
-          today: '2026-12-14',
+          today: '2026-12-16',
           sessionAgeMinutes: 0,
         }),
       ).toEqual({ mode: 'BLOCKED', reason: 'UNAPPROVED_STATE' })

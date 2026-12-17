@@ -68,7 +68,7 @@ export const GLOSSARY_TERMS: readonly GlossaryEntry[] = [
     id: 'art-38-relief',
     term: 'miễn trừ Điều 38',
     aliases: ['khoản 2 Điều 38', 'khoản 3 Điều 38', 'Điều 38 Luật 91'],
-    summary: 'Chế độ miễn có điều kiện nghĩa vụ lập hồ sơ đánh giá tác động xử lý và chỉ định nhân sự DPO cho doanh nghiệp siêu nhỏ, nhỏ, khởi nghiệp và hộ kinh doanh — mất hiệu lực ngay khi trực tiếp xử lý dữ liệu nhạy cảm, chạm 100.000 chủ thể hoặc kinh doanh dịch vụ xử lý dữ liệu; không miễn XB01.',
+    summary: 'Chế độ miễn có điều kiện nghĩa vụ lập hồ sơ đánh giá tác động xử lý và chỉ định nhân sự phụ trách dữ liệu cho doanh nghiệp siêu nhỏ, nhỏ, khởi nghiệp và hộ kinh doanh. Quyền miễn trừ này mất hiệu lực ngay khi trực tiếp xử lý dữ liệu nhạy cảm, chạm mốc 100.000 người hoặc kinh doanh dịch vụ xử lý dữ liệu; không miễn hồ sơ chuyển dữ liệu ra nước ngoài (XB01).',
     sources: [
       { source: 'P', pin: 'Điều 38 Luật 91' },
       { source: 'G', pin: 'Điều 41 NĐ 356' },
@@ -222,7 +222,7 @@ function positionPopover(trigger: HTMLElement, pop: HTMLElement) {
   pop.style.width = `${maxWidth}px`
 
   const rect = trigger.getBoundingClientRect()
-  const legendRect = trigger.closest('.question-legend')?.getBoundingClientRect()
+  const legendRect = trigger.closest('.question-legend, .q-head')?.getBoundingClientRect()
   const anchorTop = legendRect ? legendRect.top : rect.top
   const anchorBottom = legendRect ? legendRect.bottom : rect.bottom
   const popRect = pop.getBoundingClientRect()

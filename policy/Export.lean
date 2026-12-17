@@ -138,13 +138,13 @@ structure BundleMeta where
   schemaVersion : Nat := 3
   manifestVersion : Nat := 3
   guidanceVersion : Nat := 2
-  release : String := "vn-2026.12.14-draft.4"
+  release : String := "vn-2026.12.16"
   edition : String := "dev02"
-  asOf : String := "2026-12-14"
-  validFrom : String := "2026-12-14"
-  validUntilExclusive : String := "2027-01-14"
-  state : String := "draft"
-  reviewed : Bool := false
+  asOf : String := "2026-12-16"
+  validFrom : String := "2026-12-16"
+  validUntilExclusive : String := "2027-07-01"
+  state : String := "approved"
+  reviewed : Bool := true
   enableZ : Bool := false
   reconciledZ : Bool := false
   timezone : String := "Asia/Ho_Chi_Minh"
@@ -196,12 +196,12 @@ def mandatoryDev02Cases : List String :=
 
 def statusLabelsJson : Json :=
   Json.mkObj
-    [ ("GAP", Json.str "Cần thực hiện")
-    , ("UNKNOWN", Json.str "Chưa đủ thông tin")
-    , ("REVIEW", Json.str "Cần rà soát riêng")
-    , ("OK", Json.str "Đã thực hiện theo tự khai")
-    , ("EXEMPT", Json.str "Có ngoại lệ theo tự khai")
-    , ("NA", Json.str "Không kích hoạt tiêu chí")
+    [ ("GAP", Json.str "Cần làm")
+    , ("UNKNOWN", Json.str "Thiếu thông tin")
+    , ("REVIEW", Json.str "Cần xem xét riêng")
+    , ("OK", Json.str "Đã có (theo tự khai)")
+    , ("EXEMPT", Json.str "Được miễn (theo tự khai)")
+    , ("NA", Json.str "Không áp dụng")
     ]
 
 /-! ## Path Safety & Argument Validation Helpers -/

@@ -1,107 +1,107 @@
 {
   "guidanceVersion": 2,
   "schemaVersion": 3,
-  "release": "vn-2026.12.14-draft.4",
-  "asOf": "2026-12-14",
-  "disclaimer": "Báo cáo dựa trên thông tin tự khai và các quy định đã được mô hình hóa tại phiên bản ghi trên báo cáo. Công cụ không xác minh mã nguồn, hạ tầng hay hồ sơ thực tế. Kết quả không thay thế chứng nhận, tư vấn hoặc thẩm định pháp lý chính thức.",
+  "release": "vn-2026.12.16",
+  "asOf": "2026-12-16",
+  "disclaimer": "Báo cáo phản ánh đúng thông tin đơn vị tự khai theo các quy định pháp luật đã đối chiếu tại phiên bản ghi trên báo cáo. Công cụ không kiểm tra mã nguồn, máy chủ hay hồ sơ thực tế, và không thay thế chứng nhận hoặc tư vấn pháp lý chính thức.",
   "entityLabels": {
     "ORG": "Doanh nghiệp / Tổ chức ngoài nhà nước",
     "HOUSEHOLD": "Hộ kinh doanh",
-    "INDIV": "Cá nhân / Nhóm chưa lập pháp nhân",
-    "UNKNOWN": "Chưa xác định tư cách chủ thể"
+    "INDIV": "Cá nhân / Nhóm chưa đăng ký kinh doanh",
+    "UNKNOWN": "Chưa rõ đơn vị vận hành"
   },
   "stageLabels": {
-    "LIVE": "Đã có người dùng thật",
-    "PRE_BETA": "Chuẩn bị mở beta",
-    "UNKNOWN": "Chưa xác định giai đoạn người dùng thật"
+    "LIVE": "Đang hoạt động",
+    "PRE_BETA": "Đang chuẩn bị ra mắt",
+    "UNKNOWN": "Chưa rõ giai đoạn hoạt động"
   },
   "priorityHeadings": {
-    "LIVE": "Việc nên làm trước",
-    "PRE_BETA": "Việc nên hoàn tất trước khi mở beta",
-    "UNKNOWN": "Việc nên làm trước"
+    "LIVE": "3 việc nên ưu tiên làm trước",
+    "PRE_BETA": "Việc nên hoàn thiện trước ngày ra mắt",
+    "UNKNOWN": "3 việc nên ưu tiên làm trước"
   },
-  "preBetaSanctionNote": "Chỉ dẫn tra cứu chế tài hành chính (NĐ 330, NĐ 363) không hiển thị vì hoạt động đang ở giai đoạn chuẩn bị mở beta hoặc chưa xác nhận giai đoạn đã có người dùng thật.",
+  "preBetaSanctionNote": "Phần tra cứu điều khoản xử phạt (NĐ 330, NĐ 363) đang ẩn vì hoạt động ở giai đoạn chuẩn bị ra mắt hoặc chưa xác nhận đã có dữ liệu khách hàng thật.",
   "smallTeamRoleNote": {
     "appliesToEntities": ["HOUSEHOLD", "INDIV"],
     "title": "Cách đọc vai trò phụ trách cho hộ kinh doanh, cá nhân và nhóm nhỏ",
-    "body": "Khi chưa có phòng ban chuyên trách, các nhãn vai trò như “Lãnh đạo doanh nghiệp”, “Phụ trách bảo vệ dữ liệu”, “Kỹ thuật hạ tầng” hay “Chủ sản phẩm” được hiểu là chủ hộ kinh doanh hoặc thành viên chịu trách nhiệm chính trong nhóm. Hãy tự xử lý trước các đầu việc kỹ thuật và giao diện (đồng ý, phân quyền, mã hóa, tách SDK theo dõi), đồng thời gom các mục “Cần rà soát riêng” để trao đổi một lần với tư vấn pháp lý."
+    "body": "Nếu đơn vị chưa có phòng IT hay pháp chế riêng, các vai trò như \"Lãnh đạo đơn vị\", \"Người phụ trách bảo vệ dữ liệu\" hay \"Kỹ thuật\" được hiểu là chủ hộ kinh doanh hoặc người chịu trách nhiệm chính. Hãy xử lý trước các đầu việc đơn giản (biểu mẫu đồng ý, giới hạn quyền xem tệp, tắt công cụ theo dõi thừa), rồi gom các mục \"Cần xem xét riêng\" để hỏi luật sư một lần cho gọn."
   },
   "excludedFromPhase1": [
-    "Nghĩa vụ đăng ký kinh doanh, thành lập hộ kinh doanh hoặc doanh nghiệp, thuế, hóa đơn và trung gian thanh toán.",
-    "Bản quyền mã nguồn AI, quyền sở hữu trí tuệ và dữ liệu huấn luyện của công cụ vibe coding.",
+    "Thủ tục đăng ký kinh doanh, thành lập hộ kinh doanh hoặc doanh nghiệp, thuế, hóa đơn điện tử và trung gian thanh toán.",
+    "Bản quyền mã nguồn AI, quyền sở hữu trí tuệ và dữ liệu huấn luyện của công cụ AI lập trình.",
     "Giấy phép và quy định chuyên ngành (ngân hàng, y tế, trẻ em, thương mại điện tử, mạng xã hội, trò chơi điện tử, viễn thông chuyên biệt, bí mật nhà nước).",
-    "Kiểm toán mã nguồn tự động (SAST/DAST), quét lỗ hổng, kiểm tra cấu hình thực tế của cloud/BaaS/RLS hoặc thẩm định chất lượng hồ sơ nộp cơ quan nhà nước.",
-    "Luật An ninh dữ liệu 39/2026/QH16 (mã Z, hiệu lực dự kiến 01/07/2027) — đang ở trạng thái chờ hiệu lực và không tính vào kết quả hiện hành."
+    "Kiểm tra mã nguồn tự động, quét lỗ hổng bảo mật, đối chiếu cấu hình máy chủ thực tế hoặc thẩm định chất lượng hồ sơ nộp cơ quan nhà nước.",
+    "Luật An ninh dữ liệu 39/2026/QH16 (mã Z, dự kiến hiệu lực từ 01/07/2027) đang ở trạng thái theo dõi và chưa tính vào kết quả hiện tại."
   ],
   "flows": [
     {
       "id": "CONTENT",
-      "label": "Nội dung gửi và nhận",
-      "summary": "Tệp tải lên, phiếu hỗ trợ khách hàng, prompt gửi tới API AI, kết quả suy luận và nội dung người dùng nhập trong ứng dụng.",
+      "label": "Tin nhắn, hồ sơ và tài liệu trao đổi",
+      "summary": "Phiếu yêu cầu, giấy tờ khách gửi, tin nhắn tư vấn, tệp tải lên hoặc nội dung nhập gửi qua công cụ AI.",
       "examples": [
-        "Doanh nghiệp SaaS: khách hàng gửi yêu cầu hỗ trợ hoặc tài liệu đính kèm được chuyển qua mô hình AI để tóm tắt.",
-        "Vibe coding: web app trợ lý học tập gửi prompt người dùng từ giao diện lên API LLM đặt tại Mỹ và lưu lịch sử hội thoại trên BaaS Singapore (tách khỏi bước chỉ dùng AI viết mã bằng dữ liệu giả)."
+        "Cửa hàng, phòng khám, SME: khách gửi ảnh giấy tờ, phiếu đặt lịch, tin nhắn chăm sóc qua Zalo/website hoặc tệp đính kèm cần lưu và xử lý.",
+        "Nhóm phần mềm / công nghệ: ứng dụng gửi câu hỏi (prompt) người dùng lên API AI ngoài Việt Nam và lưu lịch sử hội thoại trên máy chủ đám mây (tách riêng với bước dùng AI viết mã bằng dữ liệu giả)."
       ],
       "focus": ["P01", "P03", "A01", "X02", "X03"],
       "hints": {
-        "P01": "Kiểm tra prompt, tệp đính kèm và kết quả suy luận AI có chứa tên, email, mã khách hàng hay thông tin có thể liên kết lại cá nhân không.",
-        "P03": "Lưu ý nội dung sức khỏe, tài chính, định vị hoặc lịch sử hành vi người dùng có thể thuộc nhóm dữ liệu cá nhân nhạy cảm.",
-        "A01": "Chọn Có nếu sản phẩm gọi API AI xử lý dữ liệu người dùng hoặc bạn đưa dữ liệu thật vào công cụ AI lập trình; chỉ viết mã bằng dữ liệu giả chọn Không.",
-        "X02": "Xác minh xem nội dung có được chuyển cho bên hỗ trợ, đối tác hoặc nhà cung cấp ở ngoài Việt Nam hay không.",
-        "X03": "Gọi API LLM có máy chủ xử lý ngoài Việt Nam vẫn tính là xử lý trên nền tảng ngoài Việt Nam dù nhà cung cấp cam kết không lưu lâu dài."
+        "P01": "Kiểm tra tin nhắn, tệp khách gửi hoặc nội dung đưa vào AI có chứa họ tên, số điện thoại, email hay thông tin nhận ra một người cụ thể không.",
+        "P03": "Chú ý thông tin sức khỏe, tài chính, định vị giao hàng hoặc lịch sử theo dõi hành vi trên mạng có thể là dữ liệu cá nhân nhạy cảm.",
+        "A01": "Chọn Có nếu đơn vị dùng AI xử lý dữ liệu khách hàng/nhân sự thật (kể cả gọi API AI hay dán thông tin thật vào AI); chỉ viết mã bằng dữ liệu giả chọn Không.",
+        "X02": "Kiểm tra xem hồ sơ, tin nhắn có được gửi cho đối tác, đơn vị hỗ trợ hoặc nhà cung cấp ở nước ngoài không.",
+        "X03": "Dùng công cụ AI hay phần mềm có máy chủ xử lý đặt ở nước ngoài vẫn tính là xử lý ngoài Việt Nam dù nhà cung cấp cam kết không lưu lâu dài."
       }
     },
     {
       "id": "ACCOUNT",
-      "label": "Tài khoản và định danh",
-      "summary": "Tên, email đăng nhập/OAuth, số điện thoại, mã người dùng hoặc hồ sơ nhân sự trên hệ thống quản lý định danh và BaaS.",
+      "label": "Khách hàng, nhân sự và tài khoản",
+      "summary": "Danh sách khách hàng, hồ sơ nhân viên, thẻ hội viên, tài khoản đăng nhập website hoặc phần mềm bán hàng.",
       "examples": [
-        "Doanh nghiệp: tài khoản nhân viên nội bộ hoặc danh bạ khách hàng doanh nghiệp quản lý trên CRM và dịch vụ đăng nhập cloud.",
-        "Vibe coding: đăng nhập bằng email/Google OAuth lưu trên dịch vụ Auth/BaaS (như vùng Singapore/Mỹ) kèm bảng hồ sơ người dùng."
+        "Hộ kinh doanh, SME: sổ danh bạ khách hàng trên file/phần mềm quản lý bán hàng, hồ sơ nhân sự, thẻ tích điểm hội viên.",
+        "Nhóm phần mềm / công nghệ: luồng đăng ký email hoặc đăng nhập Google lưu trên dịch vụ Auth/BaaS đặt máy chủ ở Singapore hoặc Mỹ."
       ],
       "focus": ["P01", "P07", "P08", "P09", "C04", "X01"],
       "hints": {
-        "P01": "Email công việc gắn tên cá nhân, số điện thoại và mã tài khoản gắn bảng đối chiếu đều là dữ liệu cá nhân.",
-        "P07": "Biểu mẫu đăng ký tài khoản hoặc nút đăng nhập bên thứ ba do bạn tích hợp được tính là khâu thu thập dữ liệu.",
-        "P08": "Tách căn cứ đồng ý với căn cứ hợp đồng/ngoại lệ pháp luật; điều khoản sử dụng chung chưa tự chứng minh ngoại lệ.",
-        "P09": "Kiểm tra kỹ giao diện đăng ký do AI sinh ra để loại bỏ ô đồng ý chọn sẵn (pre-checked) và tách riêng từng mục đích.",
-        "C04": "Với BaaS/cloud, rà quyền theo hàng (RLS/security rules) để người dùng này không đọc được bản ghi tài khoản của người khác.",
-        "X01": "Kiểm tra vùng lưu thực tế của dịch vụ Auth/BaaS và pháp nhân đứng tên nhà cung cấp cloud."
+        "P01": "Email công việc có tên riêng, số điện thoại, mã khách hàng gắn danh bạ đều là dữ liệu cá nhân.",
+        "P07": "Phiếu đăng ký khách hàng, biểu mẫu trên website hoặc nút đăng nhập bằng tài khoản bên thứ ba đều tính là khâu thu thập dữ liệu.",
+        "P08": "Tách rõ trường hợp khách tự đồng ý với trường hợp pháp luật cho phép không cần xin đồng ý; điều khoản sử dụng chung chưa tự thay thế.",
+        "P09": "Rà lại phiếu đăng ký hoặc màn hình đăng ký để bỏ các ô đồng ý đánh dấu sẵn và tách riêng từng mục đích sử dụng.",
+        "C04": "Kiểm tra phân quyền tài khoản để nhân viên hoặc khách hàng này không xem nhầm hồ sơ người khác (với BaaS/cloud, rà thêm quyền theo hàng RLS).",
+        "X01": "Kiểm tra phần mềm quản lý hoặc dịch vụ lưu trữ đặt máy chủ ở Việt Nam hay nước ngoài, không đoán theo tên thương hiệu."
       }
     },
     {
       "id": "LOG",
-      "label": "Nhật ký và đo sử dụng",
-      "summary": "Mã phiên, địa chỉ IP, thời điểm truy cập, thông tin thiết bị, nhật ký lỗi và dữ liệu theo dõi hành vi từ công cụ phân tích.",
+      "label": "Lịch sử truy cập và thống kê sử dụng",
+      "summary": "Lịch sử đăng nhập, địa chỉ IP, thời điểm truy cập, thống kê lượt xem website và nhật ký báo lỗi phần mềm.",
       "examples": [
-        "Doanh nghiệp: nhật ký hệ thống phục vụ xác minh an ninh mạng, nhật ký truy cập ứng dụng và báo lỗi trên cloud.",
-        "Vibe coding: SDK analytics, session replay, theo dõi lỗi cài sẵn trong bộ khung khởi tạo (template) gửi sự kiện hành vi ra ngoài Việt Nam."
+        "SME, doanh nghiệp: lịch sử đăng nhập hệ thống, nhật ký truy cập website bán hàng, công cụ đếm lượt truy cập và báo lỗi.",
+        "Nhóm phần mềm / công nghệ: công cụ đo lường (analytics), ghi lại phiên thao tác (session replay) gắn sẵn trong mã nguồn gửi dữ liệu hành vi ra nước ngoài."
       ],
       "focus": ["P01", "P03", "C01", "N01", "N07", "N08"],
       "hints": {
-        "P01": "Nhật ký có địa chỉ IP, mã phiên hoặc ID thiết bị có thể liên kết với tài khoản người dùng vẫn có thể nhận diện cá nhân.",
-        "P03": "Dữ liệu theo dõi hành vi, hoạt động sử dụng dịch vụ trên không gian mạng thuộc nhóm dữ liệu cá nhân nhạy cảm (điểm l khoản 1 Điều 4 NĐ 356).",
-        "C01": "Tính cả nền tảng thu thập log, công cụ giám sát lỗi và công cụ phân tích đặt trên cloud.",
-        "N01": "Nếu sản phẩm cung cấp dịch vụ trực tuyến cho người dùng tại Việt Nam, chọn Có để rà đúng nhánh doanh nghiệp hoặc nhánh rà riêng AN07.",
-        "N07": "Chỉ xét loại nhật ký phục vụ điều tra, xử lý vi phạm an ninh mạng với mốc tối thiểu 12 tháng; không áp chung cho mọi log kỹ thuật.",
-        "N08": "Cấu hình lưu 12 tháng chưa thay thế việc kiểm tra lịch sử lưu thực tế; hệ thống mới chưa đủ 12 tháng chọn phương án hệ thống mới."
+        "P01": "Lịch sử truy cập có địa chỉ IP, mã phiên hoặc mã thiết bị có thể ghép lại với tài khoản khách hàng vẫn giúp nhận diện cá nhân.",
+        "P03": "Dữ liệu theo dõi hành vi sử dụng dịch vụ trên mạng thuộc nhóm dữ liệu cá nhân nhạy cảm (điểm l khoản 1 Điều 4 NĐ 356).",
+        "C01": "Tính cả dịch vụ đo lường website, công cụ theo dõi lỗi và nền tảng lưu nhật ký trên đám mây.",
+        "N01": "Nếu đơn vị cung cấp website, ứng dụng hoặc dịch vụ trực tuyến cho khách hàng tại Việt Nam, chọn Có.",
+        "N07": "Chỉ xét loại nhật ký phục vụ điều tra, xử lý vi phạm an ninh mạng với thời hạn lưu tối thiểu 12 tháng, không áp chung cho mọi nhật ký kỹ thuật.",
+        "N08": "Cài đặt thời hạn lưu 12 tháng cần đi kèm kiểm tra lịch sử lưu thực tế; hệ thống mới chạy chưa đủ 12 tháng chọn phương án hệ thống mới."
       }
     },
     {
       "id": "OTHER",
-      "label": "Hoạt động khác",
-      "summary": "Hướng dẫn chung cho các luồng riêng lẻ khác như email giao dịch, webhook tích hợp, thanh toán hoặc luồng gỡ lỗi nội bộ.",
+      "label": "Công việc khác có dùng dữ liệu",
+      "summary": "Gửi email tự động, trao đổi danh sách với đối tác vận chuyển/kế toán, thanh toán hoặc quy trình nội bộ riêng.",
       "examples": [
-        "Doanh nghiệp: gửi email thông báo tự động qua dịch vụ SMTP nước ngoài hoặc đồng bộ dữ liệu sang đối tác vận hành.",
-        "Vibe coding: luồng gửi webhook sang công cụ tự động hóa hoặc rà riêng tình huống đưa log gỡ lỗi vào công cụ lập trình AI."
+        "Hộ kinh doanh, SME: gửi email xác nhận đơn hàng, chuyển danh sách khách cho đơn vị giao hàng hoặc kế toán dịch vụ.",
+        "Nhóm phần mềm / công nghệ: gửi webhook sang công cụ tự động hóa hoặc rà tình huống đưa nhật ký lỗi vào công cụ AI lập trình."
       ],
       "focus": ["S01", "P01", "P02", "C05", "X01"],
       "hints": {
-        "S01": "Giữ phạm vi một mục đích, một vai trò và một đường đi dữ liệu trong mỗi lượt đánh giá.",
-        "P01": "Rà từng trường dữ liệu trong payload webhook, email hoặc tệp gỡ lỗi để xác định khả năng nhận diện cá nhân.",
-        "P02": "Xác định bạn đang tự quyết định mục đích xử lý hay chỉ xử lý thay cho khách hàng theo hợp đồng.",
-        "C05": "Xác định ai đứng tên tài khoản hoặc chấp nhận điều khoản điện tử (ToS/DPA) với nhà cung cấp hạ tầng.",
-        "X01": "Kiểm tra nơi lưu trữ và xử lý thực tế của dịch vụ trung gian, không suy từ tên thương hiệu."
+        "S01": "Mỗi lượt chỉ xét một công việc cụ thể với một mục đích và một đường đi dữ liệu để kết quả rõ ràng.",
+        "P01": "Rà từng cột thông tin trong email, tệp gửi đối tác hoặc dữ liệu trao đổi xem có nhận ra cá nhân cụ thể không.",
+        "P02": "Xác định đơn vị tự quyết định cách dùng dữ liệu hay chỉ xử lý hộ khách hàng theo hợp đồng.",
+        "C05": "Xác định ai là người đứng tên tài khoản hoặc chấp nhận điều khoản dịch vụ với nhà cung cấp phần mềm/đám mây.",
+        "X01": "Kiểm tra nơi đặt máy chủ thực tế của dịch vụ trung gian, không suy đoán từ tên gọi."
       }
     }
   ],
@@ -111,111 +111,111 @@
       "rule": "AI08",
       "status": "REVIEW",
       "when": { "S04": "PRE_BETA" },
-      "action": "Chưa phát sinh kỳ đánh giá tuân thủ hằng năm do sản phẩm chưa mở cho người dùng thật. Ghi nhận mốc ngày dự kiến mở beta, phân công người phụ trách và đặt lịch thực hiện đánh giá tuân thủ định kỳ 01 năm/lần kể từ ngày bắt đầu xử lý dữ liệu thật.",
-      "completion": "Đã ghi mốc mở beta dự kiến, người phụ trách và lịch nhắc rà tuân thủ hằng năm sau khi vận hành thật. Đây là bước chuẩn bị, chưa thay cho biên bản đánh giá kỳ đầu."
+      "action": "Chưa đến kỳ đánh giá tuân thủ hằng năm vì hoạt động chưa chạy trên dữ liệu khách hàng thật. Hãy ghi ngày dự kiến ra mắt, chọn người theo dõi và đặt lịch rà soát định kỳ 01 năm một lần kể từ ngày bắt đầu xử lý dữ liệu thật.",
+      "completion": "Đã ghi ngày dự kiến ra mắt, người phụ trách và lịch nhắc đánh giá hằng năm sau khi đi vào hoạt động. Đây là bước chuẩn bị, chưa thay biên bản đánh giá kỳ đầu."
     },
     {
       "id": "VAR_AI08_FIRST",
       "rule": "AI08",
       "status": "REVIEW",
       "when": { "S04": "LIVE", "A13": "FIRST" },
-      "action": "Ghi căn cứ xác định chưa tới kỳ đánh giá đầu tiên, phân công người theo dõi và đặt lịch rà lại trước mốc đến hạn 01 năm.",
-      "completion": "Đã xác minh mốc tính kỳ đầu và lập lịch theo dõi. Đây chỉ là bước chuẩn bị, chưa xác nhận đã hoàn thành đánh giá tuân thủ hằng năm."
+      "action": "Ghi lại mốc bắt đầu hoạt động để xác nhận chưa tới kỳ đánh giá đầu tiên, phân công người theo dõi và đặt lịch rà lại trước hạn 01 năm.",
+      "completion": "Đã xác minh mốc tính kỳ đầu và lập lịch theo dõi. Đây là bước chuẩn bị, chưa xác nhận đã hoàn thành kỳ đánh giá hằng năm."
     },
     {
       "id": "VAR_AI08_CHECK",
       "rule": "AI08",
       "status": "REVIEW",
       "when": { "S04": "LIVE", "A13": "CHECK" },
-      "action": "Trao đổi với pháp chế hoặc người phụ trách sản phẩm để chốt phạm vi áp dụng, chủ thể chịu trách nhiệm và mốc tính kỳ đánh giá tuân thủ 01 năm/lần; không tự suy miễn hoặc trễ hạn.",
-      "completion": "Đã chốt phạm vi áp dụng, chủ thể thực hiện và mốc kỳ đánh giá định kỳ 01 năm/lần bằng văn bản nội bộ."
+      "action": "Trao đổi với người phụ trách pháp lý hoặc quản lý sản phẩm để chốt phạm vi áp dụng, người chịu trách nhiệm và mốc tính kỳ đánh giá 01 năm một lần, không tự đoán miễn hoặc trễ hạn.",
+      "completion": "Đã chốt phạm vi áp dụng, người thực hiện và mốc đánh giá định kỳ 01 năm một lần bằng ghi nhận nội bộ."
     },
     {
       "id": "VAR_AN05_PRE_BETA",
       "rule": "AN05",
       "status": "REVIEW",
       "when": { "S04": "PRE_BETA", "N07": "Y" },
-      "action": "Đã thiết lập cơ chế lưu tối thiểu 12 tháng cho nhật ký thuộc diện nhưng chưa có dữ liệu vận hành thật để kiểm tra lịch sử. Lập lịch đối chiếu bằng chứng lưu trữ thực tế và kiểm tra không mất log sớm sau khi mở beta.",
-      "completion": "Đã xác nhận cấu hình lưu tối thiểu 12 tháng trước mở beta và có lịch kiểm tra bằng chứng lưu trữ thực tế sau khi có người dùng thật."
+      "action": "Đã cài đặt lưu tối thiểu 12 tháng cho nhật ký thuộc diện nhưng chưa có dữ liệu hoạt động thật để kiểm tra lịch sử. Hãy đặt lịch kiểm tra thực tế sau ngày ra mắt để bảo đảm nhật ký không bị ghi đè sớm.",
+      "completion": "Đã xác nhận cấu hình lưu tối thiểu 12 tháng trước khi ra mắt và có lịch kiểm tra lịch sử lưu sau khi có người dùng thật."
     },
     {
       "id": "VAR_AN05_EARLY",
       "rule": "AN05",
       "status": "REVIEW",
       "when": { "S04": "LIVE", "N07": "Y", "N08": "EARLY" },
-      "action": "Hệ thống mới chưa đủ thời gian quan sát 12 tháng. Kiểm tra xác nhận nhật ký thuộc diện không bị ghi đè hay mất sớm và đặt mốc kiểm tra định kỳ cho đến khi đủ 12 tháng.",
-      "completion": "Có biên bản kiểm tra không mất nhật ký sớm ở thời điểm hiện tại và lịch rà lại tới khi đạt đủ 12 tháng lịch sử."
+      "action": "Hệ thống mới hoạt động chưa đủ 12 tháng. Hãy kiểm tra xác nhận nhật ký thuộc diện không bị ghi đè hay mất sớm và đặt mốc kiểm tra định kỳ tới khi đủ 12 tháng.",
+      "completion": "Có ghi nhận kiểm tra không mất nhật ký sớm ở thời điểm hiện tại và lịch rà lại tới khi đạt đủ 12 tháng."
     },
     {
       "id": "VAR_HS02_INDIV",
       "rule": "HS02",
       "status": "REVIEW",
       "when": { "S03": "INDIV" },
-      "action": "Điều 21 Luật 91 (cùng Báo cáo Mẫu số 10 và Thông báo Mẫu số 02b tại NĐ 356/392) áp dụng cho cả cá nhân là bên kiểm soát hoặc bên kiểm soát và xử lý dữ liệu; cá nhân và nhóm nhỏ chưa đăng ký hộ kinh doanh không tự hưởng miễn trừ tại khoản 3 Điều 38. Rà ngay với tư vấn pháp lý để xác định người đứng tên và chuẩn bị hồ sơ theo Mẫu số 10 + 02b (nếu xử lý dữ liệu thật), hoặc đánh giá nhu cầu đăng ký hộ kinh doanh/doanh nghiệp trước khi mở rộng.",
-      "completion": "Đã có kết luận rà soát pháp lý về tư cách chủ thể đứng tên, phạm vi áp dụng Điều 21 và kế hoạch lập hồ sơ hoặc đăng ký kinh doanh phù hợp."
+      "action": "Điều 21 Luật 91 (cùng Báo cáo Mẫu số 10 và Thông báo Mẫu số 02b tại NĐ 356/392) áp dụng cho cả cá nhân quyết định việc xử lý dữ liệu; cá nhân hoặc nhóm chưa đăng ký hộ kinh doanh không tự hưởng miễn trừ tại khoản 3 Điều 38. Hãy trao đổi sớm với tư vấn pháp lý để chốt người đứng tên, chuẩn bị hồ sơ Mẫu số 10 và 02b (khi chạy dữ liệu thật) hoặc cân nhắc đăng ký hộ kinh doanh/doanh nghiệp trước khi mở rộng.",
+      "completion": "Đã có kết luận rà soát pháp lý về người đứng tên, phạm vi áp dụng Điều 21 và kế hoạch lập hồ sơ hoặc đăng ký kinh doanh phù hợp."
     },
     {
       "id": "VAR_HS02_PRE_BETA",
       "rule": "HS02",
       "status": "GAP",
       "when": { "S04": "PRE_BETA" },
-      "action": "Chuẩn bị sẵn thành phần hồ sơ đánh giá tác động xử lý dữ liệu cá nhân (Báo cáo Mẫu số 10, Thông báo Mẫu số 02a đối với tổ chức hoặc đối chiếu Mẫu số 02a/02b đối với hộ kinh doanh, bản sao hợp đồng/thỏa thuận xử lý và tài liệu bảo vệ dữ liệu liên quan). Lưu ý: chưa phát sinh mốc 60 ngày cho tới ngày đầu tiên xử lý dữ liệu của người dùng thật.",
-      "completion": "Đã chuẩn bị sẵn dự thảo hồ sơ xử lý bao phủ luồng dự kiến và ghi nhận quy trình hoàn tất, gửi trong vòng 60 ngày kể từ ngày mở beta xử lý dữ liệu thật."
+      "action": "Chuẩn bị sẵn thành phần hồ sơ đánh giá tác động xử lý dữ liệu cá nhân (Báo cáo Mẫu số 10, Thông báo Mẫu số 02a đối với tổ chức hoặc đối chiếu Mẫu số 02a/02b đối với hộ kinh doanh, bản sao hợp đồng xử lý và tài liệu bảo vệ dữ liệu liên quan). Mốc 60 ngày chỉ bắt đầu tính từ ngày đầu tiên xử lý dữ liệu khách hàng thật.",
+      "completion": "Đã chuẩn bị sẵn bản dự thảo hồ sơ cho hoạt động dự kiến và có kế hoạch hoàn thiện, gửi trong vòng 60 ngày kể từ ngày ra mắt."
     },
     {
       "id": "VAR_HS04_INDIV",
       "rule": "HS04",
       "status": "REVIEW",
       "when": { "S03": "INDIV" },
-      "action": "Khoản 2 Điều 33 Luật 91 ghi chủ thể là cơ quan, tổ chức; cá nhân hoặc nhóm nhỏ chưa lập pháp nhân không tự áp chế độ miễn khoản 3 Điều 38. Rà phạm vi áp dụng khi chuyển đổi sang hộ kinh doanh/doanh nghiệp và tối thiểu phân công rõ một thành viên trong nhóm làm đầu mối bảo vệ dữ liệu cá nhân.",
-      "completion": "Đã rà phạm vi khoản 2 Điều 33 theo tư cách thực tế và ghi nhận rõ thành viên làm đầu mối bảo vệ dữ liệu trong nhóm."
+      "action": "Khoản 2 Điều 33 Luật 91 ghi chủ thể là cơ quan, tổ chức; cá nhân hoặc nhóm chưa đăng ký kinh doanh không tự áp diện miễn khoản 3 Điều 38. Hãy rà phạm vi áp dụng khi chuyển sang hộ kinh doanh hoặc doanh nghiệp và tối thiểu phân công rõ một người trong nhóm làm đầu mối bảo vệ dữ liệu cá nhân.",
+      "completion": "Đã rà phạm vi khoản 2 Điều 33 theo tình trạng thực tế và ghi rõ người làm đầu mối bảo vệ dữ liệu trong nhóm."
     },
     {
       "id": "VAR_XB01_PRE_BETA",
       "rule": "XB01",
       "status": "GAP",
       "when": { "S04": "PRE_BETA" },
-      "action": "Điều 20 Luật 91 áp dụng cho cả tổ chức, hộ kinh doanh và cá nhân và không được miễn theo Điều 38. Trước khi mở beta, rà lại kiến trúc lưu trữ/gọi API ngoài Việt Nam xem có cần chuyển dữ liệu cá nhân ra nước ngoài hay không; nếu giữ luồng chuyển, chuẩn bị sẵn Báo cáo Mẫu số 09, Thông báo Mẫu số 01a (tổ chức) hoặc Mẫu số 01b (cá nhân) cùng thỏa thuận chuyển giao liên quan. Lưu ý: chưa phát sinh mốc 60 ngày cho tới ngày đầu tiên chuyển dữ liệu người dùng thật.",
-      "completion": "Đã chốt kiến trúc trước mở beta (loại bỏ đường chuyển không cần thiết hoặc chuẩn bị sẵn thành phần hồ sơ Mẫu số 09 + 01a/01b) và đặt kế hoạch gửi trong 60 ngày kể từ ngày đầu chuyển dữ liệu thật."
+      "action": "Điều 20 Luật 91 áp dụng cho cả doanh nghiệp, hộ kinh doanh và cá nhân, không được miễn theo quy mô nhỏ. Trước khi ra mắt, hãy kiểm tra xem có cần lưu hoặc gửi dữ liệu cá nhân ra máy chủ nước ngoài không; nếu có, chuẩn bị sẵn Báo cáo Mẫu số 09, Thông báo Mẫu số 01a (tổ chức) hoặc Mẫu số 01b (cá nhân) cùng văn bản ràng buộc hai bên. Mốc 60 ngày chỉ tính từ ngày đầu tiên chuyển dữ liệu thật.",
+      "completion": "Đã chốt phương án trước ngày ra mắt (bỏ đường chuyển không cần thiết hoặc chuẩn bị sẵn bộ hồ sơ Mẫu số 09 và 01a/01b) cùng kế hoạch gửi trong 60 ngày kể từ ngày đầu chuyển dữ liệu thật."
     },
     {
       "id": "VAR_HT03_HOUSEHOLD",
       "rule": "HT03",
       "status": "REVIEW",
       "when": { "S03": "HOUSEHOLD" },
-      "action": "Nghị định 331/2026/NĐ-CP quy định dịch vụ trực tuyến tại Điều 3 khoản 5 do doanh nghiệp hoặc cơ quan nhà nước cung cấp và gắn trách nhiệm chủ quản tại Điều 31 khoản 1 với người đứng đầu cơ quan, tổ chức (trong khi Điều 2 khoản 8 Luật 116 và Điều 2 NĐ 331 có nhắc đến cá nhân). Với hộ kinh doanh có hệ thống đặt tại Việt Nam, rà tư cách chủ quản, phân định trách nhiệm với đơn vị cho thuê hạ tầng/hosting tại Việt Nam và đối chiếu thủ tục cấp độ nếu phát sinh.",
-      "completion": "Đã xác định rõ phạm vi áp dụng NĐ 331 đối với hộ kinh doanh, ranh giới trách nhiệm với nhà cung cấp hạ tầng tại Việt Nam và thủ tục cần thiết (nếu có)."
+      "action": "Nghị định 331/2026/NĐ-CP gắn trách nhiệm chủ quản hệ thống tại Điều 31 khoản 1 với người đứng đầu cơ quan, tổ chức (trong khi Điều 2 Luật 116 và Điều 2 NĐ 331 có nhắc đến cá nhân). Với hộ kinh doanh có hệ thống đặt tại Việt Nam, hãy rà lại phạm vi áp dụng và phân định rõ trách nhiệm với đơn vị cho thuê máy chủ hoặc lưu trữ tại Việt Nam.",
+      "completion": "Đã xác định rõ phạm vi áp dụng NĐ 331 đối với hộ kinh doanh, ranh giới trách nhiệm với bên cho thuê hạ tầng và thủ tục cần làm (nếu có)."
     },
     {
       "id": "VAR_HT03_INDIV",
       "rule": "HT03",
       "status": "REVIEW",
       "when": { "S03": "INDIV" },
-      "action": "Nghị định 331/2026/NĐ-CP quy định dịch vụ trực tuyến tại Điều 3 khoản 5 do doanh nghiệp hoặc cơ quan nhà nước cung cấp và gắn trách nhiệm chủ quản tại Điều 31 khoản 1 với người đứng đầu cơ quan, tổ chức (trong khi Điều 2 khoản 8 Luật 116 và Điều 2 NĐ 331 có nhắc đến cá nhân). Với cá nhân hoặc nhóm nhỏ đặt máy chủ/VPS hoặc hệ thống tại Việt Nam, phân định rõ vai trò giữa người thuê hạ tầng với nhà cung cấp máy chủ và rà phạm vi áp dụng NĐ 331 khi thương mại hóa.",
-      "completion": "Đã phân định rõ vai trò với nhà cung cấp hạ tầng tại Việt Nam và chốt phạm vi áp dụng NĐ 331 theo tư cách vận hành thực tế."
+      "action": "Nghị định 331/2026/NĐ-CP gắn trách nhiệm chủ quản hệ thống với cơ quan, tổ chức nhưng Điều 2 có đề cập cá nhân. Với cá nhân hoặc nhóm nhỏ thuê máy chủ/VPS tại Việt Nam, hãy tách rõ vai trò với nhà cung cấp máy chủ và rà phạm vi NĐ 331 khi bắt đầu kinh doanh chính thức.",
+      "completion": "Đã phân định rõ vai trò với nhà cung cấp hạ tầng tại Việt Nam và chốt phạm vi áp dụng NĐ 331 theo thực tế vận hành."
     },
     {
       "id": "VAR_CN10_CHECK",
       "rule": "CN10",
       "status": "REVIEW",
       "when": { "P13": "CHECK" },
-      "action": "Rà bản chất giao dịch xem việc đưa dữ liệu nhạy cảm lên cloud hoặc gửi cho đối tác có cấu thành chuyển giao dữ liệu cá nhân theo Điều 17 Luật 91 và Điều 7 NĐ 356 hay không (loại trừ trường hợp cung cấp theo từng yêu cầu cụ thể của chính chủ thể dữ liệu tại khoản 6 Điều 7). Nếu thuộc diện chuyển giao, đối chiếu cả thỏa thuận chuyển giao 07 nội dung tại khoản 1 và đủ nhóm biện pháp bảo mật tại khoản 2 Điều 7.",
-      "completion": "Đã chốt bằng văn bản việc luồng này có thuộc diện chuyển giao theo Điều 7 NĐ 356 hay không; nếu có, lập kế hoạch đáp ứng đủ thỏa thuận khoản 1 và biện pháp bảo mật khoản 2."
+      "action": "Rà lại bản chất việc đưa dữ liệu nhạy cảm lên đám mây hoặc gửi đối tác xem có phải chuyển giao dữ liệu cá nhân theo Điều 17 Luật 91 và Điều 7 NĐ 356 hay không (trừ trường hợp cung cấp theo từng yêu cầu riêng của chính cá nhân đó tại khoản 6 Điều 7). Nếu thuộc diện chuyển giao, đối chiếu đủ thỏa thuận 07 nội dung tại khoản 1 và biện pháp bảo mật tại khoản 2 Điều 7.",
+      "completion": "Đã xác nhận bằng ghi nhận nội bộ việc hoạt động này có thuộc diện chuyển giao theo Điều 7 NĐ 356 hay không; nếu có, lập kế hoạch bổ sung thỏa thuận và bảo mật."
     },
     {
       "id": "VAR_CL07_CHECK",
       "rule": "CL07",
       "status": "REVIEW",
       "when": { "C09": "CHECK" },
-      "action": "Xác minh riêng xem hợp đồng cloud đang xét có làm phát sinh thủ tục hành chính cụ thể nào về bảo vệ dữ liệu cá nhân hay không (tách biệt với HS02, HS05 và XB01); không mặc định phát sinh thủ tục mới chỉ vì ký hợp đồng hoặc chấp nhận điều khoản cloud.",
-      "completion": "Đã có kết luận xác minh về việc có hay không phát sinh thủ tục hành chính liên quan đến hợp đồng cloud này."
+      "action": "Kiểm tra riêng xem hợp đồng dịch vụ đám mây đang dùng có làm phát sinh thủ tục hành chính cụ thể nào về bảo vệ dữ liệu cá nhân không (tách riêng với HS02, HS05 và XB01); không mặc định phát sinh thủ tục chỉ vì đăng ký tài khoản đám mây.",
+      "completion": "Đã có kết luận rõ ràng về việc hợp đồng đám mây này có làm phát sinh thủ tục hành chính hay không."
     }
   ],
   "dossiers": {
     "HS02": {
       "kind": "Hồ sơ đánh giá tác động xử lý dữ liệu cá nhân",
       "question": "E06",
-      "trigger": "Ngày đầu tiên xử lý dữ liệu cá nhân, đối chiếu mốc 60 ngày (khi S04=PRE_BETA chưa phát sinh mốc 60 ngày cho tới ngày đầu xử lý dữ liệu người dùng thật)",
+      "trigger": "Tính từ ngày đầu tiên xử lý dữ liệu cá nhân, đối chiếu mốc 60 ngày (nếu đang chuẩn bị ra mắt thì chưa tính mốc 60 ngày cho tới ngày đầu xử lý dữ liệu khách thật)",
       "report": "10",
       "notice": "02a",
       "attachments": [
@@ -233,7 +233,7 @@
     "XB01": {
       "kind": "Hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
       "question": "X06",
-      "trigger": "Ngày đầu tiên chuyển dữ liệu cá nhân xuyên biên giới, đối chiếu mốc 60 ngày (khi S04=PRE_BETA chưa phát sinh mốc 60 ngày cho tới ngày đầu chuyển dữ liệu người dùng thật)",
+      "trigger": "Tính từ ngày đầu tiên chuyển dữ liệu cá nhân ra nước ngoài, đối chiếu mốc 60 ngày (nếu đang chuẩn bị ra mắt thì chưa tính mốc 60 ngày cho tới ngày đầu chuyển dữ liệu khách thật)",
       "report": "09",
       "notice": "01a",
       "attachments": [
@@ -252,59 +252,59 @@
   "operationalTips": [
     {
       "id": "TIP_BACKUP_RESTORE",
-      "label": "Gợi ý vận hành",
-      "title": "Sao lưu và khôi phục",
+      "label": "Gợi ý thực hành",
+      "title": "Thử khôi phục bản sao lưu",
       "appliesTo": ["CL01", "DL02", "DL04"],
-      "body": "Thử khôi phục một bản sao lưu với dữ liệu giả, ghi nhận tệp mở được, phần còn thiếu và thời gian thực tế. Kiểm tra mã hóa bản sao và thử khôi phục là hai việc độc lập."
+      "body": "Định kỳ mở thử một bản sao lưu bằng dữ liệu mẫu để kiểm tra tệp có đọc được không và mất bao lâu để phục hồi. Có sao lưu và khôi phục được là hai việc riêng."
     },
     {
       "id": "TIP_TRAINING",
-      "label": "Gợi ý vận hành",
-      "title": "Đào tạo nhận thức theo vai trò",
+      "label": "Gợi ý thực hành",
+      "title": "Hướng dẫn nhân sự cách bảo vệ dữ liệu",
       "appliesTo": ["AI01", "AI08", "CN02"],
-      "body": "Hướng dẫn nhân sự và thành viên dự án về phân loại dữ liệu, nhận diện dữ liệu nhạy cảm và quy tắc sử dụng công cụ AI. Đào tạo hỗ trợ vận hành, không thay thế đánh giá tuân thủ hằng năm AI08."
+      "body": "Nhắc nhân viên và thành viên trong đơn vị phân biệt dữ liệu thường với dữ liệu nhạy cảm, không gửi danh sách khách hàng ra ngoài hoặc dán bừa bãi vào công cụ AI. Hướng dẫn nội bộ rất hữu ích nhưng không thay thế kỳ đánh giá tuân thủ hằng năm AI08."
     },
     {
       "id": "TIP_AI_INPUT",
-      "label": "Gợi ý vận hành",
-      "title": "Kiểm tra đầu vào AI và xử lý nhập nhầm",
+      "label": "Gợi ý thực hành",
+      "title": "Quy ước dữ liệu được phép nhập vào AI",
       "appliesTo": ["AI01", "AI02", "SC01"],
-      "body": "Quy định rõ loại dữ liệu không được nhập vào công cụ AI và cách xử lý khi có người nhập nhầm dữ liệu cá nhân hoặc tài liệu nội bộ. Đánh giá tài khoản và nhật ký trong các lượt riêng."
+      "body": "Ghi rõ loại thông tin nào không được đưa vào công cụ AI (như CCCD, hồ sơ bệnh án, hợp đồng khách) và cách xử lý ngay nếu có người nhập nhầm."
     },
     {
       "id": "TIP_VENDOR_FOLLOWUP",
-      "label": "Gợi ý vận hành",
-      "title": "Theo dõi phản hồi từ nhà cung cấp",
+      "label": "Gợi ý thực hành",
+      "title": "Lưu trao đổi điều khoản với nhà cung cấp phần mềm",
       "appliesTo": ["CL04", "CL05", "CL06", "CL07"],
-      "body": "Lưu đề nghị sửa hợp đồng hoặc phụ lục DPA, xem xét biện pháp bù và đặt mốc kiểm tra lại. Chỉ thay câu trả lời về điều khoản khi đã có căn cứ mới có hiệu lực; hạn theo dõi nội bộ không gia hạn nghĩa vụ pháp lý."
+      "body": "Lưu lại email đề nghị bổ sung điều khoản bảo mật hoặc phụ lục xử lý dữ liệu (DPA) với nhà cung cấp phần mềm/đám mây. Chỉ đánh dấu đã đáp ứng khi điều khoản mới thực sự có hiệu lực."
     },
     {
       "id": "TIP_VC_PROMPT",
-      "label": "Gợi ý vận hành",
+      "label": "Gợi ý cho nhóm công nghệ",
       "title": "Tách dữ liệu thật khỏi công cụ AI viết mã",
       "appliesTo": ["AI01", "CN01", "SC01"],
-      "body": "Tách dữ liệu thật, nhật ký có định danh và dump cơ sở dữ liệu khỏi công cụ AI viết mã; dùng dữ liệu giả khi tạo mã và gỡ lỗi."
+      "body": "Không dán dữ liệu khách hàng thật, nhật ký có định danh hay bản sao cơ sở dữ liệu vào công cụ AI lập trình; luôn dùng dữ liệu giả khi tạo mã và gỡ lỗi."
     },
     {
       "id": "TIP_VC_DEFAULTS",
-      "label": "Gợi ý vận hành",
-      "title": "Rà cấu hình mặc định do AI sinh ra",
+      "label": "Gợi ý cho nhóm công nghệ",
+      "title": "Kiểm tra lại cấu hình mặc định trước khi ra mắt",
       "appliesTo": ["CL03", "CL01", "CN05", "CN06"],
-      "body": "Rà các cấu hình mặc định do AI sinh ra trước khi mở beta (phân quyền theo hàng RLS/security rules, khóa truy cập lộ ở trình duyệt, thư mục công khai, ô đồng ý đánh dấu sẵn và lưu phiên bản chính sách đã đồng ý)."
+      "body": "Rà lại phân quyền theo hàng (RLS/security rules), bảo đảm khóa đặc quyền không lộ phía trình duyệt, thư mục lưu tệp không mở công khai và bỏ các ô đồng ý đánh dấu sẵn do công cụ sinh ra."
     },
     {
       "id": "TIP_VC_TRACKING",
-      "label": "Gợi ý vận hành",
-      "title": "Kiểm kê SDK đo lường và theo dõi hành vi",
+      "label": "Gợi ý cho nhóm công nghệ",
+      "title": "Rà lại công cụ đo lường và theo dõi hành vi",
       "appliesTo": ["CN01", "CN02", "HS02", "XB01"],
-      "body": "Kiểm kê các SDK đo lường, ghi lại phiên và theo dõi hành vi cài sẵn trong template để tắt phần không cần thiết, tránh phát sinh dữ liệu nhạy cảm và chuyển xuyên biên giới ngoài ý muốn."
+      "body": "Kiểm kê các mã theo dõi hành vi (analytics, session replay) cài sẵn trên website hoặc ứng dụng để tắt phần không cần thiết, tránh vô tình phát sinh dữ liệu nhạy cảm và chuyển dữ liệu ra nước ngoài."
     },
     {
       "id": "TIP_VC_OWNERSHIP",
-      "label": "Gợi ý vận hành",
-      "title": "Chốt người đứng tên tài khoản trong nhóm nhỏ",
+      "label": "Gợi ý thực hành",
+      "title": "Ghi rõ người đứng tên tài khoản phần mềm",
       "appliesTo": ["CL04", "CL05", "AN07", "HS04"],
-      "body": "Với nhóm nhỏ chưa lập pháp nhân, ghi rõ một tài liệu nội bộ liệt kê người đứng tên từng tài khoản cloud/domain/AI, vùng lưu trữ và cách thu hồi quyền khi thay đổi thành viên."
+      "body": "Với hộ kinh doanh hoặc nhóm nhỏ, lập một bảng đơn giản ghi rõ ai đứng tên tài khoản tên miền, phần mềm bán hàng, đám mây và cách thu hồi quyền khi có người nghỉ."
     }
   ]
 }

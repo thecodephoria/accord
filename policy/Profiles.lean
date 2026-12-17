@@ -21,8 +21,8 @@ def criteria := [critSC01] ++ Law.Data.criteria ++
 
 def sources := p0CriteriaSources ++ p0SanctionSources
 
-def startDate : IsoDate := { year := 2026, month := 12, day := 14 }
-def endDate : IsoDate := { year := 2027, month := 1, day := 14 }
+def startDate : IsoDate := { year := 2026, month := 12, day := 16 }
+def endDate : IsoDate := { year := 2027, month := 7, day := 1 }
 
 def dateKey (d : IsoDate) := d.year * 10000 + d.month * 100 + d.day
 

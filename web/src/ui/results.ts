@@ -1,51 +1,44 @@
-import { exportControls } from './export'
-import { dossierLabel } from '../guidance'
 import { guidance, policy, profiles } from '../gate'
+import { dossierLabel } from '../guidance'
 import { openFindings } from '../report'
 import { question } from '../session'
 import type { Finding, Report, Status } from '../types'
+import { UI_COPY } from './copy'
 import { button, details, el, elClass, scrollBehavior, source, statusBadge, svgIcon, type IconName } from './dom'
+import { exportControls } from './export'
 import { annotateText } from './glossary'
-
-const TOPICS: Record<string, string> = {
-  SC: 'Sự cố',
-  DL: 'Dữ liệu số',
-  CN: 'Dữ liệu cá nhân',
-  HS: 'Hồ sơ và tổ chức',
-  CL: 'Điện toán đám mây',
-  AI: 'Trí tuệ nhân tạo',
-  XB: 'Chuyển xuyên biên giới',
-  AN: 'An ninh mạng',
-  HT: 'Hệ thống thông tin',
-}
 
 const STATUS_ORDER: Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT', 'NA']
 
+type DutyChipFilter = 'ACTIONABLE' | 'OK' | 'EXEMPT' | 'NA' | 'ALL' | 'GAP' | 'REVIEW' | 'UNKNOWN'
+
 function selectField(title: string, options: Record<string, string>) {
-  const field = el('select', new Option('Tất cả', ''))
+  const field = el('select', new Option(UI_COPY.results.filterAllOption, ''))
   field.autocomplete = 'off'
   field.setAttribute('aria-label', title)
   for (const [id, text] of Object.entries(options)) field.add(new Option(text, id))
   return field
 }
 
+function splitStatusLabel(fullLabel: string): { main: string; sub: string } {
+  const match = /^(.+?)\s*\((.+)\)$/.exec(fullLabel)
+  if (match) return { main: match[1].trim(), sub: match[2].trim() }
+  return { main: fullLabel, sub: '' }
+}
+
 function actionSummaryText(f: Finding) {
-  if (f.status === 'OK') return 'Giữ minh chứng: ' + f.evidence
+  if (f.status === 'OK') return `${UI_COPY.results.ruleKeepEvidencePrefix} ${f.evidence}`
   if (f.status === 'NA' || f.status === 'EXEMPT') return f.why
-  return f.status === 'UNKNOWN'
-    ? 'Nếu xác minh còn thiếu, hãy đối chiếu hướng dẫn sau. ' + f.action
-    : f.action
+  return f.status === 'UNKNOWN' ? UI_COPY.results.ruleUnknownPrefix + f.action : f.action
 }
 
 function renderActionBlock(f: Finding) {
-  const text = f.status === 'UNKNOWN'
-    ? 'Nếu xác minh còn thiếu, hãy đối chiếu hướng dẫn sau. ' + f.action
-    : f.action
+  const text = f.status === 'UNKNOWN' ? UI_COPY.results.ruleUnknownPrefix + f.action : f.action
   return el(
     'div',
     el('p', annotateText(text)),
-    el('p', el('strong', 'Chủ trì: '), f.owner),
-    el('p', el('strong', 'Minh chứng: '), annotateText(f.evidence)),
+    el('p', el('strong', `${UI_COPY.results.ruleOwner} `), f.owner),
+    el('p', el('strong', `${UI_COPY.results.ruleEvidence} `), annotateText(f.evidence)),
   )
 }
 
@@ -53,24 +46,27 @@ function renderCriterionCard(f: Finding, edit: (id: string) => void, expandedByD
   const summaryTop = elClass(
     'div',
     'rule-summary-top',
-    statusBadge(f.status),
-    elClass('span', 'rule-code', f.id),
-    elClass('strong', 'rule-title', f.title),
+    elClass('div', 'rule-badge-col', statusBadge(f.status)),
+    elClass(
+      'div',
+      'rule-text-col',
+      elClass('strong', 'rule-title', f.title),
+      elClass('span', f.status === 'NA' ? 'rule-preview is-na-preview' : 'rule-preview', actionSummaryText(f)),
+    ),
   )
-  const previewClass = f.status === 'NA' ? 'rule-preview is-na-preview' : 'rule-preview is-two-line'
-  const preview = elClass('span', previewClass, actionSummaryText(f))
+
   const summary = elClass(
     'summary',
     'rule-summary',
-    elClass('div', 'rule-summary-main', summaryTop, preview),
+    summaryTop,
     svgIcon('chevron-down', 'icon chevron'),
   )
 
   const body = elClass('div', 'rule-body')
 
   body.append(
-    elClass('div', 'rule-section', el('h3', 'Vì sao?'), el('p', annotateText(f.why))),
-    elClass('div', 'rule-section', el('h3', 'Căn cứ pháp lý'), el('ul', ...f.cites.map(c => source(c.source, c.pin)))),
+    elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleWhy), el('p', annotateText(f.why))),
+    elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleCites), el('ul', ...f.cites.map(c => source(c.source, c.pin)))),
   )
 
   if (f.reference) {
@@ -78,7 +74,7 @@ function renderCriterionCard(f: Finding, edit: (id: string) => void, expandedByD
       elClass(
         'div',
         'rule-section',
-        el('h3', 'Điều khoản cần đối chiếu thêm'),
+        el('h3', UI_COPY.results.ruleSanction),
         el('p', annotateText(f.reference.guide)),
         el('ul', source(f.reference.source, f.reference.pin)),
       ),
@@ -87,18 +83,18 @@ function renderCriterionCard(f: Finding, edit: (id: string) => void, expandedByD
 
   if (f.status !== 'NA' && f.status !== 'EXEMPT') {
     const actionHeading = f.status === 'GAP'
-      ? 'Hướng xử lý & Minh chứng'
+      ? UI_COPY.results.ruleActionGap
       : f.status === 'OK'
-        ? 'Minh chứng cần lưu'
-        : 'Việc cần xác minh & Minh chứng'
+        ? UI_COPY.results.ruleActionOk
+        : UI_COPY.results.ruleActionOther
     body.append(
       elClass(
         'div',
         'rule-section',
         el('h3', actionHeading),
-        f.status === 'OK' ? el('p', 'Giữ minh chứng: ', annotateText(f.evidence)) : renderActionBlock(f),
+        f.status === 'OK' ? el('p', `${UI_COPY.results.ruleKeepEvidencePrefix} `, annotateText(f.evidence)) : renderActionBlock(f),
       ),
-      elClass('div', 'rule-section', el('h3', 'Khi nào coi là xong?'), el('p', annotateText(f.completion))),
+      elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleDoneWhen), el('p', annotateText(f.completion))),
     )
 
     if (f.dossier) {
@@ -110,7 +106,7 @@ function renderCriterionCard(f: Finding, edit: (id: string) => void, expandedByD
         el('p', f.dossier.pins.join(' · ')),
       )
       dossierBox.className = 'rule-subdetails'
-      body.append(elClass('div', 'rule-section', el('h3', 'Hồ sơ cần đối chiếu'), dossierBox))
+      body.append(elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleDossier), dossierBox))
     }
 
     const tips = guidance.operationalTips.filter(t => f.tipIds.includes(t.id))
@@ -120,21 +116,28 @@ function renderCriterionCard(f: Finding, edit: (id: string) => void, expandedByD
         d.className = 'rule-subdetails'
         return d
       })
-      body.append(elClass('div', 'rule-section', el('h3', 'Gợi ý vận hành'), ...tipNodes))
+      body.append(elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleTips), ...tipNodes))
     }
   }
 
   if (f.note) {
-    body.append(elClass('div', 'rule-section', el('h3', 'Lưu ý'), el('p', annotateText(f.note))))
+    body.append(elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleNote), el('p', annotateText(f.note))))
   }
 
   const ids = f.trace.missing.length ? f.trace.missing : f.trace.decisive
   const editDetails = details(
-    'Sửa câu trả lời liên quan',
+    UI_COPY.results.ruleEditSummary,
     ...ids.map(id => button(`${id} · ${question(id).title}`, () => edit(id), 'link')),
   )
   editDetails.className = 'rule-subdetails'
-  body.append(elClass('div', 'rule-section', editDetails))
+  body.append(
+    elClass(
+      'div',
+      'rule-section rule-foot-meta',
+      editDetails,
+      elClass('span', 'rule-ref-code', `${UI_COPY.results.ruleCodePrefix}: ${f.id}`),
+    ),
+  )
 
   const box = elClass('details', 'rule-card', summary, body)
   box.dataset.rule = f.id
@@ -147,7 +150,6 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   const { findings, counts, firstThree, stage } = report
   const flow = guidance.flows.find(f => f.id === report.flowKind)
   const created = new Date(report.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-  const editionLabel = report.edition === 'core' ? 'Cấu hình lõi (core)' : 'Cấu hình đầy đủ (full)'
 
   const byTopic = new Map(policy.rules.map(r => [r.id, r.topic]))
   const open = openFindings(findings)
@@ -155,38 +157,54 @@ export function results(report: Report, edit: (id: string) => void, current: () 
 
   const shell = elClass('div', 'results-shell')
 
-  // Forward declarations for cross-tier jump & filtering
-  const topicSelect = selectField('Chủ đề', TOPICS)
-  const statusSelect = selectField('Trạng thái', policy.statusLabels)
+  let activeFilter: DutyChipFilter = open.length > 0 ? 'ACTIONABLE' : 'ALL'
+  const topicSelect = selectField(UI_COPY.results.filterTopicLabel, UI_COPY.results.topics)
+  const statusSelect = selectField(UI_COPY.results.filterStatusLabel, policy.statusLabels)
   const countButtons: HTMLButtonElement[] = []
+  const chipButtons: { id: DutyChipFilter; btn: HTMLButtonElement }[] = []
   const cardsContainer = elClass('div', 'criteria-list')
   cardsContainer.dataset.cards = ''
   const countStatus = elClass('p', 'criteria-count-status')
   countStatus.setAttribute('role', 'status')
-  const clearFilterBtn = button('Xóa bộ lọc', () => {
+
+  const clearFilterBtn = button(UI_COPY.results.clearFilterBtn, () => {
     topicSelect.value = ''
     statusSelect.value = ''
+    activeFilter = 'ALL'
     renderFilteredList()
   }, 'btn-sm btn-ghost clear-filters-btn')
   clearFilterBtn.hidden = true
 
+  function matchesFilter(f: Finding): boolean {
+    if (topicSelect.value && byTopic.get(f.id) !== topicSelect.value) return false
+    if (activeFilter === 'ACTIONABLE') {
+      return f.status === 'GAP' || f.status === 'REVIEW' || f.status === 'UNKNOWN'
+    }
+    if (activeFilter === 'ALL') return true
+    return f.status === activeFilter
+  }
+
   function syncFilterIndicators() {
     for (const btn of countButtons) {
-      const isActive = statusSelect.value !== '' && statusSelect.value === btn.dataset.statusCard
+      const isActive = activeFilter === btn.dataset.statusCard
       btn.classList.toggle('is-active', isActive)
       btn.setAttribute('aria-pressed', String(isActive))
     }
-    clearFilterBtn.hidden = !topicSelect.value && !statusSelect.value
+    for (const chip of chipButtons) {
+      const isActive = activeFilter === chip.id
+      chip.btn.classList.toggle('is-active', isActive)
+      chip.btn.setAttribute('aria-pressed', String(isActive))
+    }
+    statusSelect.value = (activeFilter === 'ACTIONABLE' || activeFilter === 'ALL') ? '' : activeFilter
+    clearFilterBtn.hidden = !topicSelect.value && activeFilter === 'ALL'
   }
 
   function renderFilteredList(openRuleId?: string) {
     syncFilterIndicators()
-    const shown = ordered.filter(f =>
-      (!topicSelect.value || byTopic.get(f.id) === topicSelect.value) &&
-      (!statusSelect.value || f.status === statusSelect.value))
+    const shown = ordered.filter(matchesFilter)
     countStatus.textContent = shown.length
-      ? `Hiển thị ${shown.length} trong ${findings.length} tiêu chí`
-      : 'Không có tiêu chí khớp bộ lọc.'
+      ? UI_COPY.results.shownCount(shown.length, findings.length)
+      : UI_COPY.results.emptyFilter
     cardsContainer.replaceChildren(
       ...shown.map(f => renderCriterionCard(f, edit, openRuleId === f.id)),
     )
@@ -196,7 +214,7 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     let target = cardsContainer.querySelector<HTMLDetailsElement>(`[data-rule="${ruleId}"]`)
     if (!target) {
       topicSelect.value = ''
-      statusSelect.value = ''
+      activeFilter = 'ALL'
       renderFilteredList(ruleId)
       target = cardsContainer.querySelector<HTMLDetailsElement>(`[data-rule="${ruleId}"]`)
     }
@@ -210,7 +228,7 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   }
 
   function printAll() {
-    // Print the complete snapshot even when a filter or collapsed cards are active.
+    // Always export/print the full set of findings regardless of active UI filter.
     const snapshot = shell.cloneNode(true) as HTMLElement
     for (const c of snapshot.querySelectorAll('.count-card.is-active')) c.classList.remove('is-active')
     const cards = snapshot.querySelector('[data-cards]')!
@@ -220,87 +238,95 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     try { window.print() } finally { snapshot.replaceWith(shell) }
   }
 
-  // =========================================================
-  // TẦNG 1 — Tổng quan kết quả (Hồ sơ, 6 thẻ số đếm, Xuất PDF & Sửa)
-  // =========================================================
+  // =========================================================================
+  // 1. OVERVIEW + 6 UNIFORM-BASELINE VIVID KPI TILES + EXPORT DOCK
+  // =========================================================================
+  const editTopBtn = button(UI_COPY.results.editBtn, () => edit('S01'))
+
   const overviewTop = elClass(
     'div',
     'overview-top',
-    elClass('div', 'overview-meta', `${report.release} · ${created} (giờ Việt Nam)`),
-    el('h1', 'Kết quả tự đánh giá'),
+    elClass(
+      'div',
+      'overview-head-row',
+      elClass(
+        'div',
+        'overview-head-copy',
+        elClass('div', 'overview-meta', `${report.release} · ${created} (giờ Việt Nam)`),
+        el('h1', UI_COPY.results.title),
+      ),
+      editTopBtn,
+    ),
     elClass(
       'div',
       'overview-chips',
       elClass('span', 'overview-chip', flow?.label ?? 'Hoạt động đang xét'),
       elClass('span', 'overview-chip', guidance.entityLabels[report.entityKind]),
       elClass('span', 'overview-chip', guidance.stageLabels[stage]),
-      elClass('span', 'overview-chip', `${editionLabel} · ${findings.length} tiêu chí`),
+      elClass('span', 'overview-chip', `${findings.length} nghĩa vụ đối chiếu`),
     ),
   )
 
   const countsGrid = elClass('div', 'counts-grid')
-  countsGrid.setAttribute('aria-label', 'Số lượng tiêu chí theo 6 trạng thái')
+  countsGrid.setAttribute('aria-label', UI_COPY.results.countsAria)
   for (const st of STATUS_ORDER) {
     const labelText = policy.statusLabels[st]
+    const parts = splitStatusLabel(labelText)
+    const headLabel = elClass(
+      'span',
+      'count-card-label',
+      elClass('span', 'count-card-main', parts.main),
+      ...(parts.sub ? [elClass('span', 'count-card-sub', parts.sub)] : []),
+    )
     const btn = elClass(
       'button',
       `count-card ${st}`,
-      elClass('span', 'count-card-head', svgIcon(`status-${st}` as IconName, 'icon status-icon'), el('span', labelText)),
+      elClass('span', 'count-card-head', svgIcon(`status-${st}` as IconName, 'icon status-icon'), headLabel),
       elClass('span', 'count-card-val', String(counts[st])),
     ) as HTMLButtonElement
     btn.type = 'button'
     btn.dataset.statusCard = st
     btn.setAttribute('aria-pressed', 'false')
-    btn.setAttribute('aria-label', `Lọc danh sách theo ${labelText}: ${counts[st]} tiêu chí`)
+    btn.setAttribute('aria-label', `Lọc danh sách theo ${labelText}: ${counts[st]} mục`)
     btn.onclick = () => {
-      const wasOnlyThisStatus = statusSelect.value === st && !topicSelect.value
+      const wasOnlyThisStatus = activeFilter === st && !topicSelect.value
       topicSelect.value = ''
-      statusSelect.value = wasOnlyThisStatus ? '' : st
+      activeFilter = wasOnlyThisStatus ? 'ALL' : st
       renderFilteredList()
-      tier4.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+      dutiesSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
     }
     countButtons.push(btn)
     countsGrid.append(btn)
   }
 
-  const editTopBtn = button('Sửa câu trả lời', () => edit('S01'))
   const exportDock = exportControls(report, current, printAll)
-  const overviewActions = elClass(
-    'div',
-    'overview-actions',
-    elClass('div', 'overview-actions-row', exportDock, editTopBtn),
+  const overviewPanel = elClass(
+    'section',
+    'res-section res-overview',
+    elClass('div', 'overview-panel', overviewTop, countsGrid),
+    exportDock,
     elClass('p', 'overview-disclaimer', report.disclaimer),
   )
+  overviewPanel.dataset.section = 'overview'
+  shell.append(overviewPanel)
 
-  const tier1 = elClass(
-    'section',
-    'tier-block',
-    elClass('div', 'overview-panel', overviewTop, countsGrid, overviewActions),
-  )
-  tier1.dataset.tier = '1'
-  shell.append(tier1)
-
-  // =========================================================
-  // TẦNG 2 — Các vấn đề cần lưu ý (SC01, Câu Chưa rõ, Lưu ý ngữ cảnh, Phạm vi)
-  // =========================================================
-  const tier2 = elClass(
-    'section',
-    'tier-block',
-    elClass('h2', 'tier-heading', elClass('span', 'tier-index', 'Tầng 2'), el('span', 'Các vấn đề cần lưu ý')),
-  )
-  tier2.dataset.tier = '2'
+  // =========================================================================
+  // 2. ATTENTION SECTION (SC01, UNKNOWN, Context Callouts, Scope Details)
+  // =========================================================================
+  const attentionItems: HTMLElement[] = []
 
   const sc01 = findings.find(f => f.id === 'SC01' && (f.status === 'REVIEW' || f.status === 'GAP'))
   if (sc01) {
-    const scBox = elClass(
-      'article',
-      'warning-card',
-      el('h2', 'Cảnh báo khẩn · SC01 · ' + sc01.title),
-      el('p', annotateText(sc01.action)),
-      el('p', annotateText(sc01.note)),
-      button('Xem chi tiết SC01', () => jumpToRule('SC01')),
+    attentionItems.push(
+      elClass(
+        'article',
+        'warning-card',
+        el('h2', `${UI_COPY.results.urgentCardHeading} (${sc01.id})`),
+        el('p', annotateText(sc01.action)),
+        el('p', annotateText(sc01.note)),
+        button(UI_COPY.results.urgentCardBtn, () => jumpToRule('SC01'), 'btn-sm'),
+      ),
     )
-    tier2.append(scBox)
   }
 
   if (counts.UNKNOWN > 0) {
@@ -312,14 +338,16 @@ export function results(report: Report, edit: (id: string) => void, current: () 
         elClass(
           'article',
           'unknown-card',
-          el('h3', `${q.id} · ${q.title}`),
+          el('h3', q.title),
           el('p', annotateText(q.help)),
-          el('p', el('strong', 'Tiêu chí bị ảnh hưởng: '), affected.map(f => f.id).join(', ')),
-          button(`Sửa ${q.id}`, () => edit(q.id), 'btn-sm'),
+          elClass('p', 'unknown-affected', el('strong', `${UI_COPY.results.unknownAffectedPrefix} `), affected.map(f => f.id).join(', ')),
+          button(UI_COPY.results.unknownFixBtn, () => edit(q.id), 'btn-sm'),
         ),
       )
     }
-    tier2.append(el('h3', `Câu đang chọn “Chưa rõ” (${counts.UNKNOWN} tiêu chí thiếu dữ kiện)`), unknownGrid)
+    attentionItems.push(
+      elClass('div', 'unknown-block', el('h3', UI_COPY.results.unknownHeading(counts.UNKNOWN)), unknownGrid),
+    )
   }
 
   const callouts = elClass('div', 'callout-stack')
@@ -334,96 +362,134 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     callouts.append(elClass('div', 'context-callout', el('p', profiles.core.disclosure)))
   }
   if (counts.NA === findings.length) {
-    callouts.append(
-      elClass(
-        'div',
-        'context-callout is-caution',
-        el('p', 'Lượt này chưa xác định được tiêu chí phù hợp. Hãy kiểm tra lại phạm vi hoặc thử một hoạt động khác.'),
-      ),
-    )
+    callouts.append(elClass('div', 'context-callout is-caution', el('p', UI_COPY.results.emptyNaNote)))
   }
-  if (callouts.childElementCount) tier2.append(callouts)
+  if (callouts.childElementCount) attentionItems.push(callouts)
 
   const scopeDetails = details(
-    'Chi tiết phạm vi đã xét & phần chưa đánh giá',
-    el('h3', 'Hồ sơ hoạt động đã xét'),
+    UI_COPY.results.scopeDetailsSummary,
+    el('h3', UI_COPY.results.scopeProfileHeading),
     el('ul', ...report.profile.map(s => el('li', s))),
-    el('h3', 'Nội dung chưa xét trong Phase 1'),
+    el('h3', UI_COPY.results.scopeExcludedHeading),
     el('ul', ...guidance.excludedFromPhase1.map(s => el('li', s))),
   )
   scopeDetails.className = 'scope-details-box'
-  tier2.append(scopeDetails)
-  shell.append(tier2)
+  attentionItems.push(scopeDetails)
 
-  // =========================================================
-  // TẦNG 3 — Những việc nên ưu tiên (firstThree)
-  // =========================================================
+  const attentionSection = elClass(
+    'section',
+    'res-section res-attention',
+    ...(attentionItems.length > 1 ? [elClass('h2', 'res-heading', UI_COPY.results.attentionHeading)] : []),
+    ...attentionItems,
+  )
+  attentionSection.dataset.section = 'attention'
+  shell.append(attentionSection)
+
+  // =========================================================================
+  // 3. TOP 3 PRIORITIES (CSS SUBGRID -> 0.0px ALIGNED "Phụ trách:" HAIRLINES)
+  // =========================================================================
   if (firstThree.length) {
     const priorityGrid = elClass('div', 'priority-grid')
     firstThree.forEach((id, idx) => {
       const f = findings.find(item => item.id === id)!
-      const num = String(idx + 1).padStart(2, '0')
-      priorityGrid.append(
-        elClass(
-          'article',
-          'priority-card',
-          elClass('div', 'priority-top', elClass('span', 'priority-num', num), statusBadge(f.status)),
-          el('h3', `${id} · ${f.title}`),
-          elClass('p', 'priority-body', annotateText(f.action)),
-          elClass('p', 'priority-owner', el('strong', 'Chủ trì: '), f.owner),
-          button('Xem chi tiết tiêu chí', () => jumpToRule(id), 'btn-sm btn-jump-rule'),
-        ),
+      const pCard = elClass(
+        'article',
+        'priority-card',
+        elClass('div', 'priority-top', elClass('span', 'priority-rank', UI_COPY.results.priorityRank(idx)), statusBadge(f.status)),
+        elClass('h3', 'priority-title', f.title),
+        elClass('p', 'priority-body', annotateText(f.action)),
+        elClass('div', 'priority-owner', el('strong', `${UI_COPY.results.priorityOwnerLabel} `), el('span', f.owner)),
+        elClass('div', 'priority-foot', button(UI_COPY.results.priorityDetailBtn, () => jumpToRule(id), 'btn-sm btn-jump-rule')),
       )
+      pCard.dataset.priorityRule = id
+      priorityGrid.append(pCard)
     })
 
-    const tier3 = elClass(
+    const prioritySection = elClass(
       'section',
-      'tier-block',
-      elClass('h2', 'tier-heading', elClass('span', 'tier-index', 'Tầng 3'), el('span', guidance.priorityHeadings[stage])),
-      el('p', 'Thứ tự gợi ý của công cụ, không ấn định thời hạn pháp luật.'),
+      'res-section res-priorities',
+      elClass('h2', 'res-heading', guidance.priorityHeadings[stage]),
+      elClass('p', 'res-sub', UI_COPY.results.prioritiesNote),
       priorityGrid,
     )
-    tier3.dataset.tier = '3'
-    shell.append(tier3)
+    prioritySection.dataset.section = 'priorities'
+    shell.append(prioritySection)
   }
 
-  // =========================================================
-  // TẦNG 4 — Danh sách tiêu chí chi tiết (Mặc định thu gọn + Lọc + Mở/Thu tất cả)
-  // =========================================================
-  const expandAllBtn = button('Mở rộng tất cả', () => {
+  // =========================================================================
+  // 4. EXPANDABLE DUTY LIST (DEFAULT ACTIONABLE + RECONCILED FILTER CHIPS)
+  // =========================================================================
+  const chipSpecs: { id: DutyChipFilter; label: string; count: number }[] = [
+    { id: 'ACTIONABLE', label: UI_COPY.results.filterActionable, count: open.length },
+    { id: 'OK', label: splitStatusLabel(policy.statusLabels.OK).main, count: counts.OK },
+    { id: 'EXEMPT', label: splitStatusLabel(policy.statusLabels.EXEMPT).main, count: counts.EXEMPT },
+    { id: 'NA', label: policy.statusLabels.NA, count: counts.NA },
+    { id: 'ALL', label: UI_COPY.results.filterAll, count: findings.length },
+  ]
+
+  const chipBar = elClass('div', 'duty-filter-chips')
+  chipBar.setAttribute('role', 'group')
+  chipBar.setAttribute('aria-label', UI_COPY.results.filterStatusLabel)
+
+  for (const spec of chipSpecs) {
+    const btn = elClass(
+      'button',
+      'filter-chip',
+      elClass('span', 'filter-chip-label', spec.label),
+      elClass('span', 'filter-chip-count', String(spec.count)),
+    ) as HTMLButtonElement
+    btn.type = 'button'
+    btn.dataset.filterChip = spec.id
+    btn.onclick = () => {
+      activeFilter = spec.id
+      renderFilteredList()
+    }
+    chipButtons.push({ id: spec.id, btn })
+    chipBar.append(btn)
+  }
+
+  const expandAllBtn = button(UI_COPY.results.expandAllBtn, () => {
     for (const d of cardsContainer.querySelectorAll<HTMLDetailsElement>('details.rule-card')) d.open = true
   }, 'btn-sm')
-  const collapseAllBtn = button('Thu gọn tất cả', () => {
+  const collapseAllBtn = button(UI_COPY.results.collapseAllBtn, () => {
     for (const d of cardsContainer.querySelectorAll<HTMLDetailsElement>('details.rule-card')) d.open = false
   }, 'btn-sm')
 
   topicSelect.onchange = () => renderFilteredList()
-  statusSelect.onchange = () => renderFilteredList()
+  statusSelect.onchange = () => {
+    activeFilter = (statusSelect.value as DutyChipFilter) || 'ALL'
+    renderFilteredList()
+  }
   renderFilteredList()
 
   const toolbar = elClass(
     'div',
     'criteria-toolbar',
+    chipBar,
     elClass(
       'div',
-      'filter-controls',
-      elClass('label', 'filter-field', el('span', 'Chủ đề'), topicSelect),
-      elClass('label', 'filter-field', el('span', 'Trạng thái'), statusSelect),
-      clearFilterBtn,
+      'criteria-controls-row',
+      elClass(
+        'div',
+        'filter-controls',
+        elClass('label', 'filter-field', el('span', UI_COPY.results.filterTopicLabel), topicSelect),
+        elClass('label', 'filter-field', el('span', UI_COPY.results.filterStatusLabel), statusSelect),
+        clearFilterBtn,
+      ),
+      elClass('div', 'bulk-controls', expandAllBtn, collapseAllBtn),
     ),
-    elClass('div', 'bulk-controls', expandAllBtn, collapseAllBtn),
   )
 
-  const tier4 = elClass(
+  const dutiesSection = elClass(
     'section',
-    'tier-block',
-    elClass('h2', 'tier-heading', elClass('span', 'tier-index', 'Tầng 4'), el('span', 'Danh sách tiêu chí chi tiết')),
+    'res-section res-duties',
+    elClass('h2', 'res-heading', UI_COPY.results.detailsHeading),
     toolbar,
     countStatus,
     cardsContainer,
   )
-  tier4.dataset.tier = '4'
-  shell.append(tier4)
+  dutiesSection.dataset.section = 'duties'
+  shell.append(dutiesSection)
 
   return shell
 }
