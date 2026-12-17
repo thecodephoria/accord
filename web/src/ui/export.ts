@@ -149,14 +149,20 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   const preview = details(UI_COPY.export.previewSummary(report.findings.length), previewList)
   preview.className = 'export-preview-box'
 
+  const metaBlock = elClass(
+    'div',
+    'export-meta-block',
+    preview,
+    elClass('p', 'export-security-note', UI_COPY.export.securityNote),
+  )
+
   const card = elClass(
     'section',
     'export-card',
     head,
     actions,
     status,
-    preview,
-    elClass('p', 'export-security-note', UI_COPY.export.securityNote),
+    metaBlock,
   )
   card.setAttribute('aria-label', UI_COPY.export.title)
   return card

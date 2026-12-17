@@ -9,7 +9,7 @@ import { cancelExport, pdfReady } from './export'
 import { annotateText, closeGlossaryPopover } from './glossary'
 import { home, type InfoPageId } from './home'
 import { factStrong, pageHero } from './pages/shared'
-import { CLOZE_TEMPLATES, getOptionTone } from './question-ui'
+import { CLOZE_TEMPLATES, getOptionTone, getQuestionShortLabel } from './question-ui'
 import { results } from './results'
 
 export interface InfoPageContext {
@@ -687,8 +687,7 @@ function survey(flow: FlowKind) {
 
     const ratioBadge = workbench.querySelector<HTMLElement>('#cal-ratio-badge')
     if (ratioBadge) {
-      ratioBadge.textContent = `${answeredCount} / ${totalInStep}`
-      ratioBadge.classList.toggle('is-complete', allDone)
+      ratioBadge.textContent = `Bước ${step} / 7`
     }
 
     const stepStat = workbench.querySelector<HTMLElement>(`#cal-step-${step}-stat`)
@@ -710,11 +709,6 @@ function survey(flow: FlowKind) {
       const stepRatio = totalInStep ? Math.max(0.04, answeredCount / totalInStep) : 0.04
       mobFill.style.transform = `scaleX(${stepRatio.toFixed(3)})`
       mobFill.classList.toggle('is-complete', allDone)
-    }
-
-    const coord = workbench.querySelector<HTMLElement>('#sheet-coord')
-    if (coord) {
-      coord.textContent = `Bước ${step} / 7 · Đã trả lời ${answeredCount}/${totalInStep} câu`
     }
 
     const rail = workbench.querySelector<HTMLElement>('#cal-q-rail')
@@ -935,12 +929,9 @@ function survey(flow: FlowKind) {
     const menuId = `${id}-menu`
 
     const triggerVal = elClass('span', 'cloze-trigger-val', currentCode ? (spec.labels[currentCode] ?? currentCode) : spec.placeholder)
-    const triggerDot = elClass('span', 'tone-dot')
-    triggerDot.setAttribute('aria-hidden', 'true')
     const trigger = elClass(
       'button',
       currentCode ? 'cloze-trigger is-selected' : 'cloze-trigger',
-      triggerDot,
       triggerVal,
       svgIcon('chevron-down', 'icon icon-xs cloze-chevron'),
     ) as HTMLButtonElement
@@ -959,16 +950,21 @@ function survey(flow: FlowKind) {
 
     const closeMenu = (returnFocus = false) => {
       menu.hidden = true
+      menu.classList.remove('is-upward')
       trigger.setAttribute('aria-expanded', 'false')
       trigger.classList.remove('is-open')
+      trigger.closest('.q-row')?.classList.remove('has-open-menu')
       if (returnFocus) trigger.focus()
     }
 
     const openMenu = () => {
       closeActiveCloze()
       menu.hidden = false
+      const spaceBelow = window.innerHeight - trigger.getBoundingClientRect().bottom
+      menu.classList.toggle('is-upward', spaceBelow < 180)
       trigger.setAttribute('aria-expanded', 'true')
       trigger.classList.add('is-open')
+      trigger.closest('.q-row')?.classList.add('has-open-menu')
       activeClozeClose = () => closeMenu(false)
     }
 
@@ -986,8 +982,6 @@ function survey(flow: FlowKind) {
       input.className = 'sr-only'
       input.tabIndex = -1
 
-      const dot = elClass('span', 'tone-dot')
-      dot.setAttribute('aria-hidden', 'true')
       const checkEl = elClass('span', 'cloze-opt-check', svgIcon('check', 'icon icon-xs'))
       checkEl.setAttribute('aria-hidden', 'true')
 
@@ -995,7 +989,6 @@ function survey(flow: FlowKind) {
         'label',
         checked ? 'cloze-opt is-selected' : 'cloze-opt',
         input,
-        dot,
         elClass('span', 'cloze-opt-label', optLabel),
         checkEl,
       )
@@ -1096,13 +1089,10 @@ function survey(flow: FlowKind) {
       for (const { code, label: optLabel } of q.options) {
         const checked = currentCode === code
         const tone = getOptionTone(id, code)
-        const dot = elClass('span', 'tone-dot')
-        dot.setAttribute('aria-hidden', 'true')
         const lbl = elClass(
           'label',
           checked ? 'seg-opt is-selected' : 'seg-opt',
           radio(id, code, checked, () => answer(id, code)),
-          dot,
           elClass('span', 'seg-label', optLabel),
         )
         lbl.dataset.tone = tone
@@ -1194,7 +1184,7 @@ function survey(flow: FlowKind) {
     const ruler = elClass('aside', 'progress-ruler')
     ruler.setAttribute('aria-label', UI_COPY.survey.rulerAria)
 
-    const ratioBadge = elClass('span', allDoneInStep ? 'cal-ratio-badge is-complete' : 'cal-ratio-badge', `${answeredCount} / ${totalInStep}`)
+    const ratioBadge = elClass('span', 'cal-ratio-badge', `Bước ${step} / 7`)
     ratioBadge.id = 'cal-ratio-badge'
 
     const mobMetaText = elClass('span', 'cal-mobile-meta', `Bước ${step}/7 · ${answeredCount}/${totalInStep} câu`)
@@ -1348,7 +1338,12 @@ function survey(flow: FlowKind) {
           pip.setAttribute('aria-hidden', 'true')
           tickBtn.append(
             pip,
-            elClass('span', 'cal-q-label', `Câu ${qIdx + 1} · ${q.title}`),
+            elClass(
+              'span',
+              'cal-q-label',
+              elClass('span', 'cal-q-num', `${qIdx + 1} ·`),
+              document.createTextNode(getQuestionShortLabel(id, q.title)),
+            ),
           )
           qRail.append(tickBtn)
         })
@@ -1366,19 +1361,11 @@ function survey(flow: FlowKind) {
     // =========================================================================
     // Right Continuous Carbon Sheet (Flat group dividers, NO nested accordions)
     // =========================================================================
-    const coordEl = elClass('span', 'step-coord', `Bước ${step} / 7 · Đã trả lời ${answeredCount}/${totalInStep} câu`)
-    coordEl.id = 'sheet-coord'
-
     const sheetHeader = elClass(
       'header',
       'sheet-header',
-      elClass(
-        'div',
-        'sheet-header-meta',
-        elClass('span', 'step-flow-pill', svgIcon(flow, 'icon icon-xs'), el('span', flowLabel)),
-        coordEl,
-      ),
       elClass('h1', 'step-title', STEPS[step - 1]),
+      elClass('span', 'step-flow-pill', svgIcon(flow, 'icon icon-xs'), el('span', flowLabel)),
     )
 
     const valBanner = elClass('div', 'sheet-validation-banner')
