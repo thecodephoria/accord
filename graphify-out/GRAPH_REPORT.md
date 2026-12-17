@@ -1,18 +1,18 @@
 # Graph Report - tuanthuso  (2026-12-17)
 
 ## Corpus Check
-- 90 files · ~312,937 words
+- 90 files · ~317,027 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 118 file(s) not represented in the graph (top: .woff2 72, .lean 15, .css 14)
-- WARNING: 118 of 220 files seen (54%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- WARNING: 118 of 221 files seen (53%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 951 nodes · 2180 edges · 44 communities (43 shown, 1 thin omitted)
+- 951 nodes · 2179 edges · 48 communities (47 shown, 1 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 48 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e09c249e`
+- Built from commit: `3e020c8d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -48,9 +48,11 @@
 - Surface Brief: Scope Page (Phạm vi rà soát — Tuân thủ số)
 - full-regression.test.ts
 - Surface Brief: Privacy Page (Quyền riêng tư — Tuân thủ số)
+- browser-p0.spec.ts
 - preview.js
 - report-doc.ts
 - app.ts
+- check-axioms.mjs
 - types.ts
 - lookup.ts
 - web04.test.ts
@@ -58,6 +60,8 @@
 - parity.test.ts
 - web04.test.ts
 - build-release.mjs
+- ref_node_fs
+- parseJsonRejectDuplicateKeys
 - browser-p0-static-dist-hea-8cab1-k-and-production-build-boot-chromium/error-context.md
 - browser-p0-core-P0-1-3-cas-fe790-d-T102-LIVE-with-sanctions--chromium/error-context.md
 
@@ -78,17 +82,17 @@
   docs/SPEC-Tuan-thu-so.md → web/src/types.ts
 - `Danh sách giao việc đầu tiên` --references--> `Tri`  [INFERRED]
   docs/SPEC-Tuan-thu-so.md → web/src/types.ts
-- `Biên bản kiểm tra Wave 3.5 & Wave 4 · 15/12/2026 (Đã gộp `main` tại `af466ea`)` --references--> `printAll()`  [INFERRED]
-  docs/HANDOFF-Tuan-thu-so.md → web/src/ui/results.ts
-- ``QA01a` · Kiểm thử đối xứng Lean 4 ↔ Bảng tra ↔ TypeScript (10.000 lượt) và E2E trình duyệt trên P0 `core`` --references--> `printAll()`  [INFERRED]
-  docs/HANDOFF-Tuan-thu-so.md → web/src/ui/results.ts
-- `Trạng thái triển khai 17 Task (Cập nhật 15/12/2026)` --references--> `printAll()`  [INFERRED]
-  docs/HANDOFF-Tuan-thu-so.md → web/src/ui/results.ts
+- ``WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`` --references--> `Finding`  [INFERRED]
+  docs/HANDOFF-Tuan-thu-so.md → web/src/types.ts
+- ``WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`` --references--> `Reference`  [INFERRED]
+  docs/HANDOFF-Tuan-thu-so.md → web/src/types.ts
+- `3. Báo cáo khả năng làm song song & Ma trận chống xung đột tệp` --references--> `Report`  [INFERRED]
+  docs/HANDOFF-Tuan-thu-so.md → web/src/types.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (44 total, 1 thin omitted)
+## Communities (48 total, 1 thin omitted)
 
 ### Community 0 - "mountPreview"
 Cohesion: 0.20
@@ -124,7 +128,7 @@ Nodes (52): APPROVED_SOURCE_URLS, collectLeaves(), walk(), compiledQById, __dirn
 
 ### Community 8 - "4. Chi tiết bàn giao từng Task (14 Thẻ giao việc)"
 Cohesion: 0.10
-Nodes (34): ADR-0001, RFC-8259, APPROVED_SOURCE_URLS, APPROVED_SUPPLEMENTARY_URLS, buildSyntheticValidCatalog(), CRITERIA_ONLY_DISALLOWED_SOURCES, DEFAULT_CATALOG_PATH, __dirname (+26 more)
+Nodes (26): ADR-0001, RFC-8259, APPROVED_SOURCE_URLS, APPROVED_SUPPLEMENTARY_URLS, buildSyntheticValidCatalog(), CRITERIA_ONLY_DISALLOWED_SOURCES, DEFAULT_CATALOG_PATH, __dirname (+18 more)
 
 ### Community 9 - "Phụ lục D · Ma trận quy tắc và hành động"
 Cohesion: 0.20
@@ -214,6 +218,10 @@ Nodes (25): BUILD_CORE_DIR, BUILD_FULL_DIR, buildAndServeDist(), completeSurvey(
 Cohesion: 0.50
 Nodes (3): Direction contract, Scope & Mode, Surface Brief: Privacy Page (Quyền riêng tư — Tuân thủ số)
 
+### Community 32 - "browser-p0.spec.ts"
+Cohesion: 0.12
+Nodes (10): CaseExpected, completeSurvey(), CORE_CASES, CoreCase, FlowKind, REPO_ROOT, scrollCenterAndClick(), selectQuestionOption() (+2 more)
+
 ### Community 33 - "preview.js"
 Cohesion: 0.29
 Nodes (17): el(), factValue(), renderAllOverview(), renderBelowAbout(), renderBelowContact(), renderBelowHome(), renderBelowPrivacy(), renderBelowScope() (+9 more)
@@ -225,6 +233,10 @@ Nodes (27): LeanCaseOutput, LeanCaseOutput, escCell(), formatMarkdown(), STATUS_
 ### Community 35 - "app.ts"
 Cohesion: 0.05
 Nodes (95): `WEB05` · Xây dựng bộ 5 trang Thông tin, Giới thiệu dự án (Lean 4), Minh bạch & Liên hệ (`mailto:`), edition, guidance, policy, dossierLabel(), makeMarkdown(), openFindings(), AboutContactContext (+87 more)
+
+### Community 36 - "check-axioms.mjs"
+Cohesion: 0.21
+Nodes (10): ALLOWED_AXIOMS, collectLeanFiles(), DEFAULT_REPO_ROOT, __dirname, extractExportedTheorems(), FORBIDDEN_PATTERNS, runCheckAxioms(), scanPolicySources() (+2 more)
 
 ### Community 37 - "types.ts"
 Cohesion: 0.15
@@ -251,8 +263,16 @@ Cohesion: 0.13
 Nodes (7): assertSpec6Geometry(), extractPageStreams(), NodeStub, freeze(), ready, FlowKind, now
 
 ### Community 43 - "build-release.mjs"
-Cohesion: 0.05
-Nodes (45): encodedBootstrap, executablePath, PORT, buildRelease(), DEFAULT_REPO_ROOT, __dirname, fail(), FORBIDDEN_DIST_NAME_PATTERNS (+37 more)
+Cohesion: 0.20
+Nodes (21): buildRelease(), DEFAULT_REPO_ROOT, __dirname, fail(), FORBIDDEN_DIST_NAME_PATTERNS, isValidCalendarDate(), MAX_GZIP_BYTES, parseCliArgs() (+13 more)
+
+### Community 44 - "ref_node_fs"
+Cohesion: 0.18
+Nodes (4): encodedBootstrap, executablePath, PORT, repoRoot
+
+### Community 45 - "parseJsonRejectDuplicateKeys"
+Cohesion: 0.71
+Nodes (8): parseJsonRejectDuplicateKeys(), fail(), parseArray(), parseNumber(), parseObject(), parseString(), parseValue(), skipWs()
 
 ### Community 46 - "browser-p0-static-dist-hea-8cab1-k-and-production-build-boot-chromium/error-context.md"
 Cohesion: 0.33
@@ -282,5 +302,5 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.046) - this node is a cross-community bridge._
 - **Should `PRD · Website tự đánh giá tuân thủ số cho sản phẩm công nghệ tại Việt Nam` be split into smaller, more focused modules?**
   _Cohesion score 0.10526315789473684 - nodes in this community are weakly interconnected._
-- **Why does `vitest` connect `package.json` to `gate.ts`, `app.ts`, `web04.test.ts`, `parity.test.ts`, `web04.test.ts`, `build-release.mjs`, `full-regression.test.ts`?**
+- **Why does `vitest` connect `package.json` to `gate.ts`, `app.ts`, `web04.test.ts`, `parity.test.ts`, `web04.test.ts`, `ref_node_fs`, `full-regression.test.ts`?**
   _High betweenness centrality (0.032) - this node is a cross-community bridge._

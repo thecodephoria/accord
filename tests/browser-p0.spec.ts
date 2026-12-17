@@ -805,10 +805,10 @@ test('WEB05 4 unified info pages preserve URL & RAM survey, contact mailto compo
     expect(page.url()).toBe(`${expectedBase}/`)
   }
 
-  // Verify Contact page mailto composer (no <form>, valid mailto:, copy works, clears on pagehide)
+  // Verify Contact page mailto composer (no <form>, no rule dropdown, valid mailto:, copy works, clears on pagehide)
   await expect(page.locator('form')).toHaveCount(0)
+  await expect(page.locator('#contact-rule')).toHaveCount(0)
   await page.locator('button.ac-pill[data-topic="bug"]').click()
-  await page.locator('#contact-rule').selectOption('XB01')
   const noteInput = page.locator('#contact-note')
   await expect(noteInput).toHaveAttribute('autocomplete', 'off')
   await noteInput.fill('Kiem tra loi hien thi muc XB01')
@@ -825,6 +825,11 @@ test('WEB05 4 unified info pages preserve URL & RAM survey, contact mailto compo
   const clipText = await page.evaluate(() => navigator.clipboard.readText())
   expect(clipText).toContain('XB01')
   expect(clipText).toContain('Kiem tra loi hien thi muc XB01')
+
+  await page.locator('button.ac-mini-copy').click()
+  await expect(page.locator('button.ac-mini-copy')).toHaveText('Đã chép')
+  const emailClip = await page.evaluate(() => navigator.clipboard.readText())
+  expect(emailClip).toBe('contact@qoreveil.com')
 
   // Return to survey via context banner and verify RAM answers preserved
   await page.locator('#session-return').click()

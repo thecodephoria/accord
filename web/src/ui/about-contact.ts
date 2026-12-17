@@ -266,30 +266,17 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
   const release = policy?.release ?? 'vn-2026.12.16'
   let selectedTopic: TopicId = UI_COPY.contactPage.topics[0].id
   let copyResetTimer: number | undefined
+  let addrResetTimer: number | undefined
 
   const topicLabelFor = (id: TopicId) =>
     UI_COPY.contactPage.topics.find(t => t.id === id)?.label ?? UI_COPY.contactPage.topics[0].label
 
-  const ruleSelect = el('select')
-  ruleSelect.id = 'contact-rule'
-  ruleSelect.autocomplete = 'off'
-  ruleSelect.className = 'ac-select'
-  const emptyOpt = el('option', UI_COPY.contactPage.ruleEmpty)
-  emptyOpt.value = ''
-  ruleSelect.append(emptyOpt)
-  for (const r of policy?.rules ?? []) {
-    const opt = el('option', `${r.id} · ${r.title}`)
-    opt.value = r.id
-    ruleSelect.append(opt)
-  }
-
-  const ruleLabel = el('label', UI_COPY.contactPage.ruleLabel)
-  ruleLabel.htmlFor = 'contact-rule'
-  ruleLabel.className = 'ac-label'
+  const topicHeading = elClass('span', 'ac-label', UI_COPY.contactPage.topicHeading)
+  topicHeading.id = 'contact-topic-heading'
 
   const noteInput = el('textarea')
   noteInput.id = 'contact-note'
-  noteInput.rows = 3
+  noteInput.rows = 5
   noteInput.autocomplete = 'off'
   noteInput.className = 'ac-textarea'
   noteInput.placeholder = UI_COPY.contactPage.notePlaceholder
@@ -298,11 +285,16 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
   noteLabel.htmlFor = 'contact-note'
   noteLabel.className = 'ac-label'
 
-  const guardrailNote = elClass('p', 'ac-guardrail', UI_COPY.contactPage.guardrail)
+  const guardrailNote = elClass(
+    'p',
+    'ac-guardrail',
+    svgIcon('shield', 'icon'),
+    el('span', UI_COPY.contactPage.guardrail),
+  )
 
   const mailtoLink = el('a', svgIcon('mail', 'icon'), el('span', UI_COPY.contactPage.emailBtn))
   mailtoLink.className = 'btn btn-primary primary ac-mailto-btn'
-  mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), '', release, edition, '')
+  mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), '', release, edition)
 
   const copyLabel = el('span', UI_COPY.contactPage.copyBtn)
   const copyBtn = el('button', svgIcon('copy', 'icon'), copyLabel)
@@ -314,16 +306,15 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
   copyStatus.setAttribute('aria-live', 'polite')
 
   const syncMailto = () => {
-    mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), noteInput.value, release, edition, ruleSelect.value)
+    mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), noteInput.value, release, edition)
   }
 
-  ruleSelect.onchange = syncMailto
   noteInput.oninput = syncMailto
 
   const topicControls: { id: TopicId; btn: HTMLButtonElement }[] = []
   const topicGroup = elClass('div', 'ac-pills')
   topicGroup.setAttribute('role', 'group')
-  topicGroup.setAttribute('aria-label', UI_COPY.contactPage.topicHeading)
+  topicGroup.setAttribute('aria-labelledby', topicHeading.id)
 
   const updateTopicSelection = () => {
     for (const ctrl of topicControls) {
@@ -336,7 +327,9 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
 
   for (const topic of UI_COPY.contactPage.topics) {
     const isSelected = topic.id === selectedTopic
-    const btn = el('button', el('span', topic.label)) as HTMLButtonElement
+    const dot = elClass('span', 'radio-dot')
+    dot.setAttribute('aria-hidden', 'true')
+    const btn = el('button', dot, el('span', topic.label)) as HTMLButtonElement
     btn.type = 'button'
     btn.dataset.topic = topic.id
     btn.className = isSelected ? 'ac-pill is-selected' : 'ac-pill'
@@ -351,7 +344,7 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
 
   copyBtn.onclick = async () => {
     if (typeof window !== 'undefined') window.clearTimeout(copyResetTimer)
-    const { copyText } = buildMailtoPayload(topicLabelFor(selectedTopic), noteInput.value, release, edition, ruleSelect.value)
+    const { copyText } = buildMailtoPayload(topicLabelFor(selectedTopic), noteInput.value, release, edition)
     const ok = await copyEmailText(copyText)
     if (ok) {
       copyLabel.textContent = UI_COPY.contactPage.copiedBtn
@@ -366,6 +359,31 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
     }
   }
 
+  const directEmailLink = el('a', CONTACT_CONFIG.email)
+  directEmailLink.className = 'ac-email-link'
+  directEmailLink.href = `mailto:${CONTACT_CONFIG.email}`
+
+  const directCopyBtn = el('button', UI_COPY.contactPage.directCopyBtn) as HTMLButtonElement
+  directCopyBtn.type = 'button'
+  directCopyBtn.className = 'ac-mini-copy'
+  directCopyBtn.setAttribute('aria-label', `Sao chép địa chỉ email ${CONTACT_CONFIG.email}`)
+  directCopyBtn.onclick = async () => {
+    if (typeof window !== 'undefined') window.clearTimeout(addrResetTimer)
+    const ok = await copyEmailText(CONTACT_CONFIG.email)
+    if (ok) {
+      directCopyBtn.textContent = UI_COPY.contactPage.directCopiedBtn
+      directCopyBtn.classList.toggle('is-done', true)
+      if (typeof window !== 'undefined') {
+        addrResetTimer = window.setTimeout(() => {
+          directCopyBtn.textContent = UI_COPY.contactPage.directCopyBtn
+          directCopyBtn.classList.toggle('is-done', false)
+        }, 2500)
+      }
+    } else {
+      copyStatus.textContent = UI_COPY.contactPage.copyFailStatus(CONTACT_CONFIG.email)
+    }
+  }
+
   const page = elClass('article', 'info-page contact-page')
 
   const head = pageHero({
@@ -373,55 +391,82 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
     title: UI_COPY.contactPage.title,
     lead: UI_COPY.contactPage.lead,
     facts: [
-      { label: 'Kênh gửi', value: ['Ứng dụng email tại máy (', factStrong('mailto:'), ') · không máy chủ'] },
-      { label: 'Phạm vi', value: ['Câu chữ, căn cứ pháp lý, lỗi hiển thị hoặc hợp tác'] },
-      { label: 'An toàn', value: ['Chỉ gửi ', factStrong('mã mục (vd CN05)'), ', không đính kèm PDF hay dữ liệu thật'] },
+      { label: 'Cách gửi', value: ['Mở trực tiếp ', factStrong('ứng dụng email trên máy'), ' · không qua máy chủ'] },
+      { label: 'Phạm vi', value: ['Câu chữ, nội dung pháp lý, lỗi hiển thị hoặc hợp tác'] },
+      { label: 'An toàn', value: ['Chỉ gửi mô tả chung, ', factStrong('không đính kèm PDF'), ' hay dữ liệu khách hàng thật'] },
     ],
   })
 
   const composer = elClass(
     'div',
     'contact-main',
-    elClass('div', 'ac-field', elClass('span', 'ac-label', UI_COPY.contactPage.topicHeading), topicGroup),
-    elClass('div', 'ac-field', ruleLabel, ruleSelect),
-    elClass('div', 'ac-field', noteLabel, noteInput),
-    guardrailNote,
-    elClass('div', 'ac-actions', mailtoLink, copyBtn),
-    copyStatus,
+    elClass(
+      'div',
+      'ac-fields-stack',
+      elClass('div', 'ac-field', elClass('div', 'ac-field-head', topicHeading), topicGroup),
+      elClass(
+        'div',
+        'ac-field',
+        elClass('div', 'ac-field-head', noteLabel, elClass('span', 'ac-meta-hint', UI_COPY.contactPage.noteOptional)),
+        noteInput,
+        guardrailNote,
+      ),
+    ),
+    elClass('div', 'ac-footer', elClass('div', 'ac-actions', mailtoLink, copyBtn), copyStatus),
   )
 
   const sidebar = elClass(
     'aside',
     'contact-side',
-    coBrandLockup('footer'),
     elClass(
-      'dl',
-      'info-dl',
-      elClass('div', 'info-dl-row', el('dt', UI_COPY.contactPage.directAddressLabel), el('dd', codeSpan(CONTACT_CONFIG.email))),
+      'div',
+      'ac-direct-block',
+      elClass('h2', 'ac-rail-title', UI_COPY.contactPage.directHeading),
+      elClass('div', 'ac-email-card', directEmailLink, directCopyBtn),
+      elClass('p', 'ac-rail-note', UI_COPY.contactPage.directNote),
+    ),
+    elClass(
+      'div',
+      'ac-credits',
+      coBrandLockup('footer'),
       elClass(
-        'div',
-        'info-dl-row',
-        el('dt', UI_COPY.aboutPage.partnerLegalLabel),
-        el('dd', externalLink(CONTACT_CONFIG.partners.tanSonName, CONTACT_CONFIG.partners.tanSonUrl), ' · MST ', codeSpan(CONTACT_CONFIG.partners.tanSonTaxId)),
-      ),
-      elClass(
-        'div',
-        'info-dl-row',
-        el('dt', UI_COPY.aboutPage.partnerAuthorLabel),
-        el('dd', externalLink(CONTACT_CONFIG.author.name, CONTACT_CONFIG.author.linkedinUrl)),
+        'dl',
+        'ac-credits-dl',
+        elClass(
+          'div',
+          'ac-credit-item',
+          el('dt', UI_COPY.aboutPage.partnerLegalLabel),
+          el(
+            'dd',
+            externalLink(CONTACT_CONFIG.partners.tanSonName, CONTACT_CONFIG.partners.tanSonUrl),
+            elClass('span', 'ac-mst', ` · MST ${CONTACT_CONFIG.partners.tanSonTaxId}`),
+          ),
+        ),
+        elClass(
+          'div',
+          'ac-credit-item',
+          el('dt', UI_COPY.aboutPage.partnerAuthorLabel),
+          el('dd', externalLink(CONTACT_CONFIG.author.name, CONTACT_CONFIG.author.linkedinUrl)),
+        ),
       ),
     ),
   )
+  sidebar.setAttribute('aria-label', 'Thông tin tiếp nhận và đơn vị đồng hành')
 
-  const panel = elClass('section', 'info-panel contact-grid', composer, sidebar)
-  page.append(head, panel)
+  const sheet = elClass('section', 'contact-sheet', composer, sidebar)
+  sheet.setAttribute('aria-label', 'Soạn thư góp ý')
+  page.append(head, sheet)
 
   const cleanup = () => {
-    if (typeof window !== 'undefined') window.clearTimeout(copyResetTimer)
-    ruleSelect.value = ''
+    if (typeof window !== 'undefined') {
+      window.clearTimeout(copyResetTimer)
+      window.clearTimeout(addrResetTimer)
+    }
     noteInput.value = ''
     copyLabel.textContent = UI_COPY.contactPage.copyBtn
     copyStatus.textContent = ''
+    directCopyBtn.textContent = UI_COPY.contactPage.directCopyBtn
+    directCopyBtn.classList.toggle('is-done', false)
     syncMailto()
   }
 

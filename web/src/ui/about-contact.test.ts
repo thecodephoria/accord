@@ -198,26 +198,23 @@ test('renderContactPage opens as standalone page with zero-data mailto composer 
   expect(mailtoLink?.href).toContain(encodeURIComponent(policy.release))
 
   const noteInput = findAll(root, n => n.tagName === 'TEXTAREA')[0]
-  const ruleSelect = findAll(root, n => n.tagName === 'SELECT')[0]
+  expect(findAll(root, n => n.tagName === 'SELECT')).toHaveLength(0)
   expect(noteInput.autocomplete).toBe('off')
-  expect(ruleSelect.autocomplete).toBe('off')
-  ruleSelect.value = 'XB01'
-  ruleSelect.onchange?.()
-  noteInput.value = 'Ghi chú kiểm thử'
+  noteInput.value = 'Ghi chú kiểm thử XB01'
   noteInput.oninput?.()
-  expect(mailtoLink?.href).toContain(encodeURIComponent('Ghi chú kiểm thử'))
-  expect(mailtoLink?.href).toContain(encodeURIComponent('XB01'))
+  expect(mailtoLink?.href).toContain(encodeURIComponent('Ghi chú kiểm thử XB01'))
 
   const bugBtn = findAll(root, n => n.tagName === 'BUTTON' && n.dataset.topic === 'bug')[0]
   bugBtn.onclick?.()
   expect(bugBtn.getAttribute('aria-pressed')).toBe('true')
   expect(mailtoLink?.href).toContain(encodeURIComponent('Báo lỗi hiển thị hoặc kỹ thuật'))
 
+  const directCopyBtn = findAll(root, n => n.tagName === 'BUTTON' && n.className.includes('ac-mini-copy'))[0]
+  expect(directCopyBtn).toBeDefined()
+
   cleanup()
   expect(noteInput.value).toBe('')
-  expect(ruleSelect.value).toBe('')
-  expect(mailtoLink?.href).not.toContain(encodeURIComponent('Ghi chú kiểm thử'))
-  expect(mailtoLink?.href).not.toContain(encodeURIComponent('XB01'))
+  expect(mailtoLink?.href).not.toContain(encodeURIComponent('Ghi chú kiểm thử XB01'))
   expect(findAll(root, n => n.className.includes('info-bottom-actions'))).toHaveLength(0)
 })
 
