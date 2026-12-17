@@ -185,27 +185,13 @@ test('scope page law filter chips show tabular counts and toggle Z gate banner',
   expect(tbody.children).toHaveLength(3)
 })
 
-test('scope page routes primary CTA by inSession state', () => {
+test('scope page omits redundant bottom action strip in both idle and inSession states', () => {
   restore = installFakeDom()
-  let returned = 0
-  let wentHome = 0
-
-  const inSessionRoot = renderPage('scope', makeCtx({
-    inSession: true,
-    returnToSurvey: () => { returned++ },
-    goHome: () => { wentHome++ },
-  })) as unknown as FakeElement
-  const resumeBtn = findAll(inSessionRoot, el => el.tagName === 'BUTTON' && el.className.includes('btn-primary'))[0]
-  resumeBtn.onclick?.()
-  expect(returned).toBe(1)
-
-  const idleRoot = renderPage('scope', makeCtx({
-    inSession: false,
-    goHome: () => { wentHome++ },
-  })) as unknown as FakeElement
-  const homeBtn = findAll(idleRoot, el => el.tagName === 'BUTTON' && el.className.includes('btn-primary'))[0]
-  homeBtn.onclick?.()
-  expect(wentHome).toBe(1)
+  for (const inSession of [false, true]) {
+    const root = renderPage('scope', makeCtx({ inSession })) as unknown as FakeElement
+    expect(findAll(root, el => el.className.includes('info-bottom-actions'))).toHaveLength(0)
+    expect(findAll(root, el => el.tagName === 'BUTTON' && el.className.includes('btn-primary'))).toHaveLength(0)
+  }
 })
 
 test('scope page obeys strict CSP, pure-DOM, and no-hash invariants', () => {

@@ -2,7 +2,7 @@ import { reviewSummary, scheduleZ } from '../../../data/phase1.json'
 import { edition, policy, profiles, sessionMaxAgeMinutes } from '../gate'
 import { CONTACT_CONFIG } from './contact-config'
 import { UI_COPY } from './copy'
-import { button, coBrandLockup, details, el, elClass, svgIcon } from './dom'
+import { coBrandLockup, details, el, elClass, svgIcon } from './dom'
 import type { InfoPageId } from './home'
 import { formatVnDate } from './pages/shared'
 
@@ -56,28 +56,6 @@ function externalLink(label: string, href: string, className = 'info-ext-link') 
   link.title = 'Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên'
   link.setAttribute('aria-label', `${label} (mở tab mới · không gửi dữ liệu phiên)`)
   return link
-}
-
-function bottomActions(ctx: AboutContactContext, currentPage: 'about' | 'contact') {
-  const primaryAction = ctx.inSession
-    ? button(UI_COPY.common.backToSurvey, ctx.returnToSurvey, 'primary')
-    : button(UI_COPY.common.backHome, ctx.goHome, 'primary')
-  const row = elClass('div', 'info-bottom-actions', primaryAction)
-  if (ctx.openPage) {
-    if (currentPage === 'about') {
-      row.append(
-        button(UI_COPY.nav.items[0].label, () => ctx.openPage?.('scope')),
-        button(UI_COPY.nav.items[1].label, () => ctx.openPage?.('privacy')),
-        button(UI_COPY.nav.items[3].label, () => ctx.openPage?.('contact')),
-      )
-    } else {
-      row.append(
-        button(UI_COPY.nav.items[2].label, () => ctx.openPage?.('about')),
-        button(UI_COPY.nav.items[0].label, () => ctx.openPage?.('scope')),
-      )
-    }
-  }
-  return row
 }
 
 export function buildMailtoPayload(
@@ -141,7 +119,7 @@ async function copyEmailText(text: string): Promise<boolean> {
   return ok
 }
 
-export function renderAboutPage(ctx: AboutContactContext, opts: { openTech?: boolean } = {}): HTMLElement {
+export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: boolean } = {}): HTMLElement {
   const release = policy?.release ?? 'vn-2026.12.16'
   const asOfVn = formatVnDate(policy?.asOf)
   const validFromVn = formatVnDate(policy?.validFrom)
@@ -279,11 +257,11 @@ export function renderAboutPage(ctx: AboutContactContext, opts: { openTech?: boo
   techDrawer.className = 'tech-drawer'
   techDrawer.open = Boolean(opts.openTech)
 
-  page.append(head, partnerCard, principlesSection, techDrawer, bottomActions(ctx, 'about'))
+  page.append(head, partnerCard, principlesSection, techDrawer)
   return page
 }
 
-export function renderContactPage(ctx: AboutContactContext): { element: HTMLElement; cleanup: () => void } {
+export function renderContactPage(_ctx: AboutContactContext): { element: HTMLElement; cleanup: () => void } {
   const release = policy?.release ?? 'vn-2026.12.16'
   let selectedTopic: TopicId = UI_COPY.contactPage.topics[0].id
   let copyResetTimer: number | undefined
@@ -431,7 +409,7 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
   )
 
   const panel = elClass('section', 'info-panel contact-grid', composer, sidebar)
-  page.append(head, panel, bottomActions(ctx, 'contact'))
+  page.append(head, panel)
 
   const cleanup = () => {
     if (typeof window !== 'undefined') window.clearTimeout(copyResetTimer)

@@ -300,7 +300,6 @@ a {
 
 .site-nav button[aria-current="page"] {
   color: var(--accent-strong);
-  font-weight: 600;
 }
 
 .site-nav button[aria-current="page"]::after {
@@ -311,12 +310,6 @@ a {
   bottom: 0;
   height: 2px;
   background: var(--accent);
-}
-
-.header-end {
-  display: flex;
-  align-items: center;
-  flex: 0 0 auto;
 }
 
 /* ============================================================================
@@ -428,22 +421,78 @@ a {
    ============================================================================ */
 
 .session-bar {
+  position: sticky;
+  top: var(--header-h, 60px);
+  z-index: 80;
   background: var(--accent-soft);
   border-bottom: 1px solid var(--accent-border);
-  padding: 10px 0;
+  padding: 7px 0;
 }
 
 .session-bar-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 20px;
+}
+
+.session-bar-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.session-bar-dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: 0 0 auto;
 }
 
 .session-bar-text {
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+  min-width: 0;
+}
+
+.session-bar-state {
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+
+.session-bar-stage {
+  font-weight: 600;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.session-bar-flow {
+  color: var(--ink-2);
+}
+
+.session-bar-sep {
+  color: #5B7399;
+}
+
+.session-return-btn {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 14px;
+  gap: 6px;
+}
+
+.session-return-icon {
+  transition: transform 150ms var(--ease-productive);
+}
+
+.session-return-btn:hover .session-return-icon,
+.session-return-btn:focus-visible .session-return-icon {
+  transform: translateX(-2px);
 }
 
 .page-shell {
@@ -3250,13 +3299,6 @@ main:focus {
   left: -9999px;
 }
 
-.info-bottom-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding-top: 4px;
-}
-
 /* ============================================================================
    CLEAN 2-TIER 3-COLUMN CARBON FOOTER
    ============================================================================ */
@@ -3381,6 +3423,15 @@ main:focus {
   .site-header {
     position: static;
   }
+  .session-bar {
+    position: sticky;
+    top: 0;
+    padding: 8px 0;
+  }
+  .session-bar-inner {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
   .header-bar {
     flex-wrap: wrap;
     padding-block: 10px;
@@ -3500,6 +3551,39 @@ main:focus {
   .wrap {
     padding-inline: 16px;
   }
+  .session-bar {
+    padding: 8px 0;
+  }
+  .session-bar-inner {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  .session-bar-status {
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .session-bar-dot {
+    margin-top: 0;
+  }
+  .session-bar-text {
+    overflow: hidden;
+  }
+  .session-bar-state,
+  .session-bar-flow,
+  .session-bar-sep {
+    display: none;
+  }
+  .session-bar-stage {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .session-return-btn {
+    padding: 0 12px;
+    white-space: nowrap;
+  }
   .brand-sep,
   .cobrand-header {
     display: none;
@@ -3591,5 +3675,9 @@ main:focus {
     animation: none !important;
     clip-path: none !important;
     opacity: 1 !important;
+  }
+  .session-return-btn:hover .session-return-icon,
+  .session-return-btn:focus-visible .session-return-icon {
+    transform: none;
   }
 }

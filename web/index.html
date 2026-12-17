@@ -37,17 +37,21 @@
         <button type="button" data-page="about">Giới thiệu &amp; Minh bạch</button>
         <button type="button" data-page="contact">Liên hệ</button>
       </nav>
-
-      <div class="header-end">
-        <button id="header-cta" class="btn btn-primary btn-sm header-cta" type="button">Bắt đầu ngay</button>
-      </div>
     </div>
   </header>
 
-  <div id="session-bar" class="session-bar" hidden>
+  <div id="session-bar" class="session-bar" role="region" aria-label="Phiên khảo sát đang tạm dừng" hidden>
     <div class="wrap session-bar-inner">
-      <span id="session-bar-text" class="session-bar-text">Đang tạm dừng khảo sát</span>
-      <button id="session-return" type="button" class="btn btn-primary btn-sm">Quay lại khảo sát đang làm</button>
+      <div class="session-bar-status">
+        <span class="session-bar-dot" aria-hidden="true"></span>
+        <span id="session-bar-text" class="session-bar-text">Đang tạm dừng khảo sát</span>
+      </div>
+      <button id="session-return" type="button" class="btn btn-primary btn-sm session-return-btn">
+        <svg class="icon icon-xs session-return-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 12H4M11 6l-7 6 7 6"/>
+        </svg>
+        <span>Quay lại khảo sát</span>
+      </button>
     </div>
   </div>
 
@@ -80,6 +84,7 @@
         <nav class="footer-col footer-col-nav" aria-label="Liên kết chân trang">
           <h2 class="footer-heading">Thông tin</h2>
           <div class="footer-links">
+            <button id="footer-home" type="button">Về trang tự rà soát</button>
             <button type="button" data-page="scope">Phạm vi &amp; Pháp lý</button>
             <button type="button" data-page="privacy">Quyền riêng tư</button>
             <button type="button" data-page="about">Giới thiệu &amp; Minh bạch</button>

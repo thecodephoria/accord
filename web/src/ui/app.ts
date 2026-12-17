@@ -33,7 +33,7 @@ const sessionBar = document.querySelector<HTMLElement>('#session-bar')!
 const sessionBarText = document.querySelector<HTMLElement>('#session-bar-text')!
 const sessionReturnBtn = document.querySelector<HTMLButtonElement>('#session-return')!
 const brandHomeBtn = document.querySelector<HTMLButtonElement>('#brand-home')!
-const headerCtaBtn = document.querySelector<HTMLButtonElement>('#header-cta')
+const footerHomeBtn = document.querySelector<HTMLButtonElement>('#footer-home')
 const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-page]'))
 const siteHeader = document.querySelector<HTMLElement>('.site-header')
 
@@ -148,16 +148,6 @@ function syncUrgentVisibility(viewMode: ViewMode, currentStep?: Step) {
   urgent.hidden = !(allowUrgent && urgent.childElementCount > 0)
 }
 
-function syncHeaderCta(viewMode: ViewMode) {
-  if (!headerCtaBtn) return
-  if (viewMode === 'FORM' || viewMode === 'SUMMARY' || viewMode === 'REPORT' || viewMode === 'OUT' || viewMode === 'BLOCKED') {
-    headerCtaBtn.hidden = true
-    return
-  }
-  headerCtaBtn.hidden = false
-  headerCtaBtn.textContent = currentSession ? UI_COPY.nav.ctaResume : UI_COPY.nav.ctaStart
-}
-
 function updateNavActive(pageId: InfoPageId | null) {
   const normalized = pageId === 'transparency' ? 'about' : pageId
   for (const btn of navButtons) {
@@ -169,7 +159,21 @@ function updateNavActive(pageId: InfoPageId | null) {
 
 function updateSessionBar() {
   if (currentSession && (activeInfoPage !== null || activeHomeView)) {
-    sessionBarText.textContent = `${UI_COPY.sessionBar.pausedPrefix} · ${currentSession.label()}`
+    const [stagePart, ...restParts] = currentSession.label().split(' · ')
+    const flowPart = restParts.join(' · ')
+    const sep1 = elClass('span', 'session-bar-sep', ' · ')
+    sep1.setAttribute('aria-hidden', 'true')
+    const nodes: HTMLElement[] = [
+      elClass('span', 'session-bar-state', UI_COPY.sessionBar.pausedPrefix),
+      sep1,
+      elClass('span', 'session-bar-stage', stagePart),
+    ]
+    if (flowPart) {
+      const sep2 = elClass('span', 'session-bar-sep', ' · ')
+      sep2.setAttribute('aria-hidden', 'true')
+      nodes.push(sep2, elClass('span', 'session-bar-flow', flowPart))
+    }
+    sessionBarText.replaceChildren(...nodes)
     sessionBar.hidden = false
   } else {
     sessionBar.hidden = true
@@ -199,7 +203,6 @@ function clear() {
   main.replaceChildren()
   updateNavActive(null)
   updateSessionBar()
-  syncHeaderCta('HOME')
 }
 
 function resolveBlockedReason(now: Date, sessionAgeMinutes: number): string {
@@ -281,7 +284,6 @@ function blocked(reason = resolveBlockedReason(new Date(), age())) {
   const info = describeBlockedReason(reason)
   clear()
   syncUrgentVisibility('BLOCKED')
-  syncHeaderCta('BLOCKED')
   const codeBadge = elClass('p', 'blocked-reason-code', `Mã dừng: ${reason}`)
   main.append(
     elClass(
@@ -323,7 +325,6 @@ function openHome() {
   updateNavActive(null)
   updateSessionBar()
   syncUrgentVisibility('HOME')
-  syncHeaderCta('HOME')
   renderNotice()
   main.replaceChildren(home(survey, openInfoPage))
   main.focus({ preventScroll: true })
@@ -341,7 +342,6 @@ function openInfoPage(pageId: InfoPageId) {
   updateNavActive(pageId)
   updateSessionBar()
   syncUrgentVisibility('INFO')
-  syncHeaderCta('INFO')
   renderNotice()
 
   const ctx: InfoPageContext = {
@@ -393,7 +393,6 @@ function begin() {
   if (versionEl) {
     versionEl.textContent = `${UI_COPY.footer.releasePrefix} ${policy.release} · ${UI_COPY.footer.asOfPrefix} ${asOfVn}`
   }
-  syncHeaderCta('HOME')
   main.append(home(survey, openInfoPage))
   main.focus({ preventScroll: true })
   window.scrollTo(0, 0)
@@ -525,7 +524,6 @@ function survey(flow: FlowKind) {
     updateNavActive(null)
     updateSessionBar()
     syncUrgentVisibility(viewKind, step)
-    syncHeaderCta(viewKind)
     renderNotice()
     if (!keepPosition) body.classList.add('is-view-enter')
     const footerClass = viewKind === 'FORM' ? 'actions end form-end' : 'actions end'
@@ -1567,7 +1565,7 @@ function survey(flow: FlowKind) {
   edit('S01')
 }
 
-// Wire global SPA navigation, header CTA & session return bar
+// Wire global SPA navigation, home links & session return bar
 for (const btn of navButtons) {
   btn.onclick = () => {
     const id = btn.dataset.page as InfoPageId | undefined
@@ -1584,29 +1582,13 @@ sessionReturnBtn.onclick = () => {
   currentSession.resume()
 }
 
-brandHomeBtn.onclick = () => {
+function goHomePreservingSession() {
   if (currentSession) openHome()
   else begin()
 }
 
-if (headerCtaBtn) {
-  headerCtaBtn.onclick = () => {
-    if (currentSession) {
-      activeInfoPage = null
-      activeHomeView = false
-      updateNavActive(null)
-      updateSessionBar()
-      currentSession.resume()
-      return
-    }
-    const selectedRadio = main.querySelector<HTMLInputElement>('input[name="flow"]:checked')
-    if (selectedRadio) {
-      survey(selectedRadio.value as FlowKind)
-    } else {
-      begin()
-    }
-  }
-}
+brandHomeBtn.onclick = goHomePreservingSession
+if (footerHomeBtn) footerHomeBtn.onclick = goHomePreservingSession
 
 const boot = Promise.all([ready, pdfReady])
 let departed = false
