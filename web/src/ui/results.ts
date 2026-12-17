@@ -10,16 +10,9 @@ import { annotateText } from './glossary'
 import { factStrong, pageHero } from './pages/shared'
 
 const STATUS_ORDER: Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT', 'NA']
+const ACTIONABLE_STATUSES: Status[] = ['GAP', 'REVIEW', 'UNKNOWN']
 
 type DutyChipFilter = 'ACTIONABLE' | 'OK' | 'EXEMPT' | 'NA' | 'ALL' | 'GAP' | 'REVIEW' | 'UNKNOWN'
-
-function selectField(title: string, options: Record<string, string>) {
-  const field = el('select', new Option(UI_COPY.results.filterAllOption, ''))
-  field.autocomplete = 'off'
-  field.setAttribute('aria-label', title)
-  for (const [id, text] of Object.entries(options)) field.add(new Option(text, id))
-  return field
-}
 
 function splitStatusLabel(fullLabel: string): { main: string; sub: string } {
   const match = /^(.+?)\s*\((.+)\)$/.exec(fullLabel)
@@ -159,8 +152,10 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   const shell = elClass('div', 'results-shell')
 
   let activeFilter: DutyChipFilter = open.length > 0 ? 'ACTIONABLE' : 'ALL'
-  const topicSelect = selectField(UI_COPY.results.filterTopicLabel, UI_COPY.results.topics)
-  const statusSelect = selectField(UI_COPY.results.filterStatusLabel, policy.statusLabels)
+  let activeTopic = ''
+  let topicMenuOpen = false
+  let allExpanded = false
+
   const countButtons: HTMLButtonElement[] = []
   const chipButtons: { id: DutyChipFilter; btn: HTMLButtonElement }[] = []
   const cardsContainer = elClass('div', 'criteria-list')
@@ -168,16 +163,68 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   const countStatus = elClass('p', 'criteria-count-status')
   countStatus.setAttribute('role', 'status')
 
-  const clearFilterBtn = button(UI_COPY.results.clearFilterBtn, () => {
-    topicSelect.value = ''
-    statusSelect.value = ''
-    activeFilter = 'ALL'
+  // Editorial Topic Dropdown (sibling of survey cloze-menu)
+  const topicValSpan = elClass('span', 'ed-select-val', UI_COPY.results.filterAllOption)
+  const topicTrigger = elClass(
+    'button',
+    'ed-select-trigger',
+    elClass('span', 'ed-select-prefix', UI_COPY.results.filterTopicLabel),
+    topicValSpan,
+    svgIcon('chevron-down', 'icon ed-select-chev'),
+  ) as HTMLButtonElement
+  topicTrigger.type = 'button'
+  topicTrigger.setAttribute('aria-haspopup', 'listbox')
+  topicTrigger.setAttribute('aria-expanded', 'false')
+
+  const topicMenu = elClass('div', 'ed-select-menu')
+  topicMenu.setAttribute('role', 'listbox')
+  topicMenu.hidden = true
+
+  const topicDropdown = elClass('div', 'ed-select', topicTrigger, topicMenu)
+
+  function setTopicMenuOpen(next: boolean) {
+    topicMenuOpen = next
+    topicMenu.hidden = !next
+    topicTrigger.classList.toggle('is-open', next)
+    topicTrigger.setAttribute('aria-expanded', String(next))
+  }
+
+  topicTrigger.onclick = e => {
+    e.stopPropagation()
+    setTopicMenuOpen(!topicMenuOpen)
+  }
+
+  document.addEventListener('click', e => {
+    if (topicMenuOpen && !topicDropdown.contains(e.target as Node)) setTopicMenuOpen(false)
+  })
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && topicMenuOpen) {
+      setTopicMenuOpen(false)
+      topicTrigger.focus()
+    }
+  })
+
+  // Active single-KPI filter pill (when user clicks GAP / REVIEW / UNKNOWN tile)
+  const kpiPillLabel = el('span')
+  const kpiPillClose = elClass('button', 'pill-close', svgIcon('close', 'icon icon-xs')) as HTMLButtonElement
+  kpiPillClose.type = 'button'
+  kpiPillClose.setAttribute('aria-label', 'Bỏ lọc trạng thái')
+  kpiPillClose.onclick = () => {
+    activeFilter = open.length > 0 ? 'ACTIONABLE' : 'ALL'
     renderFilteredList()
-  }, 'btn-sm btn-ghost clear-filters-btn')
+  }
+  const activeKpiPill = elClass('span', 'active-kpi-pill', kpiPillLabel, kpiPillClose)
+  activeKpiPill.hidden = true
+
+  const clearFilterBtn = button(UI_COPY.results.clearFilterBtn, () => {
+    activeTopic = ''
+    activeFilter = 'ALL'
+    setTopicMenuOpen(false)
+    renderFilteredList()
+  }, 'btn-clear-quiet clear-filters-btn')
   clearFilterBtn.hidden = true
 
-  function matchesFilter(f: Finding): boolean {
-    if (topicSelect.value && byTopic.get(f.id) !== topicSelect.value) return false
+  function matchesStatusOnly(f: Finding): boolean {
     if (activeFilter === 'ACTIONABLE') {
       return f.status === 'GAP' || f.status === 'REVIEW' || f.status === 'UNKNOWN'
     }
@@ -185,19 +232,67 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     return f.status === activeFilter
   }
 
+  function matchesFilter(f: Finding): boolean {
+    if (activeTopic && byTopic.get(f.id) !== activeTopic) return false
+    return matchesStatusOnly(f)
+  }
+
+  function renderTopicOptions() {
+    const entries: [string, string][] = [['', UI_COPY.results.filterAllOption], ...Object.entries(UI_COPY.results.topics)]
+    topicMenu.replaceChildren(
+      ...entries.map(([id, label]) => {
+        const count = ordered.filter(f => matchesStatusOnly(f) && (!id || byTopic.get(f.id) === id)).length
+        const isSelected = activeTopic === id
+        const opt = elClass(
+          'button',
+          `ed-select-opt${isSelected ? ' is-selected' : ''}`,
+          el('span', label),
+          elClass(
+            'span',
+            'ed-select-opt-right',
+            el('span', String(count)),
+            ...(isSelected ? [svgIcon('check', 'icon icon-xs')] : []),
+          ),
+        ) as HTMLButtonElement
+        opt.type = 'button'
+        opt.setAttribute('role', 'option')
+        opt.setAttribute('aria-selected', String(isSelected))
+        opt.onclick = e => {
+          e.stopPropagation()
+          activeTopic = id
+          setTopicMenuOpen(false)
+          renderFilteredList()
+        }
+        return opt
+      }),
+    )
+    const selectedLabel = activeTopic ? UI_COPY.results.topics[activeTopic] : UI_COPY.results.filterAllOption
+    topicValSpan.textContent = selectedLabel
+    topicTrigger.classList.toggle('has-value', Boolean(activeTopic))
+  }
+
   function syncFilterIndicators() {
     for (const btn of countButtons) {
       const isActive = activeFilter === btn.dataset.statusCard
       btn.classList.toggle('is-active', isActive)
       btn.setAttribute('aria-pressed', String(isActive))
+      const cue = btn.querySelector('.count-card-cue')
+      if (cue) cue.textContent = isActive ? 'Đang lọc' : 'Xem →'
     }
     for (const chip of chipButtons) {
       const isActive = activeFilter === chip.id
       chip.btn.classList.toggle('is-active', isActive)
-      chip.btn.setAttribute('aria-pressed', String(isActive))
+      chip.btn.setAttribute('aria-selected', String(isActive))
     }
-    statusSelect.value = (activeFilter === 'ACTIONABLE' || activeFilter === 'ALL') ? '' : activeFilter
-    clearFilterBtn.hidden = !topicSelect.value && activeFilter === 'ALL'
+    if (activeFilter === 'GAP' || activeFilter === 'REVIEW' || activeFilter === 'UNKNOWN') {
+      activeKpiPill.hidden = false
+      activeKpiPill.className = `active-kpi-pill st-${activeFilter}`
+      kpiPillLabel.textContent = `Đang lọc: ${splitStatusLabel(policy.statusLabels[activeFilter]).main}`
+    } else {
+      activeKpiPill.hidden = true
+    }
+    clearFilterBtn.hidden = !activeTopic && activeFilter === 'ALL'
+    renderTopicOptions()
   }
 
   function renderFilteredList(openRuleId?: string) {
@@ -207,14 +302,14 @@ export function results(report: Report, edit: (id: string) => void, current: () 
       ? UI_COPY.results.shownCount(shown.length, findings.length)
       : UI_COPY.results.emptyFilter
     cardsContainer.replaceChildren(
-      ...shown.map(f => renderCriterionCard(f, edit, openRuleId === f.id)),
+      ...shown.map(f => renderCriterionCard(f, edit, allExpanded || openRuleId === f.id)),
     )
   }
 
   function jumpToRule(ruleId: string) {
     let target = cardsContainer.querySelector<HTMLDetailsElement>(`[data-rule="${ruleId}"]`)
     if (!target) {
-      topicSelect.value = ''
+      activeTopic = ''
       activeFilter = 'ALL'
       renderFilteredList(ruleId)
       target = cardsContainer.querySelector<HTMLDetailsElement>(`[data-rule="${ruleId}"]`)
@@ -258,9 +353,17 @@ export function results(report: Report, edit: (id: string) => void, current: () 
 
   const countsGrid = elClass('div', 'counts-grid')
   countsGrid.setAttribute('aria-label', UI_COPY.results.countsAria)
+  const priorityCluster = elClass('div', `kpi-cluster${open.length > 0 ? ' is-priority-zone' : ''}`)
+  const calmCluster = elClass('div', 'kpi-cluster')
+
   for (const st of STATUS_ORDER) {
     const labelText = policy.statusLabels[st]
     const parts = splitStatusLabel(labelText)
+    const val = counts[st]
+    const isActionable = ACTIONABLE_STATUSES.includes(st)
+    const isZero = val === 0
+    const hasItems = isActionable && val > 0
+
     const headLabel = elClass(
       'span',
       'count-card-label',
@@ -269,24 +372,30 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     )
     const btn = elClass(
       'button',
-      `count-card ${st}`,
+      `count-card ${st}${hasItems ? ' has-items' : ''}${isZero ? ' is-zero' : ''}`,
       elClass('span', 'count-card-head', svgIcon(`status-${st}` as IconName, 'icon status-icon'), headLabel),
-      elClass('span', 'count-card-val', String(counts[st])),
+      elClass(
+        'span',
+        'count-card-foot',
+        elClass('span', 'count-card-val', String(val)),
+        elClass('span', 'count-card-cue', 'Xem →'),
+      ),
     ) as HTMLButtonElement
     btn.type = 'button'
     btn.dataset.statusCard = st
     btn.setAttribute('aria-pressed', 'false')
-    btn.setAttribute('aria-label', `Lọc danh sách theo ${labelText}: ${counts[st]} mục`)
+    btn.setAttribute('aria-label', `Lọc danh sách theo ${labelText}: ${val} mục`)
     btn.onclick = () => {
-      const wasOnlyThisStatus = activeFilter === st && !topicSelect.value
-      topicSelect.value = ''
+      const wasOnlyThisStatus = activeFilter === st && !activeTopic
+      activeTopic = ''
       activeFilter = wasOnlyThisStatus ? 'ALL' : st
       renderFilteredList()
       dutiesSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
     }
     countButtons.push(btn)
-    countsGrid.append(btn)
+    ;(isActionable ? priorityCluster : calmCluster).append(btn)
   }
+  countsGrid.append(priorityCluster, calmCluster)
 
   const exportDock = exportControls(report, current, printAll)
   const overviewPanel = elClass(
@@ -417,18 +526,19 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     { id: 'ALL', label: UI_COPY.results.filterAll, count: findings.length },
   ]
 
-  const chipBar = elClass('div', 'duty-filter-chips')
-  chipBar.setAttribute('role', 'group')
+  const chipBar = elClass('div', 'duty-tab-rail')
+  chipBar.setAttribute('role', 'tablist')
   chipBar.setAttribute('aria-label', UI_COPY.results.filterStatusLabel)
 
   for (const spec of chipSpecs) {
     const btn = elClass(
       'button',
-      'filter-chip',
-      elClass('span', 'filter-chip-label', spec.label),
-      elClass('span', 'filter-chip-count', String(spec.count)),
+      `duty-tab${spec.count === 0 ? ' is-empty' : ''}`,
+      elClass('span', 'duty-tab-label', spec.label),
+      elClass('span', 'duty-tab-count', String(spec.count)),
     ) as HTMLButtonElement
     btn.type = 'button'
+    btn.setAttribute('role', 'tab')
     btn.dataset.filterChip = spec.id
     btn.onclick = () => {
       activeFilter = spec.id
@@ -438,18 +548,17 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     chipBar.append(btn)
   }
 
-  const expandAllBtn = button(UI_COPY.results.expandAllBtn, () => {
-    for (const d of cardsContainer.querySelectorAll<HTMLDetailsElement>('details.rule-card')) d.open = true
-  }, 'btn-sm')
-  const collapseAllBtn = button(UI_COPY.results.collapseAllBtn, () => {
-    for (const d of cardsContainer.querySelectorAll<HTMLDetailsElement>('details.rule-card')) d.open = false
-  }, 'btn-sm')
-
-  topicSelect.onchange = () => renderFilteredList()
-  statusSelect.onchange = () => {
-    activeFilter = (statusSelect.value as DutyChipFilter) || 'ALL'
-    renderFilteredList()
+  const toggleExpandLabel = el('span', UI_COPY.results.expandAllBtn)
+  const toggleExpandIcon = elClass('span', 'toggle-expand-icon', svgIcon('expand', 'icon icon-xs'))
+  const toggleExpandBtn = elClass('button', 'btn-toggle-expand', toggleExpandIcon, toggleExpandLabel) as HTMLButtonElement
+  toggleExpandBtn.type = 'button'
+  toggleExpandBtn.onclick = () => {
+    allExpanded = !allExpanded
+    toggleExpandLabel.textContent = allExpanded ? UI_COPY.results.collapseAllBtn : UI_COPY.results.expandAllBtn
+    toggleExpandIcon.replaceChildren(svgIcon(allExpanded ? 'collapse' : 'expand', 'icon icon-xs'))
+    for (const d of cardsContainer.querySelectorAll<HTMLDetailsElement>('details.rule-card')) d.open = allExpanded
   }
+
   renderFilteredList()
 
   const toolbar = elClass(
@@ -462,20 +571,26 @@ export function results(report: Report, edit: (id: string) => void, current: () 
       elClass(
         'div',
         'filter-controls',
-        elClass('label', 'filter-field', el('span', UI_COPY.results.filterTopicLabel), topicSelect),
-        elClass('label', 'filter-field', el('span', UI_COPY.results.filterStatusLabel), statusSelect),
+        topicDropdown,
+        activeKpiPill,
         clearFilterBtn,
       ),
-      elClass('div', 'bulk-controls', expandAllBtn, collapseAllBtn),
+      elClass('div', 'bulk-controls', toggleExpandBtn),
     ),
+  )
+
+  const dutiesHeader = elClass(
+    'div',
+    'duties-header',
+    elClass('h2', 'res-heading', UI_COPY.results.detailsHeading),
+    countStatus,
   )
 
   const dutiesSection = elClass(
     'section',
     'res-section res-duties',
-    elClass('h2', 'res-heading', UI_COPY.results.detailsHeading),
+    dutiesHeader,
     toolbar,
-    countStatus,
     cardsContainer,
   )
   dutiesSection.dataset.section = 'duties'

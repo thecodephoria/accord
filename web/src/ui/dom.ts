@@ -23,6 +23,9 @@ export type IconName =
   | 'collapse'
   | 'mail'
   | 'copy'
+  | 'download'
+  | 'file-text'
+  | 'printer'
   | 'status-GAP'
   | 'status-REVIEW'
   | 'status-UNKNOWN'
@@ -149,6 +152,19 @@ export function svgIcon(name: IconName, className = 'icon'): SVGSVGElement {
     'status-NA': () => [
       svgEl('circle', { cx: '12', cy: '12', r: '9' }),
       svgEl('path', { d: 'M8 12h8' }),
+    ],
+    download: () => [
+      svgEl('path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }),
+      svgEl('path', { d: 'M7 10l5 5 5-5M12 15V3' }),
+    ],
+    'file-text': () => [
+      svgEl('path', { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' }),
+      svgEl('path', { d: 'M14 2v6h6M16 13H8M16 17H8' }),
+    ],
+    printer: () => [
+      svgEl('path', { d: 'M6 9V2h12v7' }),
+      svgEl('path', { d: 'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2' }),
+      svgEl('rect', { x: '6', y: '14', width: '12', height: '8' }),
     ],
   }
 

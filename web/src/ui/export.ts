@@ -4,7 +4,7 @@ import { makeMarkdown } from '../markdown'
 import { openFindings } from '../report'
 import type { Report } from '../types'
 import { UI_COPY } from './copy'
-import { button, details, el, elClass, svgIcon } from './dom'
+import { details, el, elClass, svgIcon } from './dom'
 
 // Load once during BOOT so a missing PDF module still leaves local printing available.
 export const pdfReady = import('../pdf').then(module => module.makePdf, () => undefined)
@@ -38,16 +38,28 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   status.setAttribute('role', 'status')
   status.setAttribute('aria-live', 'polite')
 
-  const download = button(UI_COPY.export.downloadPdf, save, 'primary')
-  const downloadMd = button(UI_COPY.export.downloadMd, saveMarkdown)
+  const downloadLabel = el('span', UI_COPY.export.downloadPdf)
+  const download = elClass('button', 'btn primary export-btn-primary', svgIcon('download', 'icon icon-sm'), downloadLabel) as HTMLButtonElement
+  download.type = 'button'
+  download.onclick = save
+
+  const downloadMd = elClass('button', 'btn export-btn-sec', svgIcon('file-text', 'icon icon-sm'), el('span', UI_COPY.export.downloadMd)) as HTMLButtonElement
+  downloadMd.type = 'button'
+  downloadMd.onclick = saveMarkdown
+
   const open = el('a', svgIcon('external', 'icon icon-xs'), el('span', UI_COPY.export.openPdf))
-  open.className = 'btn export-open-link'
+  open.className = 'btn export-open-link export-btn-sec'
   open.target = '_blank'
   open.rel = 'noopener noreferrer'
   open.hidden = true
   open.onclick = () => current()
-  const print = button(UI_COPY.export.printPdf, () => { if (current()) printAll() })
-  const actions = elClass('div', 'actions export-actions', download, downloadMd, open, print)
+
+  const print = elClass('button', 'btn export-btn-sec', svgIcon('printer', 'icon icon-sm'), el('span', UI_COPY.export.printPdf)) as HTMLButtonElement
+  print.type = 'button'
+  print.onclick = () => { if (current()) printAll() }
+
+  const secondaryGroup = elClass('div', 'export-secondary-group', downloadMd, open, print)
+  const actions = elClass('div', 'actions export-actions', download, secondaryGroup)
 
   async function saveMarkdown() {
     if (downloadMd.disabled || !current()) return
@@ -100,11 +112,11 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.download = filename
       link.click()
       status.textContent = UI_COPY.export.createdPdf
-      download.textContent = UI_COPY.export.downloadPdf
+      downloadLabel.textContent = UI_COPY.export.downloadPdf
     } catch {
       if (generation !== token || !current()) return
       status.textContent = open.hidden ? UI_COPY.export.pdfError : UI_COPY.export.pdfPopupError
-      download.textContent = UI_COPY.export.retryPdf
+      downloadLabel.textContent = UI_COPY.export.retryPdf
     } finally {
       if (generation === token) download.disabled = false
     }
@@ -115,16 +127,22 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     'export-card-head',
     elClass(
       'div',
-      'export-card-title-row',
-      elClass('h2', 'export-card-title', UI_COPY.export.title),
-      elClass('span', 'export-filename', filename),
+      'export-kicker',
+      elClass('span', 'export-filename', svgIcon('file-text', 'icon icon-xs'), el('span', filename)),
+      elClass('span', 'export-kicker-dot', '·'),
+      el('span', 'Tạo cục bộ trên trình duyệt'),
     ),
+    elClass('h2', 'export-card-title', UI_COPY.export.title),
     elClass(
       'p',
       'export-card-summary',
-      `${entityLabel} · ${stageLabel} · ${openCount} việc cần làm hoặc xem xét · ${priorityCount} việc ưu tiên`,
+      `${entityLabel} · ${stageLabel} · `,
+      el('strong', `${openCount} việc cần làm hoặc xem xét`),
+      ...(priorityCount ? [' · ', el('strong', `${priorityCount} việc ưu tiên`)] : []),
     ),
   )
+
+  const mainRow = elClass('div', 'export-banner-main', head, actions)
 
   const previewList = elClass(
     'dl',
@@ -152,16 +170,18 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   const metaBlock = elClass(
     'div',
     'export-meta-block',
-    preview,
-    elClass('p', 'export-security-note', UI_COPY.export.securityNote),
+    elClass(
+      'div',
+      'export-utility-row',
+      preview,
+      elClass('div', 'export-utility-right', status, elClass('p', 'export-security-note', UI_COPY.export.securityNote)),
+    ),
   )
 
   const card = elClass(
     'section',
     'export-card',
-    head,
-    actions,
-    status,
+    mainRow,
     metaBlock,
   )
   card.setAttribute('aria-label', UI_COPY.export.title)
