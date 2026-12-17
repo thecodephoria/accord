@@ -13,6 +13,7 @@ import {
   extractGlossaryEntries,
   GLOSSARY_TERMS,
 } from './glossary'
+import { CLOZE_TEMPLATES, QUESTION_SHORT_LABELS } from './question-ui'
 import { results } from './results'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
@@ -591,4 +592,21 @@ test('WEB04 results renders attention urgent warning card when SC01 is REVIEW', 
   const warn = host.querySelector('.warning-card')
   expect(warn).not.toBeNull()
   expect(warn!.textContent).toContain('SC01')
+})
+
+test('question-ui covers concise sidebar labels for all catalog questions and valid cloze mappings', () => {
+  for (const q of policy.questions) {
+    const shortLabel = QUESTION_SHORT_LABELS[q.id]
+    expect(shortLabel, `Missing short label for ${q.id}`).toBeTruthy()
+    expect(shortLabel.length, `Short label too long for ${q.id}: ${shortLabel}`).toBeLessThanOrEqual(32)
+    expect(shortLabel.startsWith('Câu ')).toBe(false)
+  }
+
+  for (const [id, spec] of Object.entries(CLOZE_TEMPLATES)) {
+    const q = policy.questions.find(item => item.id === id)
+    expect(q, `Unknown cloze question ${id}`).toBeTruthy()
+    for (const opt of q!.options) {
+      expect(spec.labels[opt.code], `Missing cloze label ${id}.${opt.code}`).toBeTruthy()
+    }
+  }
 })

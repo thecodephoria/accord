@@ -81,6 +81,104 @@ export function getOptionTone(questionId: string, code: string): AnswerTone {
 }
 
 /**
+ * Nhãn chủ đề ngắn (2–4 từ) cho 74 câu hỏi trong thanh tiến độ bên trái,
+ * giúp hiển thị trọn vẹn không bị cắt cụt bằng dấu "...".
+ */
+export const QUESTION_SHORT_LABELS: Record<string, string> = {
+  // Bước 1: Bối cảnh đơn vị
+  S01: 'Phạm vi áp dụng',
+  S02: 'Sự cố an ninh mạng',
+  S03: 'Chủ thể vận hành',
+  S04: 'Giai đoạn hoạt động',
+
+  // Bước 2: Quản lý dữ liệu
+  D01: 'Vai trò với dữ liệu',
+  D02: 'Phân loại dữ liệu',
+  D03: 'Kiểm tra chất lượng',
+  D04: 'Đánh giá rủi ro dữ liệu',
+  D05: 'Yêu cầu thu hồi & xóa',
+  D06: 'Lưu trữ ngoài Việt Nam',
+
+  // Bước 3: Dữ liệu cá nhân
+  P01: 'Nhận diện cá nhân',
+  P02: 'Vai trò xử lý DLCN',
+  P03: 'Dữ liệu nhạy cảm',
+  P04: 'Giới hạn mục đích',
+  P05: 'Bảo mật dữ liệu nhạy cảm',
+  P06: 'Quyền xem, sửa, xóa',
+  P07: 'Khâu thu thập DLCN',
+  P08: 'Căn cứ thu thập',
+  P09: 'Thông báo & đồng ý',
+  P10: 'Lưu bằng chứng đồng ý',
+  P11: 'Báo rõ dữ liệu nhạy cảm',
+  P12: 'Thỏa thuận bên giao',
+  P13: 'Chuyển giao nhạy cảm',
+  P14: 'Bảo mật khi chuyển giao',
+
+  // Bước 4: Quy mô & miễn trừ
+  E01: 'Quy mô doanh nghiệp',
+  E02: 'Dịch vụ xử lý DLCN',
+  E03: 'Xử lý nhạy cảm toàn đơn vị',
+  E04: 'Mốc 100.000 cá nhân',
+  E05: 'Chọn miễn trừ Luật 91',
+  E06: 'Hồ sơ ĐGTĐ xử lý DLCN',
+  E07: 'Phụ trách bảo vệ DLCN',
+
+  // Bước 5: Đám mây & AI
+  C01: 'Dùng dịch vụ đám mây',
+  C02: 'Mã hóa khi lưu trữ',
+  C03: 'Mã hóa khi truyền tải',
+  C04: 'Phân quyền đám mây',
+  C05: 'Đứng tên hợp đồng cloud',
+  C06: 'Điều khoản bảo mật cloud',
+  C07: 'Chấp hành luật VN',
+  C08: 'Thông tin phụ trách DLCN',
+  C09: 'Thủ tục hành chính cloud',
+  A01: 'Dùng công cụ AI',
+  A02: 'Đánh giá rủi ro AI',
+  A03: 'AI xử lý tự động',
+  A04: 'Thông báo & quyền từ chối',
+  A13: 'Kỳ đánh giá hằng năm',
+  A14: 'Hoàn thành đánh giá năm',
+  A05: 'Vai trò với hệ thống AI',
+  A06: 'Thời điểm vận hành AI',
+  A07: 'Phân loại rủi ro AI',
+  A08: 'Mức độ rủi ro AI',
+  A09: 'Đối chiếu QĐ 33/2026',
+  A10: 'Thông báo Bộ KH&CN',
+  A11: 'Phát sinh rủi ro mới',
+  A12: 'Phối hợp phân loại lại',
+
+  // Bước 6: Chuyển ra nước ngoài
+  X01: 'Nơi lưu trữ DLCN',
+  X02: 'Chuyển cho bên nước ngoài',
+  X03: 'Đưa lên nền tảng ngoại',
+  X04: 'Chỉ lưu hồ sơ nhân sự',
+  X05: 'Trường hợp miễn trừ khác',
+  X06: 'Hồ sơ ĐGTĐ xuyên biên giới',
+  X07: 'Thay đổi cần cập nhật',
+
+  // Bước 7: An ninh mạng & Hệ thống thông tin
+  N01: 'Cung cấp dịch vụ trực tuyến',
+  N02: 'Phương án ứng cứu sự cố',
+  N03: 'Cảnh báo rủi ro người dùng',
+  N04: 'Nhóm thông tin NĐ 333',
+  N05: 'Lưu trữ tại Việt Nam',
+  N06: 'Phối hợp Bộ Công an',
+  N07: 'Lưu nhật ký 12 tháng',
+  N08: 'Kiểm tra lịch sử nhật ký',
+  H01: 'Hệ thống thông tin tại VN',
+  H02: 'Vai trò với hệ thống',
+  H03: 'Phụ trách an ninh mạng',
+  H04: 'Xác định cấp độ an toàn',
+  H05: 'Hồ sơ đề xuất cấp độ',
+}
+
+export function getQuestionShortLabel(questionId: string, fallback: string): string {
+  return QUESTION_SHORT_LABELS[questionId] ?? fallback
+}
+
+/**
  * Các câu xác nhận ngắn tự nhiên được trình bày theo mạch câu khẳng định lồng dropdown.
  * Ngôi xưng thống nhất: "Đơn vị của tôi" hoặc "Đơn vị" (không dùng "đơn vị của bạn").
  */
@@ -200,11 +298,23 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
     placeholder: 'chọn tình trạng',
     labels: { Y: 'đã phân quyền', N: 'chưa phân quyền', U: 'chưa rõ' },
   },
+  C05: {
+    before: 'Đơn vị ',
+    after: ' bên đứng tên ký hợp đồng (hoặc chấp nhận điều khoản dịch vụ) với nhà cung cấp đám mây.',
+    placeholder: 'chọn vai trò',
+    labels: { Y: 'là', N: 'không phải', U: 'chưa rõ' },
+  },
   C07: {
     before: 'Hợp đồng đám mây ',
     after: ' việc chấp hành pháp luật Việt Nam về bảo vệ dữ liệu cá nhân.',
     placeholder: 'chọn tình trạng',
     labels: { Y: 'có nêu rõ', N: 'chưa nêu', U: 'chưa rõ' },
+  },
+  C08: {
+    before: 'Đơn vị ',
+    after: ' thông tin người hoặc bộ phận bảo vệ dữ liệu cá nhân liên quan đến hợp đồng đám mây.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'đã cung cấp', N: 'chưa cung cấp', U: 'chưa rõ' },
   },
   A01: {
     before: 'Hoạt động này ',
@@ -212,11 +322,47 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
     placeholder: 'chọn tình trạng',
     labels: { Y: 'có dùng', N: 'không dùng', U: 'chưa rõ' },
   },
+  A02: {
+    before: 'Đơn vị ',
+    after: ' rủi ro khi dùng AI xử lý dữ liệu cá nhân để chọn biện pháp bảo vệ.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'đã đánh giá', N: 'chưa đánh giá', U: 'chưa rõ' },
+  },
   A03: {
     before: 'Hệ thống AI ',
     after: ' tự động xử lý dữ liệu cá nhân trong hoạt động này.',
     placeholder: 'chọn tình trạng',
     labels: { Y: 'có', N: 'không', U: 'chưa rõ' },
+  },
+  A07: {
+    before: 'Bên cung cấp ',
+    after: ' mức độ rủi ro của hệ thống AI trước khi đưa vào sử dụng.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'đã tự phân loại', N: 'chưa phân loại', U: 'chưa rõ' },
+  },
+  A10: {
+    before: 'Bên cung cấp ',
+    after: ' kết quả phân loại rủi ro tới Bộ Khoa học và Công nghệ trước khi đưa vào sử dụng.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'đã thông báo', N: 'chưa thông báo', U: 'chưa rõ' },
+  },
+  A11: {
+    before: 'Việc chỉnh sửa hoặc tích hợp thêm của đơn vị triển khai ',
+    after: ' rủi ro mới hoặc cao hơn công bố ban đầu.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'có làm phát sinh', N: 'không phát sinh', U: 'chưa rõ' },
+  },
+  A12: {
+    before: 'Đơn vị ',
+    after: ' với bên cung cấp để rà soát và phân loại lại rủi ro.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'đã phối hợp', N: 'chưa phối hợp', U: 'chưa rõ' },
+  },
+  A14: {
+    before: 'Đơn vị ',
+    after: ' đánh giá tuân thủ hằng năm cho kỳ cần kiểm tra này.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'đã hoàn thành', N: 'chưa hoàn thành', U: 'chưa rõ' },
   },
   X02: {
     before: 'Từ Việt Nam, đơn vị ',
@@ -229,6 +375,24 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
     after: ' nền tảng ngoài Việt Nam để xử lý.',
     placeholder: 'chọn tình trạng',
     labels: { Y: 'có đưa lên', N: 'không đưa lên', U: 'chưa rõ' },
+  },
+  X04: {
+    before: 'Toàn bộ việc chuyển dữ liệu này ',
+    after: ' để lưu trên đám mây hồ sơ người lao động của chính tổ chức.',
+    placeholder: 'chọn phạm vi',
+    labels: { Y: 'chỉ dùng', N: 'không chỉ dùng', U: 'chưa rõ' },
+  },
+  X05: {
+    before: 'Hoạt động chuyển dữ liệu ra nước ngoài này ',
+    after: ' dấu hiệu thuộc trường hợp miễn trừ khác.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'có', N: 'không có', U: 'chưa rõ' },
+  },
+  X07: {
+    before: 'Nội dung trong các hồ sơ đã gửi ',
+    after: ' thay đổi hoặc phát sinh sự kiện phải cập nhật.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'có', N: 'không có', U: 'chưa rõ' },
   },
   N01: {
     before: 'Đơn vị của tôi ',
@@ -247,6 +411,30 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
     after: ' người dùng về rủi ro và hướng dẫn phòng ngừa an toàn khi dùng dịch vụ.',
     placeholder: 'chọn tình trạng',
     labels: { Y: 'đã cảnh báo', N: 'chưa cảnh báo', U: 'chưa rõ' },
+  },
+  N05: {
+    before: 'Các dữ liệu thuộc danh mục nêu trên ',
+    after: ' tại Việt Nam và truy xuất kịp thời khi cần.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'được lưu trữ', N: 'chưa lưu trữ', U: 'chưa rõ' },
+  },
+  N06: {
+    before: 'Đơn vị ',
+    after: ' với lực lượng chuyên trách Bộ Công an để xác nhận các loại dữ liệu thực tế đang xử lý.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'đã phối hợp', N: 'chưa phối hợp', U: 'chưa rõ' },
+  },
+  N07: {
+    before: 'Đơn vị ',
+    after: ' lưu ít nhất 12 tháng cho nhật ký hệ thống phục vụ xác minh, điều tra an ninh mạng.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'đã cài đặt', N: 'chưa cài đặt', U: 'chưa rõ' },
+  },
+  H01: {
+    before: 'Đơn vị ',
+    after: ' hệ thống thông tin đặt tại Việt Nam phục vụ cơ quan nhà nước hoặc cung cấp dịch vụ trực tuyến cho khách hàng.',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'có', N: 'không có', U: 'chưa rõ' },
   },
   H03: {
     before: 'Đơn vị của tôi ',

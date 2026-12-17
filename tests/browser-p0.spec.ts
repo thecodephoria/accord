@@ -624,36 +624,47 @@ test('WEB04 progress indicator (Bước X/7 · Câu k/N) and missing-answer vali
   await page.locator('#start').click()
 
   await expect(page.locator('h1.step-title')).toHaveText('Bối cảnh đơn vị')
-  await expect(page.locator('#sheet-coord')).toHaveText('Bước 1 / 7 · Đã trả lời 0/1 câu')
-  await expect(page.locator('#cal-ratio-badge')).toHaveText('0 / 1')
+  await expect(page.locator('#sheet-coord')).toHaveCount(0)
+  await expect(page.locator('.sheet-header .step-flow-pill')).toBeVisible()
+  await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 1 / 7')
+  await expect(page.locator('#cal-step-1-stat')).toHaveText('0/1')
+  await expect(page.locator('#cal-q-rail .cal-q-label').first()).toHaveText('1 ·Phạm vi áp dụng')
   await expect(page.locator('#S01 .q-pos-badge')).toHaveText('Câu 1/1')
 
   // Answering S01=Y dynamically unlocks S02..S04 -> 1/4
   await selectQuestionOption(page, 'S01', 'Y')
-  await expect(page.locator('#sheet-coord')).toHaveText('Bước 1 / 7 · Đã trả lời 1/4 câu')
-  await expect(page.locator('#cal-ratio-badge')).toHaveText('1 / 4')
+  await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 1 / 7')
+  await expect(page.locator('#cal-step-1-stat')).toHaveText('1/4')
   await expect(page.locator('#S01 .q-pos-badge')).toHaveText('Câu 1/4')
   await expect(page.locator('#S04 .q-pos-badge')).toHaveText('Câu 4/4')
 
   await selectQuestionOption(page, 'S02', 'N')
   await selectQuestionOption(page, 'S03', 'ORG')
   await selectQuestionOption(page, 'S04', 'LIVE')
-  await expect(page.locator('#cal-ratio-badge')).toHaveText('4 / 4')
+  await expect(page.locator('#cal-step-1-stat')).toHaveText('4/4')
   await scrollCenterAndClick(page.locator('#sheet-next-btn'))
 
   // Step 2 initially shows 2 questions (D01, D02)
   await expect(page.locator('h1.step-title')).toHaveText('Quản lý dữ liệu')
-  await expect(page.locator('#cal-ratio-badge')).toHaveText('0 / 2')
+  await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 2 / 7')
+  await expect(page.locator('#cal-step-2-stat')).toHaveText('0/2')
   await expect(page.locator('#D02 .q-pos-badge')).toHaveText('Câu 2/2')
 
   // Selecting D01=BOTH dynamically opens D03, D04, D05 -> 5 questions
   await selectQuestionOption(page, 'D01', 'BOTH')
-  await expect(page.locator('#cal-ratio-badge')).toHaveText('1 / 5')
+  await expect(page.locator('#cal-step-2-stat')).toHaveText('1/5')
   await expect(page.locator('#D05 .q-pos-badge')).toHaveText('Câu 5/5')
+
+  // Opening D03 cloze menu elevates row stacking above D04 without overlap
+  await page.locator('#D03 .cloze-trigger').click()
+  await expect(page.locator('.q-row#D03')).toHaveClass(/has-open-menu/)
+  await expect(page.locator('#D03 .cloze-menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.q-row#D03')).not.toHaveClass(/has-open-menu/)
 
   // Selecting D02=CORE dynamically opens D06 -> 6 questions
   await selectQuestionOption(page, 'D02', 'CORE')
-  await expect(page.locator('#cal-ratio-badge')).toHaveText('2 / 6')
+  await expect(page.locator('#cal-step-2-stat')).toHaveText('2/6')
   await expect(page.locator('#D06 .q-pos-badge')).toHaveText('Câu 6/6')
 
   // Clicking Continue with D03..D06 missing stays on Step 2, marks errors, updates aria-live, focuses D03 trigger
