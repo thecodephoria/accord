@@ -3,6 +3,7 @@ import { guidance } from '../gate'
 import { makeMarkdown } from '../markdown'
 import { openFindings } from '../report'
 import type { Report } from '../types'
+import { UI_COPY } from './copy'
 import { button, details, el, elClass, svgIcon } from './dom'
 
 // Load once during BOOT so a missing PDF module still leaves local printing available.
@@ -24,8 +25,8 @@ export function cancelExport() {
 
 export function exportControls(report: Report, current: () => boolean, printAll: () => void) {
   const dateStamp = report.generatedAt.slice(0, 10)
-  const filename = 'tu-danh-gia-' + dateStamp + '.pdf'
-  const mdFilename = 'tu-danh-gia-' + dateStamp + '.md'
+  const filename = 'tu-ra-soat-' + dateStamp + '.pdf'
+  const mdFilename = 'tu-ra-soat-' + dateStamp + '.md'
   const openCount = openFindings(report.findings).length
   const priorityCount = report.firstThree.length
   const flowLabel = guidance.flows.find(f => f.id === report.flowKind)?.label ?? 'Hoạt động đang xét'
@@ -37,22 +38,22 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   status.setAttribute('role', 'status')
   status.setAttribute('aria-live', 'polite')
 
-  const download = button('Tải PDF', save, 'primary')
-  const downloadMd = button('Tải Markdown (.md)', saveMarkdown)
-  const open = el('a', svgIcon('external', 'icon icon-xs'), el('span', 'Mở PDF để lưu'))
+  const download = button(UI_COPY.export.downloadPdf, save, 'primary')
+  const downloadMd = button(UI_COPY.export.downloadMd, saveMarkdown)
+  const open = el('a', svgIcon('external', 'icon icon-xs'), el('span', UI_COPY.export.openPdf))
   open.className = 'btn export-open-link'
   open.target = '_blank'
   open.rel = 'noopener noreferrer'
   open.hidden = true
   open.onclick = () => current()
-  const print = button('In để lưu PDF', () => { if (current()) printAll() })
+  const print = button(UI_COPY.export.printPdf, () => { if (current()) printAll() })
   const actions = elClass('div', 'actions export-actions', download, downloadMd, open, print)
 
   async function saveMarkdown() {
     if (downloadMd.disabled || !current()) return
     const token = generation
     downloadMd.disabled = true
-    status.textContent = 'Đang tạo tệp Markdown trong tab này…'
+    status.textContent = UI_COPY.export.creatingMd
     try {
       const text = await makeMarkdown(report)
       if (generation !== token || !current()) return
@@ -62,10 +63,10 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.href = mdUrl
       link.download = mdFilename
       link.click()
-      status.textContent = `Đã tạo tệp Markdown (${mdFilename}).`
+      status.textContent = UI_COPY.export.createdMd(mdFilename)
     } catch {
       if (generation !== token || !current()) return
-      status.textContent = 'Không tạo được tệp Markdown. Hãy thử lại.'
+      status.textContent = UI_COPY.export.mdError
     } finally {
       if (generation === token) downloadMd.disabled = false
     }
@@ -78,7 +79,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     download.disabled = true
     open.hidden = true
     open.removeAttribute('href')
-    status.textContent = 'Đang tạo PDF trong tab này…'
+    status.textContent = UI_COPY.export.creatingPdf
     try {
       const makePdf = await pdfReady
       if (generation !== token) return
@@ -92,19 +93,18 @@ export function exportControls(report: Report, current: () => boolean, printAll:
         cancelExport()
         open.hidden = true
         open.removeAttribute('href')
-        status.textContent = 'Liên kết tạm đã hết hạn. Bạn có thể tạo lại PDF.'
+        status.textContent = UI_COPY.export.pdfExpired
       }, 60_000)
       const link = el('a')
       link.href = url
       link.download = filename
       link.click()
-      status.textContent = 'Đã tạo PDF. Nếu tệp chưa tải về, hãy mở PDF để lưu trong vòng một phút.'
-      download.textContent = 'Tải PDF'
+      status.textContent = UI_COPY.export.createdPdf
+      download.textContent = UI_COPY.export.downloadPdf
     } catch {
       if (generation !== token || !current()) return
-      status.textContent = open.hidden ? 'Không tạo được PDF. Hãy thử lại hoặc in để lưu kết quả.'
-        : 'Trình duyệt không tự tải tệp. Hãy mở PDF để lưu.'
-      download.textContent = 'Thử lại'
+      status.textContent = open.hidden ? UI_COPY.export.pdfError : UI_COPY.export.pdfPopupError
+      download.textContent = UI_COPY.export.retryPdf
     } finally {
       if (generation === token) download.disabled = false
     }
@@ -116,32 +116,37 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     elClass(
       'div',
       'export-card-title-row',
-      elClass('h2', 'export-card-title', 'Xuất báo cáo PDF'),
+      elClass('h2', 'export-card-title', UI_COPY.export.title),
       elClass('span', 'export-filename', filename),
     ),
     elClass(
       'p',
       'export-card-summary',
-      `${entityLabel} · ${stageLabel} · ${openCount} việc mở · ${priorityCount} việc ưu tiên`,
+      `${entityLabel} · ${stageLabel} · ${openCount} việc cần làm hoặc xem xét · ${priorityCount} việc ưu tiên`,
     ),
   )
 
   const previewList = elClass(
     'dl',
     'export-preview-grid',
-    elClass('div', 'export-preview-row', el('dt', 'Tệp A4 tạo cục bộ'), el('dd', elClass('span', 'export-mono', filename))),
-    elClass('div', 'export-preview-row', el('dt', 'Tệp Markdown cùng cấu trúc'), el('dd', elClass('span', 'export-mono', mdFilename))),
-    elClass('div', 'export-preview-row', el('dt', 'Hồ sơ áp dụng'), el('dd', `${flowLabel} · ${entityLabel} · ${stageLabel} (${report.edition})`)),
-    elClass('div', 'export-preview-row', el('dt', 'Nội dung chính'), el('dd', `Trang 1 tổng quan (${sc01Active ? 'kèm cảnh báo SC01, ' : ''}6 số liệu, ${priorityCount} việc ưu tiên) · Bản đồ vấn đề theo lĩnh vực & ${openCount} thẻ việc mở · Bảng tiêu chí còn lại, gợi ý vận hành & văn bản đối chiếu`)),
+    elClass('div', 'export-preview-row', el('dt', 'Tệp A4 tạo tại máy'), el('dd', elClass('span', 'export-mono', filename))),
+    elClass('div', 'export-preview-row', el('dt', 'Bản văn bản Markdown'), el('dd', elClass('span', 'export-mono', mdFilename))),
+    elClass('div', 'export-preview-row', el('dt', 'Hồ sơ rà soát'), el('dd', `${flowLabel} · ${entityLabel} · ${stageLabel}`)),
     elClass(
       'div',
       'export-preview-row',
-      el('dt', 'Phạm vi chế tài'),
-      el('dd', report.stage === 'LIVE' ? 'Hiển thị điều khoản chế tài tham khảo (nếu phát sinh).' : 'Tự động ẩn khối và nguồn chế tài (V, W) do chưa ở giai đoạn vận hành thật.'),
+      el('dt', 'Nội dung chính'),
+      el('dd', `Trang 1 tổng quan (${sc01Active ? 'kèm cảnh báo SC01, ' : ''}6 số liệu, ${priorityCount} việc ưu tiên) · Chi tiết ${openCount} mục cần chú ý · Bảng đầy đủ ${report.findings.length} nghĩa vụ & danh mục văn bản luật`),
+    ),
+    elClass(
+      'div',
+      'export-preview-row',
+      el('dt', 'Tham khảo xử phạt'),
+      el('dd', report.stage === 'LIVE' ? 'Có hiển thị điều khoản xử phạt tham khảo khi phát sinh mục Cần làm.' : 'Tự động ẩn khung xử phạt vì hoạt động đang ở giai đoạn chuẩn bị ra mắt.'),
     ),
   )
 
-  const preview = details(`Xem trước cấu trúc tệp PDF (${report.findings.length} tiêu chí)`, previewList)
+  const preview = details(UI_COPY.export.previewSummary(report.findings.length), previewList)
   preview.className = 'export-preview-box'
 
   const card = elClass(
@@ -151,12 +156,8 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     actions,
     status,
     preview,
-    elClass(
-      'p',
-      'export-security-note',
-      'Hãy lưu báo cáo trước khi chuyển luồng. Xóa phiên không xóa tệp đã lưu hoặc bản đồng bộ trên thiết bị.',
-    ),
+    elClass('p', 'export-security-note', UI_COPY.export.securityNote),
   )
-  card.setAttribute('aria-label', 'Xuất báo cáo PDF')
+  card.setAttribute('aria-label', UI_COPY.export.title)
   return card
 }

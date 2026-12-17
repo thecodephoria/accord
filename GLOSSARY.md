@@ -1,0 +1,74 @@
+# Tuân thủ số
+
+Ngôn ngữ chung cho công cụ tự đánh giá tuân thủ dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng tại Việt Nam, hướng tới hộ kinh doanh, doanh nghiệp vừa và nhỏ ngoài ngành IT cũng như doanh nghiệp lớn.
+
+## Thương hiệu và phát hành
+
+**Tuân thủ số**:
+Công cụ web miễn phí giúp tổ chức, hộ kinh doanh và cá nhân tự rà soát nghĩa vụ pháp lý về dữ liệu số, xử lý toàn bộ ngay trên trình duyệt và xuất báo cáo PDF A4.
+_Avoid_: Công cụ kiểm toán, công cụ chấm điểm tuân thủ
+
+**Qoreveil × Luật Tân Sơn**:
+Nhãn hợp tác chính thức giữa đơn vị phát triển công nghệ (Qoreveil) và đối tác chuyên môn pháp lý (Công ty TNHH Luật Tân Sơn).
+_Avoid_: Qorreveil
+
+**Bản phát hành chính thức**:
+Phiên bản đầy đủ (`full`, 49 tiêu chí, 14 văn bản pháp luật hiện hành) đã được Công ty TNHH Luật Tân Sơn phê duyệt và công bố công khai trên Cloudflare Pages.
+_Avoid_: Bản thử nội bộ, bản dự thảo, bản preview
+
+## Chủ thể và ngôi xưng khảo sát
+
+**Đơn vị của tôi** *(hoặc **Đơn vị**)*:
+Cách gọi thống nhất cho tổ chức, doanh nghiệp, hộ kinh doanh hoặc cá nhân đang tự khai khảo sát, dùng ở ngôi thứ nhất hoặc dạng trung tính trong các câu khẳng định lồng dropdown.
+_Avoid_: Đơn vị của bạn, chủ thể vận hành (ở giao diện chính)
+
+**Đang hoạt động**:
+Giai đoạn hoạt động đã có khách hàng, người dùng hoặc nhân sự thật phát sinh dữ liệu thực tế (tương ứng trạng thái `LIVE`).
+_Avoid_: Đang vận hành thật, production user
+
+**Đang chuẩn bị ra mắt**:
+Giai đoạn đang xây dựng sản phẩm, website, ứng dụng hoặc chuẩn bị mở thử nghiệm, chưa chạy trên dữ liệu khách hàng thật (tương ứng trạng thái `PRE_BETA`).
+_Avoid_: Sắp mở beta (ở nhãn chính), pre-beta
+
+## Nhóm hoạt động dữ liệu
+
+**Tin nhắn, hồ sơ và tài liệu trao đổi**:
+Nhóm hoạt động gồm phiếu yêu cầu, giấy tờ khách gửi, tin nhắn tư vấn, tệp tải lên hoặc nội dung gửi qua công cụ AI (`CONTENT`).
+_Avoid_: Nội dung gửi và nhận, prompt payload
+
+**Khách hàng, nhân sự và tài khoản**:
+Nhóm hoạt động gồm tài khoản đăng nhập, danh bạ khách hàng, hồ sơ nhân sự và thẻ hội viên (`ACCOUNT`).
+_Avoid_: Tài khoản và định danh
+
+**Lịch sử truy cập và thống kê sử dụng**:
+Nhóm hoạt động gồm nhật ký đăng nhập, địa chỉ IP, thống kê lượt truy cập và báo lỗi phần mềm (`LOG`).
+_Avoid_: Nhật ký và đo sử dụng, telemetry
+
+**Công việc khác có dùng dữ liệu**:
+Nhóm hoạt động gồm gửi email tự động, chia sẻ dữ liệu với đối tác, thanh toán hoặc quy trình riêng (`OTHER`).
+_Avoid_: Hoạt động khác
+
+## Trạng thái kết quả
+
+**Cần làm**:
+Mục chưa có hoặc còn thiếu theo tự khai, cần hoàn thiện trước khi ra mắt hoặc bổ sung ngay khi đang hoạt động (`GAP`).
+_Avoid_: Vi phạm, chưa tuân thủ
+
+**Cần xem xét riêng**:
+Mục có ranh giới pháp lý phức tạp hoặc nằm ngoài phần kết luận tự động, cần người có chuyên môn kiểm tra trực tiếp (`REVIEW`).
+
+**Thiếu thông tin**:
+Mục chưa kết luận được vì còn câu hỏi quyết định đang chọn "Chưa rõ" (`UNKNOWN`).
+_Avoid_: Chưa đủ thông tin
+
+**Đã có (theo tự khai)**:
+Ghi nhận đơn vị tự khai đã thực hiện điểm được hỏi, kèm minh chứng nên lưu; tuyệt đối không phải chứng nhận tuân thủ (`OK`).
+_Avoid_: Đã tuân thủ, đạt chuẩn
+
+**Được miễn (theo tự khai)**:
+Ghi nhận đơn vị đáp ứng điều kiện miễn trừ hẹp theo tự khai, luôn kèm lưu ý các nghĩa vụ không được miễn (`EXEMPT`).
+_Avoid_: Có ngoại lệ theo tự khai
+
+**Không áp dụng**:
+Tiêu chí chưa phát sinh trong hoạt động đang xét (`NA`).
+_Avoid_: Không kích hoạt tiêu chí

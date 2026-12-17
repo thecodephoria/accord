@@ -1,141 +1,76 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-14T21:08:00+07:00",
-  "title": "Design System: Tuân thủ số",
+  "generatedAt": "2026-12-17T13:45:00+07:00",
+  "title": "Design System: Tuân thủ số (Carbon White Editorial)",
   "extensions": {
     "colorMeta": {
-      "sovereign-indigo": {
+      "civic-cobalt": {
         "role": "primary",
-        "displayName": "Sovereign Indigo",
-        "canonical": "#1b3bc8",
-        "tonalRamp": ["#071247", "#0d1f73", "#142ea3", "#1b3bc8", "#4361df", "#7c94ec", "#c4d2fb", "#ebf1ff"]
+        "displayName": "Civic Cobalt",
+        "canonical": "#0043ce",
+        "tonalRamp": ["#00226e", "#00319e", "#0033a0", "#0043ce", "#4589ff", "#b8cefa", "#f0f5ff"]
       },
-      "midnight-obsidian": {
-        "role": "secondary",
-        "displayName": "Midnight Obsidian",
-        "canonical": "#0b1526",
-        "tonalRamp": ["#050a14", "#0b1526", "#122138", "#1f324d", "#334155", "#64748b", "#cbd5e1", "#f5f7fa"]
-      },
-      "surgical-emerald": {
-        "role": "secondary",
-        "displayName": "Surgical Emerald",
-        "canonical": "#0d7a5f",
-        "tonalRamp": ["#042920", "#074737", "#0b6b52", "#0d7a5f", "#249c7d", "#5ec2a6", "#a7dbca", "#e7f6f1"]
-      },
-      "pearl-canvas": {
+      "deep-slate": {
         "role": "neutral",
-        "displayName": "Pearl Canvas",
-        "canonical": "#f5f7fa",
-        "tonalRamp": ["#0b1526", "#1e293b", "#475569", "#64748b", "#94a3b8", "#cbd5e1", "#e4e9f1", "#f5f7fa"]
+        "displayName": "Deep Slate Ink",
+        "canonical": "#0f172a",
+        "tonalRamp": ["#0f172a", "#334155", "#475569", "#5c6b7e", "#738296", "#b8c4d4", "#dde3ec", "#ecf1f8", "#f6f8fb", "#ffffff"]
+      },
+      "status-gap": {
+        "role": "semantic",
+        "displayName": "Status Gap Red",
+        "canonical": "#c61d23",
+        "tonalRamp": ["#8c1116", "#9f151a", "#c61d23", "#f7b4b8", "#fff1f2"]
+      },
+      "status-review": {
+        "role": "semantic",
+        "displayName": "Status Review Amber",
+        "canonical": "#a14a06",
+        "tonalRamp": ["#78350f", "#a14a06", "#f5c77b", "#fff8eb"]
+      },
+      "status-unknown": {
+        "role": "semantic",
+        "displayName": "Status Unknown Purple",
+        "canonical": "#6d28d9",
+        "tonalRamp": ["#4c1d95", "#6d28d9", "#d4c2fc", "#f5f2ff"]
+      },
+      "status-ok": {
+        "role": "semantic",
+        "displayName": "Status OK Green",
+        "canonical": "#157347",
+        "tonalRamp": ["#0d4f30", "#157347", "#9ce0b9", "#ecfbf2"]
+      },
+      "status-exempt": {
+        "role": "semantic",
+        "displayName": "Status Exempt Cyan-Teal",
+        "canonical": "#0e7490",
+        "tonalRamp": ["#085064", "#0e7490", "#9adae8", "#ecfafd"]
       }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Homepage main thesis heading." },
-      "headline": { "displayName": "Headline", "purpose": "Step headings, Results tier titles, section headers." },
-      "title": { "displayName": "Title", "purpose": "Question legends, selectable card titles, criterion rows." },
-      "body": { "displayName": "Body", "purpose": "Legal explanations, guidance notes, glossary definitions." },
-      "label": { "displayName": "Label", "purpose": "Workbench bay indices, spec ticket headers, subheadings." },
-      "code": { "displayName": "Code", "purpose": "Short ASCII rule and question codes (S01, XB01, 01–04)." }
+      "sans": { "displayName": "IBM Plex Sans", "purpose": "All UI controls, headings, questions, explanations, and legal references." },
+      "serif": { "displayName": "IBM Plex Serif", "purpose": "Quiet-luxury editorial Qoreveil × Luật Tân Sơn co-brand lockup." },
+      "mono": { "displayName": "System Monospace", "purpose": "Reference codes and technical hashes inside collapsible verification drawers." }
     },
-    "shadows": [
-      { "name": "workbench-rest", "value": "0 1px 2px rgba(11, 21, 38, 0.04), 0 10px 28px rgba(11, 21, 38, 0.04)", "purpose": "Grounds the unified Step-Zero workbench." },
-      { "name": "popover-float", "value": "0 12px 32px rgba(11, 21, 38, 0.14), 0 2px 6px rgba(11, 21, 38, 0.08)", "purpose": "Elevates legal/technical glossary popovers." }
-    ],
     "motion": [
-      { "name": "dur-fast", "value": "150ms", "purpose": "Hover, selection state, and popover entrance." },
-      { "name": "dur-base", "value": "200ms", "purpose": "View transitions and step progress updates." },
-      { "name": "dur-slow", "value": "240ms", "purpose": "Missing-answer error nudge feedback." },
-      { "name": "ease-out", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Crisp Swiss exponential deceleration." }
+      { "name": "ease-productive", "value": "cubic-bezier(0.2, 0, 0.38, 0.9)", "purpose": "Carbon productive controls, hovers, and perimeter border trace." },
+      { "name": "ease-expressive", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "View entrance and newly revealed branch questions." }
     ],
     "breakpoints": [
-      { "name": "xs", "value": "390px" },
-      { "name": "sm", "value": "720px" },
-      { "name": "md", "value": "1024px" },
-      { "name": "lg", "value": "1200px" }
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "960px" },
+      { "name": "lg", "value": "1040px" }
     ]
   },
-  "components": [
-    {
-      "name": "Primary Button",
-      "kind": "button",
-      "refersTo": "button-primary",
-      "description": "Primary action trigger with 44px touch height and sharp 3px Swiss corners.",
-      "html": "<button class=\"ds-btn-primary\" type=\"button\">Bắt đầu bước 1/7 <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 12h16M13 6l7 6-7 6\"/></svg></button>",
-      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:11px 22px;background:#1b3bc8;color:#ffffff;border:1px solid #1b3bc8;border-radius:3px;font:600 15px/1.35 'Be Vietnam Pro',sans-serif;cursor:pointer;transition:background-color 150ms cubic-bezier(0.22,1,0.36,1)}.ds-btn-primary:hover{background:#142ea3;border-color:#142ea3}.ds-btn-primary:focus-visible{outline:2px solid #1b3bc8;outline-offset:2px}"
-    },
-    {
-      "name": "Secondary Button",
-      "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Calm white structural button for secondary actions like Back, Edit, or Expand/Collapse.",
-      "html": "<button class=\"ds-btn-sec\" type=\"button\">Sửa câu trả lời</button>",
-      "css": ".ds-btn-sec{display:inline-flex;align-items:center;min-height:44px;padding:10px 17px;background:#ffffff;color:#0b1526;border:1px solid #d5dee9;border-radius:3px;font:600 14px/1.35 'Be Vietnam Pro',sans-serif;cursor:pointer;transition:background-color 150ms,border-color 150ms}.ds-btn-sec:hover{background:#f5f7fa;border-color:#94a3b8}.ds-btn-sec:focus-visible{outline:2px solid #1b3bc8;outline-offset:2px}"
-    },
-    {
-      "name": "Selectable Flow Card (Selected)",
-      "kind": "card",
-      "refersTo": "choice-card-selected",
-      "description": "Unmistakable active card state using 2px full indigo border, ice-indigo tint, solid index chip, and active badge without outer glow halos.",
-      "html": "<div class=\"ds-card-sel\"><div class=\"ds-card-top\"><span class=\"ds-idx\">01</span><span class=\"ds-pill\">Đang chọn</span></div><strong class=\"ds-card-title\">Nội dung gửi và nhận</strong><span class=\"ds-card-desc\">Tệp tải lên, prompt gửi tới AI, nội dung nhập</span></div>",
-      "css": ".ds-card-sel{display:flex;flex-direction:column;gap:6px;padding:14px 15px;background:#ebf1ff;border:2px solid #1b3bc8;border-radius:3px;font-family:'Be Vietnam Pro',sans-serif}.ds-card-top{display:flex;justify-content:space-between;align-items:center}.ds-idx{padding:2px 7px;background:#1b3bc8;color:#ffffff;border-radius:2px;font:700 12px monospace}.ds-pill{padding:2px 8px;background:#1b3bc8;color:#ffffff;border-radius:2px;font:700 11px 'Be Vietnam Pro',sans-serif}.ds-card-title{font:700 15px/1.3 'Be Vietnam Pro',sans-serif;color:#0b1526}.ds-card-desc{font:400 13px/1.45 'Be Vietnam Pro',sans-serif;color:#334155}"
-    },
-    {
-      "name": "Midnight Live Spec Ticket",
-      "kind": "custom",
-      "refersTo": "spec-ticket",
-      "description": "Dark obsidian specification plate updating synchronously from Homepage 0A and 0B choices.",
-      "html": "<aside class=\"ds-ticket\"><div class=\"ds-ticket-head\">CẤU HÌNH PHIÊN DỰ KIẾN · LEAN 4 (L1–L18)</div><div class=\"ds-ticket-row\"><span>Bối cảnh</span><strong>Sắp mở beta · Tắt chế tài</strong></div><div class=\"ds-ticket-row\"><span>Bảo mật</span><strong>Chỉ RAM trình duyệt · Không lưu</strong></div></aside>",
-      "css": ".ds-ticket{background:#0b1526;color:#f8fafc;border:1px solid #1e2d45;border-radius:4px;padding:18px;font-family:'Be Vietnam Pro',sans-serif}.ds-ticket-head{font-size:11px;font-weight:700;letter-spacing:0.06em;color:#bfd6ff;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.12);margin-bottom:8px}.ds-ticket-row{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:4px 0;color:#9eb0c7}.ds-ticket-row strong{color:#f8fafc;font-weight:600}"
-    },
-    {
-      "name": "Semantic Status Badge (GAP)",
-      "kind": "chip",
-      "refersTo": "status-badge-gap",
-      "description": "Dual-signal legal status badge pairing high-contrast color with bespoke SVG icon.",
-      "html": "<span class=\"ds-badge-gap\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3.5 21 19.5H3Z\"/><path d=\"M12 9.5v4.5M12 17h.01\"/></svg> Cần thực hiện</span>",
-      "css": ".ds-badge-gap{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;background:#fef1f1;color:#9a1b1b;border:1px solid #efc0c0;border-radius:2px;font:700 12px/1.25 'Be Vietnam Pro',sans-serif}"
-    }
-  ],
   "narrative": {
-    "northStar": "The Swiss Compliance Workbench",
-    "overview": "Tuân thủ số treats Vietnamese digital compliance self-assessment like a calibrated institutional instrument rather than a marketing funnel or a bureaucratic form. Drawing from Stripe Atlas's structural precision and Swiss Federal Wayfinding's calm spatial clarity, every screen sits on an aligned pearl-alabaster coordinate field (#f5f7fa) crossed by hairline vertical rails (#e4e9f1), anchored by pure white modular surfaces (#ffffff) and high-authority midnight-obsidian specification plates (#0b1526).\n\nVisual authority comes from typographic proportion, strict alignment, and restrained color discipline — never soft card shadows, decorative illustrations, or percentage compliance scores. Every interactive control carries tight architectural corners (2px–4px) and unmistakable selection cues so solo builders preparing a beta launch and enterprise legal reviewers auditing live flows share one effortless, high-trust workspace.",
+    "northStar": "Carbon White Editorial Legal Instrument",
+    "overview": "Tuân thủ số pairs IBM Carbon's crisp 0px architectural clarity with warm plain Vietnamese prose for non-IT household businesses and SMEs, anchored on a pure white #FFFFFF ground, whisper-light Cool Ice #F6F8FB subtle surfaces, Deep Slate #0F172A ink, and Civic Cobalt #0043CE primary actions and highlights.",
     "keyCharacteristics": [
-      "Spotless pearl-alabaster ground (#f5f7fa) with 1px architectural column rails (#e4e9f1) and crisp pure-white working surfaces (#ffffff).",
-      "Midnight-obsidian focal plates (#0b1526) reserved strictly for live configuration specifications, the floating survey-return bar, and the Results Tier 1 executive header.",
-      "Tight Swiss corner geometry (2px, 3px, 4px) paired with unmistakable selected-card states (2px sovereign-indigo border, #ebf1ff wash, solid indigo index chip, \"Đang chọn\" badge, and filled check icon).",
-      "Six distinct WCAG AA semantic compliance status palettes paired with bespoke single-weight SVG icons — never communicating status by color alone.",
-      "Zero external assets: self-hosted Vietnamese Be Vietnam Pro typography, pure DOM construction (0 innerHTML), and complete prefers-reduced-motion compliance."
-    ],
-    "rules": [
-      {
-        "name": "The Full-Border Selection Rule",
-        "body": "Every selected card, flow tile, and survey option uses a full 2px Sovereign Indigo border (#1b3bc8), full Indigo Tint fill (#ebf1ff), solid indigo \"Đang chọn\" badge, and filled check icon — never a decorative one-sided bar on a rounded box.",
-        "section": "colors"
-      },
-      {
-        "name": "The Dual-Signal Status Rule",
-        "body": "Never render any of the six compliance states with color alone; always pair the semantic palette with its dedicated stroke-1.75 SVG glyph and Vietnamese label.",
-        "section": "colors"
-      },
-      {
-        "name": "The Zero-Score Rule",
-        "body": "Never express compliance as a percentage, progress ring, or \"Đã tuân thủ\" badge; tabular numerals count exact criteria per status only.",
-        "section": "colors"
-      }
-    ],
-    "dos": [
-      "Do keep every corner radius within 2px–4px (--radius-xs/sm/md) to preserve Swiss architectural crispness.",
-      "Do show selected card states with full 2px solid #1b3bc8 borders, #ebf1ff wash, solid indigo \"Đang chọn\" badges, and filled check icons.",
-      "Do keep all interactive touch targets >= 44 x 44 CSS px and contrast >= 4.5:1 across both light and #0b1526 surfaces.",
-      "Do render every UI element and SVG icon via pure DOM APIs (dom.ts) with zero innerHTML, zero external network requests, and full prefers-reduced-motion support.",
-      "Do anchor glossary popovers below multi-line .question-legend containers (flipping above only on bottom overflow) so question prose is never sliced."
-    ],
-    "donts": [
-      "Don't add compliance percentages, radial score rings, or \"Đã tuân thủ\" badges anywhere on Homepage, Results, or Info pages.",
-      "Don't place decorative one-sided accent bars on rounded cards or kickers/eyebrows above headings.",
-      "Don't use raw monospace fonts (Menlo/Consolas) for Vietnamese uppercase prose labels; keep Vietnamese UI text in self-hosted Be Vietnam Pro with tabular-nums.",
-      "Don't pre-fill S03/S04 answers from the Homepage 0A preview switcher or mutate policy/*, data/*, or evaluation logic during UI work.",
-      "Don't load external web fonts, third-party scripts, or browser persistence APIs (localStorage, sessionStorage, IndexedDB, cookies, URL hash/query)."
+      "Pure white Carbon sticky header (#FFFFFF) with pure serif Qoreveil × Luật Tân Sơn lockup, Civic Cobalt primary CTA (#0043CE), and clean 2-tier 3-column Cool Ice footer (#F6F8FB).",
+      "Clockwise 4-edge GPU clip-path border-trace animation on card selection with full prefers-reduced-motion degradation.",
+      "CSS subgrid on Priority cards enforcing 0.0px horizontal alignment of Phụ trách hairlines and card heights.",
+      "Inline S02 emergency callout directly below the question on Step 1, 3-polarity semantic cloze dropdowns, and full-width help boxes.",
+      "6 vivid WCAG AA status tokens (with Cyan-Teal EXEMPT #0E7490 separated cleanly from Civic Cobalt #0043CE) paired with distinct SVG icons; zero percentage scores."
     ]
   }
 }

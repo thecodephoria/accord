@@ -1,7 +1,10 @@
-import { edition, policy, profiles } from '../gate'
+import { reviewSummary, scheduleZ } from '../../../data/phase1.json'
+import { edition, policy, profiles, sessionMaxAgeMinutes } from '../gate'
 import { CONTACT_CONFIG } from './contact-config'
-import { button, el, elClass, statusBadge, svgIcon } from './dom'
+import { UI_COPY } from './copy'
+import { button, coBrandLockup, details, el, elClass, svgIcon } from './dom'
 import type { InfoPageId } from './home'
+import { formatVnDate } from './pages/shared'
 
 export interface AboutContactContext {
   inSession: boolean
@@ -10,20 +13,41 @@ export interface AboutContactContext {
   openPage?: (pageId: InfoPageId) => void
 }
 
-const CONTACT_TOPICS = [
-  { id: 'legal', label: 'Báo lỗi nội dung pháp lý' },
-  { id: 'bug', label: 'Báo lỗi kỹ thuật' },
-  { id: 'improve', label: 'Góp ý cải thiện' },
-  { id: 'privacy', label: 'Yêu cầu quyền riêng tư / hỗ trợ' },
-] as const
+type TopicId = (typeof UI_COPY.contactPage.topics)[number]['id']
 
-type TopicId = (typeof CONTACT_TOPICS)[number]['id']
+const THEOREM_GROUPS: { range: string; title: string; summary: string }[] = [
+  {
+    range: 'L1–L3',
+    title: 'Tính đầy đủ và phân hoạch 6 trạng thái',
+    summary: 'Mọi bộ 4 giá trị Có / Không / Chưa rõ trên bảng 81 tổ hợp luôn quy về đúng 1 trong 6 trạng thái.',
+  },
+  {
+    range: 'L4–L7',
+    title: 'Khớp biên dịch, cục bộ hóa và khóa ngày',
+    summary: 'Bảng tra trình duyệt khớp 100% logic gốc; miễn trừ quy mô nhỏ không che khuất nghĩa vụ chuyển ra nước ngoài (XB01); nguồn Z bị khóa trước 01/07/2027.',
+  },
+  {
+    range: 'L8–L11',
+    title: 'Chiếu cấu hình, tham khảo xử phạt và AI định kỳ',
+    summary: 'Thu gọn cấu hình giữ nguyên 44 mục chung (L8); tự động ẩn khung xử phạt khi chưa hoạt động thật; tách rõ nhóm AI và dữ liệu số.',
+  },
+  {
+    range: 'L12–L15',
+    title: 'Hợp đồng đám mây, nhật ký và lớp hiển thị',
+    summary: 'Tách riêng 4 mục hợp đồng đám mây CL04–CL07 và nhật ký 12 tháng AN05; thay đổi câu chữ gợi ý không làm lệch kết luận pháp lý (L15).',
+  },
+  {
+    range: 'L16–L18',
+    title: 'Tương thích ngược và phân tách chủ thể',
+    summary: 'Bảo toàn kết quả cho doanh nghiệp đang hoạt động (L16); giữ đúng ranh giới hộ kinh doanh, cá nhân (L17) và giai đoạn chuẩn bị ra mắt (L18).',
+  },
+]
 
 function codeSpan(text: string) {
-  return elClass('span', 'ac-code', text)
+  return elClass('span', 'info-code', text)
 }
 
-function externalLink(label: string, href: string, className = 'ac-ext-link') {
+function externalLink(label: string, href: string, className = 'info-ext-link') {
   const link = el('a', el('span', label), svgIcon('external', 'icon icon-xs'))
   link.className = className
   link.href = href
@@ -34,78 +58,22 @@ function externalLink(label: string, href: string, className = 'ac-ext-link') {
   return link
 }
 
-function specStrip(items: { key: string; value: string; code?: boolean }[]) {
-  const strip = elClass('div', 'ac-spec-strip')
-  items.forEach((item, idx) => {
-    if (idx > 0) strip.append(elClass('span', 'ac-spec-sep', '·'))
-    const valNode = item.code ? elClass('strong', 'ac-spec-code', item.value) : el('strong', item.value)
-    strip.append(elClass('span', 'ac-spec-item', `${item.key} `, valNode))
-  })
-  return strip
-}
-
-function creditsList(detailed = false) {
-  return elClass(
-    'dl',
-    'ac-dl',
-    elClass(
-      'div',
-      'ac-dl-row',
-      el('dt', detailed ? 'Kiến trúc' : 'Phát triển'),
-      detailed
-        ? el('dd', el('strong', CONTACT_CONFIG.partners.qoreveilName), elClass('span', 'ac-muted', ' · 100% RAM & Lean 4'))
-        : el(
-            'dd',
-            el('strong', CONTACT_CONFIG.partners.qoreveilName),
-            ' × ',
-            externalLink(CONTACT_CONFIG.partners.tanSonName, CONTACT_CONFIG.partners.tanSonUrl),
-            ' ',
-            elClass('span', 'ac-muted ac-nowrap', '· MST ', codeSpan(CONTACT_CONFIG.partners.tanSonTaxId)),
-          ),
-    ),
-    ...(detailed
-      ? [
-          elClass(
-            'div',
-            'ac-dl-row',
-            el('dt', 'Pháp lý'),
-            el(
-              'dd',
-              externalLink(CONTACT_CONFIG.partners.tanSonName, CONTACT_CONFIG.partners.tanSonUrl),
-              ' ',
-              elClass('span', 'ac-muted ac-nowrap', '· MST ', codeSpan(CONTACT_CONFIG.partners.tanSonTaxId)),
-            ),
-          ),
-        ]
-      : []),
-    elClass(
-      'div',
-      'ac-dl-row',
-      el('dt', 'Tác giả'),
-      el(
-        'dd',
-        externalLink(CONTACT_CONFIG.author.name, CONTACT_CONFIG.author.linkedinUrl),
-        elClass('span', 'ac-muted', ' · Khởi xướng & thiết kế'),
-      ),
-    ),
-  )
-}
-
 function bottomActions(ctx: AboutContactContext, currentPage: 'about' | 'contact') {
   const primaryAction = ctx.inSession
-    ? button('Quay lại khảo sát đang làm', ctx.returnToSurvey, 'primary')
-    : button('Về trang đầu & chọn luồng dữ liệu', ctx.goHome, 'primary')
-  const row = elClass('div', 'ac-bottom-actions', primaryAction)
+    ? button(UI_COPY.common.backToSurvey, ctx.returnToSurvey, 'primary')
+    : button(UI_COPY.common.backHome, ctx.goHome, 'primary')
+  const row = elClass('div', 'info-bottom-actions', primaryAction)
   if (ctx.openPage) {
     if (currentPage === 'about') {
       row.append(
-        button('Phạm vi & văn bản luật', () => ctx.openPage?.('scope')),
-        button('Liên hệ & Góp ý', () => ctx.openPage?.('contact')),
+        button(UI_COPY.nav.items[0].label, () => ctx.openPage?.('scope')),
+        button(UI_COPY.nav.items[1].label, () => ctx.openPage?.('privacy')),
+        button(UI_COPY.nav.items[3].label, () => ctx.openPage?.('contact')),
       )
     } else {
       row.append(
-        button('Giới thiệu & Lean 4', () => ctx.openPage?.('about')),
-        button('Phạm vi & văn bản luật', () => ctx.openPage?.('scope')),
+        button(UI_COPY.nav.items[2].label, () => ctx.openPage?.('about')),
+        button(UI_COPY.nav.items[0].label, () => ctx.openPage?.('scope')),
       )
     }
   }
@@ -124,12 +92,12 @@ export function buildMailtoPayload(
   const bodyLines = [
     `Chủ đề: ${topicLabel}`,
     `Phiên bản: ${release} (${activeEdition})`,
-    ...(ruleId ? [`Mã tiêu chí liên quan: ${ruleId}`] : []),
+    ...(ruleId ? [`Mã mục liên quan: ${ruleId}`] : []),
     '',
-    note.trim() || '(Nhập nội dung trao đổi của bạn tại đây)',
+    note.trim() || '(Nhập nội dung góp ý của bạn tại đây)',
     '',
     '---',
-    'Lưu ý: Không đính kèm đáp án khảo sát, tệp PDF kết quả hoặc dữ liệu người dùng thật.',
+    'Lưu ý: Không đính kèm báo cáo PDF kết quả hay dữ liệu khách hàng thật của đơn vị.',
   ]
   const body = bodyLines.join('\n')
   const href = `mailto:${CONTACT_CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
@@ -154,7 +122,7 @@ async function copyEmailText(text: string): Promise<boolean> {
       return true
     }
   } catch {
-    // Fall through to legacy selection copy when Clipboard API is restricted.
+    // Fall through to legacy textarea copy when Clipboard API is unavailable.
   }
   if (typeof document === 'undefined' || !document.body) return false
   const ta = document.createElement('textarea')
@@ -173,190 +141,161 @@ async function copyEmailText(text: string): Promise<boolean> {
   return ok
 }
 
-export function renderAboutPage(ctx: AboutContactContext): HTMLElement {
-  const release = policy?.release ?? 'vn-2026.12.14-draft.4'
+export function renderAboutPage(ctx: AboutContactContext, opts: { openTech?: boolean } = {}): HTMLElement {
+  const release = policy?.release ?? 'vn-2026.12.16'
+  const asOfVn = formatVnDate(policy?.asOf)
+  const validFromVn = formatVnDate(policy?.validFrom)
+  const validUntilVn = formatVnDate(policy?.validUntilExclusive)
+  const zCutoffVn = formatVnDate(scheduleZ.cutoffDate)
   const ruleCount = profiles[edition]?.rules.length ?? policy?.rules.length ?? 0
   const sourceCount = profiles[edition]?.sources.length ?? Object.keys(policy?.sources ?? {}).length
 
-  const page = elClass('article', 'ac-page')
+  const page = elClass('article', 'info-page about-page')
 
   const head = elClass(
     'header',
-    'ac-head',
-    elClass('h1', 'ac-h1', 'Giới thiệu về Tuân thủ số'),
-    elClass(
-      'p',
-      'ac-lead',
-      'Công cụ tự đánh giá nghĩa vụ dữ liệu, AI và an ninh mạng tại Việt Nam — miễn phí, chạy 100% trong RAM trình duyệt.',
-    ),
-    specStrip([
-      { key: 'Phiên bản', value: release, code: true },
-      { key: 'Quy mô', value: `${ruleCount} tiêu chí (${edition}) · ${sourceCount} nguồn` },
-      { key: 'Kiểm chứng', value: 'Lean 4 (L1–L18)' },
-      { key: 'Điểm %', value: 'Không dùng' },
-    ]),
+    'info-head',
+    elClass('h1', 'info-h1', UI_COPY.aboutPage.title),
+    elClass('p', 'info-lead', UI_COPY.aboutPage.lead),
   )
 
-  const overviewBay = elClass(
-    'div',
-    'ac-bay',
-    elClass('h2', 'ac-h2', 'Cách công cụ vận hành'),
+  // Editorial Partner & Author Showcase (Pure Serif Lockup, NO circle-plus icon)
+  const partnerCard = elClass(
+    'section',
+    'info-panel about-partner-panel',
     elClass(
-      'p',
-      'ac-prose',
-        el('p', elClass('span', 'ac-muted', 'Mục tiêu: giúp tự rà sớm nghĩa vụ dữ liệu, an ninh mạng và AI theo văn bản hiện hành — miễn phí và tôn trọng quyền riêng tư.')),
-        'Phục vụ cá nhân, nhóm nhỏ vibe coding sắp mở beta (',
-        codeSpan('PRE_BETA'),
-        ') và doanh nghiệp, hộ kinh doanh đang vận hành (',
-        codeSpan('LIVE'),
-        '). Chọn một luồng dữ liệu, trả lời tối đa 7 bước để nhận báo cáo truy vết và xuất PDF A4 tại chỗ.',
+      'div',
+      'about-cobrand-showcase',
+      coBrandLockup('showcase'),
+      elClass('p', 'about-cobrand-note', `${ruleCount} nghĩa vụ đối chiếu · ${sourceCount} văn bản pháp luật áp dụng · Phiên bản ${release} (${asOfVn})`),
     ),
     elClass(
       'dl',
-      'ac-dl',
+      'info-dl',
       elClass(
         'div',
-        'ac-dl-row',
-        el('dt', 'Kết luận'),
+        'info-dl-row',
+        el('dt', UI_COPY.aboutPage.partnerTechLabel),
+        el('dd', el('strong', CONTACT_CONFIG.partners.qoreveilName), ' · Kiến trúc 100% bộ nhớ tạm & chứng minh logic Lean 4'),
+      ),
+      elClass(
+        'div',
+        'info-dl-row',
+        el('dt', UI_COPY.aboutPage.partnerLegalLabel),
         el(
           'dd',
-          `6 trạng thái từ ${sourceCount} văn bản áp dụng — không chấm điểm phần trăm tuân thủ hay gắn nhãn “Đã tuân thủ”.`,
+          externalLink(CONTACT_CONFIG.partners.tanSonName, CONTACT_CONFIG.partners.tanSonUrl),
+          ' · MST ',
+          codeSpan(CONTACT_CONFIG.partners.tanSonTaxId),
         ),
       ),
       elClass(
         'div',
-        'ac-dl-row',
-        el('dt', '100% RAM'),
-        el(
-          'dd',
-          'Không đăng nhập, không cookie hay lưu cục bộ. Kiểm chứng 0 kết nối mạng qua ',
-          codeSpan('F12 → Network'),
-          '.',
-        ),
+        'info-dl-row',
+        el('dt', UI_COPY.aboutPage.partnerAuthorLabel),
+        el('dd', externalLink(CONTACT_CONFIG.author.name, CONTACT_CONFIG.author.linkedinUrl)),
       ),
-      elClass('div', 'ac-dl-row', el('dt', 'Chi phí'), el('dd', 'Miễn phí, không quảng cáo, không thu thập dữ liệu.')),
     ),
   )
 
-  const partnerBay = elClass(
+  // 3 Operating Principles
+  const principlesGrid = elClass(
     'div',
-    'ac-bay is-tinted',
-    elClass('h2', 'ac-h2', 'Đơn vị hợp tác & Tác giả'),
-    creditsList(true),
+    'info-pillars-grid',
+    ...UI_COPY.aboutPage.howItems.map(item =>
+      elClass('div', 'info-pillar-card', el('h3', item.title), el('p', item.body)),
+    ),
   )
 
-  const overviewPanel = elClass('section', 'ac-panel', elClass('div', 'ac-split', overviewBay, partnerBay))
-
-  const leanPanel = elClass(
+  const principlesSection = elClass(
     'section',
-    'ac-panel',
-    elClass(
-      'div',
-      'ac-panel-header',
-      el('h2', 'Vì sao dùng Lean 4 (L1–L18) thay vì suy diễn tự do?'),
-      el(
-        'p',
-        elClass('p', 'ac-panel-sub', 'Dùng Lean 4 để giảm lỗi logic âm thầm trong bảng quy tắc phức tạp — hoàn toàn không phải để khoe kỹ thuật. Ngăn mâu thuẫn ngầm giữa các ngoại lệ giao nhau (như Điều 38 với dữ liệu nhạy cảm hay ', codeSpan('XB01'), ') bằng 18 nhóm định lý trên logic 3 giá trị Có / Không / Chưa rõ.'),
-      ),
+    'info-section',
+    elClass('h2', 'info-h2', UI_COPY.aboutPage.howHeading),
+    principlesGrid,
+  )
+
+  // Expandable Secondary Layer: Technical Verification, Lean 4, 118-Row Ledger & Version History
+  const theoremRows = THEOREM_GROUPS.map(g =>
+    el(
+      'tr',
+      elClass('td', 'col-code', codeSpan(g.range)),
+      el('td', el('strong', g.title)),
+      el('td', g.summary),
     ),
+  )
+  const theoremTable = elClass(
+    'table',
+    'info-table',
+    el('thead', el('tr', el('th', 'Nhóm'), el('th', 'Nội dung chứng minh'), el('th', 'Ý nghĩa đảm bảo'))),
+    el('tbody', ...theoremRows),
+  )
+
+  const techBody = elClass(
+    'div',
+    'tech-drawer-body',
     elClass(
-      'div',
-      'ac-compare',
+      'dl',
+      'info-dl',
       elClass(
         'div',
-        'ac-compare-col',
-        statusBadge('OK', 'Điều Lean 4 bảo chứng'),
-        elClass(
-          'ul',
-          'ac-compare-list',
-          el('li', el('strong', 'Không mâu thuẫn (', codeSpan('L1–L3'), '): '), 'Mọi tổ hợp đáp án về duy nhất 1 trong 6 trạng thái.'),
-          el('li', el('strong', 'Giữ nghĩa vụ độc lập (', codeSpan('L5, L6'), '): '), 'Miễn trừ quy mô nhỏ không che khuất ', codeSpan('XB01'), '.'),
-          el('li', el('strong', 'Khớp 100% đặc tả (', codeSpan('L4, L16'), '): '), 'Bảng tra trình duyệt bảo toàn đúng logic đã chứng minh.'),
+        'info-dl-row',
+        el('dt', UI_COPY.aboutPage.techReleaseLabel),
+        el('dd', codeSpan(release), ` · hiệu lực ${validFromVn} đến trước ${validUntilVn} (múi giờ ${policy?.timezone ?? 'Asia/Ho_Chi_Minh'}, phiên tối đa ${sessionMaxAgeMinutes} phút).`),
+      ),
+      elClass(
+        'div',
+        'info-dl-row',
+        el('dt', UI_COPY.aboutPage.techApprovalLabel),
+        el(
+          'dd',
+          `Đã phê duyệt (${reviewSummary.totalRows}/${reviewSummary.totalRows} dòng trong sổ rà `,
+          codeSpan(reviewSummary.ledgerFile),
+          ` do ${CONTACT_CONFIG.partners.tanSonName} ký xác nhận). Cổng nguồn ${scheduleZ.sourceId} (${scheduleZ.title}) khóa trước ${zCutoffVn}.`,
         ),
       ),
       elClass(
         'div',
-        'ac-compare-col',
-        statusBadge('REVIEW', 'Giới hạn trung thực'),
-        elClass(
-          'ul',
-          'ac-compare-list',
-          el('li', el('strong', 'Không thay luật sư: '), 'Chỉ kiểm chứng logic quy tắc, không thẩm định hồ sơ riêng.'),
-          el('li', el('strong', 'Không quét hạ tầng: '), 'Không đọc mã nguồn, cấu hình BaaS hay hợp đồng DPA thực tế.'),
-          el('li', el('strong', 'Không cấp chứng nhận: '), 'PDF chỉ phục vụ tự rà soát nội bộ theo dữ kiện tự khai.'),
-        ),
+        'info-dl-row',
+        el('dt', UI_COPY.aboutPage.techIntegrityLabel),
+        el('dd', 'Trình duyệt tự đối chiếu mã băm ', codeSpan('SHA-256'), ' của bộ quy tắc và hướng dẫn ngay trong RAM khi mở trang; chặn chạy nếu có sai khác (', codeSpan('INTEGRITY_MISMATCH'), ').'),
       ),
-    ),
-  )
-
-  const roadmapPanel = elClass(
-    'section',
-    'ac-panel',
-    elClass(
-      'div',
-      'ac-panel-header',
-      el('h2', 'Tầm nhìn & Lộ trình phát triển'),
-      elClass('p', 'ac-panel-sub', 'Xây dựng theo hướng công cụ công ích dài hạn, cập nhật minh bạch theo mốc hiệu lực của văn bản luật.'),
-    ),
-    elClass(
-      'div',
-      'ac-bay',
       elClass(
-        'dl',
-        'ac-dl',
-        elClass(
-          'div',
-          'ac-dl-row',
-          el('dt', 'Phase 1 hiện hành'),
-          el(
-            'dd',
-            'Vận hành cấu hình lõi (',
-            codeSpan('core'),
-            ' · 44 tiêu chí, 11 nguồn) và đầy đủ (',
-            codeSpan('full'),
-            ' · 49 tiêu chí, 14 nguồn) cho doanh nghiệp, hộ kinh doanh và nhóm nhỏ vibe coding.',
-          ),
-        ),
-        elClass(
-          'div',
-          'ac-dl-row',
-          el('dt', 'Mốc theo dõi Z'),
-          el(
-            'dd',
-            'Theo dõi Luật An ninh dữ liệu ',
-            codeSpan('39/2026/QH16'),
-            ' (hiệu lực dự kiến ',
-            codeSpan('01/07/2027'),
-            '); cổng kỹ thuật khóa kích hoạt trước mốc hiệu lực để không suy diễn sớm.',
-          ),
-        ),
-        elClass(
-          'div',
-          'ac-dl-row',
-          el('dt', 'Định hướng Phase 2'),
-          el('dd', 'Mở rộng rà soát theo lĩnh vực chuyên ngành và phản hồi thực tế sau thử nghiệm, giữ vững nguyên tắc miễn phí, không quảng cáo, 100% cục bộ trong RAM.'),
-        ),
+        'div',
+        'info-dl-row',
+        el('dt', UI_COPY.aboutPage.techHistoryLabel),
+        el('dd', UI_COPY.aboutPage.techHistoryBody),
       ),
     ),
+    elClass('h3', 'info-h3', UI_COPY.aboutPage.techLeanLabel),
+    elClass('div', 'info-table-wrap', theoremTable),
+    elClass('h3', 'info-h3', UI_COPY.aboutPage.techLimitsHeading),
+    elClass('ul', 'info-list', ...UI_COPY.aboutPage.techLimits.map(item => el('li', item))),
+    elClass('h3', 'info-h3', UI_COPY.aboutPage.recallHeading),
+    elClass('p', 'info-prose', UI_COPY.aboutPage.recallBody),
   )
 
-  page.append(head, overviewPanel, leanPanel, roadmapPanel, bottomActions(ctx, 'about'))
+  const techDrawer = details(UI_COPY.aboutPage.techDrawerSummary, techBody)
+  techDrawer.id = 'tech-verification'
+  techDrawer.className = 'tech-drawer'
+  techDrawer.open = Boolean(opts.openTech)
+
+  page.append(head, partnerCard, principlesSection, techDrawer, bottomActions(ctx, 'about'))
   return page
 }
 
 export function renderContactPage(ctx: AboutContactContext): { element: HTMLElement; cleanup: () => void } {
-  const release = policy?.release ?? 'vn-2026.12.14-draft.4'
-  let selectedTopic: TopicId = 'legal'
+  const release = policy?.release ?? 'vn-2026.12.16'
+  let selectedTopic: TopicId = UI_COPY.contactPage.topics[0].id
   let copyResetTimer: number | undefined
 
   const topicLabelFor = (id: TopicId) =>
-    CONTACT_TOPICS.find(t => t.id === id)?.label ?? CONTACT_TOPICS[0].label
+    UI_COPY.contactPage.topics.find(t => t.id === id)?.label ?? UI_COPY.contactPage.topics[0].label
 
   const ruleSelect = el('select')
   ruleSelect.id = 'contact-rule'
   ruleSelect.autocomplete = 'off'
   ruleSelect.className = 'ac-select'
-  const emptyOpt = el('option', 'Không gắn mã tiêu chí cụ thể')
+  const emptyOpt = el('option', UI_COPY.contactPage.ruleEmpty)
   emptyOpt.value = ''
   ruleSelect.append(emptyOpt)
   for (const r of policy?.rules ?? []) {
@@ -365,7 +304,7 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
     ruleSelect.append(opt)
   }
 
-  const ruleLabel = el('label', 'Mã tiêu chí liên quan (tùy chọn)')
+  const ruleLabel = el('label', UI_COPY.contactPage.ruleLabel)
   ruleLabel.htmlFor = 'contact-rule'
   ruleLabel.className = 'ac-label'
 
@@ -374,23 +313,19 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
   noteInput.rows = 3
   noteInput.autocomplete = 'off'
   noteInput.className = 'ac-textarea'
-  noteInput.placeholder = 'Ví dụ: Góp ý tiêu chí HS04 hoặc báo lỗi hiển thị trên trình duyệt...'
+  noteInput.placeholder = UI_COPY.contactPage.notePlaceholder
 
-  const noteLabel = el('label', 'Ghi chú ngắn (tùy chọn — tự xóa khi rời trang)')
+  const noteLabel = el('label', UI_COPY.contactPage.noteLabel)
   noteLabel.htmlFor = 'contact-note'
   noteLabel.className = 'ac-label'
 
-  const inlineWarn = elClass(
-    'p',
-    'ac-inline-warn',
-    'Chỉ gửi mã tiêu chí, phiên bản và mô tả tổng quát. Không dán câu trả lời khảo sát, tệp PDF kết quả, dữ liệu người dùng thật, mã nguồn hay khóa API.',
-  )
+  const guardrailNote = elClass('p', 'ac-guardrail', UI_COPY.contactPage.guardrail)
 
-  const mailtoLink = el('a', svgIcon('mail', 'icon'), el('span', 'Mở ứng dụng email để gửi'))
+  const mailtoLink = el('a', svgIcon('mail', 'icon'), el('span', UI_COPY.contactPage.emailBtn))
   mailtoLink.className = 'btn btn-primary primary ac-mailto-btn'
   mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), '', release, edition, '')
 
-  const copyLabel = el('span', 'Sao chép địa chỉ & nội dung mẫu')
+  const copyLabel = el('span', UI_COPY.contactPage.copyBtn)
   const copyBtn = el('button', svgIcon('copy', 'icon'), copyLabel)
   copyBtn.type = 'button'
   copyBtn.className = 'btn ac-copy-btn'
@@ -409,7 +344,7 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
   const topicControls: { id: TopicId; btn: HTMLButtonElement }[] = []
   const topicGroup = elClass('div', 'ac-pills')
   topicGroup.setAttribute('role', 'group')
-  topicGroup.setAttribute('aria-label', 'Chọn chủ đề liên hệ')
+  topicGroup.setAttribute('aria-label', UI_COPY.contactPage.topicHeading)
 
   const updateTopicSelection = () => {
     for (const ctrl of topicControls) {
@@ -420,10 +355,9 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
     syncMailto()
   }
 
-  for (const topic of CONTACT_TOPICS) {
+  for (const topic of UI_COPY.contactPage.topics) {
     const isSelected = topic.id === selectedTopic
-    const checkIcon = svgIcon('check-filled', 'icon ac-pill-check')
-    const btn = el('button', el('span', topic.label), checkIcon)
+    const btn = el('button', el('span', topic.label)) as HTMLButtonElement
     btn.type = 'button'
     btn.dataset.topic = topic.id
     btn.className = isSelected ? 'ac-pill is-selected' : 'ac-pill'
@@ -441,86 +375,69 @@ export function renderContactPage(ctx: AboutContactContext): { element: HTMLElem
     const { copyText } = buildMailtoPayload(topicLabelFor(selectedTopic), noteInput.value, release, edition, ruleSelect.value)
     const ok = await copyEmailText(copyText)
     if (ok) {
-      copyLabel.textContent = 'Đã sao chép địa chỉ & mẫu'
-      copyStatus.textContent = `Đã sao chép địa chỉ ${CONTACT_CONFIG.email} và nội dung mẫu vào bộ nhớ tạm.`
+      copyLabel.textContent = UI_COPY.contactPage.copiedBtn
+      copyStatus.textContent = UI_COPY.contactPage.copiedStatus(CONTACT_CONFIG.email)
       if (typeof window !== 'undefined') {
         copyResetTimer = window.setTimeout(() => {
-          copyLabel.textContent = 'Sao chép địa chỉ & nội dung mẫu'
+          copyLabel.textContent = UI_COPY.contactPage.copyBtn
         }, 3000)
       }
     } else {
-      copyStatus.textContent = `Không thể tự sao chép; vui lòng chọn trực tiếp ${CONTACT_CONFIG.email}.`
+      copyStatus.textContent = UI_COPY.contactPage.copyFailStatus(CONTACT_CONFIG.email)
     }
   }
 
-  const emailHint = elClass(
-    'p',
-    'ac-email-hint',
-    'Địa chỉ nhận: ',
-    codeSpan(CONTACT_CONFIG.email),
-    ...(CONTACT_CONFIG.isPlaceholder ? [elClass('span', 'ac-muted', ' (đầu mối thử nghiệm nội bộ)')] : []),
-  )
-
-  const page = elClass('article', 'ac-page')
+  const page = elClass('article', 'info-page contact-page')
 
   const head = elClass(
     'header',
-    'ac-head',
-    elClass('h1', 'ac-h1', 'Liên hệ & Góp ý'),
-    elClass(
-      'p',
-      'ac-lead',
-      'Gửi góp ý pháp lý, báo lỗi kỹ thuật hoặc đề xuất hợp tác qua ứng dụng email trên máy.',
-    ),
-    specStrip([
-      { key: 'Kênh gửi', value: 'mailto: cục bộ' },
-      { key: 'Phiên bản', value: release, code: true },
-      { key: 'Đầu mối', value: CONTACT_CONFIG.isPlaceholder ? 'Đầu mối thử nghiệm nội bộ' : 'Công khai' },
-      { key: 'Thu thập dữ liệu', value: 'Không gửi biểu mẫu' },
-    ]),
+    'info-head',
+    elClass('h1', 'info-h1', UI_COPY.contactPage.title),
+    elClass('p', 'info-lead', UI_COPY.contactPage.lead),
   )
 
-  const composerBay = elClass(
+  const composer = elClass(
     'div',
-    'ac-bay',
-    elClass('h2', 'ac-h2', 'Soạn nội dung gửi'),
-    elClass('div', 'ac-subblock', elClass('span', 'ac-field-heading', 'Chọn chủ đề'), topicGroup),
+    'contact-main',
+    elClass('div', 'ac-field', elClass('span', 'ac-label', UI_COPY.contactPage.topicHeading), topicGroup),
     elClass('div', 'ac-field', ruleLabel, ruleSelect),
-    elClass('div', 'ac-field', noteLabel, inlineWarn, noteInput),
+    elClass('div', 'ac-field', noteLabel, noteInput),
+    guardrailNote,
     elClass('div', 'ac-actions', mailtoLink, copyBtn),
-    emailHint,
     copyStatus,
   )
 
-  const guardrail = elClass(
-    'div',
-    'ac-guardrail',
-    elClass('h3', 'ac-guardrail-title', 'Chỉ gửi mã tiêu chí & phiên bản'),
+  const sidebar = elClass(
+    'aside',
+    'contact-side',
+    coBrandLockup('footer'),
     elClass(
-      'ul',
-      'ac-guardrail-list',
-      el('li', el('strong', 'Nên kèm: '), 'Mã tiêu chí (VD ', codeSpan('XB01'), '), số phiên bản và mô tả ngắn.'),
-      el('li', el('strong', 'Không gửi: '), 'Đáp án khảo sát, tệp PDF kết quả hoặc dữ liệu người dùng thật.'),
+      'dl',
+      'info-dl',
+      elClass('div', 'info-dl-row', el('dt', UI_COPY.contactPage.directAddressLabel), el('dd', codeSpan(CONTACT_CONFIG.email))),
+      elClass(
+        'div',
+        'info-dl-row',
+        el('dt', UI_COPY.aboutPage.partnerLegalLabel),
+        el('dd', externalLink(CONTACT_CONFIG.partners.tanSonName, CONTACT_CONFIG.partners.tanSonUrl), ' · MST ', codeSpan(CONTACT_CONFIG.partners.tanSonTaxId)),
+      ),
+      elClass(
+        'div',
+        'info-dl-row',
+        el('dt', UI_COPY.aboutPage.partnerAuthorLabel),
+        el('dd', externalLink(CONTACT_CONFIG.author.name, CONTACT_CONFIG.author.linkedinUrl)),
+      ),
     ),
   )
 
-  const infoBay = elClass(
-    'div',
-    'ac-bay is-tinted',
-    elClass('h2', 'ac-h2', 'Lưu ý & Đơn vị phụ trách'),
-    guardrail,
-    creditsList(),
-  )
-
-  const contactPanel = elClass('section', 'ac-panel', elClass('div', 'ac-split', composerBay, infoBay))
-
-  page.append(head, contactPanel, bottomActions(ctx, 'contact'))
+  const panel = elClass('section', 'info-panel contact-grid', composer, sidebar)
+  page.append(head, panel, bottomActions(ctx, 'contact'))
 
   const cleanup = () => {
     if (typeof window !== 'undefined') window.clearTimeout(copyResetTimer)
     ruleSelect.value = ''
     noteInput.value = ''
-    copyLabel.textContent = 'Sao chép địa chỉ & nội dung mẫu'
+    copyLabel.textContent = UI_COPY.contactPage.copyBtn
     copyStatus.textContent = ''
     syncMailto()
   }

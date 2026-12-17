@@ -22,9 +22,9 @@ export function formatMarkdown(report: Report): string {
   const out: string[] = []
 
   // Header & Executive Spec Table
-  out.push(`# Tuân thủ số — ${d.flowLabel}`)
+  out.push(`# Tuân thủ số · ${d.flowLabel}`)
   out.push('')
-  out.push(`> **Báo cáo tự đánh giá** · ${d.created} (giờ Việt Nam) · Mốc quy định \`${report.asOf}\` · \`${report.release}\` · ${d.editionLabel} · **${findings.length} tiêu chí**`)
+  out.push(`> **Báo cáo tự rà soát (Qoreveil × Luật Tân Sơn)** · ${d.created} (giờ Việt Nam) · Mốc quy định \`${report.asOf}\` · \`${report.release}\` · ${d.editionLabel} · **${findings.length} nghĩa vụ**`)
   out.push('')
   out.push('| Thông số đánh giá | Giá trị |')
   out.push('| :--- | :--- |')
@@ -65,7 +65,7 @@ export function formatMarkdown(report: Report): string {
     out.push('')
     for (const item of d.priorities) {
       const f = item.finding
-      out.push(`### ${item.num} · \`${f.id}\` — ${f.title}`)
+      out.push(`### ${item.num} · \`${f.id}\` · ${f.title}`)
       out.push('')
       out.push(`- **Trạng thái:** ${STATUS_MARK[f.status]} ${d.labels[f.status]}`)
       out.push(`- **Hướng xử lý:** ${item.action}`)
@@ -117,7 +117,7 @@ export function formatMarkdown(report: Report): string {
       out.push('### Câu đang chọn “Chưa rõ” cần xác minh')
       out.push('')
       for (const q of d.unknownQuestions) {
-        out.push(`- **\`${q.id}\` · ${q.title}** — ảnh hưởng: ${q.affectedIds.map(id => `\`${id}\``).join(', ')}`)
+        out.push(`- **\`${q.id}\` · ${q.title}** (ảnh hưởng: ${q.affectedIds.map(id => `\`${id}\``).join(', ')})`)
         out.push(`  - ${q.help}`)
       }
       out.push('')
@@ -153,7 +153,7 @@ export function formatMarkdown(report: Report): string {
         }
         if (item.dossier) {
           out.push('')
-          out.push(`**Hồ sơ cần đối chiếu — ${item.dossier.kind}**`)
+          out.push(`**Hồ sơ cần đối chiếu: ${item.dossier.kind}**`)
           out.push('')
           out.push(`${item.dossier.lead} ${item.dossier.trigger}`)
           out.push('')
@@ -201,7 +201,7 @@ export function formatMarkdown(report: Report): string {
     out.push('')
     out.push('## 5. Gợi ý vận hành')
     out.push('')
-    out.push('_Khuyến nghị thực hành gắn với các tiêu chí đang mở — không phát sinh yêu cầu pháp lý mới._')
+    out.push('_Khuyến nghị thực hành gắn với các mục đang mở, không phát sinh yêu cầu pháp lý mới._')
     out.push('')
     for (const tip of d.tips) {
       out.push(`### ${tip.num} · ${tip.title}`)
@@ -230,7 +230,7 @@ export function formatMarkdown(report: Report): string {
   // Footer
   out.push('---')
   out.push('')
-  out.push(`_Báo cáo tự đánh giá · ${d.stageLabel} · \`${report.release}\` (${report.edition}) · ${report.disclaimer}_`)
+  out.push(`_Tuân thủ số (Qoreveil × Luật Tân Sơn) · ${d.stageLabel} · \`${report.release}\` (${report.edition}) · ${report.disclaimer}_`)
   out.push('')
 
   return out.join('\n')

@@ -6,6 +6,7 @@ type Preview = typeof import('../../fixtures/policy.preview.json')
 export type Question = Preview['questions'][number] & { step: Step }
 export type Rule = Preview['rules'][number] & Pick<Finding, 'priority'>
 export type Policy = Omit<Preview, 'nodes' | 'tables' | 'questions' | 'rules' | 'sources'> & {
+  preview?: boolean
   nodes: Node[]
   questions: Question[]
   rules: Rule[]

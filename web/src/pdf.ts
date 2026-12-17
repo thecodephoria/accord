@@ -18,21 +18,19 @@ function hex(h: string): RGB {
   return rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255)
 }
 
-// Calm daylight palette from DESIGN.md
+// Carbon White Editorial palette (Pure White #FFFFFF · Deep Slate #0F172A · Civic Cobalt #0043CE)
 const C = {
-  obsidian: hex('#0b1526'),
-  onDark: hex('#f8fafc'),
-  onDarkMuted: hex('#b4c4d8'),
-  onDarkAccent: hex('#bfd6ff'),
-  ink: hex('#0b1526'),
+  headerBg: hex('#f6f8fb'),
+  headerRule: hex('#0043ce'),
+  ink: hex('#0f172a'),
   ink2: hex('#334155'),
   muted: hex('#475569'),
-  subtleMuted: hex('#64748b'),
-  indigo: hex('#1b3bc8'),
-  hairline: hex('#e6ebf2'),
-  border: hex('#d5dee9'),
+  subtleMuted: hex('#5c6b7e'),
+  accent: hex('#0043ce'),
+  hairline: hex('#dde3ec'),
+  border: hex('#b8c4d4'),
   subtle: hex('#f6f8fb'),
-  zeroFill: hex('#fafbfd'),
+  zeroFill: hex('#f6f8fb'),
   white: hex('#ffffff'),
 }
 
@@ -43,12 +41,12 @@ interface StatusTone {
 }
 
 const TONE: Record<Status, StatusTone> = {
-  GAP: { ink: hex('#9a1b1b'), bg: hex('#fef2f2'), line: hex('#f1c5c5') },
-  REVIEW: { ink: hex('#8a4b08'), bg: hex('#fff8ea'), line: hex('#efd59d') },
-  UNKNOWN: { ink: hex('#56328a'), bg: hex('#f6f2fd'), line: hex('#d9c9f0') },
-  OK: { ink: hex('#0b6b52'), bg: hex('#edf8f3'), line: hex('#b2dfcf') },
-  EXEMPT: { ink: hex('#1e4d78'), bg: hex('#eff5fc'), line: hex('#c0d6ec') },
-  NA: { ink: hex('#475569'), bg: hex('#f3f6f9'), line: hex('#d3dce6') },
+  GAP: { ink: hex('#c61d23'), bg: hex('#fff1f2'), line: hex('#f7b4b8') },
+  REVIEW: { ink: hex('#a14a06'), bg: hex('#fff8eb'), line: hex('#f5c77b') },
+  UNKNOWN: { ink: hex('#6d28d9'), bg: hex('#f5f2ff'), line: hex('#d4c2fc') },
+  OK: { ink: hex('#157347'), bg: hex('#ecfbf2'), line: hex('#9ce0b9') },
+  EXEMPT: { ink: hex('#0e7490'), bg: hex('#ecfafd'), line: hex('#9adae8') },
+  NA: { ink: hex('#475569'), bg: hex('#f4f6f9'), line: hex('#cbd5e1') },
 }
 
 function cleanText(text: string): string {
@@ -240,7 +238,19 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     page.drawLine({ start: { x, y: height - at }, end: { x: x + w, y: height - at }, thickness, color })
   }
 
-  function surface(x: number, at: number, w: number, h: number, fill: RGB, stroke?: RGB, r = 2) {
+  function surface(x: number, at: number, w: number, h: number, fill: RGB, stroke?: RGB, r = 0) {
+    if (r <= 0) {
+      page.drawRectangle({
+        x,
+        y: height - at - h,
+        width: w,
+        height: h,
+        color: fill,
+        borderColor: stroke,
+        borderWidth: stroke ? 0.55 : 0,
+      })
+      return
+    }
     page.drawSvgPath(roundedPath(w, h, r), {
       x,
       y: height - at,
@@ -311,7 +321,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     const h = 16
     const left = opts.right ? x - w : x
     const t = TONE[status]
-    surface(left, at, w, h, t.bg, t.line, 2)
+    surface(left, at, w, h, t.bg, t.line, 0)
     drawStatusIcon(status, left + 5.5, at + 3.8, 8.5, t.ink)
     draw(label, left + 18, at + 3.2, 8.5, bold, t.ink)
     return w
@@ -328,11 +338,11 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     page = doc.addPage(PageSizes.A4)
     y = top
     const brand = 'TUÂN THỦ SỐ'
-    draw(brand, margin, 44, 8.5, bold, C.indigo)
+    draw(brand, margin, 44, 8.5, bold, C.accent)
     const bw = bold.widthOfTextAtSize(brand, 8.5)
     draw('/', margin + bw + 8, 44, 8.5, font, C.border)
     draw(section, margin + bw + 18, 44, 8.5, font, C.muted)
-    const meta = `${report.release}  ·  ${edition}`
+    const meta = `Qoreveil × Luật Tân Sơn  ·  ${report.release}`
     draw(meta, width - margin - font.widthOfTextAtSize(meta, 8.5), 44, 8.5, font, C.muted)
     rule(60, C.hairline, margin, span, 0.6)
   }
@@ -342,7 +352,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
   // =========================================================================
   page = doc.addPage(PageSizes.A4)
 
-  // Full-bleed Midnight Obsidian Executive Header — text stays strictly >= 44 pt from top & 48 pt from sides.
+  // Clean Carbon White Executive Header — whisper-light ice band + 4pt Civic Cobalt top rule + bottom hairline.
   const heroTitle = wrap(d.flowLabel, 22, span, bold)
   const heroWho = wrap(`${d.entityLabel}  ·  ${d.stageLabel}`, 10.5, span, bold)
   const heroProfile = d.profileSummary ? wrap(d.profileSummary, 8.5, span, font) : []
@@ -355,24 +365,26 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     (heroProfile.length ? 3 + heroProfile.length * 11.8 : 0) +
     14 // bottom breathing room
 
-  page.drawRectangle({ x: 0, y: height - heroH, width, height: heroH, color: C.obsidian })
+  page.drawRectangle({ x: 0, y: height - heroH, width, height: heroH, color: C.headerBg })
+  page.drawRectangle({ x: 0, y: height - 4, width, height: 4, color: C.headerRule })
+  rule(heroH, C.hairline, 0, width, 0.75)
   y = 44
-  caps('Tuân thủ số  ·  Báo cáo tự đánh giá', margin, y, 8.5, C.onDarkAccent)
+  caps('Tuân thủ số  ·  Qoreveil × Luật Tân Sơn', margin, y, 8.5, C.accent)
   const tag = `${report.release}  ·  ${edition}`
-  draw(tag, width - margin - font.widthOfTextAtSize(tag, 8.5), y, 8.5, font, C.onDarkMuted)
+  draw(tag, width - margin - font.widthOfTextAtSize(tag, 8.5), y, 8.5, font, C.muted)
   y += 22
-  print(heroTitle, 22, 28, bold, C.onDark)
+  print(heroTitle, 22, 28, bold, C.ink)
   print(
     [`${d.created} (giờ Việt Nam)   ·   Mốc quy định ${report.asOf}   ·   ${findings.length} tiêu chí`],
     8.5,
     18,
     font,
-    C.onDarkMuted,
+    C.muted,
   )
-  print(heroWho, 10.5, 15, bold, C.onDark)
+  print(heroWho, 10.5, 15, bold, C.ink)
   if (heroProfile.length) {
     y += 3
-    print(heroProfile, 8.5, 11.8, font, C.onDarkMuted)
+    print(heroProfile, 8.5, 11.8, font, C.muted)
   }
   y = heroH + 16
 
@@ -381,7 +393,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     const t = TONE.GAP
     const scBody = wrap(d.incident.action, 9.5, span - 24, font)
     const scH = 24 + scBody.length * 13 + 8
-    surface(margin, y, span, scH, t.bg, t.line, 2)
+    surface(margin, y, span, scH, t.bg, t.line, 0)
     const scTop = y
     drawStatusIcon('GAP', margin + 12, scTop + 8.5, 9.5, t.ink)
     caps(`Khẩn  ·  SC01  ·  ${d.incident.title}`, margin + 25, scTop + 9, 8.5, t.ink)
@@ -405,7 +417,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     const at = y + Math.floor(i / 3) * (tileH + tileGap)
     const t = TONE[status]
     const active = counts[status] > 0
-    surface(x, at, tileW, tileH, active ? t.bg : C.zeroFill, active ? t.line : C.hairline, 2)
+    surface(x, at, tileW, tileH, active ? t.bg : C.zeroFill, active ? t.line : C.hairline, 0)
     const fg = active ? t.ink : C.subtleMuted
     drawStatusIcon(status, x + 10, at + 7.5, 9, fg)
     draw(labels[status], x + 22.5, at + 7, 8.5, bold, fg)
@@ -488,7 +500,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       const rowTop = y
       rule(rowTop, C.hairline)
       y = rowTop + item.padTop
-      draw(item.num, margin, y - 1, 17, bold, C.indigo)
+      draw(item.num, margin, y - 1, 17, bold, C.accent)
       caps(item.f.id, col, y + 1, 8.5, TONE[item.f.status].ink)
       drawPill(item.f.status, width - margin, y - 2, { right: true })
       y += 14
@@ -543,7 +555,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       const codesX = margin + colDomainW + 6
 
       const drawMapHead = () => {
-        surface(margin, y, span, 22, C.subtle, undefined, 2)
+        surface(margin, y, span, 22, C.subtle, undefined, 0)
         caps('Lĩnh vực', margin + 8, y + 6.5, 8.5, C.muted)
         caps('Tiêu chí đang mở', codesX, y + 6.5, 8.5, C.muted)
         const sLbl = 'TÓM TẮT'
@@ -607,7 +619,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       const boxH = 26 + contentH + 8
       if (y > top && y + boxH > bottom) next(detailSection)
       const uTop = y
-      surface(margin, uTop, span, boxH, t.bg, t.line, 2)
+      surface(margin, uTop, span, boxH, t.bg, t.line, 0)
       drawStatusIcon('UNKNOWN', margin + 12, uTop + 9, 9.5, t.ink)
       caps(`Câu đang chọn “Chưa rõ” cần xác minh (${counts.UNKNOWN} tiêu chí)`, margin + 25, uTop + 9.5, 8.5, t.ink)
       y = uTop + 25
@@ -631,9 +643,9 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       const rH = 10 + rTitle.length * 14.5 + rBody.length * 13.8 + 8
       if (y > top && y + rH > bottom) next(detailSection)
       const rTop = y
-      surface(margin, rTop, span, rH, C.subtle, C.border, 2)
+      surface(margin, rTop, span, rH, C.subtle, C.border, 0)
       y = rTop + 10
-      print(rTitle, 10, 14.5, bold, C.indigo, margin + 14)
+      print(rTitle, 10, 14.5, bold, C.accent, margin + 14)
       print(rBody, 9.5, 13.8, font, C.ink2, margin + 14)
       y = rTop + rH + 20
     }
@@ -685,7 +697,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     const blocks: LedgerBlock[] = [
       makeTextBlock('Vì sao', f.why),
       makeTextBlock(item.actionHeading, item.action, {
-        labelColor: f.status === 'GAP' ? C.indigo : t.ink,
+        labelColor: f.status === 'GAP' ? C.accent : t.ink,
         boldWhenShort: true,
         valueColor: C.ink,
       }),
@@ -729,7 +741,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
         lines.push({ text, face: font, color: C.muted, size: 8.5, lead: 12.2 })
       }
       const h = Math.max(labelLines.length * 11.5, lines.reduce((s, l) => s + l.lead, 0) + 4) + 12
-      blocks.push({ labelLines, labelColor: C.indigo, lines, h })
+      blocks.push({ labelLines, labelColor: C.accent, lines, h })
     }
 
     if (f.note) {
@@ -756,7 +768,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     const drawHeader = (continued: boolean) => {
       if (continued) next(detailSection)
       const hTop = y
-      surface(margin, hTop, span, headHeight, t.bg, t.line, 2)
+      surface(margin, hTop, span, headHeight, t.bg, t.line, 0)
       caps(f.id + (continued ? '  ·  tiếp theo' : ''), margin + 14, hTop + 11, 8.5, t.ink)
       drawPill(f.status, width - margin - 12, hTop + 8.5, { right: true })
       y = hTop + 28
@@ -781,7 +793,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
         block.labelLines.forEach((lbl, idx) => draw(lbl, margin + 2, y + baselineShift + idx * 11.5, 8.5, bold, block.labelColor))
         for (const ln of lines) {
           if (ln.bullet) {
-            page.drawCircle({ x: valueX + 4, y: height - (y + 6.8), size: 1.5, color: C.indigo })
+            page.drawCircle({ x: valueX + 4, y: height - (y + 6.8), size: 1.5, color: C.accent })
           }
           draw(ln.text, valueX + (ln.indent ?? 0), y, ln.size, ln.face, ln.color)
           y += ln.lead
@@ -804,7 +816,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
             labelDrawn = true
           }
           if (ln.bullet) {
-            page.drawCircle({ x: valueX + 4, y: height - (y + 6.8), size: 1.5, color: C.indigo })
+            page.drawCircle({ x: valueX + 4, y: height - (y + 6.8), size: 1.5, color: C.accent })
           }
           draw(ln.text, valueX + (ln.indent ?? 0), y, ln.size, ln.face, ln.color)
           y += ln.lead
@@ -891,7 +903,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     next(sec)
     draw(sec, margin, y, 16, bold, C.ink)
     y += 21
-    draw('Khuyến nghị thực hành gắn với các tiêu chí đang mở — không phát sinh yêu cầu pháp lý mới.', margin, y, 8.5, font, C.muted)
+    draw('Khuyến nghị thực hành gắn với các mục đang mở, không phát sinh yêu cầu pháp lý mới.', margin, y, 8.5, font, C.muted)
     y += 18
 
     const numW = 34
@@ -917,7 +929,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
         drawTipHeader()
       }
       const rTop = y
-      draw(tip.num, margin + 8, rTop, 10.5, bold, C.indigo)
+      draw(tip.num, margin + 8, rTop, 10.5, bold, C.accent)
       print(titleLines, 10, 14, bold, C.ink, bodyX)
       y += 3
       print(bodyLines, 10, 14.2, font, C.ink2, bodyX)
@@ -960,7 +972,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
         drawSrcHeader()
       }
       const rTop = y
-      draw(src.id, margin + 8, rTop, 10, bold, C.indigo)
+      draw(src.id, margin + 8, rTop, 10, bold, C.accent)
       print(titleLines, 10, 14, bold, C.ink, colSrcX)
       y += 2
       const linkTop = y
@@ -971,7 +983,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
         Rect: [colSrcX, height - linkTop - urlLines.length * 11.8, width - margin, height - linkTop],
         A: { Type: 'Action', S: 'URI', URI: PDFString.of(src.url) },
       })))
-      print(urlLines, 8.5, 11.8, font, C.indigo, colSrcX)
+      print(urlLines, 8.5, 11.8, font, C.accent, colSrcX)
       y = rTop + rowH - 7
       rule(y, C.hairline)
       y += 9
@@ -985,7 +997,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
   pages.forEach((p, i) => {
     page = p
     rule(height - 58, C.border, margin, span, 0.55)
-    draw(`Tự đánh giá  ·  ${d.stageLabel}`, margin, height - 53, 8.5, font, C.muted)
+    draw(`Tuân thủ số · Qoreveil × Luật Tân Sơn  ·  ${d.stageLabel}`, margin, height - 53, 8.5, font, C.muted)
     const n = `Trang ${i + 1} / ${pages.length}`
     draw(n, width - margin - bold.widthOfTextAtSize(n, 8.5), height - 53, 8.5, bold, C.ink)
   })

@@ -111,20 +111,18 @@ async function scrollCenterAndClick(locator: import('@playwright/test').Locator)
 async function selectQuestionOption(page: Page, qId: string, code: string) {
   const row = page.locator(`.q-row#${qId}`)
   await expect(row).toBeAttached()
-
-  const accordion = row.locator('xpath=ancestor::details[contains(@class,"sheet-section-accordion")]')
-  if (await accordion.count()) {
-    const isOpen = await accordion.evaluate(el => (el as HTMLDetailsElement).open)
-    if (!isOpen) {
-      await scrollCenterAndClick(accordion.locator('summary.sheet-accordion-summary'))
-    }
-  }
   await expect(row).toBeVisible()
 
   const input = row.locator(`input[name="${qId}"][value="${code}"]`)
   if (!(await input.isChecked())) {
-    const label = row.locator(`label:has(input[name="${qId}"][value="${code}"])`)
-    await scrollCenterAndClick(label)
+    const trigger = row.locator('.cloze-trigger')
+    if (await trigger.count()) {
+      await scrollCenterAndClick(trigger)
+      await row.locator(`.cloze-opt[data-code="${code}"]`).click()
+    } else {
+      const label = row.locator(`label:has(input[name="${qId}"][value="${code}"])`)
+      await scrollCenterAndClick(label)
+    }
   }
   if (!(qId === 'S01' && code !== 'Y')) {
     await expect(input).toBeChecked()
@@ -154,10 +152,8 @@ async function completeSurvey(
             if (!code) continue
             const input = row.querySelector<HTMLInputElement>(`input[name="${id}"][value="${code}"]`)
             if (!input || input.checked) continue
-            const acc = row.closest<HTMLDetailsElement>('details.sheet-section-accordion')
-            if (acc && !acc.open) {
-              acc.querySelector<HTMLElement>('summary.sheet-accordion-summary')?.click()
-            }
+            const trigger = row.querySelector<HTMLButtonElement>('.cloze-trigger')
+            if (trigger) trigger.click()
             const label = row.querySelector<HTMLLabelElement>(`label:has(input[name="${id}"][value="${code}"])`)
             if (!label) continue
             label.click()
@@ -179,12 +175,12 @@ async function completeSurvey(
 
     const summaryHeading = page.locator('h1.step-title', { hasText: 'Rà soát câu trả lời' })
     if (await summaryHeading.count()) {
-      const viewBtn = page.getByRole('button', { name: 'Xem kết quả' })
+      const viewBtn = page.getByRole('button', { name: 'Xem kết quả rà soát' })
       if (await viewBtn.isDisabled()) {
         return 'CONFLICT'
       }
       await viewBtn.click()
-      await expect(page.locator('h1', { hasText: 'Kết quả tự đánh giá' })).toBeVisible()
+      await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
       return 'REPORT'
     }
 
@@ -195,6 +191,8 @@ async function completeSurvey(
 async function assertReportMatchesCase(page: Page, coreCase: CoreCase) {
   const { expected } = coreCase
   expect(expected.mode).toBe('REPORT')
+
+  await page.locator('[data-filter-chip="ALL"]').click()
 
   const cards = page.locator('details.rule-card')
   await expect(cards).toHaveCount(44)
@@ -212,7 +210,7 @@ async function assertReportMatchesCase(page: Page, coreCase: CoreCase) {
   const priorityCards = page.locator('.priority-card')
   await expect(priorityCards).toHaveCount(firstThree.length)
   for (let i = 0; i < firstThree.length; i++) {
-    await expect(priorityCards.nth(i).locator('h3')).toContainText(`${firstThree[i]} ·`)
+    await expect(priorityCards.nth(i)).toHaveAttribute('data-priority-rule', firstThree[i])
   }
 
   const byRule = expected.byRule ?? {}
@@ -224,13 +222,13 @@ async function assertReportMatchesCase(page: Page, coreCase: CoreCase) {
   const sanctionSet = new Set(expected.sanctionRefs ?? [])
   const sanctionRules = await page.locator('details.rule-card').evaluateAll(els =>
     els
-      .filter(el => Array.from(el.querySelectorAll('.rule-section h3')).some(h => h.textContent === 'Điều khoản cần đối chiếu thêm'))
+      .filter(el => Array.from(el.querySelectorAll('.rule-section h3')).some(h => h.textContent === 'Điều khoản xử phạt tham khảo'))
       .map(el => (el as HTMLElement).dataset.rule ?? ''),
   )
   expect(new Set(sanctionRules)).toEqual(sanctionSet)
 }
 
-test('static dist headers, core edition metadata, CSP connect-src block, and production draft-blocking', async ({ page, browser }) => {
+test('static dist headers, production metadata, CSP connect-src block, and production build boot', async ({ page, browser }) => {
   const guard = attachErrorGuards(page)
   const expectedHeaders = readExpectedHeaders()
   const response = await gotoHome(page)
@@ -240,8 +238,10 @@ test('static dist headers, core edition metadata, CSP connect-src block, and pro
     expect(actualHeaders[key]).toBe(val)
   }
 
-  await expect(page.locator('#brand-badge')).toHaveText('Bản thử nội bộ · core')
-  await expect(page.locator('.home-view')).toContainText('44 tiêu chí')
+  await expect(page.locator('.cobrand-header')).toContainText('Qoreveil')
+  await expect(page.locator('.cobrand-header')).toContainText('Luật Tân Sơn')
+  await expect(page.locator('#version')).toContainText('vn-2026.12.16')
+  await expect(page.locator('header')).not.toContainText('Bản thử nội bộ')
 
   // Verify CSP connect-src 'none' blocks same-origin and cross-origin fetch()
   const cspProbe = await page.evaluate(async () => {
@@ -270,7 +270,7 @@ test('static dist headers, core edition metadata, CSP connect-src block, and pro
   // Clear intentional console error from CSP probe before checking production build
   guard.errors.length = 0
 
-  // Verify production build (without --mode core) blocks draft release
+  // Verify approved default production build boots cleanly with strict CSP
   const tmpOutDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tuanthuso-prod-'))
   let prodServer: http.Server | null = null
   try {
@@ -295,7 +295,9 @@ test('static dist headers, core edition metadata, CSP connect-src block, and pro
           ? 'application/javascript; charset=utf-8'
           : ext === '.css'
             ? 'text/css; charset=utf-8'
-            : 'application/octet-stream'
+            : ext === '.woff2'
+              ? 'font/woff2'
+              : 'application/octet-stream'
       res.writeHead(200, {
         'Content-Type': mime,
         'Content-Security-Policy': expectedHeaders['content-security-policy'],
@@ -313,9 +315,8 @@ test('static dist headers, core edition metadata, CSP connect-src block, and pro
     const prodPage = await browser.newPage()
     const prodGuard = attachErrorGuards(prodPage)
     await prodPage.goto(prodUrl)
-    await expect(prodPage.locator('h1')).toHaveText('Bản thử nội bộ chưa mở tại địa chỉ này')
-    await expect(prodPage.locator('.blocked-reason-code')).toHaveText('Mã dừng: DRAFT_RELEASE')
-    await expect(prodPage.locator('#start')).toHaveCount(0)
+    await expect(prodPage.locator('#start')).toBeVisible()
+    await expect(prodPage.locator('.cobrand-header')).toContainText('Qoreveil')
     expect(prodGuard.errors).toEqual([])
     await prodPage.close()
   } finally {
@@ -355,13 +356,13 @@ test('core P0 flows T19, T31 (V1 conflict), T03 (OUT), T04 (UNSURE)', async ({ p
   const t31 = getCoreCase('T31')
   expect(await completeSurvey(page, t31.answers)).toBe('CONFLICT')
   await expect(page.locator('.warning-card h2')).toContainText('V1')
-  await expect(page.getByRole('button', { name: 'Xem kết quả' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Xem kết quả rà soát' })).toBeDisabled()
   await expect(page.locator('#summary-disabled-note')).toBeVisible()
 
   await gotoHome(page)
   const t03 = getCoreCase('T03')
   expect(await completeSurvey(page, t03.answers)).toBe('OUT')
-  await expect(page.locator('h1')).toHaveText('Hoạt động ngoài phạm vi')
+  await expect(page.locator('h1')).toHaveText('Hoạt động ngoài phạm vi rà soát')
 
   await gotoHome(page)
   const t04 = getCoreCase('T04')
@@ -371,22 +372,26 @@ test('core P0 flows T19, T31 (V1 conflict), T03 (OUT), T04 (UNSURE)', async ({ p
   expect(guard.errors).toEqual([])
 })
 
-test('core P0 flows T30 (SC01 urgent alert) and T34 (43 UNKNOWN)', async ({ page }) => {
+test('core P0 flows T30 (SC01 inline alert on Step 1, slim bar on Step 2+) and T34 (43 UNKNOWN)', async ({ page }) => {
   const guard = attachErrorGuards(page)
 
-  // T30 (S02=Y -> SC01 urgent alert banner + Tier 2 warning card)
+  // T30 (S02=Y -> inline alert directly below S02 on Step 1, NEVER top banner on Step 1; slim top reminder on Step 2)
   await gotoHome(page)
   const t30 = getCoreCase('T30')
   await page.locator('#start').click()
   await selectQuestionOption(page, 'S01', 'Y')
   await selectQuestionOption(page, 'S02', 'Y')
   await expect(page.locator('#S02-urgent')).toBeVisible()
+  await expect(page.locator('#urgent')).toBeHidden()
+  await selectQuestionOption(page, 'S03', 'ORG')
+  await selectQuestionOption(page, 'S04', 'LIVE')
+  await scrollCenterAndClick(page.locator('#sheet-next-btn'))
   await expect(page.locator('#urgent')).toBeVisible()
   await expect(page.locator('#urgent')).toContainText('SC01')
   await gotoHome(page)
   expect(await completeSurvey(page, t30.answers)).toBe('REPORT')
   await assertReportMatchesCase(page, t30)
-  await expect(page.locator('[data-tier="2"] .warning-card h2')).toContainText('Cảnh báo khẩn · SC01')
+  await expect(page.locator('[data-section="attention"] .warning-card h2')).toContainText('SC01')
 
   // T34 (43 UNKNOWN, firstThree SC01, AI01, AI02)
   await gotoHome(page)
@@ -404,14 +409,14 @@ test('core P0 1.3 cases T101 (PRE_BETA) and T102 (LIVE with sanctions)', async (
   const t101 = getCoreCase('T101')
   expect(await completeSurvey(page, t101.answers, 'CONTENT')).toBe('REPORT')
   await assertReportMatchesCase(page, t101)
-  await expect(page.locator('.overview-chips')).toContainText('Chuẩn bị mở beta')
-  await expect(page.locator('[data-tier="2"] .context-callout.is-caution')).toBeVisible()
+  await expect(page.locator('.overview-chips')).toContainText('Đang chuẩn bị ra mắt')
+  await expect(page.locator('[data-section="attention"] .context-callout.is-caution')).toBeVisible()
 
   await gotoHome(page)
   const t102 = getCoreCase('T102')
   expect(await completeSurvey(page, t102.answers, 'CONTENT')).toBe('REPORT')
   await assertReportMatchesCase(page, t102)
-  await expect(page.locator('.overview-chips')).toContainText('Đã có người dùng thật')
+  await expect(page.locator('.overview-chips')).toContainText('Đang hoạt động')
 
   expect(guard.errors).toEqual([])
 })
@@ -423,14 +428,13 @@ test('core P0 1.3 cases T108 (V1 conflict) and T116 (S04=U trace)', async ({ pag
   const t108 = getCoreCase('T108')
   expect(await completeSurvey(page, t108.answers)).toBe('CONFLICT')
   await expect(page.locator('.warning-card h2')).toContainText('V1')
-  await expect(page.getByRole('button', { name: 'Xem kết quả' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Xem kết quả rà soát' })).toBeDisabled()
 
   await gotoHome(page)
   const t116 = getCoreCase('T116')
   expect(await completeSurvey(page, t116.answers)).toBe('REPORT')
   await assertReportMatchesCase(page, t116)
-  const s04UnknownCard = page.locator('[data-tier="2"] .unknown-card', { hasText: 'S04 ·' })
-  await expect(s04UnknownCard).toContainText('AI08')
+  const s04UnknownCard = page.locator('[data-section="attention"] .unknown-card', { hasText: 'AI08' })
   await expect(s04UnknownCard).toContainText('AN05')
 
   expect(guard.errors).toEqual([])
@@ -446,23 +450,24 @@ test('QA03: changing X06 to U invalidates stale report and removes XB01 sanction
   const xb01Card = page.locator('details.rule-card[data-rule="XB01"]')
   await expect(xb01Card).toHaveAttribute('data-status', 'GAP')
   await xb01Card.locator('summary.rule-summary').click()
-  await xb01Card.locator('summary', { hasText: 'Sửa câu trả lời liên quan' }).click()
+  await xb01Card.locator('summary', { hasText: 'Chỉnh câu trả lời liên quan' }).click()
   await xb01Card.getByRole('button', { name: /^X06 ·/ }).click()
 
   // Stale report is immediately discarded
-  await expect(page.locator('h1', { hasText: 'Kết quả tự đánh giá' })).toHaveCount(0)
+  await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toHaveCount(0)
   await expect(page.locator('#X06')).toBeVisible()
 
   await selectQuestionOption(page, 'X06', 'U')
   await page.getByRole('button', { name: 'Rà soát lại' }).click()
-  await page.getByRole('button', { name: 'Xem kết quả' }).click()
-  await expect(page.locator('h1', { hasText: 'Kết quả tự đánh giá' })).toBeVisible()
+  await page.getByRole('button', { name: 'Xem kết quả rà soát' }).click()
+  await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
+  await page.locator('[data-filter-chip="ALL"]').click()
 
   await expect(page.locator('details.rule-card')).toHaveCount(44)
   await expect(page.locator('details.rule-card[data-rule="XB01"]')).toHaveAttribute('data-status', 'UNKNOWN')
   await expect(page.locator('details.rule-card[data-rule="HS05"]')).toHaveAttribute('data-status', 'NA')
-  await expect(page.locator('details.rule-card[data-rule="XB01"] h3', { hasText: 'Điều khoản cần đối chiếu thêm' })).toHaveCount(0)
-  await expect(page.locator('[data-tier="2"] .unknown-card', { hasText: 'X06 ·' })).toContainText('XB01')
+  await expect(page.locator('details.rule-card[data-rule="XB01"] h3', { hasText: 'Điều khoản xử phạt tham khảo' })).toHaveCount(0)
+  await expect(page.locator('[data-section="attention"] .unknown-card', { hasText: 'XB01' })).toBeVisible()
 
   expect(guard.errors).toEqual([])
 })
@@ -520,7 +525,7 @@ test('S03, S04, and parent-branch pruning clears hidden child answers cleanly', 
   // Jump back to Step 1: test S04 LIVE -> PRE_BETA -> LIVE pruning (A13, A14, N08)
   await page.locator('.cal-step-row[data-step="1"]').click()
   await selectQuestionOption(page, 'S04', 'PRE_BETA')
-  await expect(page.locator('#notice')).toContainText('Đã bỏ các câu không còn phù hợp')
+  await expect(page.locator('#notice')).toContainText('Đã ẩn các câu không còn phù hợp')
 
   await page.locator('.cal-step-row[data-step="5"]').click()
   await expect(page.locator('#A13')).toHaveCount(0)
@@ -578,18 +583,18 @@ test('zero network requests after HOME, empty Web Storage/cookie/URL, and pagehi
   expect(await completeSurvey(page, t01.answers)).toBe('REPORT')
   await assertCleanStorageAndUrl(page, expectedBase)
 
-  // Visit all 5 info pages while preserving session, then return
-  for (const pageId of ['about', 'scope', 'privacy', 'transparency', 'contact'] as const) {
+  // Visit all 4 unified info pages while preserving session, then return
+  for (const pageId of ['scope', 'privacy', 'about', 'contact'] as const) {
     await page.locator(`footer [data-page="${pageId}"]`).click()
     await assertCleanStorageAndUrl(page, expectedBase)
   }
   await page.locator('#session-return').click()
-  await expect(page.locator('h1', { hasText: 'Kết quả tự đánh giá' })).toBeVisible()
+  await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
 
   // Export PDF offline
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Tải PDF' }).click(),
+    page.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
   ])
   const dlPath = await download.path()
   expect(dlPath).toBeTruthy()
@@ -618,14 +623,14 @@ test('WEB04 progress indicator (Bước X/7 · Câu k/N) and missing-answer vali
   await gotoHome(page)
   await page.locator('#start').click()
 
-  await expect(page.locator('h1.step-title')).toHaveText('Bước 1/7 · Phạm vi')
-  await expect(page.locator('#sheet-coord')).toHaveText('BƯỚC 01 / 07 · ĐÃ TRẢ LỜI 0/1 CÂU')
+  await expect(page.locator('h1.step-title')).toHaveText('Bối cảnh đơn vị')
+  await expect(page.locator('#sheet-coord')).toHaveText('Bước 1 / 7 · Đã trả lời 0/1 câu')
   await expect(page.locator('#cal-ratio-badge')).toHaveText('0 / 1')
   await expect(page.locator('#S01 .q-pos-badge')).toHaveText('Câu 1/1')
 
   // Answering S01=Y dynamically unlocks S02..S04 -> 1/4
   await selectQuestionOption(page, 'S01', 'Y')
-  await expect(page.locator('#sheet-coord')).toHaveText('BƯỚC 01 / 07 · ĐÃ TRẢ LỜI 1/4 CÂU')
+  await expect(page.locator('#sheet-coord')).toHaveText('Bước 1 / 7 · Đã trả lời 1/4 câu')
   await expect(page.locator('#cal-ratio-badge')).toHaveText('1 / 4')
   await expect(page.locator('#S01 .q-pos-badge')).toHaveText('Câu 1/4')
   await expect(page.locator('#S04 .q-pos-badge')).toHaveText('Câu 4/4')
@@ -637,7 +642,7 @@ test('WEB04 progress indicator (Bước X/7 · Câu k/N) and missing-answer vali
   await scrollCenterAndClick(page.locator('#sheet-next-btn'))
 
   // Step 2 initially shows 2 questions (D01, D02)
-  await expect(page.locator('h1.step-title')).toHaveText('Bước 2/7 · Dữ liệu')
+  await expect(page.locator('h1.step-title')).toHaveText('Quản lý dữ liệu')
   await expect(page.locator('#cal-ratio-badge')).toHaveText('0 / 2')
   await expect(page.locator('#D02 .q-pos-badge')).toHaveText('Câu 2/2')
 
@@ -651,24 +656,23 @@ test('WEB04 progress indicator (Bước X/7 · Câu k/N) and missing-answer vali
   await expect(page.locator('#cal-ratio-badge')).toHaveText('2 / 6')
   await expect(page.locator('#D06 .q-pos-badge')).toHaveText('Câu 6/6')
 
-  // Clicking Continue with D03..D06 missing stays on Step 2, marks errors, updates aria-live, focuses D03
+  // Clicking Continue with D03..D06 missing stays on Step 2, marks errors, updates aria-live, focuses D03 trigger
   await page.locator('#sheet-next-btn').click()
-  await expect(page.locator('h1.step-title')).toHaveText('Bước 2/7 · Dữ liệu')
+  await expect(page.locator('h1.step-title')).toHaveText('Quản lý dữ liệu')
 
   const d03 = page.locator('.q-row#D03')
   await expect(d03).toHaveClass(/is-error/)
-  await expect(page.locator('#D03-err')).toHaveText('Vui lòng chọn một phương án')
+  await expect(page.locator('#D03-err')).toHaveText('Vui lòng chọn một phương án.')
   const describedBy = await d03.locator('fieldset').getAttribute('aria-describedby')
   expect(describedBy?.split(/\s+/)).toContain('D03-err')
 
   const banner = page.locator('#validation-banner')
   await expect(banner).toHaveAttribute('aria-live', 'polite')
   await expect(banner).toContainText('Còn 4 câu chưa trả lời')
-  await expect(banner).toContainText('D03')
 
   const activeInD03 = await page.evaluate(() => {
     const active = document.activeElement
-    return Boolean(active && active.tagName === 'INPUT' && active.closest('#D03'))
+    return Boolean(active && active.closest('#D03'))
   })
   expect(activeInD03).toBe(true)
 
@@ -732,9 +736,9 @@ test('WEB04 glossary popovers via hover, click, keyboard (Enter/Esc) and 320px z
   await page.locator('h1.step-title').hover()
   await expect(pop).toBeHidden()
 
-  // Also check 320px overflow across info pages and results
+  // Also check 320px overflow across 4 unified info pages
   await page.setViewportSize({ width: 320, height: 640 })
-  for (const pId of ['about', 'scope', 'privacy', 'transparency', 'contact'] as const) {
+  for (const pId of ['scope', 'privacy', 'about', 'contact'] as const) {
     await page.locator(`footer [data-page="${pId}"]`).click()
     const ok = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
     expect(ok, `overflow on info page ${pId}`).toBe(true)
@@ -743,7 +747,7 @@ test('WEB04 glossary popovers via hover, click, keyboard (Enter/Esc) and 320px z
   expect(guard.errors).toEqual([])
 })
 
-test('WEB05 5 info pages preserve URL & RAM survey, contact mailto composer + copy + pagehide reset', async ({ page, context, baseURL }) => {
+test('WEB05 4 unified info pages preserve URL & RAM survey, contact mailto composer + copy + pagehide reset', async ({ page, context, baseURL }) => {
   const guard = attachErrorGuards(page)
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await gotoHome(page)
@@ -758,19 +762,18 @@ test('WEB05 5 info pages preserve URL & RAM survey, contact mailto composer + co
   await page.locator('#sheet-next-btn').click()
   await selectQuestionOption(page, 'D01', 'OWNER')
 
-  const expectedTitles: Record<'about' | 'scope' | 'privacy' | 'transparency' | 'contact', string> = {
-    about: 'Giới thiệu về Tuân thủ số',
-    scope: 'Phạm vi rà soát & căn cứ pháp lý',
-    privacy: 'Quyền riêng tư & Ranh giới dữ liệu',
-    transparency: 'Minh bạch & Phiên bản',
+  const expectedTitles: Record<'scope' | 'privacy' | 'about' | 'contact', string> = {
+    scope: 'Phạm vi & Pháp lý',
+    privacy: 'Quyền riêng tư',
+    about: 'Giới thiệu & Minh bạch',
     contact: 'Liên hệ & Góp ý',
   }
 
-  for (const pageId of ['about', 'scope', 'privacy', 'transparency', 'contact'] as const) {
+  for (const pageId of ['scope', 'privacy', 'about', 'contact'] as const) {
     await page.locator(`footer [data-page="${pageId}"]`).click()
     await expect(page.locator('h1')).toHaveText(expectedTitles[pageId])
     await expect(page.locator('#session-bar')).toBeVisible()
-    await expect(page.locator('#session-bar-text')).toContainText('Đang tạm rời khảo sát · Bước 2/7')
+    await expect(page.locator('#session-bar-text')).toContainText('Đang tạm dừng khảo sát · Bước 2/7')
     await expect(page.locator('#session-return')).toHaveText('Quay lại khảo sát đang làm')
     expect(page.url()).toBe(`${expectedBase}/`)
   }
@@ -791,14 +794,14 @@ test('WEB05 5 info pages preserve URL & RAM survey, contact mailto composer + co
   expect(decodeURIComponent(mailtoHref!)).toContain('Kiem tra loi hien thi muc XB01')
 
   await page.locator('button.ac-copy-btn').click()
-  await expect(page.locator('.ac-copy-status')).toContainText('Đã sao chép địa chỉ')
+  await expect(page.locator('.ac-copy-status')).toContainText('Đã sao chép')
   const clipText = await page.evaluate(() => navigator.clipboard.readText())
   expect(clipText).toContain('XB01')
   expect(clipText).toContain('Kiem tra loi hien thi muc XB01')
 
   // Return to survey via context banner and verify RAM answers preserved
   await page.locator('#session-return').click()
-  await expect(page.locator('h1.step-title')).toHaveText('Bước 2/7 · Dữ liệu')
+  await expect(page.locator('h1.step-title')).toHaveText('Quản lý dữ liệu')
   await expect(page.locator('#D01 input[name="D01"][value="OWNER"]')).toBeChecked()
 
   // Re-open contact page and fire pagehide -> note clears
@@ -836,25 +839,26 @@ test('WEB04 prefers-reduced-motion: reduce disables transitions cleanly', async 
   expect(guard.errors).toEqual([])
 })
 
-test('WEB04 + WEB06 4-tier Results page, expand/collapse all, printAll (44 core criteria), and offline PDF export', async ({ page }) => {
+test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core criteria), and offline PDF export', async ({ page }) => {
   const guard = attachErrorGuards(page)
   await gotoHome(page)
   const t01 = getCoreCase('T01')
   expect(await completeSurvey(page, t01.answers)).toBe('REPORT')
 
-  // Verify 4 tiers exist
-  for (const tier of ['1', '2', '3', '4']) {
-    await expect(page.locator(`[data-tier="${tier}"]`)).toBeVisible()
+  // Verify 4 natural sections exist
+  for (const sec of ['overview', 'attention', 'priorities', 'duties']) {
+    await expect(page.locator(`[data-section="${sec}"]`)).toBeVisible()
   }
 
-  // Detail cards collapsed by default
+  // Switch to ALL to verify expand/collapse across all 44 criteria
+  await page.locator('[data-filter-chip="ALL"]').click()
   await expect(page.locator('details.rule-card')).toHaveCount(44)
   await expect(page.locator('details.rule-card[open]')).toHaveCount(0)
 
   // Expand all / Collapse all
-  await page.getByRole('button', { name: 'Mở rộng tất cả' }).click()
+  await page.getByRole('button', { name: 'Mở tất cả' }).click()
   await expect(page.locator('details.rule-card[open]')).toHaveCount(44)
-  await page.getByRole('button', { name: 'Thu gọn tất cả' }).click()
+  await page.getByRole('button', { name: 'Thu gọn' }).click()
   await expect(page.locator('details.rule-card[open]')).toHaveCount(0)
 
   // Filter to GAP (4 items), then test printAll renders all 44 open criteria during window.print()
@@ -867,14 +871,14 @@ test('WEB04 + WEB06 4-tier Results page, expand/collapse all, printAll (44 core 
       w.__printedOpenCount = document.querySelectorAll('details.rule-card[open]').length
     }
   })
-  await page.getByRole('button', { name: 'In để lưu PDF' }).click()
+  await page.getByRole('button', { name: 'In báo cáo' }).click()
   const printedOpenCount = await page.evaluate(
     () => (window as unknown as { __printedOpenCount?: number }).__printedOpenCount ?? 0,
   )
   expect(printedOpenCount).toBe(44)
   // Filtered view restored after printAll
   await expect(page.locator('details.rule-card')).toHaveCount(4)
-  await page.getByRole('button', { name: 'Xóa bộ lọc' }).click()
+  await page.getByRole('button', { name: 'Xóa lọc' }).click()
   await expect(page.locator('details.rule-card')).toHaveCount(44)
 
   // Check 320px viewport has no overflow on Results page
@@ -885,16 +889,16 @@ test('WEB04 + WEB06 4-tier Results page, expand/collapse all, printAll (44 core 
 
   // Export PDF card & valid %PDF- download
   const exportCard = page.locator('.export-card')
-  await expect(exportCard).toContainText('Xuất báo cáo PDF')
-  await expect(exportCard.locator('.export-filename')).toContainText(/^tu-danh-gia-\d{4}-\d{2}-\d{2}\.pdf$/)
-  await exportCard.locator('summary', { hasText: 'Xem trước cấu trúc tệp PDF (44 tiêu chí)' }).click()
+  await expect(exportCard).toContainText('Lưu báo cáo kết quả')
+  await expect(exportCard.locator('.export-filename')).toContainText(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.pdf$/)
+  await exportCard.locator('summary', { hasText: 'Xem trước nội dung tệp PDF (44 nghĩa vụ)' }).click()
   await expect(exportCard.locator('.export-preview-grid')).toBeVisible()
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    exportCard.getByRole('button', { name: 'Tải PDF' }).click(),
+    exportCard.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
   ])
-  expect(download.suggestedFilename()).toMatch(/^tu-danh-gia-\d{4}-\d{2}-\d{2}\.pdf$/)
+  expect(download.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.pdf$/)
   const pdfPath = await download.path()
   expect(pdfPath).toBeTruthy()
   const pdfBytes = fs.readFileSync(pdfPath!)
@@ -902,7 +906,7 @@ test('WEB04 + WEB06 4-tier Results page, expand/collapse all, printAll (44 core 
   expect(pdfBytes.length).toBeGreaterThan(10_000)
 
   await expect(exportCard.locator('.export-open-link')).toBeVisible()
-  await expect(exportCard.locator('.export-status')).toContainText('Đã tạo PDF')
+  await expect(exportCard.locator('.export-status')).toContainText('Đã tạo báo cáo PDF A4')
 
   expect(guard.errors).toEqual([])
 })

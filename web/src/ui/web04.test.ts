@@ -399,6 +399,8 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
     'web/src/ui/app.ts',
     'web/src/ui/dom.ts',
     'web/src/ui/home.ts',
+    'web/src/ui/copy.ts',
+    'web/src/ui/question-ui.ts',
     'web/src/ui/glossary.ts',
     'web/src/ui/results.ts',
   ]
@@ -425,49 +427,50 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
   const html = read('web/index.html')
   expect(html.includes('<dialog')).toBe(false)
   expect(html.includes('id="session-bar"')).toBe(true)
-  expect(html.includes('data-page="about"')).toBe(true)
   expect(html.includes('data-page="scope"')).toBe(true)
   expect(html.includes('data-page="privacy"')).toBe(true)
-  expect(html.includes('data-page="transparency"')).toBe(true)
+  expect(html.includes('data-page="about"')).toBe(true)
   expect(html.includes('data-page="contact"')).toBe(true)
+  expect(html.includes('Qoreveil')).toBe(true)
+  expect(html.includes('Luật Tân Sơn')).toBe(true)
 
   const css = read('web/src/styles/app.css')
   for (const token of [
-    '--bg-canvas',
-    '--bg-surface',
-    '--bg-obsidian',
-    '--accent',
-    '--status-gap-ink',
-    '--status-review-ink',
-    '--status-unknown-ink',
-    '--status-ok-ink',
-    '--status-exempt-ink',
-    '--status-na-ink',
-    '--radius-sm',
-    '--dur-fast',
+    '--bg: #FFFFFF',
+    '--surface: #FFFFFF',
+    '--surface-soft: #F6F8FB',
+    '--ink: #0F172A',
+    '--accent: #0043CE',
+    '--st-gap-ink: #C61D23',
+    '--st-review-ink: #A14A06',
+    '--st-unknown-ink: #6D28D9',
+    '--st-ok-ink: #157347',
+    '--st-exempt-ink: #0E7490',
+    '--st-na-ink: #475569',
     '@media (prefers-reduced-motion: reduce)',
+    'grid-template-rows: subgrid',
+    '@keyframes perimeterTopRight',
     '.form-workbench',
-    '.swiss-caliper',
-    '.swiss-sheet',
-    '.kleene-switch',
-    '.clause-grid',
-    '.q-fieldset',
+    '.progress-ruler',
+    '.survey-sheet',
+    '.cloze-trigger',
+    '.seg-group',
+    '.opt-grid',
+    '.q-help-body',
   ]) {
     expect(css.includes(token), `app.css missing ${token}`).toBe(true)
   }
 
-  expect(css.includes('0 0 0 2px var(--accent-ring)')).toBe(false)
-  expect(css.includes('0 0 0 3px var(--accent-ring)')).toBe(false)
-  expect(css.includes('border: 0;')).toBe(true)
+  expect(css.includes('--ease-spring')).toBe(false)
 
   const resultsSrc = read('web/src/ui/results.ts')
   expect(resultsSrc.includes('exportControls(report, current, printAll)')).toBe(true)
-  expect(resultsSrc.includes('dataset.tier')).toBe(true)
+  expect(resultsSrc.includes('dataset.section')).toBe(true)
 
   const appSrc = read('web/src/ui/app.ts')
   expect(appSrc.includes('./pages/index.ts')).toBe(true)
   expect(appSrc.includes('Câu ${pos}/${total}')).toBe(true)
-  expect(appSrc.includes('Vui lòng chọn một phương án')).toBe(true)
+  expect(appSrc.includes('UI_COPY.survey.missingField')).toBe(true)
   expect(/\bconfirm\s*\(/.test(appSrc)).toBe(false)
 })
 
@@ -523,17 +526,11 @@ test('WEB04 F13 results syncs Tier 1 .count-card.is-active/aria-pressed, toggles
   }
 
   const clearBtn = host.querySelector('.clear-filters-btn')!
-  expect(clearBtn.textContent).toBe('Xóa bộ lọc')
-  expect(clearBtn.hidden).toBe(true)
+  expect(clearBtn.textContent).toBe('Xóa lọc')
+  // Default filter is ACTIONABLE when open findings exist -> clear button visible
+  expect(clearBtn.hidden).toBe(false)
 
-  // Check rule-preview classes: non-NA gets .is-two-line, NA gets .is-na-preview
-  const ruleCards = host.querySelectorAll('.rule-card')
-  const nonNaCard = ruleCards.find(c => c.dataset.status !== 'NA')!
-  const naCard = ruleCards.find(c => c.dataset.status === 'NA')
-  expect(nonNaCard.querySelector('.rule-preview')!.classList.contains('is-two-line')).toBe(true)
-  if (naCard) expect(naCard.querySelector('.rule-preview')!.classList.contains('is-na-preview')).toBe(true)
-
-  // Click GAP card -> active state synced + clear button revealed + list filtered
+  // Click GAP card -> active state synced + list filtered to GAP only
   const gapCard = cards.find(c => c.dataset.statusCard === 'GAP')!
   gapCard.click()
   expect(gapCard.classList.contains('is-active')).toBe(true)
@@ -541,56 +538,49 @@ test('WEB04 F13 results syncs Tier 1 .count-card.is-active/aria-pressed, toggles
   expect(clearBtn.hidden).toBe(false)
   expect(host.querySelectorAll('.rule-card').every(c => c.dataset.status === 'GAP')).toBe(true)
 
-  // Click "Xóa bộ lọc" -> resets active card, aria-pressed, and hides clear button
+  // Click "Xóa lọc" -> resets to ALL findings, clears active card, and hides clear button
   clearBtn.click()
   expect(gapCard.classList.contains('is-active')).toBe(false)
   expect(gapCard.getAttribute('aria-pressed')).toBe('false')
   expect(clearBtn.hidden).toBe(true)
   expect(host.querySelectorAll('.rule-card').length).toBe(evaluated.report.findings.length)
+  const naCard = host.querySelectorAll('.rule-card').find(c => c.dataset.status === 'NA')
+  if (naCard) expect(naCard.querySelector('.rule-preview')!.classList.contains('is-na-preview')).toBe(true)
 })
 
 test('WEB04 F3/F5/F6/F7/F8/F10/F11/F12/F17/F18/F19/F20/F23 app.ts structural & behavioral invariants', () => {
   const appSrc = read('web/src/ui/app.ts')
-  // F3 & F5: inline reset confirm bar & single exit button
+  // Inline reset confirm bar & centralized UI_COPY
   expect(appSrc.includes('reset-confirm-bar')).toBe(true)
-  expect(appSrc.includes('Xác nhận xóa phiên')).toBe(true)
-  expect(appSrc.includes('Đánh giá luồng khác')).toBe(true)
-  expect(appSrc.includes("'Xóa phiên'")).toBe(false)
+  expect(appSrc.includes('UI_COPY.survey.resetConfirmOk')).toBe(true)
+  expect(appSrc.includes('UI_COPY.survey.restartBtn')).toBe(true)
 
-  // F6: #brand-home preserves active session via openHome()
+  // #brand-home preserves active session via openHome()
   expect(appSrc.includes('activeHomeView')).toBe(true)
   expect(appSrc.includes('if (currentSession) openHome()')).toBe(true)
 
-  // F7: no annotateText inside <label class="clause-opt"> + detached .clause-glossary-bar
-  expect(appSrc.includes("elClass('span', 'clause-text', annotateText(optLabel))")).toBe(false)
-  expect(appSrc.includes('clause-glossary-bar')).toBe(true)
-
-  // F8: accordion sub-groups (>8q) & .is-unsure-row on odd-option grids
-  expect(appSrc.includes('sheet-section-accordion')).toBe(true)
-  expect(appSrc.includes('scope-group-badge')).toBe(true)
+  // Selective inline cloze dropdowns + semantic option tones + odd unsure row + full-width help
+  expect(appSrc.includes('CLOZE_TEMPLATES')).toBe(true)
+  expect(appSrc.includes('getOptionTone')).toBe(true)
   expect(appSrc.includes('is-unsure-row')).toBe(true)
+  expect(appSrc.includes('q-help-body')).toBe(true)
 
-  // F10: mobile step-drawer
+  // Mobile 1-row collapsible step-drawer
   expect(appSrc.includes('cal-mobile-step-btn')).toBe(true)
   expect(appSrc.includes('cal-mobile-drawer')).toBe(true)
 
-  // F11 & F17 & F18 & F19 & F20 & F23
+  // Lifecycle, fail-closed gates, and Step 1 inline-only S02 urgent alert
   expect(appSrc.includes('beforeunload')).toBe(true)
   expect(appSrc.includes('sessionMaxAgeMinutes - 15')).toBe(true)
   expect(appSrc.includes('INTEGRITY_MISMATCH')).toBe(true)
   expect(appSrc.includes('SESSION_EXPIRED')).toBe(true)
   expect(appSrc.includes('BEFORE_VALID_FROM')).toBe(true)
   expect(appSrc.includes('syncUrgentVisibility')).toBe(true)
-  expect(appSrc.includes('window.scrollTo(0, 0)\n  }\n\n  function renderField')).toBe(false)
+  expect(appSrc.includes('(currentStep ?? 1) > 1')).toBe(true)
   expect(appSrc.includes('summary-disabled-note')).toBe(true)
-  expect(appSrc.includes('if (hasKleeneInStep)')).toBe(true)
-
-  // F12: .is-child uses meta.isSubBranch while elbow uses meta.isContiguous
-  expect(appSrc.includes("meta.isSubBranch ? 'is-child' : ''")).toBe(true)
-  expect(appSrc.includes('if (meta.isContiguous)')).toBe(true)
 })
 
-test('WEB04 results renders Tier 2 urgent warning card when SC01 is REVIEW', () => {
+test('WEB04 results renders attention urgent warning card when SC01 is REVIEW', () => {
   restoreDoc = installFakeDocument()
   const evaluated = evaluate(fullCases.cases[29].answers, new Date(sampleReport.generatedAt), 'CONTENT', edition)
   expect(evaluated.mode).toBe('REPORT')
@@ -600,5 +590,5 @@ test('WEB04 results renders Tier 2 urgent warning card when SC01 is REVIEW', () 
   const host = results(evaluated.report, () => {}, () => true) as unknown as FakeNode
   const warn = host.querySelector('.warning-card')
   expect(warn).not.toBeNull()
-  expect(warn!.textContent).toContain('Cảnh báo khẩn · SC01')
+  expect(warn!.textContent).toContain('SC01')
 })

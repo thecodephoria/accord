@@ -12,6 +12,7 @@ interface FakeElement {
   nodeType: number
   tagName: string
   className: string
+  classList: { toggle: (cls: string, force?: boolean) => boolean; contains: (cls: string) => boolean }
   textContent: string
   hidden: boolean
   title: string
@@ -35,6 +36,7 @@ function makeFakeElement(tag: string, text = ''): FakeElement {
     nodeType: tag ? 1 : 3,
     tagName: tag.toUpperCase(),
     className: '',
+    classList: null as unknown as FakeElement['classList'],
     textContent: text,
     hidden: false,
     title: '',
@@ -65,6 +67,20 @@ function makeFakeElement(tag: string, text = ''): FakeElement {
       return this.attrs[k]
     },
   }
+  node.classList = {
+    contains(cls) {
+      return node.className.split(/\s+/).includes(cls)
+    },
+    toggle(cls, force) {
+      const tokens = node.className.split(/\s+/).filter(Boolean)
+      const has = tokens.includes(cls)
+      const next = force === undefined ? !has : force
+      if (next && !has) tokens.push(cls)
+      if (!next && has) tokens.splice(tokens.indexOf(cls), 1)
+      node.className = tokens.join(' ')
+      return next
+    },
+  }
   return node
 }
 
@@ -83,18 +99,14 @@ function collectText(node: FakeElement | string): string {
 
 function installFakeDom() {
   const prevDoc = (globalThis as { document?: unknown }).document
-  const prevConfirm = (globalThis as { confirm?: unknown }).confirm
   ;(globalThis as { document: unknown }).document = {
     createElement: (tag: string) => makeFakeElement(tag),
     createElementNS: (_ns: string, tag: string) => makeFakeElement(tag),
     createTextNode: (text: string) => makeFakeElement('', text),
   }
-  ;(globalThis as { confirm: unknown }).confirm = () => false
   return () => {
     if (prevDoc === undefined) delete (globalThis as { document?: unknown }).document
     else (globalThis as { document: unknown }).document = prevDoc
-    if (prevConfirm === undefined) delete (globalThis as { confirm?: unknown }).confirm
-    else (globalThis as { confirm: unknown }).confirm = prevConfirm
   }
 }
 
@@ -115,14 +127,14 @@ afterEach(() => {
   restore = undefined
 })
 
-test('scope page renders all required content blocks, sources, exclusions, statuses, and disclaimer', () => {
+test('scope page renders all sources, 6 status guide cards, exclusions, and safe external links', () => {
   restore = installFakeDom()
   const root = renderPage('scope', makeCtx()) as unknown as FakeElement
   expect(root).not.toBeNull()
 
   const h1 = findAll(root, el => el.tagName === 'H1')
   expect(h1).toHaveLength(1)
-  expect(collectText(h1[0])).toBe('Phạm vi rà soát & căn cứ pháp lý')
+  expect(collectText(h1[0])).toBe('Phạm vi & Pháp lý')
 
   const fullText = collectText(root)
   for (const id of profiles[edition].sources) {
@@ -132,10 +144,12 @@ test('scope page renders all required content blocks, sources, exclusions, statu
     expect(fullText).toContain(excluded)
   }
   expect(fullText).toContain(scheduleZ.title)
-  expect(fullText).toContain(guidance.disclaimer)
   for (const label of Object.values(policy.statusLabels)) {
     expect(fullText).toContain(label)
   }
+
+  const statusCards = findAll(root, el => el.className.includes('status-guide-card'))
+  expect(statusCards).toHaveLength(6)
 
   const externalLinks = findAll(root, el => el.tagName === 'A')
   expect(externalLinks.length).toBeGreaterThanOrEqual(profiles[edition].sources.length)
@@ -144,37 +158,34 @@ test('scope page renders all required content blocks, sources, exclusions, statu
     expect(link.rel).toBe('noopener noreferrer')
     expect(link.href.startsWith('https://')).toBe(true)
     expect(link.onclick).toBeNull()
-    expect(link.title).toContain('Mở liên kết ngoài ở tab mới')
-    expect(link.getAttribute('aria-label')).toContain('Không gửi dữ liệu phiên')
   }
 })
 
-test('scope page source filter tabs update aria-pressed, rows, and Z gate banner', () => {
+test('scope page law filter chips show tabular counts and toggle Z gate banner', () => {
   restore = installFakeDom()
   const root = renderPage('scope', makeCtx()) as unknown as FakeElement
-  const tabs = findAll(root, el => el.className.includes('scope-filter-tab'))
-  expect(tabs).toHaveLength(5)
+  const chips = findAll(root, el => el.className.includes('filter-chip') && Boolean(el.dataset.filter))
+  expect(chips).toHaveLength(7)
 
   const tbody = findAll(root, el => el.tagName === 'TBODY')[0]
-  const zBanner = findAll(root, el => el.className.includes('scope-z-gate-banner'))[0]
+  const zBanner = findAll(root, el => el.className.includes('scope-z-banner'))[0]
   expect(tbody.children).toHaveLength(profiles[edition].sources.length + 1)
   expect(zBanner.hidden).toBe(true)
 
-  const pendingTab = tabs.find(t => t.dataset.filter === 'PENDING')!
-  pendingTab.onclick?.()
-  expect(pendingTab.getAttribute('aria-pressed')).toBe('true')
-  expect(tabs.find(t => t.dataset.filter === 'ALL')!.getAttribute('aria-pressed')).toBe('false')
+  const pendingChip = chips.find(c => c.dataset.filter === 'PENDING')!
+  pendingChip.onclick?.()
+  expect(pendingChip.getAttribute('aria-pressed')).toBe('true')
   expect(zBanner.hidden).toBe(false)
   expect(tbody.children).toHaveLength(1)
   expect(collectText(tbody.children[0] as FakeElement)).toContain(scheduleZ.title)
 
-  const p0Tab = tabs.find(t => t.dataset.filter === 'P0')!
-  p0Tab.onclick?.()
+  const personalChip = chips.find(c => c.dataset.filter === 'PERSONAL')!
+  personalChip.onclick?.()
   expect(zBanner.hidden).toBe(true)
-  expect(tbody.children).toHaveLength(9)
+  expect(tbody.children).toHaveLength(3)
 })
 
-test('scope page routes primary CTA by inSession state and keeps other pages on fallback', () => {
+test('scope page routes primary CTA by inSession state', () => {
   restore = installFakeDom()
   let returned = 0
   let wentHome = 0
@@ -185,32 +196,20 @@ test('scope page routes primary CTA by inSession state and keeps other pages on 
     goHome: () => { wentHome++ },
   })) as unknown as FakeElement
   const resumeBtn = findAll(inSessionRoot, el => el.tagName === 'BUTTON' && el.className.includes('btn-primary'))[0]
-  expect(collectText(resumeBtn)).toBe('Quay lại khảo sát đang làm')
   resumeBtn.onclick?.()
   expect(returned).toBe(1)
-  expect(wentHome).toBe(0)
 
   const idleRoot = renderPage('scope', makeCtx({
     inSession: false,
-    returnToSurvey: () => { returned++ },
     goHome: () => { wentHome++ },
   })) as unknown as FakeElement
   const homeBtn = findAll(idleRoot, el => el.tagName === 'BUTTON' && el.className.includes('btn-primary'))[0]
-  expect(collectText(homeBtn)).toBe('Về trang đầu & chọn luồng dữ liệu')
   homeBtn.onclick?.()
   expect(wentHome).toBe(1)
-
-  for (const id of ['about', 'contact'] as const) {
-    expect(renderPage(id, makeCtx())).toBeNull()
-  }
 })
 
-test('scope page obeys strict CSP, pure-DOM, no-hash, and Swiss surface invariants', () => {
-  const files = [
-    'web/src/ui/pages/index.ts',
-    'web/src/ui/pages/scope.ts',
-    'web/src/styles/pages.css',
-  ]
+test('scope page obeys strict CSP, pure-DOM, and no-hash invariants', () => {
+  const files = ['web/src/ui/pages/index.ts', 'web/src/ui/pages/scope.ts']
   const forbidden = [
     /\binnerHTML\b/,
     /\bouterHTML\b/,
@@ -224,7 +223,6 @@ test('scope page obeys strict CSP, pure-DOM, no-hash, and Swiss surface invarian
     /https?:\/\/fonts\./,
     /href\s*=\s*["']#/,
     /\.style\./,
-    /0 0 0 [23]px/,
   ]
   for (const rel of files) {
     const src = read(rel)

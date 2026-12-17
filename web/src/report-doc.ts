@@ -234,7 +234,7 @@ export function buildReportDoc(report: Report): ReportDoc {
     finding: f,
     keepEvidence: f.status === 'OK' ? f.evidence : undefined,
     dossierLine: f.dossier
-      ? `${f.dossier.kind} — ${dossierLabel(f)} Thành phần: ${f.dossier.attachments.join('; ')}.`
+      ? `${f.dossier.kind}: ${dossierLabel(f)} Thành phần: ${f.dossier.attachments.join('; ')}.`
       : undefined,
     cites: citesText(f),
   }))

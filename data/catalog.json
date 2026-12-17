@@ -1,18 +1,18 @@
 {
   "schemaVersion": 3,
-  "release": "vn-2026.12.14-draft.4",
-  "asOf": "2026-12-14",
-  "validFrom": "2026-12-14",
-  "validUntilExclusive": "2027-01-14",
-  "state": "draft",
+  "release": "vn-2026.12.16",
+  "asOf": "2026-12-16",
+  "validFrom": "2026-12-16",
+  "validUntilExclusive": "2027-07-01",
+  "state": "approved",
   "timezone": "Asia/Ho_Chi_Minh",
   "statusLabels": {
-    "GAP": "Cần thực hiện",
-    "UNKNOWN": "Chưa đủ thông tin",
-    "REVIEW": "Cần rà soát riêng",
-    "OK": "Đã thực hiện theo tự khai",
-    "EXEMPT": "Có ngoại lệ theo tự khai",
-    "NA": "Không kích hoạt tiêu chí"
+    "GAP": "Cần làm",
+    "UNKNOWN": "Thiếu thông tin",
+    "REVIEW": "Cần xem xét riêng",
+    "OK": "Đã có (theo tự khai)",
+    "EXEMPT": "Được miễn (theo tự khai)",
+    "NA": "Không áp dụng"
   },
   "sources": {
     "D": {
@@ -767,8 +767,8 @@
       "id": "S01",
       "step": 1,
       "group": "S",
-      "scopeLabel": "Phạm vi lượt và chủ thể",
-      "title": "Đây có phải một hoạt động sản phẩm hoặc dịch vụ tại Việt Nam (của doanh nghiệp trong nước, hộ kinh doanh, nhóm làm sản phẩm hoặc cá nhân — ngoài khối cơ quan nhà nước) đã có người dùng thật hoặc đang chuẩn bị mở beta?",
+      "scopeLabel": "Bối cảnh đơn vị",
+      "title": "Hoạt động này thuộc doanh nghiệp, hộ kinh doanh, nhóm làm việc hoặc cá nhân tại Việt Nam (không phải cơ quan nhà nước), đang hoạt động hoặc đang chuẩn bị ra mắt?",
       "when": true,
       "options": [
         {
@@ -784,14 +784,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Mỗi lượt chọn một mục đích, một vai trò, một nhóm dữ liệu và một đường đi. Ví dụ chỉ xét việc gửi prompt người dùng tới API AI hoặc luồng tài khoản đăng nhập. Tách nhân viên khỏi khách hàng. Nếu dự án mới ở mức ý tưởng, chỉ chạy thử cục bộ bằng dữ liệu giả chưa chốt luồng mở beta, chỉ dùng cá nhân phi thương mại hoặc gồm nhiều luồng chưa tách, chọn Không."
+      "help": "Mỗi lượt chỉ nên xét một công việc cụ thể, ví dụ quản lý danh sách khách hàng, lưu hồ sơ nhân viên hoặc gửi yêu cầu qua AI. Nếu mới là ý tưởng, chỉ chạy thử trên máy bằng dữ liệu giả hoặc dùng riêng cá nhân không kinh doanh, chọn Không."
     },
     {
       "id": "S02",
       "step": 1,
       "group": "S",
-      "scopeLabel": "Phạm vi lượt và chủ thể",
-      "title": "Đang có sự cố an ninh mạng, lộ khóa truy cập hoặc dấu hiệu rò rỉ, vi phạm dữ liệu cá nhân liên quan đến hoạt động này?",
+      "scopeLabel": "Bối cảnh đơn vị",
+      "title": "Hiện tại, hoạt động này có dấu hiệu rò rỉ dữ liệu, lộ mật khẩu quản trị hoặc sự cố an ninh mạng không?",
       "when": true,
       "options": [
         {
@@ -807,19 +807,19 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Chỉ chọn tình trạng. Không nhập mô tả, khóa API hay dữ liệu mẫu. Tính cả trường hợp để công khai cơ sở dữ liệu, lộ khóa truy cập hoặc đưa nhầm dữ liệu thật của người dùng beta vào công cụ AI viết mã. Nếu có, kích hoạt xử lý sự cố ngay, không chờ kết quả đánh giá."
+      "help": "Chỉ chọn tình trạng, không nhập mật khẩu hay dữ liệu thật vào đây. Tính cả việc gửi nhầm danh sách khách ra ngoài, mở công khai thư mục lưu tệp, lộ khóa truy cập hoặc dán dữ liệu khách thật vào công cụ AI công cộng. Nếu đang có sự cố, hãy xử lý ngay mà không cần chờ xong khảo sát."
     },
     {
       "id": "S03",
       "step": 1,
       "group": "S",
-      "scopeLabel": "Phạm vi lượt và chủ thể",
-      "title": "Chủ thể nào đang hoặc sẽ trực tiếp đứng tên vận hành sản phẩm hoặc hoạt động này tại Việt Nam?",
+      "scopeLabel": "Bối cảnh đơn vị",
+      "title": "Đơn vị nào trực tiếp đứng tên vận hành hoạt động này tại Việt Nam?",
       "when": true,
       "options": [
         {
           "code": "ORG",
-          "label": "Doanh nghiệp trong nước hoặc tổ chức ngoài nhà nước đã thành lập hợp pháp tại Việt Nam"
+          "label": "Doanh nghiệp hoặc tổ chức ngoài nhà nước đã thành lập hợp pháp"
         },
         {
           "code": "HOUSEHOLD",
@@ -827,88 +827,88 @@
         },
         {
           "code": "INDIV",
-          "label": "Cá nhân hoặc nhóm cá nhân tại Việt Nam chưa thành lập doanh nghiệp, tổ chức hay hộ kinh doanh"
+          "label": "Cá nhân hoặc nhóm chưa đăng ký doanh nghiệp, tổ chức hay hộ kinh doanh"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xét chủ thể thực tế đứng tên tài khoản hạ tầng, tên miền, hợp đồng hoặc nhận trách nhiệm với người dùng. Nhóm 2–5 người làm chung bằng vibe coding chưa lập pháp nhân thì chọn Cá nhân hoặc nhóm chưa đăng ký pháp nhân và cần thống nhất người chịu trách nhiệm chính. Không suy tư cách doanh nghiệp từ tên sản phẩm."
+      "help": "Tính theo bên đứng tên hợp đồng, tài khoản phần mềm, tên miền hoặc trực tiếp giao dịch với khách hàng. Nhóm làm chung chưa lập công ty hay hộ kinh doanh thì chọn Cá nhân hoặc nhóm chưa đăng ký kinh doanh."
     },
     {
       "id": "S04",
       "step": 1,
       "group": "S",
-      "scopeLabel": "Phạm vi lượt và chủ thể",
-      "title": "Hoạt động này đang ở giai đoạn nào đối với người dùng thật?",
+      "scopeLabel": "Bối cảnh đơn vị",
+      "title": "Hoạt động này hiện đang ở giai đoạn nào?",
       "when": true,
       "options": [
         {
           "code": "LIVE",
-          "label": "Đã có người dùng thật (đang chạy beta mở, phát hành công khai hoặc đang xử lý dữ liệu thật của người ngoài nhóm phát triển, khách hàng hay nhân sự)"
+          "label": "Đang hoạt động (đã có khách hàng, người dùng hoặc nhân sự thật)"
         },
         {
           "code": "PRE_BETA",
-          "label": "Sắp mở beta cho người dùng thật (đã chốt luồng dữ liệu dự kiến, chuẩn bị đưa người dùng thật bên ngoài nhóm phát triển vào sử dụng)"
+          "label": "Đang chuẩn bị ra mắt (sắp khai trương website, mở ứng dụng hoặc chạy thử nghiệm, chưa có dữ liệu khách thật)"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Tính là Đã có người dùng thật ngay khi có người thử nghiệm beta bên ngoài hoặc người dùng miễn phí phát sinh dữ liệu thật. Với Sắp mở beta, trả lời các câu phía sau theo cấu hình và quy trình hiện đã sẵn sàng trước ngày mở beta."
+      "help": "Chỉ cần có khách hàng thật, người dùng thử bên ngoài hoặc nhân viên thật phát sinh dữ liệu là tính Đang hoạt động. Nếu đang xây dựng với dữ liệu mẫu để chuẩn bị chạy, chọn Đang chuẩn bị ra mắt và trả lời các câu sau theo những gì đã sẵn sàng trước ngày ra mắt."
     },
     {
       "id": "D01",
       "step": 2,
       "group": "D",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đơn vị, nhóm hoặc cá nhân vận hành có quyền quyết định đối với dữ liệu số hay quản lý dữ liệu theo yêu cầu của chủ sở hữu?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị giữ vai trò gì với nhóm dữ liệu số này?",
       "when": true,
       "options": [
         {
           "code": "OWNER",
-          "label": "Chỉ chủ sở hữu"
+          "label": "Chủ sở hữu dữ liệu"
         },
         {
           "code": "MANAGER",
-          "label": "Chỉ chủ quản"
+          "label": "Đơn vị quản lý, vận hành (chủ quản)"
         },
         {
           "code": "BOTH",
-          "label": "Cả hai"
+          "label": "Cả hai vai trò"
         },
         {
           "code": "NEITHER",
-          "label": "Không thuộc hai vai trò"
+          "label": "Không thuộc hai vai trò trên"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Theo Luật Dữ liệu, cả tổ chức và cá nhân đều có thể là chủ sở hữu (có quyền quyết định đối với dữ liệu của mình) hoặc chủ quản (xây dựng, vận hành, quản lý, khai thác theo yêu cầu của chủ sở hữu). Khác vai trò xử lý dữ liệu cá nhân."
+      "help": "Theo Luật Dữ liệu, cả tổ chức lẫn cá nhân đều có thể là chủ sở hữu (có quyền quyết định với dữ liệu của mình) hoặc chủ quản (xây dựng, quản lý, vận hành dữ liệu theo yêu cầu của chủ sở hữu). Vai trò này tách biệt với vai trò xử lý dữ liệu cá nhân ở Bước 3."
     },
     {
       "id": "D02",
       "step": 2,
       "group": "D",
-      "scopeLabel": "Luồng dữ liệu đang xét",
+      "scopeLabel": "Hoạt động đang xét",
       "title": "Nhóm dữ liệu này đã được phân loại theo mức độ quan trọng chưa?",
       "when": true,
       "options": [
         {
           "code": "CORE",
-          "label": "Đã xếp cốt lõi"
+          "label": "Đã xếp vào nhóm dữ liệu cốt lõi"
         },
         {
           "code": "IMPORTANT",
-          "label": "Đã xếp quan trọng, ngoài nhóm cốt lõi"
+          "label": "Đã xếp vào nhóm dữ liệu quan trọng (ngoài nhóm cốt lõi)"
         },
         {
           "code": "OTHER",
-          "label": "Đã đối chiếu và xếp dữ liệu khác"
+          "label": "Đã đối chiếu và xếp vào nhóm dữ liệu thông thường"
         },
         {
           "code": "UNSET",
@@ -919,14 +919,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Đối chiếu từng mục trong danh mục của Quyết định 20/2025/QĐ-TTg. Chọn cốt lõi nếu thuộc cả hai. Dữ liệu cá nhân nhạy cảm không tự động là dữ liệu cốt lõi."
+      "help": "Đối chiếu với Danh mục tại Quyết định 20/2025/QĐ-TTg. Nếu thuộc cả hai nhóm thì chọn cốt lõi. Phần lớn dữ liệu kinh doanh thường ngày của cửa hàng và doanh nghiệp vừa và nhỏ thuộc nhóm dữ liệu thông thường sau khi đối chiếu. Dữ liệu cá nhân nhạy cảm không tự động là dữ liệu cốt lõi."
     },
     {
       "id": "D03",
       "step": 2,
       "group": "D",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã có quy trình quản trị và đang kiểm tra chất lượng, tính toàn vẹn của dữ liệu?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị của tôi đã có quy trình quản lý và kiểm tra chất lượng dữ liệu chưa?",
       "when": [
         "ref",
         "hasDataRole"
@@ -945,14 +945,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Ví dụ quy định người được thay đổi dữ liệu và cách xử lý bản ghi sai."
+      "help": "Ví dụ: quy định ai được thêm, sửa hoặc xuất danh sách khách hàng và cách xử lý khi phát hiện thông tin nhập sai. Hộ kinh doanh nhỏ có thể dùng quy ước gọn phù hợp thực tế."
     },
     {
       "id": "D04",
       "step": 2,
       "group": "D",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã đánh giá rủi ro xử lý và triển khai biện pháp bảo vệ tương ứng?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị của tôi đã đánh giá rủi ro và áp dụng biện pháp bảo vệ nhóm dữ liệu này chưa?",
       "when": [
         "ref",
         "manages"
@@ -971,14 +971,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Kiểm tra sổ rủi ro và tình trạng thực hiện các biện pháp."
+      "help": "Ví dụ: đã liệt kê nguy cơ mất hoặc lộ dữ liệu (mất máy, nhân viên nghỉ việc còn giữ tệp, lộ mật khẩu) và đặt các biện pháp bảo vệ tương ứng."
     },
     {
       "id": "D05",
       "step": 2,
       "group": "D",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã có cách tiếp nhận và thực hiện yêu cầu thu hồi, xóa hoặc hủy dữ liệu?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị đã có cách tiếp nhận và xử lý yêu cầu thu hồi, xóa hoặc hủy dữ liệu chưa?",
       "when": [
         "ref",
         "manages"
@@ -997,14 +997,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Có bước kiểm tra nghĩa vụ phải lưu trước khi xóa."
+      "help": "Cần có kênh tiếp nhận rõ ràng và bước kiểm tra nghĩa vụ phải lưu giữ theo luật thuế, kế toán trước khi xóa."
     },
     {
       "id": "D06",
       "step": 2,
       "group": "D",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Có lưu dữ liệu từ Việt Nam ra ngoài nước, chuyển cho tổ chức hoặc cá nhân nước ngoài, hoặc xử lý trên nền tảng ngoài Việt Nam?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Nhóm dữ liệu này có được lưu trữ ngoài Việt Nam, chuyển cho bên ở nước ngoài hoặc xử lý trên nền tảng nước ngoài không?",
       "when": [
         "ref",
         "specialData"
@@ -1023,14 +1023,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xét cả ba trường hợp của Luật Dữ liệu. Chọn Có nếu có ít nhất một. Nếu chưa đủ thông tin để loại trừ cả ba, chọn Chưa rõ."
+      "help": "Chọn Có nếu có ít nhất một trong ba trường hợp trên. Nếu chưa đủ thông tin để loại trừ cả ba, chọn Chưa rõ."
     },
     {
       "id": "P01",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Nhóm dữ liệu này có thể xác định hoặc giúp xác định một người cụ thể?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Nhóm dữ liệu này có thể xác định hoặc giúp nhận diện một cá nhân cụ thể không?",
       "when": true,
       "options": [
         {
@@ -1046,14 +1046,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xét dữ liệu có thể liên kết lại, bản sao, email đăng nhập/OAuth, định danh tài khoản BaaS, nhật ký có IP/thiết bị, dữ liệu công cụ phân tích/ghi lại phiên và prompt hoặc kết quả suy luận AI. Thay tên bằng mã khi còn bảng đối chiếu chưa loại trừ khả năng nhận diện. Đánh giá riêng nội dung, tài khoản và nhật ký."
+      "help": "Gồm mọi thông tin nhận ra được một người thật: họ tên, số điện thoại, địa chỉ, email có tên, số CCCD, mã khách hàng gắn bảng danh bạ, lịch sử truy cập có IP hoặc nội dung khách gửi vào AI. Thay tên bằng mã nhưng vẫn còn bảng đối chiếu vẫn tính là nhận diện được."
     },
     {
       "id": "P02",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Ai quyết định mục đích, phương tiện và trực tiếp xử lý dữ liệu cá nhân?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị giữ vai trò gì khi xử lý nhóm dữ liệu cá nhân này?",
       "when": [
         "ref",
         "personal"
@@ -1061,15 +1061,15 @@
       "options": [
         {
           "code": "CTRL",
-          "label": "Chúng tôi quyết định và giao bên khác xử lý"
+          "label": "Đơn vị tự quyết định mục đích và giao bên khác xử lý"
         },
         {
           "code": "BOTH",
-          "label": "Chúng tôi quyết định và trực tiếp xử lý"
+          "label": "Đơn vị tự quyết định mục đích và trực tiếp xử lý"
         },
         {
           "code": "PROC",
-          "label": "Chỉ xử lý thay bên khác theo yêu cầu"
+          "label": "Chỉ xử lý thay cho bên khác theo hợp đồng"
         },
         {
           "code": "THIRD",
@@ -1080,14 +1080,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Đối chiếu công việc thực tế với hợp đồng. Nhóm làm sản phẩm quyết định tính năng và cấu trúc dữ liệu thường thuộc nhóm tự quyết định (BOTH hoặc CTRL). Mỗi lượt chỉ chọn một vai trò."
+      "help": "Cửa hàng, doanh nghiệp tự thu thập và dùng dữ liệu cho khách hàng hay nhân viên của mình thường tự quyết định và trực tiếp xử lý. Nếu chỉ làm gia công hoặc xử lý hộ khách hàng doanh nghiệp theo hợp đồng, chọn Chỉ xử lý thay bên khác."
     },
     {
       "id": "P03",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Hoạt động này có dữ liệu cá nhân nhạy cảm?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Hoạt động này có chứa dữ liệu cá nhân nhạy cảm không?",
       "when": [
         "ref",
         "personal"
@@ -1106,14 +1106,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Ví dụ sức khỏe, sinh trắc học, tài chính, định vị, theo dõi hành vi dùng dịch vụ trên mạng (gồm nhiều công cụ analytics/session replay cài sẵn trong template vibe coding). Xem đầy đủ Điều 4 NĐ 356. Lưu ý: trực tiếp xử lý dữ liệu nhạy cảm làm hộ kinh doanh và doanh nghiệp siêu nhỏ/nhỏ mất miễn trừ tại Điều 38 Luật 91."
+      "help": "Ví dụ: hồ sơ sức khỏe, thông tin tài chính/thẻ ngân hàng, sinh trắc học, định vị giao hàng hoặc dữ liệu theo dõi hành vi dùng dịch vụ trên mạng (như công cụ thống kê hành vi gắn trên website). Xem Điều 4 NĐ 356. Lưu ý: nếu trực tiếp xử lý dữ liệu nhạy cảm, hộ kinh doanh và doanh nghiệp nhỏ không còn hưởng miễn trừ Điều 38."
     },
     {
       "id": "P04",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã xác định mục đích cụ thể và giới hạn xử lý trong đúng phạm vi đó?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị đã xác định mục đích cụ thể và giới hạn việc xử lý trong đúng phạm vi đó chưa?",
       "when": [
         "ref",
         "personal"
@@ -1132,14 +1132,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Đối chiếu từng trường dữ liệu với mục đích, kể cả nhật ký, SDK đo lường và nội dung gửi sang nhà cung cấp AI/cloud."
+      "help": "Đối chiếu từng cột thông tin đang thu thập (kể cả lịch sử truy cập, công cụ đo lường hoặc nội dung gửi AI) để bảo đảm không thu thừa so với mục đích đã thông báo."
     },
     {
       "id": "P05",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã giới hạn người được truy cập, quy định cách xử lý và áp dụng biện pháp bảo mật cho dữ liệu nhạy cảm?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị đã giới hạn người được truy cập, quy định cách xử lý và đặt biện pháp bảo mật riêng cho dữ liệu nhạy cảm chưa?",
       "when": [
         "ref",
         "sensitive"
@@ -1158,14 +1158,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Chỉ chọn Có nếu đã làm cả ba."
+      "help": "Chỉ chọn Có khi đã làm đủ cả ba: giới hạn người xem, có quy trình xử lý và có biện pháp bảo mật."
     },
     {
       "id": "P06",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã có quy trình, biểu mẫu, người phụ trách và đã hướng dẫn cá nhân thực hiện quyền của họ?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị đã có cách tiếp nhận, người phụ trách và hướng dẫn để cá nhân thực hiện quyền xem, sửa hoặc xóa dữ liệu của họ chưa?",
       "when": [
         "ref",
         "controller"
@@ -1184,14 +1184,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Ví dụ người dùng biết email hoặc biểu mẫu gửi yêu cầu xem, chỉnh sửa, xóa tài khoản/dữ liệu và có người trong nhóm thực hiện được thật trên cơ sở dữ liệu và bản sao."
+      "help": "Ví dụ: khách hàng biết rõ email hoặc biểu mẫu để yêu cầu chỉnh sửa, xóa thông tin và có người trong đơn vị thực hiện được trên hệ thống cùng bản sao lưu."
     },
     {
       "id": "P07",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Trong hoạt động này có khâu thu thập dữ liệu cá nhân do bên vận hành quyết định?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Trong hoạt động này có khâu thu thập dữ liệu cá nhân do đơn vị quyết định không?",
       "when": [
         "ref",
         "controller"
@@ -1210,14 +1210,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Tính cả trường hợp thuê một bên khác hoặc dùng tiện ích đăng nhập/thu thập bên thứ ba theo yêu cầu."
+      "help": "Tính cả phiếu đăng ký giấy, biểu mẫu website, tin nhắn khách gửi, hoặc việc thuê bên khác và gắn nút đăng nhập bên thứ ba."
     },
     {
       "id": "P08",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Trước khi thu thập, bên vận hành dựa vào căn cứ nào?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Trước khi thu thập dữ liệu cá nhân, đơn vị dựa trên căn cứ nào?",
       "when": [
         "ref",
         "collects"
@@ -1225,29 +1225,29 @@
       "options": [
         {
           "code": "CONSENT",
-          "label": "Đã xin và nhận đồng ý trước khi thu thập"
+          "label": "Đã xin và nhận được sự đồng ý trước khi thu thập"
         },
         {
           "code": "OTHER",
-          "label": "Dựa vào trường hợp pháp luật không yêu cầu đồng ý"
+          "label": "Thuộc trường hợp pháp luật không yêu cầu xin đồng ý"
         },
         {
           "code": "NONE",
-          "label": "Chưa có đồng ý và chưa xác định căn cứ khác"
+          "label": "Chưa xin đồng ý và chưa xác định căn cứ khác"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Nếu mỗi mục đích có căn cứ khác nhau, đánh giá riêng. Việc có hợp đồng hoặc điều khoản sử dụng chung chưa đủ để tự xác nhận ngoại lệ."
+      "help": "Nếu mỗi mục đích có căn cứ khác nhau thì xét riêng từng lượt. Việc có điều khoản sử dụng chung trên website chưa tự chứng minh thuộc diện miễn xin đồng ý."
     },
     {
       "id": "P09",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Người dùng được biết loại dữ liệu, mục đích, bên kiểm soát, quyền và nghĩa vụ, rồi tự chọn riêng từng mục đích?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Người dùng có được thông báo rõ loại dữ liệu, mục đích, đơn vị xử lý, quyền nghĩa vụ và tự chọn đồng ý riêng cho từng mục đích không?",
       "when": [
         "ref",
         "consent"
@@ -1266,14 +1266,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Chọn Không nếu biểu mẫu (kể cả giao diện do AI sinh ra) có ô đánh dấu sẵn (checked), gộp đồng ý vào nút “Tiếp tục”, ép đồng ý việc khác, chỉ dẫn gây nhầm lẫn hoặc coi im lặng là đồng ý."
+      "help": "Chọn Không nếu biểu mẫu có ô đồng ý đánh dấu sẵn, gộp đồng ý nhận quảng cáo vào nút Tiếp tục, ép đồng ý mục đích khác hoặc coi sự im lặng là đồng ý."
     },
     {
       "id": "P10",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Có lưu bằng chứng kiểm chứng được ai đồng ý, khi nào và đồng ý nội dung gì?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị có lưu bằng chứng kiểm chứng được ai đã đồng ý, vào lúc nào và đồng ý nội dung gì không?",
       "when": [
         "ref",
         "consent"
@@ -1292,14 +1292,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Ví dụ bản ghi trong cơ sở dữ liệu gắn mã người dùng, dấu thời gian, phiên bản chính sách và thao tác xác nhận. Không tải lên đây."
+      "help": "Ví dụ: phiếu có chữ ký, email xác nhận hoặc bản ghi hệ thống lưu mã người dùng, ngày giờ, phiên bản chính sách và thao tác xác nhận."
     },
     {
       "id": "P11",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Khi xin đồng ý, đã thông báo rõ đây là dữ liệu nhạy cảm?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Khi xin đồng ý, đơn vị có thông báo rõ đây là dữ liệu cá nhân nhạy cảm không?",
       "when": [
         "all",
         [
@@ -1325,14 +1325,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Chọn Có nếu thông báo trước khi người dùng đồng ý nêu rõ dữ liệu thuộc loại nhạy cảm. Nếu chưa kiểm tra, chọn Chưa rõ."
+      "help": "Chọn Có nếu thông báo trước khi khách đồng ý nêu rõ dữ liệu thuộc nhóm nhạy cảm. Nếu chưa kiểm tra lại biểu mẫu, chọn Chưa rõ."
     },
     {
       "id": "P12",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã có thỏa thuận xử lý với bên giao dữ liệu trước khi nhận và chỉ xử lý trong phạm vi thỏa thuận?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị đã ký thỏa thuận xử lý với bên giao dữ liệu trước khi nhận và chỉ xử lý trong phạm vi đó chưa?",
       "when": [
         "ref",
         "processor"
@@ -1351,14 +1351,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Nếu đã nhận trước khi ký, chọn Không dù hiện đã ký."
+      "help": "Nếu đã nhận dữ liệu trước khi có thỏa thuận thì chọn Không, kể cả khi hiện giờ đã ký bổ sung."
     },
     {
       "id": "P13",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã xác định có chuyển giao dữ liệu cá nhân nhạy cảm theo Điều 7 NĐ 356 trong luồng này?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Hoạt động này có chuyển giao dữ liệu cá nhân nhạy cảm cho bên khác theo Điều 7 NĐ 356 không?",
       "when": [
         "ref",
         "sensitive"
@@ -1381,14 +1381,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Chuyển giao có thể diễn ra trong nước (lưu ý ngoại lệ cung cấp theo từng yêu cầu cụ thể của chính chủ thể dữ liệu tại khoản 6 Điều 7 NĐ 356 không phải chuyển giao). Nếu chỉ biết có dùng cloud mà chưa xác định được bản chất giao dịch, chọn Cần rà phạm vi. Nếu thiếu thông tin luồng thì chọn Chưa rõ."
+      "help": "Tính cả việc chuyển giao trong nước (ngoại trừ trường hợp cung cấp theo từng yêu cầu riêng của chính chủ thể dữ liệu tại khoản 6 Điều 7 NĐ 356). Nếu mới biết có dùng đám mây mà chưa rõ có phải chuyển giao không, chọn Cần rà phạm vi áp dụng."
     },
     {
       "id": "P14",
       "step": 3,
       "group": "P",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Khi chuyển giao đã áp dụng đủ biện pháp bảo mật vật lý cho thiết bị lưu và truyền, mã hóa, ẩn danh dữ liệu và các biện pháp bảo mật khác cần thiết?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Khi chuyển giao dữ liệu nhạy cảm, đơn vị đã áp dụng đủ bảo mật thiết bị lưu và truyền, mã hóa, ẩn danh và biện pháp bảo mật khác chưa?",
       "when": [
         "ref",
         "sensitiveTransfer"
@@ -1407,14 +1407,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Có đủ các nhóm mới chọn Có. Biết chắc thiếu một nhóm thì chọn Không. Nếu chưa xác minh, chọn Chưa rõ. Không gửi bằng chứng cho website."
+      "help": "Chỉ chọn Có khi đã áp dụng đủ các nhóm biện pháp. Biết chắc còn thiếu một nhóm chọn Không; chưa kiểm tra chọn Chưa rõ."
     },
     {
       "id": "E01",
       "step": 4,
       "group": "E",
-      "scopeLabel": "Toàn đơn vị / chủ thể",
-      "title": "Doanh nghiệp đã xác định thuộc nhóm nào theo hồ sơ pháp lý hiện tại?",
+      "scopeLabel": "Toàn đơn vị",
+      "title": "Doanh nghiệp thuộc nhóm quy mô nào theo hồ sơ pháp lý hiện tại?",
       "when": [
         "all",
         [
@@ -1429,29 +1429,29 @@
       "options": [
         {
           "code": "MICRO",
-          "label": "Siêu nhỏ"
+          "label": "Doanh nghiệp siêu nhỏ"
         },
         {
           "code": "SMALL",
-          "label": "Nhỏ hoặc khởi nghiệp đủ điều kiện, ngoài nhóm siêu nhỏ"
+          "label": "Doanh nghiệp nhỏ hoặc khởi nghiệp đủ điều kiện (ngoài nhóm siêu nhỏ)"
         },
         {
           "code": "OTHER",
-          "label": "Không thuộc các nhóm trên"
+          "label": "Doanh nghiệp vừa, lớn hoặc không thuộc hai nhóm trên"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Câu E01–E05 xét toàn doanh nghiệp. Không suy từ số nhân viên, tuổi công ty hay tên gọi startup. Nếu chưa xác nhận, chọn Chưa rõ."
+      "help": "Các câu từ E01 đến E05 tính trên toàn doanh nghiệp. Không tự đoán theo số nhân viên hay tuổi công ty; đối chiếu hồ sơ xác định doanh nghiệp siêu nhỏ, nhỏ hoặc khởi nghiệp. Nếu chưa kiểm tra, chọn Chưa rõ."
     },
     {
       "id": "E02",
       "step": 4,
       "group": "E",
-      "scopeLabel": "Toàn đơn vị / chủ thể",
-      "title": "Chủ thể vận hành có kinh doanh dịch vụ xử lý dữ liệu cá nhân thuộc danh mục tại Điều 21 NĐ 356?",
+      "scopeLabel": "Toàn đơn vị",
+      "title": "Đơn vị có kinh doanh dịch vụ xử lý dữ liệu cá nhân thuộc danh mục tại Điều 21 NĐ 356 không?",
       "when": [
         "ref",
         "personal"
@@ -1470,14 +1470,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Ví dụ có thể gồm vận hành phần mềm tự động xử lý dữ liệu thay khách hàng. Kiểm tra dịch vụ bán cho khách, không suy từ việc mình sử dụng phần mềm hay công cụ bên ngoài."
+      "help": "Xét dịch vụ đơn vị bán ra cho khách hàng (ví dụ cung cấp phần mềm tự động xử lý dữ liệu thay khách), không tính việc đơn vị tự mua phần mềm về dùng nội bộ."
     },
     {
       "id": "E03",
       "step": 4,
       "group": "E",
-      "scopeLabel": "Toàn đơn vị / chủ thể",
-      "title": "Trên toàn doanh nghiệp hoặc hộ kinh doanh có trực tiếp xử lý dữ liệu cá nhân nhạy cảm?",
+      "scopeLabel": "Toàn đơn vị",
+      "title": "Tính trên toàn doanh nghiệp hoặc hộ kinh doanh, đơn vị có trực tiếp xử lý dữ liệu cá nhân nhạy cảm không?",
       "when": [
         "all",
         [
@@ -1503,14 +1503,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Kể cả luồng khác như nhân sự, hồ sơ sức khỏe hoặc dữ liệu theo dõi hành vi dùng dịch vụ trên mạng. Nếu có, doanh nghiệp nhỏ/siêu nhỏ và hộ kinh doanh không được áp dụng miễn trừ Điều 38."
+      "help": "Tính cả các công việc khác ngoài lượt đang xét như hồ sơ sức khỏe nhân viên, bệnh án, thông tin tài chính hay công cụ theo dõi hành vi khách trên website. Nếu có, đơn vị không còn diện miễn trừ Điều 38."
     },
     {
       "id": "E04",
       "step": 4,
       "group": "E",
-      "scopeLabel": "Toàn đơn vị / chủ thể",
-      "title": "Tính từ khi bắt đầu hoạt động, doanh nghiệp hoặc hộ kinh doanh đã xử lý dữ liệu cá nhân của ít nhất 100.000 người khác nhau?",
+      "scopeLabel": "Toàn đơn vị",
+      "title": "Cộng dồn từ khi hoạt động đến nay, đơn vị đã xử lý dữ liệu cá nhân của ít nhất 100.000 người khác nhau chưa?",
       "when": [
         "all",
         [
@@ -1536,14 +1536,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Đếm chủ thể trên toàn đơn vị, không đếm lượt gọi, số bản ghi hay chỉ người dùng hiện tại."
+      "help": "Đếm số người khác nhau trên toàn đơn vị theo kết quả cộng dồn, không đếm số đơn hàng, số lượt truy cập hay chỉ khách hàng hiện tại."
     },
     {
       "id": "E05",
       "step": 4,
       "group": "E",
-      "scopeLabel": "Toàn đơn vị / chủ thể",
-      "title": "Trong thời gian được lựa chọn, doanh nghiệp đã chọn không thực hiện nhóm nghĩa vụ tại khoản 2 Điều 38?",
+      "scopeLabel": "Toàn đơn vị",
+      "title": "Trong thời gian được lựa chọn, doanh nghiệp nhỏ hoặc khởi nghiệp có chọn hưởng miễn trừ theo khoản 2 Điều 38 Luật 91 không?",
       "when": [
         "all",
         [
@@ -1578,14 +1578,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Gồm Điều 21, Điều 22 và khoản 2 Điều 33 của Luật 91. Nếu chưa xác nhận lựa chọn, chọn Chưa rõ."
+      "help": "Gồm miễn có điều kiện Điều 21, Điều 22 và khoản 2 Điều 33 Luật 91 trong thời hạn luật định. Nếu đơn vị chưa chốt lựa chọn này, chọn Chưa rõ."
     },
     {
       "id": "E06",
       "step": 4,
       "group": "E",
-      "scopeLabel": "Toàn đơn vị / chủ thể",
-      "title": "Tình trạng hồ sơ đánh giá tác động xử lý dữ liệu cá nhân của doanh nghiệp hoặc hộ kinh doanh là gì?",
+      "scopeLabel": "Toàn đơn vị",
+      "title": "Tình trạng hồ sơ đánh giá tác động xử lý dữ liệu cá nhân của đơn vị hiện ra sao?",
       "when": [
         "all",
         [
@@ -1610,29 +1610,29 @@
       "options": [
         {
           "code": "OLD",
-          "label": "Hồ sơ theo NĐ 13 đã được cơ quan chuyên trách tiếp nhận trước 01/01/2026 và bao phủ hoạt động này"
+          "label": "Đã có hồ sơ theo NĐ 13 được tiếp nhận trước 01/01/2026 và bao phủ hoạt động này"
         },
         {
           "code": "SENT",
-          "label": "Đã lập, giữ sẵn và gửi theo cơ chế từ 01/01/2026"
+          "label": "Đã lập, lưu sẵn và gửi theo quy định từ 01/01/2026"
         },
         {
           "code": "MISSING",
-          "label": "Chưa hoàn tất việc lập, giữ sẵn hoặc gửi"
+          "label": "Chưa hoàn tất việc lập, lưu sẵn hoặc gửi"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xét hồ sơ có bao phủ hoạt động này. Với giai đoạn sắp mở beta chưa chuẩn bị hồ sơ, chọn Chưa hoàn tất để nhận hướng dẫn chuẩn bị trước ra mắt. Gửi hồ sơ và được thẩm định đạt là hai việc khác nhau."
+      "help": "Xét hồ sơ có bao phủ hoạt động đang kiểm tra hay không. Nếu đang chuẩn bị ra mắt và chưa làm hồ sơ, chọn Chưa hoàn tất để nhận danh sách cần chuẩn bị sẵn trước ngày chạy. Đã gửi hồ sơ và được thẩm định đạt là hai bước khác nhau."
     },
     {
       "id": "E07",
       "step": 4,
       "group": "E",
-      "scopeLabel": "Toàn đơn vị / chủ thể",
-      "title": "Đã chỉ định bộ phận hoặc nhân sự đủ năng lực, hoặc thuê bên cung cấp dịch vụ bảo vệ dữ liệu cá nhân đủ điều kiện?",
+      "scopeLabel": "Toàn đơn vị",
+      "title": "Đơn vị của tôi đã bố trí người hoặc bộ phận phụ trách bảo vệ dữ liệu cá nhân (hoặc thuê đơn vị dịch vụ đủ điều kiện) chưa?",
       "when": [
         "all",
         [
@@ -1668,14 +1668,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Đối chiếu văn bản chỉ định, năng lực hoặc hợp đồng dịch vụ."
+      "help": "Đối chiếu văn bản phân công, năng lực nhân sự phụ trách hoặc hợp đồng thuê đơn vị bảo vệ dữ liệu cá nhân."
     },
     {
       "id": "C01",
       "step": 5,
       "group": "C",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Dữ liệu cá nhân của luồng này có được xử lý trên dịch vụ điện toán đám mây?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị của tôi có dùng dịch vụ đám mây (cloud) để lưu hoặc xử lý dữ liệu cá nhân trong hoạt động này không?",
       "when": [
         "ref",
         "personal"
@@ -1694,14 +1694,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xét cả nền tảng BaaS/PaaS/serverless, cơ sở dữ liệu đám mây, dịch vụ đăng nhập, lưu tệp, gửi email, nhật ký/đo lường trên cloud và bản sao lưu khi đã xác định kiến trúc."
+      "help": "Tính cả Google Drive, OneDrive, phần mềm bán hàng/CRM trực tuyến, dịch vụ gửi email, nền tảng BaaS/cloud, cơ sở dữ liệu đám mây và bản sao lưu trực tuyến."
     },
     {
       "id": "C02",
       "step": 5,
       "group": "C",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Dữ liệu cá nhân được mã hóa khi lưu, kể cả bản sao lưu trên cloud?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Dữ liệu cá nhân trên đám mây (kể cả bản sao lưu) có được mã hóa khi lưu trữ không?",
       "when": [
         "ref",
         "cloud"
@@ -1720,14 +1720,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Kiểm tra cả cơ sở dữ liệu chính, kho tệp và bản sao lưu/export."
+      "help": "Kiểm tra cả cơ sở dữ liệu chính, kho tệp đính kèm và các bản sao lưu hoặc tệp xuất ra."
     },
     {
       "id": "C03",
       "step": 5,
       "group": "C",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Dữ liệu cá nhân được mã hóa khi truyền qua các kết nối của dịch vụ cloud?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Dữ liệu cá nhân có được mã hóa khi truyền qua các kết nối dịch vụ đám mây không?",
       "when": [
         "ref",
         "cloud"
@@ -1746,14 +1746,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Kiểm tra HTTPS/TLS ở mọi chặng giữa trình duyệt, API, cơ sở dữ liệu, webhook và dịch vụ bên ngoài."
+      "help": "Kiểm tra kết nối HTTPS/TLS ở mọi chặng giữa trình duyệt, ứng dụng, cơ sở dữ liệu và các dịch vụ tích hợp."
     },
     {
       "id": "C04",
       "step": 5,
       "group": "C",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã phân quyền chặt chẽ và kiểm soát truy cập trái phép vào dữ liệu trên cloud?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị đã phân quyền chặt chẽ và kiểm soát truy cập trái phép vào dữ liệu trên đám mây chưa?",
       "when": [
         "ref",
         "cloud"
@@ -1772,14 +1772,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Với sản phẩm làm bằng vibe coding, kiểm tra thêm quyền theo hàng (RLS/security rules), khóa truy cập đặc quyền không lộ phía trình duyệt, thư mục lưu tệp không mở công khai và quản lý tài khoản quản trị trong nhóm nhỏ."
+      "help": "Kiểm tra chỉ người có nhiệm vụ mới mở được dữ liệu, thu hồi tài khoản khi nhân viên nghỉ việc và không để thư mục tệp mở công khai. Với nhóm làm phần mềm/BaaS, rà thêm quyền theo hàng (RLS/security rules) và khóa truy cập phía trình duyệt."
     },
     {
       "id": "C05",
       "step": 5,
       "group": "C",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đơn vị, hộ kinh doanh hoặc cá nhân vận hành là bên ký hợp đồng xử lý dữ liệu cá nhân với đơn vị cung cấp cloud?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị có phải bên đứng tên ký hợp đồng (hoặc chấp nhận điều khoản dịch vụ) với nhà cung cấp đám mây không?",
       "when": [
         "ref",
         "cloud"
@@ -1798,14 +1798,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xét hợp đồng liên quan đến xử lý dữ liệu, kể cả điều khoản điện tử (ToS/DPA trực tuyến) mà người sáng lập hoặc thành viên nhóm chấp nhận khi tạo tài khoản cloud/BaaS cho sản phẩm. Xác minh chủ thể đứng tên và từng mục đích. Nếu khách hàng chỉ định nền tảng hoặc dùng trung gian mà chưa rõ bên ký, chọn Chưa rõ."
+      "help": "Tính cả hợp đồng giấy lẫn điều khoản điện tử (ToS/DPA) khi mở tài khoản phần mềm hay đám mây cho đơn vị. Nếu dùng qua trung gian mà chưa rõ ai đứng tên, chọn Chưa rõ."
     },
     {
       "id": "C06",
       "step": 5,
       "group": "C",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã làm rõ luồng dữ liệu, vai trò, trách nhiệm và ghi yêu cầu bảo mật, kỹ thuật, tổ chức vào hợp đồng?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Hợp đồng với nhà cung cấp đám mây có ghi rõ luồng dữ liệu, vai trò trách nhiệm và yêu cầu bảo mật không?",
       "when": [
         "ref",
         "cloudSigner"
@@ -1824,14 +1824,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Đối chiếu cả các phụ lục (DPA). Đây chỉ là một phần nội dung cần rà soát."
+      "help": "Kiểm tra cả bản hợp đồng chính và phụ lục xử lý dữ liệu (DPA) đi kèm."
     },
     {
       "id": "C07",
       "step": 5,
       "group": "C",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Hợp đồng có nêu rõ việc chấp hành pháp luật Việt Nam về bảo vệ dữ liệu cá nhân?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Hợp đồng đám mây có nêu rõ việc chấp hành pháp luật Việt Nam về bảo vệ dữ liệu cá nhân không?",
       "when": [
         "ref",
         "cloudSigner"
@@ -1850,14 +1850,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xem bản đang áp dụng và phụ lục. Điều khoản mẫu của nền tảng cloud nước ngoài, điều khoản chọn luật chung hoặc tên quốc gia đặt máy chủ chưa tự trả lời câu hỏi này. Nếu thiếu, chọn Không; nếu chưa rõ cách hiểu, chọn Chưa rõ."
+      "help": "Điều khoản mẫu chung của dịch vụ đám mây nước ngoài hoặc tên quốc gia đặt máy chủ chưa tự trả lời câu này. Nếu hợp đồng không nêu, chọn Không; chưa chắc cách hiểu chọn Chưa rõ."
     },
     {
       "id": "C08",
       "step": 5,
       "group": "C",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã cung cấp thông tin về bộ phận hoặc nhân sự bảo vệ dữ liệu cá nhân theo yêu cầu liên quan đến hợp đồng cloud?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị đã cung cấp thông tin về người hoặc bộ phận bảo vệ dữ liệu cá nhân liên quan đến hợp đồng đám mây chưa?",
       "when": [
         "ref",
         "cloudSigner"
@@ -1876,14 +1876,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Kiểm tra hợp đồng, phụ lục, cấu hình đầu mối liên hệ trong tài khoản/DPA hoặc trao đổi có thể đối chiếu. Không nhập thông tin liên hệ. Không suy từ việc đã chỉ định người phụ trách ở E07 hay ngoại lệ ở HS04."
+      "help": "Kiểm tra hợp đồng, phụ lục, mục đầu mối liên hệ trong trang quản trị tài khoản hoặc email trao đổi có thể đối chiếu."
     },
     {
       "id": "C09",
       "step": 5,
       "group": "C",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Tình trạng thực hiện thủ tục hành chính về bảo vệ dữ liệu cá nhân liên quan tới hợp đồng cloud này?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Tình trạng thực hiện thủ tục hành chính về bảo vệ dữ liệu cá nhân gắn với hợp đồng đám mây này ra sao?",
       "when": [
         "ref",
         "cloudSigner"
@@ -1891,7 +1891,7 @@
       "options": [
         {
           "code": "DONE",
-          "label": "Đã xác định và thực hiện các thủ tục áp dụng"
+          "label": "Đã xác định và làm đủ các thủ tục áp dụng"
         },
         {
           "code": "MISSING",
@@ -1906,14 +1906,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Dựa vào đối chiếu của người phụ trách. Nếu chưa phát sinh thủ tục, chưa xác định được phạm vi hoặc có tranh luận, chọn Cần rà phạm vi. Nếu đơn thuần thiếu thông tin, chọn Chưa rõ."
+      "help": "Nếu chưa phát sinh thủ tục hoặc cần rà phạm vi riêng, chọn Cần rà phạm vi. Nếu chưa có thông tin để kiểm tra, chọn Chưa rõ."
     },
     {
       "id": "A01",
       "step": 5,
       "group": "A",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Có dùng hệ thống AI để xử lý nhóm dữ liệu này?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Hoạt động này có dùng công cụ AI để xử lý dữ liệu khách hàng hoặc nhân sự không?",
       "when": true,
       "options": [
         {
@@ -1929,14 +1929,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xét chính luồng dữ liệu người dùng này, gồm đầu vào/prompt, truy xuất RAG, huấn luyện hoặc kết quả suy luận. Chỉ dùng công cụ AI để viết mã nguồn (vibe coding) bằng dữ liệu giả không làm câu này là Có. Ngược lại, nếu sản phẩm gọi API AI xử lý dữ liệu người dùng hoặc bạn đang đánh giá luồng đưa dữ liệu thật của người dùng beta vào công cụ AI lập trình, chọn Có. Chưa biết cách dịch vụ dùng dữ liệu thì chọn Chưa rõ."
+      "help": "Chọn Có nếu đơn vị dùng AI tóm tắt hồ sơ, trả lời khách, chấm điểm, chạy API AI trên dữ liệu thật hoặc dán dữ liệu khách thật vào AI. Chỉ dùng AI để viết mã nguồn hoặc thử nghiệm bằng dữ liệu giả thì chọn Không."
     },
     {
       "id": "A02",
       "step": 5,
       "group": "A",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã phân loại rủi ro của việc xử lý dữ liệu cá nhân bằng AI để chọn biện pháp bảo vệ?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị đã đánh giá rủi ro khi dùng AI xử lý dữ liệu cá nhân để chọn biện pháp bảo vệ chưa?",
       "when": [
         "ref",
         "personalAI"
@@ -1955,14 +1955,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Cần xem rủi ro với cá nhân. Việc phân loại cả hệ thống theo Luật Trí tuệ nhân tạo là bước riêng."
+      "help": "Xét rủi ro lộ lọt hoặc ảnh hưởng trực tiếp tới cá nhân. Việc phân loại rủi ro cả hệ thống AI theo Luật Trí tuệ nhân tạo là bước riêng bên dưới."
     },
     {
       "id": "A03",
       "step": 5,
       "group": "A",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "AI có tự động xử lý dữ liệu cá nhân trong luồng này?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "AI có tự động xử lý dữ liệu cá nhân trong hoạt động này không?",
       "when": [
         "all",
         [
@@ -1988,14 +1988,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Ví dụ tự động phân tích nội dung, xếp hạng, chấm điểm hoặc tạo hồ sơ. Nếu chưa xác định, chọn Chưa rõ."
+      "help": "Ví dụ: tự động phân tích tin nhắn, chấm điểm hồ sơ, xếp hạng khách hàng hoặc tạo hồ sơ cá nhân hóa."
     },
     {
       "id": "A04",
       "step": 5,
       "group": "A",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã thông báo việc xử lý tự động, giải thích nguyên tắc và ảnh hưởng, đồng thời cho phép không tham gia?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị đã thông báo việc AI xử lý tự động, giải thích nguyên tắc ảnh hưởng và cho phép cá nhân từ chối tham gia chưa?",
       "when": [
         "ref",
         "autoAI"
@@ -2014,14 +2014,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Chọn Có khi có đủ ba yếu tố. Kiểm tra thử lựa chọn từ chối bằng dữ liệu giả."
+      "help": "Chỉ chọn Có khi đáp ứng đủ cả ba yếu tố: thông báo, giải thích ảnh hưởng và có lựa chọn không tham gia."
     },
     {
       "id": "A13",
       "step": 5,
       "group": "A",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã xác định kỳ đánh giá tuân thủ bảo vệ dữ liệu cá nhân hằng năm đối với hoạt động xử lý bằng hệ thống AI này chưa?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị đã xác định kỳ đánh giá tuân thủ bảo vệ dữ liệu cá nhân hằng năm cho hoạt động dùng AI này chưa?",
       "when": [
         "all",
         [
@@ -2036,29 +2036,29 @@
       "options": [
         {
           "code": "DUE",
-          "label": "Đã xác định có kỳ cần hoàn thành"
+          "label": "Đã đến kỳ cần hoàn thành đánh giá"
         },
         {
           "code": "FIRST",
-          "label": "Đã xác định chưa tới kỳ đầu"
+          "label": "Đã xác định chưa tới kỳ đầu tiên"
         },
         {
           "code": "CHECK",
-          "label": "Có vướng mắc về phạm vi hoặc mốc áp dụng"
+          "label": "Cần xem lại phạm vi hoặc mốc áp dụng"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Câu này chỉ hiện khi đã có người dùng thật (LIVE). Đối chiếu phạm vi, mốc bắt đầu và kỳ gần nhất với người phụ trách. Không tự tính từ ngày mua tài khoản, ngày dùng website hoặc năm dương lịch. Nếu chỉ thiếu thông tin, chọn Chưa rõ."
+      "help": "Câu này chỉ hiện khi hoạt động đã chạy trên dữ liệu thật. Đối chiếu mốc bắt đầu hoạt động AI để biết đã đến hạn kỳ đánh giá 01 năm chưa; nếu thiếu thông tin chọn Chưa rõ."
     },
     {
       "id": "A14",
       "step": 5,
       "group": "A",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Đã hoàn thành đánh giá tuân thủ cho kỳ cần kiểm tra, bao phủ luồng này?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Đơn vị đã hoàn thành đánh giá tuân thủ hằng năm cho kỳ cần kiểm tra này chưa?",
       "when": [
         "ref",
         "aiYearDue"
@@ -2077,14 +2077,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Chỉ lập lịch hoặc phân công thực hiện thì chưa hoàn thành. Kết quả đánh giá rủi ro khi dùng AI ở A02 không thay thế việc rà tuân thủ này."
+      "help": "Mới đặt lịch hoặc giao người làm thì chưa tính là hoàn thành. Bước đánh giá rủi ro ở A02 cũng không thay thế kỳ đánh giá tuân thủ hằng năm này."
     },
     {
       "id": "A05",
       "step": 5,
       "group": "A",
       "scopeLabel": "Hệ thống AI đang xét",
-      "title": "Chủ thể vận hành làm gì với hệ thống AI này?",
+      "title": "Đơn vị giữ vai trò nào đối với hệ thống AI này?",
       "when": [
         "in",
         "A01",
@@ -2093,11 +2093,11 @@
       "options": [
         {
           "code": "VENDOR",
-          "label": "Cung cấp hoặc đưa vào sử dụng dưới tên, thương hiệu của mình (kể cả cá nhân hoặc nhóm nhỏ đóng gói ứng dụng AI dùng API mô hình của bên thứ ba)"
+          "label": "Cung cấp hoặc phát hành dưới tên, thương hiệu của đơn vị (kể cả đóng gói sản phẩm gọi API bên thứ ba)"
         },
         {
           "code": "DEPLOY",
-          "label": "Triển khai hệ thống trong phạm vi kiểm soát để kinh doanh, cung cấp dịch vụ hoặc làm việc nghề nghiệp (không gồm sử dụng cá nhân phi thương mại)"
+          "label": "Triển khai hệ thống AI để kinh doanh, cung cấp dịch vụ hoặc phục vụ công việc chuyên môn"
         },
         {
           "code": "BOTH",
@@ -2105,21 +2105,21 @@
         },
         {
           "code": "USER",
-          "label": "Chỉ sử dụng kết quả hoặc tương tác, không cung cấp hay triển khai"
+          "label": "Chỉ dùng kết quả cuối cùng, không cung cấp hay triển khai"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Đối chiếu Điều 3 Luật 134. Chỉ mua quyền truy cập không đủ để xác định vai trò."
+      "help": "Đối chiếu Điều 3 Luật Trí tuệ nhân tạo 134. Đóng gói sản phẩm AI mang tên thương hiệu của mình (dù gọi API bên thứ ba) vẫn là bên cung cấp; đưa hệ thống AI vào kinh doanh hoặc phục vụ công việc chuyên môn là bên triển khai."
     },
     {
       "id": "A06",
       "step": 5,
       "group": "A",
       "scopeLabel": "Hệ thống AI đang xét",
-      "title": "Hệ thống AI bắt đầu hoạt động khi nào?",
+      "title": "Hệ thống AI này bắt đầu đưa vào hoạt động từ thời điểm nào?",
       "when": [
         "ref",
         "aiRegulatedRole"
@@ -2127,29 +2127,29 @@
       "options": [
         {
           "code": "OLD",
-          "label": "Trước 01/03/2026"
+          "label": "Trước ngày 01/03/2026"
         },
         {
           "code": "MID",
-          "label": "Từ 01/03 đến hết 14/08/2026"
+          "label": "Từ 01/03/2026 đến hết 14/08/2026"
         },
         {
           "code": "NEW",
-          "label": "Từ 15/08/2026 đến ngày đánh giá, hoặc chuẩn bị đưa vào sử dụng (mở beta)"
+          "label": "Từ 15/08/2026 đến nay, hoặc đang chuẩn bị ra mắt"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Mốc của chính hệ thống đang xét. Nếu thay đổi lớn và chưa xác định được phiên bản, chọn Chưa rõ."
+      "help": "Tính theo mốc của chính hệ thống AI đang xét. Nếu mới nâng cấp lớn mà chưa rõ mốc phiên bản, chọn Chưa rõ."
     },
     {
       "id": "A07",
       "step": 5,
       "group": "A",
       "scopeLabel": "Hệ thống AI đang xét",
-      "title": "Nhà cung cấp đã tự phân loại rủi ro của hệ thống trước khi đưa vào sử dụng?",
+      "title": "Bên cung cấp đã tự phân loại mức độ rủi ro của hệ thống AI trước khi đưa vào sử dụng chưa?",
       "when": [
         "ref",
         "aiVendor"
@@ -2168,14 +2168,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Kiểm tra kết quả phân loại và mốc đưa hệ thống vào sử dụng."
+      "help": "Kiểm tra tài liệu phân loại rủi ro và mốc đưa hệ thống vào sử dụng."
     },
     {
       "id": "A08",
       "step": 5,
       "group": "A",
       "scopeLabel": "Hệ thống AI đang xét",
-      "title": "Kết quả phân loại do nhà cung cấp xác định là gì?",
+      "title": "Mức độ rủi ro do bên cung cấp tự phân loại cho hệ thống AI là gì?",
       "when": [
         "ref",
         "aiClassified"
@@ -2183,29 +2183,29 @@
       "options": [
         {
           "code": "HIGH",
-          "label": "Cao"
+          "label": "Rủi ro cao"
         },
         {
           "code": "MED",
-          "label": "Trung bình"
+          "label": "Rủi ro trung bình"
         },
         {
           "code": "LOW",
-          "label": "Thấp"
+          "label": "Rủi ro thấp"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Đây là thông tin tự khai. Hệ thống không tự phân loại thay nhà cung cấp (đối chiếu tiêu chí rủi ro trung bình tại Điều 9 NĐ 142 và hồ sơ phân loại tại Điều 12 NĐ 142)."
+      "help": "Đây là mức đơn vị tự khai sau khi đối chiếu Điều 9 và Điều 12 NĐ 142; công cụ không tự chấm mức rủi ro thay."
     },
     {
       "id": "A09",
       "step": 5,
       "group": "A",
       "scopeLabel": "Hệ thống AI đang xét",
-      "title": "Khi đối chiếu Phụ lục Quyết định 33, hệ thống có khớp mô tả nào không?",
+      "title": "Khi đối chiếu Phụ lục Quyết định 33/2026/QĐ-TTg, hệ thống AI có khớp mô tả nào không?",
       "when": [
         "ref",
         "aiRegulatedRole"
@@ -2217,25 +2217,25 @@
         },
         {
           "code": "EXCLUSION",
-          "label": "Có dấu hiệu khớp nhưng có thể thuộc trường hợp loại trừ"
+          "label": "Có dấu hiệu khớp nhưng có thể thuộc diện loại trừ"
         },
         {
           "code": "NO",
-          "label": "Đã đối chiếu và không thấy mục phù hợp"
+          "label": "Đã đối chiếu và không khớp mục nào"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Mở danh mục chính thức, xét mục đích và cách vận hành. Nếu có thể thuộc khoản 2 Điều 8 NĐ 142, chuyển rà soát. Không suy từ tên sản phẩm."
+      "help": "Đối chiếu trực tiếp mục đích và cách hoạt động thực tế của hệ thống AI với danh mục chính thức, không đoán theo tên gọi."
     },
     {
       "id": "A10",
       "step": 5,
       "group": "A",
       "scopeLabel": "Hệ thống AI đang xét",
-      "title": "Nhà cung cấp đã thông báo kết quả phân loại cho Bộ Khoa học và Công nghệ trước khi đưa vào sử dụng?",
+      "title": "Bên cung cấp đã thông báo kết quả phân loại rủi ro tới Bộ Khoa học và Công nghệ trước khi đưa vào sử dụng chưa?",
       "when": [
         "ref",
         "aiNotify"
@@ -2254,14 +2254,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xem xác nhận từ kênh tiếp nhận hợp lệ tại thời điểm thực hiện. Đối chiếu riêng chuyển tiếp."
+      "help": "Kiểm tra xác nhận tiếp nhận từ kênh chính thức tại thời điểm thực hiện."
     },
     {
       "id": "A11",
       "step": 5,
       "group": "A",
       "scopeLabel": "Hệ thống AI đang xét",
-      "title": "Việc sửa đổi hoặc tích hợp của bên triển khai có làm phát sinh rủi ro mới hoặc cao hơn so với công bố ban đầu?",
+      "title": "Việc chỉnh sửa hoặc tích hợp thêm của đơn vị triển khai có làm phát sinh rủi ro mới hoặc cao hơn công bố ban đầu không?",
       "when": [
         "ref",
         "aiDeployer"
@@ -2280,14 +2280,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xét cả thay đổi mục đích sử dụng hoặc chức năng."
+      "help": "Tính cả trường hợp thay đổi mục đích sử dụng hoặc mở rộng tính năng chính của hệ thống AI."
     },
     {
       "id": "A12",
       "step": 5,
       "group": "A",
       "scopeLabel": "Hệ thống AI đang xét",
-      "title": "Đã phối hợp với nhà cung cấp để rà soát và phân loại lại?",
+      "title": "Đơn vị đã phối hợp với bên cung cấp để rà soát và phân loại lại rủi ro chưa?",
       "when": [
         "all",
         [
@@ -2314,14 +2314,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Kiểm tra hồ sơ trước và sau khi thay đổi."
+      "help": "Kiểm tra tài liệu trao đổi và kết quả phân loại trước, sau khi thay đổi."
     },
     {
       "id": "X01",
       "step": 6,
       "group": "X",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Dữ liệu cá nhân được chuyển đến nơi lưu trữ nào?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Dữ liệu cá nhân của hoạt động này được lưu trữ ở đâu?",
       "when": [
         "ref",
         "personal"
@@ -2329,29 +2329,29 @@
       "options": [
         {
           "code": "ABROAD",
-          "label": "Dữ liệu đang lưu tại Việt Nam được chuyển tới nơi lưu ngoài Việt Nam (ví dụ BaaS/cloud chọn vùng Singapore, Mỹ, châu Âu), kể cả khi đồng thời dùng cloud nước ngoài"
+          "label": "Chuyển từ Việt Nam sang lưu tại máy chủ nước ngoài (như Singapore, Mỹ, châu Âu)"
         },
         {
           "code": "FZONE",
-          "label": "Có chuyển giao dữ liệu thu thập, lưu ở Việt Nam lên cloud của nhà cung cấp ở nước ngoài, kể cả khi vùng lưu tại Việt Nam, ngoài trường hợp trên"
+          "label": "Đưa dữ liệu tại Việt Nam lên dịch vụ đám mây của nhà cung cấp nước ngoài (kể cả khi vùng lưu đặt tại Việt Nam)"
         },
         {
           "code": "NO",
-          "label": "Đã loại trừ cả hai"
+          "label": "Chỉ lưu hoàn toàn trong nước, đã loại trừ cả hai trường hợp trên"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xác minh nơi lưu ban đầu, máy chủ đích, bản sao và pháp nhân cung cấp cloud cho từng đường lưu trữ. Nếu chỉ biết thương hiệu, chọn Chưa rõ."
+      "help": "Kiểm tra nơi đặt máy chủ thực tế của phần mềm, cơ sở dữ liệu, bản sao lưu và nhà cung cấp đám mây. Nếu chỉ biết tên phần mềm mà chưa biết máy chủ đặt ở nước nào, chọn Chưa rõ."
     },
     {
       "id": "X02",
       "step": 6,
       "group": "X",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Từ Việt Nam, bên vận hành có chuyển dữ liệu cá nhân cho tổ chức hoặc cá nhân ở nước ngoài?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Từ Việt Nam, đơn vị có chuyển dữ liệu cá nhân cho tổ chức hoặc cá nhân ở nước ngoài không?",
       "when": [
         "ref",
         "personal"
@@ -2370,14 +2370,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Rà bên nhận, dịch vụ email giao dịch/xác thực, hỗ trợ kỹ thuật, công cụ đo lường và bên xử lý phụ ngoài nước. Nếu chỉ biết có thể truy cập mà chưa xác định thực tế chuyển, chọn Chưa rõ."
+      "help": "Kiểm tra đối tác nước ngoài, dịch vụ gửi email xác thực, đội hỗ trợ kỹ thuật, công cụ đo lường hoặc nhà thầu phụ ở nước ngoài."
     },
     {
       "id": "X03",
       "step": 6,
       "group": "X",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Dữ liệu cá nhân thu thập tại Việt Nam có được đưa lên nền tảng ngoài Việt Nam để xử lý?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Dữ liệu cá nhân thu thập tại Việt Nam có được đưa lên nền tảng đặt ở nước ngoài để xử lý không?",
       "when": [
         "ref",
         "personal"
@@ -2396,14 +2396,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Ví dụ gọi API AI/LLM hoặc công cụ phân tích có máy chủ xử lý ngoài Việt Nam, kể cả khi nhà cung cấp nêu không lưu prompt lâu dài."
+      "help": "Ví dụ: gọi công cụ AI, phần mềm phân tích hoặc dịch vụ xử lý có máy chủ đặt ngoài Việt Nam, kể cả khi nhà cung cấp nói không lưu dữ liệu lâu dài."
     },
     {
       "id": "X04",
       "step": 6,
       "group": "X",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Toàn bộ hoạt động chuyển đang xét chỉ là lưu trên cloud dữ liệu của chính người lao động thuộc cơ quan, tổ chức?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Toàn bộ việc chuyển dữ liệu này có chỉ để lưu trên đám mây hồ sơ người lao động của chính tổ chức không?",
       "when": [
         "all",
         [
@@ -2433,14 +2433,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Chỉ hiện với S03=ORG (điểm b khoản 6 Điều 20 ghi “cơ quan, tổ chức”). Chỉ chọn Có khi toàn bộ luồng chỉ lưu dữ liệu người lao động của chính đơn vị. Tách việc tạo tài khoản, ghi nhật ký, ký điện tử, gửi thư, ứng viên, người góp vốn không có quan hệ lao động và xử lý bằng AI."
+      "help": "Ngoại lệ điểm b khoản 6 Điều 20 Luật 91 chỉ áp dụng cho cơ quan, tổ chức. Chỉ chọn Có nếu toàn bộ luồng chỉ lưu dữ liệu nhân viên có quan hệ lao động, tách riêng khách hàng, ứng viên, nhật ký hay xử lý bằng AI."
     },
     {
       "id": "X05",
       "step": 6,
       "group": "X",
-      "scopeLabel": "Luồng dữ liệu đang xét",
-      "title": "Có dấu hiệu thuộc ngoại lệ khác đối với đánh giá tác động chuyển xuyên biên giới?",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Hoạt động chuyển dữ liệu ra nước ngoài này có dấu hiệu thuộc trường hợp miễn trừ khác không?",
       "when": [
         "all",
         [
@@ -2469,14 +2469,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Kiểm tra khoản 6 Điều 20 Luật 91 và khoản 3 Điều 17 NĐ 356. Ví dụ cá nhân tự chuyển, báo chí, công khai theo luật, khẩn cấp, nhân sự xuyên biên giới theo quy định, một số hợp đồng, thủ tục quốc tế hoặc trường hợp hộ kinh doanh muốn đối chiếu điểm b khoản 6 Điều 20. Nếu chỉ nghi ngờ, chọn Có để rà soát."
+      "help": "Đối chiếu khoản 6 Điều 20 Luật 91 và khoản 3 Điều 17 NĐ 356 (như cá nhân tự chuyển, công khai theo luật, tình huống khẩn cấp, nhân sự xuyên biên giới theo quy định). Nếu nghi ngờ thuộc diện ngoại lệ, chọn Có để chuyển sang mục xem xét riêng."
     },
     {
       "id": "X06",
       "step": 6,
       "group": "X",
-      "scopeLabel": "Toàn đơn vị / chủ thể",
-      "title": "Tình trạng hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới là gì?",
+      "scopeLabel": "Toàn đơn vị",
+      "title": "Tình trạng hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới của đơn vị hiện ra sao?",
       "when": [
         "all",
         [
@@ -2501,29 +2501,29 @@
       "options": [
         {
           "code": "OLD",
-          "label": "Hồ sơ theo NĐ 13 đã được cơ quan chuyên trách tiếp nhận trước 01/01/2026 và bao phủ hoạt động này"
+          "label": "Đã có hồ sơ theo NĐ 13 được tiếp nhận trước 01/01/2026 và bao phủ hoạt động này"
         },
         {
           "code": "SENT",
-          "label": "Đã lập, giữ sẵn và gửi theo cơ chế từ 01/01/2026"
+          "label": "Đã lập, lưu sẵn và gửi theo quy định từ 01/01/2026"
         },
         {
           "code": "MISSING",
-          "label": "Chưa hoàn tất việc lập, giữ sẵn hoặc gửi"
+          "label": "Chưa hoàn tất việc lập, lưu sẵn hoặc gửi"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xét hồ sơ chuyển của chủ thể (áp dụng cho cả doanh nghiệp, hộ kinh doanh và cá nhân), riêng với hồ sơ xử lý. Với giai đoạn sắp mở beta chưa chuẩn bị, chọn Chưa hoàn tất để nhận hướng dẫn chuẩn bị trước ra mắt. Chọn Chưa rõ nếu không biết hồ sơ cũ bao phủ luồng này hay chưa."
+      "help": "Hồ sơ này áp dụng cho cả doanh nghiệp, hộ kinh doanh lẫn cá nhân và tách riêng với hồ sơ xử lý ở Bước 4. Nếu đang chuẩn bị ra mắt và chưa lập, chọn Chưa hoàn tất để nhận hướng dẫn chuẩn bị trước ngày chạy."
     },
     {
       "id": "X07",
       "step": 6,
       "group": "X",
-      "scopeLabel": "Toàn đơn vị / chủ thể",
-      "title": "Nội dung của ít nhất một hồ sơ đã gửi có thay đổi hoặc xuất hiện sự kiện phải cập nhật?",
+      "scopeLabel": "Toàn đơn vị",
+      "title": "Nội dung trong các hồ sơ đã gửi có thay đổi hoặc phát sinh sự kiện phải cập nhật không?",
       "when": [
         "ref",
         "anyFile"
@@ -2542,14 +2542,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Ví dụ đổi nhà cung cấp cloud/AI, đổi đơn vị bảo vệ dữ liệu, tổ chức lại hoặc thay đổi ngành, nghề, dịch vụ đã đăng ký liên quan. Xét cả các thay đổi khác trong hồ sơ."
+      "help": "Ví dụ: đổi nhà cung cấp phần mềm/đám mây/AI, thay người phụ trách bảo vệ dữ liệu, đổi loại dữ liệu hoặc tổ chức lại đơn vị."
     },
     {
       "id": "N01",
       "step": 7,
       "group": "N",
-      "scopeLabel": "Dịch vụ đang cung cấp tại Việt Nam",
-      "title": "Sản phẩm hoặc hoạt động này có cung cấp cho người dùng tại Việt Nam dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng?",
+      "scopeLabel": "Dịch vụ trực tuyến tại Việt Nam",
+      "title": "Đơn vị có cung cấp website, ứng dụng hoặc dịch vụ trực tuyến cho người dùng tại Việt Nam không?",
       "when": true,
       "options": [
         {
@@ -2565,14 +2565,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xét vai trò bên cung cấp dịch vụ đang rà soát (gồm web app, ứng dụng di động, SaaS, công cụ trực tuyến sắp mở beta hoặc đã có người dùng tại Việt Nam). Chỉ mua cloud để dùng nội bộ chưa đủ để chọn Có. Nếu chưa phân định, chọn Chưa rõ."
+      "help": "Tính cả website bán hàng, ứng dụng di động, phần mềm trực tuyến đang hoạt động hoặc đang chuẩn bị ra mắt cho người dùng tại Việt Nam. Chỉ mua phần mềm về dùng nội bộ chọn Không."
     },
     {
       "id": "N02",
       "step": 7,
       "group": "N",
-      "scopeLabel": "Dịch vụ đang cung cấp tại Việt Nam",
-      "title": "Đã có phương án ứng cứu khẩn cấp cho dịch vụ khi gặp sự cố an ninh mạng?",
+      "scopeLabel": "Dịch vụ trực tuyến tại Việt Nam",
+      "title": "Đơn vị của tôi đã có phương án ứng cứu khẩn cấp khi dịch vụ gặp sự cố an ninh mạng chưa?",
       "when": [
         "ref",
         "enterpriseProvider"
@@ -2591,14 +2591,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xem phương án thực tế, đầu mối và kênh báo cáo. Chỉ hiện với S03=ORG."
+      "help": "Kiểm tra phương án xử lý thực tế, người phụ trách và kênh liên hệ báo cáo sự cố."
     },
     {
       "id": "N03",
       "step": 7,
       "group": "N",
-      "scopeLabel": "Dịch vụ đang cung cấp tại Việt Nam",
-      "title": "Đã cảnh báo người dùng về rủi ro và hướng dẫn biện pháp phòng ngừa khi sử dụng dịch vụ?",
+      "scopeLabel": "Dịch vụ trực tuyến tại Việt Nam",
+      "title": "Đơn vị đã cảnh báo người dùng về rủi ro và hướng dẫn cách phòng ngừa an toàn khi dùng dịch vụ chưa?",
       "when": [
         "ref",
         "enterpriseProvider"
@@ -2617,14 +2617,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Kiểm tra thông báo cảnh báo rủi ro an ninh mạng và hướng dẫn phòng ngừa đang công khai cho người sử dụng dịch vụ."
+      "help": "Kiểm tra xem đơn vị có thông báo nhắc khách đề phòng lừa đảo, bảo vệ mật khẩu và cảnh báo rủi ro an ninh mạng hay không."
     },
     {
       "id": "N04",
       "step": 7,
       "group": "N",
-      "scopeLabel": "Dịch vụ đang cung cấp tại Việt Nam",
-      "title": "Dịch vụ xử lý nhóm dữ liệu nào của người dùng tại Việt Nam trong khoản 1 Điều 19 NĐ 333?",
+      "scopeLabel": "Dịch vụ trực tuyến tại Việt Nam",
+      "title": "Dịch vụ đang xử lý nhóm thông tin nào của người dùng tại Việt Nam theo khoản 1 Điều 19 NĐ 333?",
       "when": [
         "ref",
         "enterpriseProvider"
@@ -2632,11 +2632,11 @@
       "options": [
         {
           "code": "ALL",
-          "label": "Đầy đủ nhóm và trường nêu trong quy định"
+          "label": "Có đầy đủ các nhóm thông tin trong quy định"
         },
         {
           "code": "PART",
-          "label": "Chỉ một phần danh mục"
+          "label": "Chỉ có một phần danh mục"
         },
         {
           "code": "NONE",
@@ -2644,21 +2644,21 @@
         },
         {
           "code": "REL",
-          "label": "Chỉ có dữ liệu quan hệ hoặc trường hợp chưa khớp danh mục"
+          "label": "Chỉ có dữ liệu mối quan hệ hoặc trường hợp chưa rõ khớp danh mục"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Đối chiếu thông tin cá nhân và dữ liệu do người dùng tạo như tên tài khoản, thời gian dùng, thẻ tín dụng, email, IP đăng nhập và đăng xuất gần nhất, số điện thoại đăng ký. Xét cả dịch vụ, ngoài luồng riêng tại P01."
+      "help": "Đối chiếu danh mục thông tin người dùng như tên tài khoản, thời gian sử dụng, thẻ thanh toán, email, địa chỉ IP đăng nhập gần nhất, số điện thoại đăng ký trên toàn dịch vụ."
     },
     {
       "id": "N05",
       "step": 7,
       "group": "N",
-      "scopeLabel": "Dịch vụ đang cung cấp tại Việt Nam",
-      "title": "Các dữ liệu đã xác định trong danh mục có được lưu tại Việt Nam và có thể truy xuất kịp thời?",
+      "scopeLabel": "Dịch vụ trực tuyến tại Việt Nam",
+      "title": "Các dữ liệu thuộc danh mục nêu trên có được lưu trữ tại Việt Nam và truy xuất kịp thời khi cần không?",
       "when": [
         "ref",
         "localData"
@@ -2677,14 +2677,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Đối chiếu sơ đồ lưu trữ và thử truy xuất. Không suy từ nơi đặt trụ sở nhà cung cấp."
+      "help": "Kiểm tra trực tiếp vị trí máy chủ lưu trữ và khả năng xuất dữ liệu, không đoán theo trụ sở nhà cung cấp."
     },
     {
       "id": "N06",
       "step": 7,
       "group": "N",
-      "scopeLabel": "Dịch vụ đang cung cấp tại Việt Nam",
-      "title": "Đã phối hợp với lực lượng chuyên trách thuộc Bộ Công an để xác nhận các loại dữ liệu thực tế đang xử lý?",
+      "scopeLabel": "Dịch vụ trực tuyến tại Việt Nam",
+      "title": "Đơn vị đã phối hợp với lực lượng chuyên trách Bộ Công an để xác nhận các loại dữ liệu thực tế đang xử lý chưa?",
       "when": [
         "all",
         [
@@ -2711,14 +2711,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Không tự thu thêm dữ liệu để lấp đầy danh mục."
+      "help": "Không cần tự thu thập thêm dữ liệu mới chỉ để khớp đủ danh mục."
     },
     {
       "id": "N07",
       "step": 7,
       "group": "N",
-      "scopeLabel": "Dịch vụ đang cung cấp tại Việt Nam",
-      "title": "Đã thiết lập cơ chế lưu ít nhất 12 tháng cho loại nhật ký phục vụ điều tra, xử lý vi phạm thuộc điểm b khoản 2 Điều 25 Luật An ninh mạng?",
+      "scopeLabel": "Dịch vụ trực tuyến tại Việt Nam",
+      "title": "Đơn vị đã cài đặt lưu ít nhất 12 tháng cho nhật ký hệ thống phục vụ xác minh, điều tra an ninh mạng chưa?",
       "when": [
         "ref",
         "enterpriseProvider"
@@ -2737,14 +2737,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Chỉ xét nhật ký thuộc diện của dịch vụ, không áp cho tất cả log. Đối chiếu thời gian lưu và cơ chế lưu trữ thay thế. Nếu chưa phân định được loại nhật ký, chọn Chưa rõ."
+      "help": "Chỉ áp dụng cho loại nhật ký phục vụ điều tra vi phạm an ninh mạng theo điểm b khoản 2 Điều 25 Luật An ninh mạng, không áp chung cho mọi nhật ký kỹ thuật."
     },
     {
       "id": "N08",
       "step": 7,
       "group": "N",
-      "scopeLabel": "Dịch vụ đang cung cấp tại Việt Nam",
-      "title": "Đã kiểm tra được việc lưu thực tế đối với loại nhật ký này chưa?",
+      "scopeLabel": "Dịch vụ trực tuyến tại Việt Nam",
+      "title": "Đơn vị đã kiểm tra lịch sử lưu trữ thực tế của loại nhật ký này chưa?",
       "when": [
         "all",
         [
@@ -2767,21 +2767,21 @@
         },
         {
           "code": "EARLY",
-          "label": "Hệ thống mới, chưa thể quan sát đủ 12 tháng"
+          "label": "Hệ thống mới chạy, chưa đủ 12 tháng để kiểm tra"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Chỉ hiện khi S04=LIVE. Kiểm tra toàn bộ nơi lưu hợp lệ. Nếu hệ thống mới và đã có bằng chứng mất sớm, chọn Đã phát hiện thiếu. Thiếu chứng cứ thì chọn Chưa rõ."
+      "help": "Kiểm tra toàn bộ nơi lưu hợp lệ. Nếu hệ thống mới chạy chưa đủ 12 tháng nhưng đã thấy bị xóa sớm, chọn Đã phát hiện thiếu."
     },
     {
       "id": "H01",
       "step": 7,
       "group": "H",
-      "scopeLabel": "Hệ thống thông tin tại Việt Nam",
-      "title": "Hệ thống thông tin đặt tại Việt Nam có phục vụ ứng dụng CNTT trong hoạt động cơ quan, tổ chức nhà nước hoặc cung cấp dịch vụ trực tuyến phục vụ người dân, doanh nghiệp?",
+      "scopeLabel": "Hệ thống đặt tại Việt Nam",
+      "title": "Đơn vị có hệ thống thông tin đặt tại Việt Nam phục vụ cơ quan nhà nước hoặc cung cấp dịch vụ trực tuyến cho khách hàng không?",
       "when": true,
       "options": [
         {
@@ -2797,14 +2797,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xét đúng hệ thống của hoạt động này theo Điều 2 NĐ 331 (lưu ý Điều 3 khoản 5 NĐ 331 định nghĩa dịch vụ trực tuyến do doanh nghiệp hoặc cơ quan nhà nước cung cấp). Nếu sản phẩm chỉ chạy hoàn toàn trên nền tảng cloud/PaaS đặt máy chủ ngoài Việt Nam (chưa có hệ thống đặt tại Việt Nam), chọn Không. Trường hợp chỉ dùng dịch vụ bên khác tại Việt Nam hoặc chưa xác định địa điểm, chọn Chưa rõ nếu chưa đủ căn cứ."
+      "help": "Nếu toàn bộ website hay ứng dụng chỉ chạy trên máy chủ đám mây đặt ở nước ngoài (không đặt máy chủ hay hệ thống riêng tại Việt Nam), chọn Không. Nếu chưa rõ vị trí máy chủ, chọn Chưa rõ."
     },
     {
       "id": "H02",
       "step": 7,
       "group": "H",
-      "scopeLabel": "Hệ thống thông tin tại Việt Nam",
-      "title": "Doanh nghiệp giữ vai trò nào với hệ thống này?",
+      "scopeLabel": "Hệ thống đặt tại Việt Nam",
+      "title": "Doanh nghiệp giữ vai trò gì đối với hệ thống thông tin đặt tại Việt Nam này?",
       "when": [
         "ref",
         "systemOrg"
@@ -2812,7 +2812,7 @@
       "options": [
         {
           "code": "OWNER",
-          "label": "Chủ quản"
+          "label": "Chủ quản hệ thống"
         },
         {
           "code": "OP",
@@ -2820,7 +2820,7 @@
         },
         {
           "code": "BOTH",
-          "label": "Cả hai"
+          "label": "Cả hai vai trò"
         },
         {
           "code": "OTHER",
@@ -2831,14 +2831,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Chỉ hiện với S03=ORG (hộ kinh doanh và cá nhân có H01=Y chuyển trực tiếp sang rà riêng HT03). Đối chiếu quyết định đầu tư, thẩm quyền quản lý và thỏa thuận vận hành. Vai trò chủ quản hệ thống khác với chủ quản dữ liệu."
+      "help": "Đối chiếu quyết định đầu tư, quyền quản lý và thỏa thuận vận hành. Chủ quản hệ thống khác với chủ quản dữ liệu ở Bước 2."
     },
     {
       "id": "H03",
       "step": 7,
       "group": "H",
-      "scopeLabel": "Hệ thống thông tin tại Việt Nam",
-      "title": "Đã bố trí bộ phận hoặc nhân sự chuyên trách về an ninh mạng phù hợp với cấp độ hệ thống?",
+      "scopeLabel": "Hệ thống đặt tại Việt Nam",
+      "title": "Đơn vị của tôi đã bố trí người hoặc bộ phận phụ trách an ninh mạng phù hợp với cấp độ hệ thống chưa?",
       "when": [
         "ref",
         "systemOwner"
@@ -2857,14 +2857,14 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Kiểm tra quyết định giao việc. Nếu chưa xác định được cấp độ để so sánh, chọn Chưa rõ."
+      "help": "Kiểm tra phân công nhân sự phụ trách. Nếu chưa xác định cấp độ hệ thống để đối chiếu, chọn Chưa rõ."
     },
     {
       "id": "H04",
       "step": 7,
       "group": "H",
-      "scopeLabel": "Hệ thống thông tin tại Việt Nam",
-      "title": "Việc xác định cấp độ của hệ thống đang vận hành thuộc trường hợp nào?",
+      "scopeLabel": "Hệ thống đặt tại Việt Nam",
+      "title": "Việc xác định cấp độ an toàn cho hệ thống đang vận hành thuộc trường hợp nào?",
       "when": [
         "ref",
         "systemOperator"
@@ -2872,25 +2872,25 @@
       "options": [
         {
           "code": "NORMAL",
-          "label": "Đã xác minh thuộc thủ tục tại Điều 20 NĐ 331, không có vấn đề chuyển tiếp"
+          "label": "Áp dụng thủ tục thông thường theo Điều 20 NĐ 331, không vướng chuyển tiếp"
         },
         {
           "code": "SPECIAL",
-          "label": "Đã có cấp độ theo quy định cũ, có thể chuyển tiếp, cần xác định lại hoặc có thủ tục riêng"
+          "label": "Đã có cấp độ theo quy định cũ, cần chuyển tiếp, xác định lại hoặc thuộc thủ tục riêng"
         },
         {
           "code": "U",
           "label": "Chưa rõ"
         }
       ],
-      "help": "Xét cả lịch sử đầu tư, thời điểm xác định cấp độ và thay đổi hệ thống."
+      "help": "Xem xét lịch sử đầu tư, thời điểm phê duyệt cấp độ cũ (nếu có) và thay đổi lớn của hệ thống."
     },
     {
       "id": "H05",
       "step": 7,
       "group": "H",
-      "scopeLabel": "Hệ thống thông tin tại Việt Nam",
-      "title": "Đơn vị vận hành đã lập hồ sơ đề xuất cấp độ cho hệ thống đang vận hành?",
+      "scopeLabel": "Hệ thống đặt tại Việt Nam",
+      "title": "Đơn vị đã lập hồ sơ đề xuất cấp độ an toàn cho hệ thống đang vận hành chưa?",
       "when": [
         "all",
         [
@@ -2917,7 +2917,7 @@
           "label": "Chưa rõ"
         }
       ],
-      "help": "Câu này chỉ xét việc lập hồ sơ. Thẩm quyền, gửi, phê duyệt và biện pháp từng cấp độ phải kiểm tra riêng."
+      "help": "Câu này chỉ kiểm tra bước lập hồ sơ. Thẩm quyền duyệt, nộp hồ sơ và biện pháp bảo vệ từng cấp độ cần đối chiếu riêng."
     }
   ],
   "conflicts": [

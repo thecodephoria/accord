@@ -4,71 +4,102 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Tuân thủ số · Tự đánh giá</title>
+  <title>Tuân thủ số · Qoreveil × Luật Tân Sơn</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/src/styles/app.css">
   <script type="module" src="/src/ui/app.ts"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
   <header class="site-header">
     <div class="wrap header-bar">
       <div class="brand-cluster">
-        <button id="brand-home" class="brand-btn" type="button" aria-label="Tuân thủ số — Về trang đầu">
-          <svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
-            <path d="M14 2.5 24.5 19.5 14 25.5 3.5 19.5Z" fill="none" stroke="#0B1526" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M14 2.5 24.5 19.5 14 16Z" fill="#1B3BC8" opacity=".18"/>
-            <path d="M14 2.5v23M3.5 19.5 14 16l10.5 3.5" fill="none" stroke="#1B3BC8" stroke-width="1.6" stroke-linejoin="round"/>
+        <button id="brand-home" class="brand-btn" type="button" aria-label="Tuân thủ số — Về trang chủ">
+          <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+            <rect x="2" y="2" width="10" height="10" fill="#0043CE"/>
+            <path d="M12 2v20M2 12h20" stroke="#0F172A" stroke-width="1.4"/>
           </svg>
           <span class="brand-name">Tuân thủ số</span>
         </button>
-        <span id="brand-badge" class="brand-badge">Bản thử nội bộ</span>
+        <span class="brand-sep" aria-hidden="true"></span>
+        <span class="cobrand cobrand-header" aria-label="Qoreveil hợp tác cùng Công ty TNHH Luật Tân Sơn">
+          <span class="cobrand-left">Qoreveil</span>
+          <span class="cobrand-x" aria-hidden="true">×</span>
+          <span class="cobrand-right">Luật Tân Sơn</span>
+        </span>
       </div>
+
       <nav class="site-nav" aria-label="Điều hướng chính">
-        <button type="button" data-page="about">Giới thiệu</button>
-        <button type="button" data-page="scope">Phạm vi</button>
+        <button type="button" data-page="scope">Phạm vi &amp; Pháp lý</button>
         <button type="button" data-page="privacy">Quyền riêng tư</button>
-        <button type="button" data-page="transparency">Minh bạch</button>
+        <button type="button" data-page="about">Giới thiệu &amp; Minh bạch</button>
         <button type="button" data-page="contact">Liên hệ</button>
       </nav>
-      <div class="ram-pill" aria-label="Xử lý hoàn toàn trong bộ nhớ trình duyệt, không kết nối mạng">
-        <span class="ram-dot" aria-hidden="true"></span>
-        <span>100% RAM · 0 kết nối mạng</span>
+
+      <div class="header-end">
+        <button id="header-cta" class="btn btn-primary btn-sm header-cta" type="button">Bắt đầu ngay</button>
       </div>
     </div>
   </header>
 
   <div id="session-bar" class="session-bar" hidden>
     <div class="wrap session-bar-inner">
-      <span id="session-bar-text" class="session-bar-text">Đang tạm rời khảo sát</span>
+      <span id="session-bar-text" class="session-bar-text">Đang tạm dừng khảo sát</span>
       <button id="session-return" type="button" class="btn btn-primary btn-sm">Quay lại khảo sát đang làm</button>
     </div>
   </div>
 
-  <div class="page-grid">
+  <div class="page-shell">
     <div class="wrap">
-      <div id="urgent" class="urgent-banner" role="alert"></div>
+      <div id="urgent" class="urgent-reminder" role="alert" hidden></div>
       <div id="notice" class="live-notice" aria-live="polite"></div>
       <main id="main-content" tabindex="-1">
-        <p class="boot-status">Đang kiểm tra phiên bản…</p>
+        <p class="boot-status">Đang chuẩn bị bảng đánh giá…</p>
       </main>
     </div>
   </div>
 
   <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <div class="footer-meta">
-        <span class="footer-credit">Sản phẩm hợp tác của <strong>Qoreveil</strong> × <a class="footer-ext-link" href="https://thuvienphapluat.vn/ma-so-thue/cong-ty-tnhh-luat-tan-son-mst-0109413968.html" target="_blank" rel="noopener noreferrer" title="Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên">Công ty TNHH Luật Tân Sơn</a> · Tác giả <a class="footer-ext-link" href="https://www.linkedin.com/in/manhnv/" target="_blank" rel="noopener noreferrer" title="Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên">Mạnh Nguyễn</a></span>
-        <span id="version" class="footer-version"></span>
-        <span class="footer-disclaimer">Chỉ dùng để tự đánh giá, không thay thế tư vấn pháp lý.</span>
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-col footer-col-brand">
+          <div class="cobrand cobrand-footer" aria-label="Qoreveil hợp tác cùng Công ty TNHH Luật Tân Sơn">
+            <span class="cobrand-left">Qoreveil</span>
+            <span class="cobrand-x" aria-hidden="true">×</span>
+            <span class="cobrand-right">Luật Tân Sơn</span>
+          </div>
+          <p class="footer-partner">
+            Hợp tác cùng
+            <a class="footer-ext-link" href="https://thuvienphapluat.vn/ma-so-thue/cong-ty-tnhh-luat-tan-son-mst-0109413968.html" target="_blank" rel="noopener noreferrer" title="Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên">Công ty TNHH Luật Tân Sơn</a>
+            <span class="footer-mst">(MST 0109413968)</span>
+          </p>
+        </div>
+
+        <nav class="footer-col footer-col-nav" aria-label="Liên kết chân trang">
+          <h2 class="footer-heading">Thông tin</h2>
+          <div class="footer-links">
+            <button type="button" data-page="scope">Phạm vi &amp; Pháp lý</button>
+            <button type="button" data-page="privacy">Quyền riêng tư</button>
+            <button type="button" data-page="about">Giới thiệu &amp; Minh bạch</button>
+            <button type="button" data-page="contact">Liên hệ</button>
+          </div>
+        </nav>
+
+        <div class="footer-col footer-col-release">
+          <h2 class="footer-heading">Bản phát hành</h2>
+          <p id="version" class="footer-meta-line">Phiên bản vn-2026.12.16 · Mốc luật 16/12/2026</p>
+          <p class="footer-meta-line">
+            Khởi xướng
+            <a class="footer-ext-link" href="https://www.linkedin.com/in/manhnv/" target="_blank" rel="noopener noreferrer" title="Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên">Mạnh Nguyễn</a>
+          </p>
+        </div>
       </div>
-      <nav class="footer-nav" aria-label="Tất cả trang thông tin">
-        <button type="button" data-page="about">Giới thiệu</button>
-        <button type="button" data-page="scope">Phạm vi</button>
-        <button type="button" data-page="privacy">Quyền riêng tư</button>
-        <button type="button" data-page="transparency">Minh bạch &amp; Phiên bản</button>
-        <button type="button" data-page="contact">Liên hệ</button>
-      </nav>
+
+      <div class="footer-bottom">
+        <p class="footer-disclaimer">Công cụ phục vụ tự rà soát nội bộ, không thay thế tư vấn pháp lý chính thức.</p>
+      </div>
     </div>
   </footer>
 </body>
