@@ -4,7 +4,7 @@ import type { Status } from '../../types'
 import type { InfoPageContext } from '../app'
 import { UI_COPY } from '../copy'
 import { el, elClass, statusBadge, svgIcon } from '../dom'
-import { formatVnDate } from './shared'
+import { factStrong, formatVnDate, pageHero } from './shared'
 
 type LawGroup = 'ALL' | 'PERSONAL' | 'DATA' | 'CYBER' | 'AI' | 'SANCTION' | 'PENDING'
 
@@ -100,21 +100,16 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
 
   const page = elClass('article', 'info-page scope-page')
 
-  const head = elClass(
-    'header',
-    'info-head',
-    elClass('h1', 'info-h1', UI_COPY.scopePage.title),
-    elClass('p', 'info-lead', UI_COPY.scopePage.lead),
-    elClass(
-      'div',
-      'info-meta-strip',
-      elClass('span', 'info-meta-item', `${activeRuleIds.length} nghĩa vụ đối chiếu`),
-      elClass('span', 'info-meta-sep', '·'),
-      elClass('span', 'info-meta-item', `${activeSourceIds.length} văn bản đang áp dụng`),
-      elClass('span', 'info-meta-sep', '·'),
-      elClass('span', 'info-meta-item', `Mốc cập nhật ${formatVnDate(policy.asOf)}`),
-    ),
-  )
+  const head = pageHero({
+    eyebrow: UI_COPY.scopePage.eyebrow,
+    title: UI_COPY.scopePage.title,
+    lead: UI_COPY.scopePage.lead,
+    facts: [
+      { label: 'Đối chiếu', value: [factStrong(`${activeRuleIds.length} nghĩa vụ`), ' · 6 trạng thái kết quả'] },
+      { label: 'Văn bản luật', value: [factStrong(`${activeSourceIds.length} đang áp dụng`), ' · 1 văn bản chờ hiệu lực'] },
+      { label: 'Mốc cập nhật', value: [factStrong(formatVnDate(policy.asOf)), ` · bản ${policy.release}`] },
+    ],
+  })
 
   // =========================================================================
   // 1. Legal Source Directory with Refined Filter Chips + Tabular Counts

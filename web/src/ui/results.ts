@@ -7,6 +7,7 @@ import { UI_COPY } from './copy'
 import { button, details, el, elClass, scrollBehavior, source, statusBadge, svgIcon, type IconName } from './dom'
 import { exportControls } from './export'
 import { annotateText } from './glossary'
+import { factStrong, pageHero } from './pages/shared'
 
 const STATUS_ORDER: Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT', 'NA']
 
@@ -239,33 +240,21 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   }
 
   // =========================================================================
-  // 1. OVERVIEW + 6 UNIFORM-BASELINE VIVID KPI TILES + EXPORT DOCK
+  // 1. UNIFIED PAGE HERO + 6 UNIFORM-BASELINE VIVID KPI TILES + EXPORT DOCK
   // =========================================================================
-  const editTopBtn = button(UI_COPY.results.editBtn, () => edit('S01'))
+  const editTopBtn = button(UI_COPY.results.editBtn, () => edit('S01'), 'btn-sm')
 
-  const overviewTop = elClass(
-    'div',
-    'overview-top',
-    elClass(
-      'div',
-      'overview-head-row',
-      elClass(
-        'div',
-        'overview-head-copy',
-        elClass('div', 'overview-meta', `${report.release} · ${created} (giờ Việt Nam)`),
-        el('h1', UI_COPY.results.title),
-      ),
-      editTopBtn,
-    ),
-    elClass(
-      'div',
-      'overview-chips',
-      elClass('span', 'overview-chip', flow?.label ?? 'Hoạt động đang xét'),
-      elClass('span', 'overview-chip', guidance.entityLabels[report.entityKind]),
-      elClass('span', 'overview-chip', guidance.stageLabels[stage]),
-      elClass('span', 'overview-chip', `${findings.length} nghĩa vụ đối chiếu`),
-    ),
-  )
+  const resultsHero = pageHero({
+    eyebrow: `Phát hành ${report.release} · ${created} (giờ Việt Nam)`,
+    title: UI_COPY.results.title,
+    lead: UI_COPY.results.lead,
+    actions: [editTopBtn],
+    facts: [
+      { label: 'Hoạt động', value: [factStrong(flow?.label ?? 'Hoạt động đang xét')] },
+      { label: 'Đơn vị', value: [guidance.entityLabels[report.entityKind], ' · ', factStrong(guidance.stageLabels[stage])] },
+      { label: 'Đối chiếu', value: [factStrong(`${findings.length} nghĩa vụ`), ' thuộc 9 nhóm chuyên đề'] },
+    ],
+  })
 
   const countsGrid = elClass('div', 'counts-grid')
   countsGrid.setAttribute('aria-label', UI_COPY.results.countsAria)
@@ -303,7 +292,8 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   const overviewPanel = elClass(
     'section',
     'res-section res-overview',
-    elClass('div', 'overview-panel', overviewTop, countsGrid),
+    resultsHero,
+    elClass('div', 'overview-panel', countsGrid),
     exportDock,
     elClass('p', 'overview-disclaimer', report.disclaimer),
   )

@@ -8,6 +8,7 @@ import { button, details, el, elClass, radio, scrollBehavior, svgIcon } from './
 import { cancelExport, pdfReady } from './export'
 import { annotateText, closeGlossaryPopover } from './glossary'
 import { home, type InfoPageId } from './home'
+import { factStrong, pageHero } from './pages/shared'
 import { CLOZE_TEMPLATES, getOptionTone } from './question-ui'
 import { results } from './results'
 
@@ -1488,16 +1489,21 @@ function survey(flow: FlowKind) {
     viewKind = 'SUMMARY'
     const unknown = state.visible.filter(id => state.answers[id] === 'U')
 
+    const conflictCount = problem?.mode === 'CONFLICT' ? problem.errors.length : 0
     const body = elClass(
       'section',
       'summary-shell',
-      elClass(
-        'header',
-        'summary-header',
-        elClass('span', 'step-flow-pill', svgIcon(flow, 'icon icon-xs'), el('span', flowLabel)),
-        elClass('h1', 'step-title', UI_COPY.summary.title),
-        elClass('p', 'summary-meta', UI_COPY.summary.meta(state.visible.length, unknown.length)),
-      ),
+      pageHero({
+        eyebrow: flowLabel,
+        title: UI_COPY.summary.title,
+        lead: UI_COPY.summary.lead,
+        titleClass: 'page-h1 step-title',
+        facts: [
+          { label: 'Đã trả lời', value: [factStrong(`${state.visible.length} câu hỏi`), ' phù hợp với hoạt động đã chọn'] },
+          { label: 'Chọn Chưa rõ', value: [factStrong(`${unknown.length} mục`), unknown.length ? ' đang thiếu thông tin cần kiểm tra thêm' : ' · đã trả lời đủ'] },
+          { label: 'Tình trạng', value: conflictCount ? [factStrong(`${conflictCount} điểm mâu thuẫn`), ' cần chỉnh trước khi tạo báo cáo'] : [factStrong('Sẵn sàng đối chiếu'), ' · 0 điểm mâu thuẫn'] },
+        ],
+      }),
     )
 
     if (problem?.mode === 'CONFLICT') {

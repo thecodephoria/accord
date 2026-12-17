@@ -2,6 +2,7 @@ import { guidance } from '../gate'
 import type { FlowKind } from '../types'
 import { UI_COPY } from './copy'
 import { details, el, elClass, radio, svgIcon, type IconName } from './dom'
+import { pageHero } from './pages/shared'
 
 export type InfoPageId = 'about' | 'scope' | 'privacy' | 'contact' | 'transparency'
 
@@ -14,29 +15,18 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
   let selectedFlow: FlowKind = (flows[0]?.id as FlowKind) ?? 'CONTENT'
 
   // =========================================================================
-  // BEAT 1: Asymmetric 7/5 Carbon Editorial Hero (0 walls of text)
+  // BEAT 1: Unified 7/5 Carbon Editorial Hero (0 walls of text)
   // =========================================================================
-  const heroLeft = elClass(
-    'div',
-    'home-hero-main',
-    elClass('h1', 'home-title', UI_COPY.home.headline),
-    elClass('p', 'home-subtitle', UI_COPY.home.subtitle),
-  )
-
-  const factsList = elClass(
-    'dl',
-    'hero-facts',
-    ...UI_COPY.home.facts.map(item =>
-      elClass(
-        'div',
-        'hero-fact-row',
-        el('dt', item.label),
-        el('dd', item.value),
-      ),
-    ),
-  )
-
-  const hero = elClass('section', 'home-hero', heroLeft, factsList)
+  const hero = pageHero({
+    eyebrow: UI_COPY.home.eyebrow,
+    title: UI_COPY.home.headline,
+    lead: UI_COPY.home.subtitle,
+    display: true,
+    facts: UI_COPY.home.facts.map(item => ({
+      label: item.label,
+      value: [item.value],
+    })),
+  })
   root.append(hero)
 
   // =========================================================================

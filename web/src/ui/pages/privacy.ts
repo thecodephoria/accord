@@ -2,7 +2,7 @@ import { policy, sessionMaxAgeMinutes } from '../../gate'
 import type { InfoPageContext } from '../app'
 import { UI_COPY } from '../copy'
 import { details, el, elClass, svgIcon } from '../dom'
-import { formatVnDate } from './shared'
+import { factStrong, formatVnDate, pageHero } from './shared'
 
 const CLOUDFLARE_POLICY_URL = 'https://www.cloudflare.com/privacypolicy/'
 
@@ -23,21 +23,16 @@ export function renderPrivacyPage(_ctx: InfoPageContext): HTMLElement {
 
   const page = elClass('article', 'info-page privacy-page')
 
-  const head = elClass(
-    'header',
-    'info-head',
-    elClass('h1', 'info-h1', UI_COPY.privacyPage.title),
-    elClass('p', 'info-lead', UI_COPY.privacyPage.lead),
-    elClass(
-      'div',
-      'info-meta-strip',
-      elClass('span', 'info-meta-item', '100% xử lý trong bộ nhớ tạm'),
-      elClass('span', 'info-meta-sep', '·'),
-      elClass('span', 'info-meta-item', '0 cookie · 0 lưu trữ cục bộ'),
-      elClass('span', 'info-meta-sep', '·'),
-      elClass('span', 'info-meta-item', `Tự xóa sau tối đa ${sessionMaxAgeMinutes} phút (${release} · ${asOfVn})`),
-    ),
-  )
+  const head = pageHero({
+    eyebrow: UI_COPY.privacyPage.eyebrow,
+    title: UI_COPY.privacyPage.title,
+    lead: UI_COPY.privacyPage.lead,
+    facts: [
+      { label: 'Nơi xử lý', value: [factStrong('100% trong RAM'), ' trình duyệt, không gửi máy chủ'] },
+      { label: 'Lưu trữ', value: [factStrong('0 cookie'), ' · 0 bộ nhớ cục bộ · 0 mã theo dõi'] },
+      { label: 'Tự xóa', value: ['Đóng tab, tải lại hoặc tối đa ', factStrong(`${sessionMaxAgeMinutes} phút`), ` (${release} · ${asOfVn})`] },
+    ],
+  })
 
   // 3 Clear Pillars
   const pillars = elClass(

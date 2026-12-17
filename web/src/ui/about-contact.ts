@@ -1,10 +1,10 @@
 import { reviewSummary, scheduleZ } from '../../../data/phase1.json'
-import { edition, policy, profiles, sessionMaxAgeMinutes } from '../gate'
+import { edition, policy, sessionMaxAgeMinutes } from '../gate'
 import { CONTACT_CONFIG } from './contact-config'
 import { UI_COPY } from './copy'
 import { coBrandLockup, details, el, elClass, svgIcon } from './dom'
 import type { InfoPageId } from './home'
-import { formatVnDate } from './pages/shared'
+import { factStrong, formatVnDate, pageHero } from './pages/shared'
 
 export interface AboutContactContext {
   inSession: boolean
@@ -125,19 +125,21 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
   const validFromVn = formatVnDate(policy?.validFrom)
   const validUntilVn = formatVnDate(policy?.validUntilExclusive)
   const zCutoffVn = formatVnDate(scheduleZ.cutoffDate)
-  const ruleCount = profiles[edition]?.rules.length ?? policy?.rules.length ?? 0
-  const sourceCount = profiles[edition]?.sources.length ?? Object.keys(policy?.sources ?? {}).length
 
   const page = elClass('article', 'info-page about-page')
 
-  const head = elClass(
-    'header',
-    'info-head',
-    elClass('h1', 'info-h1', UI_COPY.aboutPage.title),
-    elClass('p', 'info-lead', UI_COPY.aboutPage.lead),
-  )
+  const head = pageHero({
+    eyebrow: UI_COPY.aboutPage.eyebrow,
+    title: UI_COPY.aboutPage.title,
+    lead: UI_COPY.aboutPage.lead,
+    facts: [
+      { label: 'Bản phát hành', value: [factStrong(release), ` · mốc luật ${asOfVn}`] },
+      { label: 'Phê duyệt', value: [factStrong(`${reviewSummary.totalRows}/${reviewSummary.totalRows} dòng`), ` sổ rà · ${CONTACT_CONFIG.partners.tanSonName}`] },
+      { label: 'Kiểm chứng', value: [factStrong('18 định lý Lean 4'), ` · khóa nguồn ${scheduleZ.sourceId} trước ${zCutoffVn}`] },
+    ],
+  })
 
-  // Editorial Partner & Author Showcase (Pure Serif Lockup, NO circle-plus icon)
+  // Editorial Partner & Author Showcase (Pure Serif Lockup, NO duplicate numbers)
   const partnerCard = elClass(
     'section',
     'info-panel about-partner-panel',
@@ -145,7 +147,6 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
       'div',
       'about-cobrand-showcase',
       coBrandLockup('showcase'),
-      elClass('p', 'about-cobrand-note', `${ruleCount} nghĩa vụ đối chiếu · ${sourceCount} văn bản pháp luật áp dụng · Phiên bản ${release} (${asOfVn})`),
     ),
     elClass(
       'dl',
@@ -367,12 +368,16 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
 
   const page = elClass('article', 'info-page contact-page')
 
-  const head = elClass(
-    'header',
-    'info-head',
-    elClass('h1', 'info-h1', UI_COPY.contactPage.title),
-    elClass('p', 'info-lead', UI_COPY.contactPage.lead),
-  )
+  const head = pageHero({
+    eyebrow: UI_COPY.contactPage.eyebrow,
+    title: UI_COPY.contactPage.title,
+    lead: UI_COPY.contactPage.lead,
+    facts: [
+      { label: 'Kênh gửi', value: ['Ứng dụng email tại máy (', factStrong('mailto:'), ') · không máy chủ'] },
+      { label: 'Phạm vi', value: ['Câu chữ, căn cứ pháp lý, lỗi hiển thị hoặc hợp tác'] },
+      { label: 'An toàn', value: ['Chỉ gửi ', factStrong('mã mục (vd CN05)'), ', không đính kèm PDF hay dữ liệu thật'] },
+    ],
+  })
 
   const composer = elClass(
     'div',
