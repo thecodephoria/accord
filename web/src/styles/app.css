@@ -58,15 +58,31 @@
   --font-serif: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  /* Geometry & Motion */
+  /* Geometry & Carbon Motion Tokens */
   --radius: 2px;
   --r-xs: var(--radius);
   --r-sm: var(--radius);
   --r-md: var(--radius);
   --header-h: 60px;
   --wrap-max: 1180px;
-  --ease-productive: cubic-bezier(0.2, 0, 0.38, 0.9);
-  --ease-expressive: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* IBM Carbon Duration Scale */
+  --dur-fast-01: 70ms;
+  --dur-fast-02: 110ms;
+  --dur-moderate-01: 150ms;
+  --dur-moderate-02: 240ms;
+  --dur-slow-01: 400ms;
+  --dur-slow-02: 700ms;
+
+  /* IBM Carbon Motion Curves (Productive & Expressive × Standard / Entrance / Exit) */
+  --ease-productive-standard: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --ease-productive-entrance: cubic-bezier(0, 0, 0.38, 0.9);
+  --ease-productive-exit: cubic-bezier(0.2, 0, 1, 0.9);
+  --ease-expressive-standard: cubic-bezier(0.4, 0.14, 0.3, 1);
+  --ease-expressive-entrance: cubic-bezier(0, 0, 0.3, 1);
+  --ease-expressive-exit: cubic-bezier(0.4, 0.14, 1, 1);
+  --ease-productive: var(--ease-productive-standard);
+  --ease-expressive: var(--ease-expressive-entrance);
 }
 
 *, *::before, *::after {
@@ -80,6 +96,7 @@ html {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.55;
+  interpolate-size: allow-keywords;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -229,6 +246,8 @@ a {
   z-index: 90;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
+  view-transition-name: site-header;
+  transition: box-shadow var(--dur-moderate-02) var(--ease-productive-standard);
 }
 
 .header-bar {
@@ -277,6 +296,7 @@ a {
 }
 
 .site-nav {
+  position: relative;
   display: flex;
   align-items: stretch;
   gap: 4px;
@@ -294,7 +314,7 @@ a {
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
-  transition: color 150ms var(--ease-productive), background-color 150ms var(--ease-productive);
+  transition: color var(--dur-moderate-01) var(--ease-productive), background-color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .site-nav button:hover {
@@ -306,7 +326,7 @@ a {
   color: var(--accent-strong);
 }
 
-.site-nav button[aria-current="page"]::after {
+.site-nav:not(.has-indicator) button[aria-current="page"]::after {
   content: '';
   position: absolute;
   left: 0;
@@ -314,6 +334,27 @@ a {
   bottom: 0;
   height: 2px;
   background: var(--accent);
+  transform-origin: left center;
+  animation: hairlineIn var(--dur-moderate-02) var(--ease-productive-entrance) backwards;
+}
+
+.nav-indicator {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--dur-moderate-02) var(--ease-productive-standard),
+    opacity var(--dur-fast-02) var(--ease-productive-standard);
+}
+
+.nav-indicator.is-visible {
+  opacity: 1;
 }
 
 /* ============================================================================
@@ -337,9 +378,11 @@ a {
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background-color 150ms var(--ease-productive),
-    border-color 150ms var(--ease-productive),
-    color 150ms var(--ease-productive);
+    background-color var(--dur-moderate-01) var(--ease-productive),
+    border-color var(--dur-moderate-01) var(--ease-productive),
+    color var(--dur-moderate-01) var(--ease-productive),
+    transform var(--dur-fast-01) var(--ease-productive),
+    box-shadow var(--dur-moderate-01) var(--ease-productive);
 }
 
 .btn:hover:not(:disabled) {
@@ -364,6 +407,18 @@ a {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
 }
+
+.btn:active:not(:disabled),
+.btn-primary:active:not(:disabled),
+.btn.primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* IBM-style directional cue: trailing arrow nudges toward the destination */
+.btn-primary > span + .icon,
+.btn.primary > span + .icon { transition: transform var(--dur-moderate-01) var(--ease-productive); }
+.btn-primary:hover:not(:disabled) > span + .icon,
+.btn.primary:hover:not(:disabled) > span + .icon { transform: translateX(4px); }
 
 .btn-sm {
   min-height: 34px;
@@ -405,12 +460,18 @@ a {
   text-underline-offset: 3px;
   text-decoration-color: var(--accent-border);
   cursor: pointer;
-  transition: color 140ms var(--ease-productive), text-decoration-color 140ms var(--ease-productive);
+  background: linear-gradient(currentColor, currentColor) left calc(100% - 1px) / 0 1px no-repeat;
+  transition:
+    color var(--dur-moderate-01) var(--ease-productive),
+    text-decoration-color var(--dur-moderate-01) var(--ease-productive),
+    background-size var(--dur-moderate-02) var(--ease-productive);
 }
 
+/* Ink underline draws left-to-right over the resting tinted underline */
 .link:hover {
   color: var(--ink);
-  text-decoration-color: var(--ink);
+  text-decoration-color: transparent;
+  background-size: 100% 1px;
 }
 
 .actions {
@@ -491,7 +552,7 @@ a {
 }
 
 .session-return-icon {
-  transition: transform 150ms var(--ease-productive);
+  transition: transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .session-return-btn:hover .session-return-icon,
@@ -580,7 +641,7 @@ main:focus {
 }
 
 /* ============================================================================
-   VIEW ENTRANCE & CLOCKWISE PERIMETER BORDER-TRACE ANIMATION
+   VIEW ENTRANCE, CLOCKWISE BORDER-TRACE & IBM CARBON MOTION SYSTEM
    ============================================================================ */
 
 @keyframes viewEnter {
@@ -595,7 +656,72 @@ main:focus {
 }
 
 .is-view-enter {
-  animation: viewEnter 220ms var(--ease-expressive) both;
+  animation: viewEnter var(--dur-moderate-02) var(--ease-productive-entrance) both;
+}
+
+@keyframes viewEnterNext {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes viewEnterPrev {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.is-view-enter-next { animation: viewEnterNext var(--dur-moderate-02) var(--ease-productive-entrance) both; }
+.is-view-enter-prev { animation: viewEnterPrev var(--dur-moderate-02) var(--ease-productive-entrance) both; }
+
+/* Native View Transitions API (progressive enhancement for page-to-page swaps) */
+::view-transition-old(root) {
+  animation: fadeOut var(--dur-moderate-01) var(--ease-productive-exit) both;
+}
+::view-transition-new(root) {
+  animation: fadeIn var(--dur-moderate-02) var(--ease-productive-entrance) both;
+}
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Pure-CSS 1.5px reading-depth hairline on sticky header (compositor scroll timeline) */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes readingDepth {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    .site-header::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 1.5px;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+      pointer-events: none;
+      animation: readingDepth linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
 }
 
 @keyframes revealDown {
@@ -612,10 +738,313 @@ main:focus {
 /* backwards avoids holding a transform stacking context after animation completes */
 .is-newly-unlocked,
 .is-entering {
-  animation: revealDown 240ms var(--ease-expressive) backwards;
+  animation: revealDown var(--dur-moderate-02) var(--ease-productive-entrance) backwards;
 }
 
-/* Clockwise 4-edge perimeter border trace (compositor clip-path only — 0 layout thrash) */
+/* --- Hero choreography (Home-only expressive mask; secondary pages instant/calm) --- */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes hairlineIn {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Signature moment scoped strictly to Home Hero (450ms, 0ms delay).
+   Negative side insets keep Vietnamese stacked diacritics and descenders unclipped. */
+@keyframes titleMaskRise {
+  from { transform: translateY(100%); clip-path: inset(-0.4em -0.2em 100% -0.2em); }
+  to { transform: translateY(0); clip-path: inset(-0.4em -0.2em -0.4em -0.2em); }
+}
+.home-view .page-hero-main .page-eyebrow { animation: fadeIn var(--dur-moderate-02) var(--ease-productive-entrance) backwards; }
+.home-view .page-hero-main .page-h1 { animation: titleMaskRise 450ms var(--ease-expressive-entrance) backwards; }
+.home-view .page-hero-main .page-lead { animation: riseIn var(--dur-slow-01) var(--ease-expressive-entrance) backwards; animation-delay: 80ms; }
+.home-view .page-hero-main .page-hero-actions { animation: riseIn var(--dur-slow-01) var(--ease-expressive-entrance) backwards; animation-delay: 140ms; }
+
+.home-view .page-fact-row {
+  transform-origin: left center;
+  animation: hairlineIn var(--dur-slow-01) var(--ease-expressive-entrance) backwards;
+}
+.home-view .page-fact-row:nth-child(1) { animation-delay: 60ms; }
+.home-view .page-fact-row:nth-child(2) { animation-delay: 110ms; }
+.home-view .page-fact-row:nth-child(3) { animation-delay: 160ms; }
+.home-selector { animation: riseIn var(--dur-slow-01) var(--ease-expressive-entrance) backwards; animation-delay: 120ms; }
+
+/* --- Scroll reveal (IntersectionObserver adds .is-revealed for below-fold blocks) --- */
+@keyframes revealUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.reveal:not(.is-revealed) { opacity: 0; animation: none; }
+.reveal.is-revealed { animation: revealUp var(--dur-slow-01) var(--ease-expressive-entrance) backwards; }
+.reveal.is-revealed:nth-child(2) { animation-delay: 50ms; }
+.reveal.is-revealed:nth-child(3) { animation-delay: 100ms; }
+.reveal.is-revealed:nth-child(n+4) { animation-delay: 120ms; }
+
+/* --- Smooth native <details> accordions (progressive enhancement via ::details-content) --- */
+@supports (interpolate-size: allow-keywords) {
+  details::details-content {
+    opacity: 0;
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--dur-moderate-01) var(--ease-productive-exit),
+      opacity var(--dur-fast-02) var(--ease-productive-exit),
+      content-visibility var(--dur-moderate-01) allow-discrete;
+  }
+  details[open]::details-content {
+    opacity: 1;
+    block-size: auto;
+    transition:
+      block-size var(--dur-moderate-02) var(--ease-productive-entrance),
+      opacity var(--dur-moderate-01) var(--ease-productive-entrance),
+      content-visibility var(--dur-moderate-02) allow-discrete;
+  }
+}
+
+/* --- Overlays, menus, drawers & bars: interruptible enter + subtler exit (allow-discrete) --- */
+.cloze-menu,
+.ed-select-menu,
+.glossary-popover {
+  transform-origin: top center;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity var(--dur-moderate-01) var(--ease-productive-entrance),
+    transform var(--dur-moderate-01) var(--ease-productive-entrance),
+    display var(--dur-moderate-01) allow-discrete;
+}
+.cloze-menu.is-upward,
+.ed-select-menu.is-upward { transform-origin: bottom center; }
+.cloze-menu[hidden],
+.ed-select-menu[hidden],
+.glossary-popover[hidden] {
+  opacity: 0;
+  transform: translateY(-2px) scale(0.99);
+  transition:
+    opacity var(--dur-fast-02) var(--ease-productive-exit),
+    transform var(--dur-fast-02) var(--ease-productive-exit),
+    display var(--dur-fast-02) allow-discrete;
+}
+.cloze-menu.is-upward[hidden],
+.ed-select-menu.is-upward[hidden] {
+  transform: translateY(2px) scale(0.99);
+}
+@starting-style {
+  .cloze-menu:not([hidden]),
+  .ed-select-menu:not([hidden]),
+  .glossary-popover:not([hidden]) {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  .cloze-menu.is-upward:not([hidden]),
+  .ed-select-menu.is-upward:not([hidden]) {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+/* Emil tooltip delay pattern: adjacent glossary hover switches instantaneously */
+.glossary-popover[data-instant] {
+  transition-duration: 0ms;
+}
+
+.session-bar,
+.cal-mobile-drawer,
+.scope-z-banner,
+.urgent-reminder {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--dur-moderate-01) var(--ease-productive-entrance),
+    transform var(--dur-moderate-02) var(--ease-productive-entrance),
+    display var(--dur-moderate-02) allow-discrete;
+}
+.session-bar[hidden],
+.cal-mobile-drawer[hidden],
+.scope-z-banner[hidden],
+.urgent-reminder[hidden] {
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    opacity var(--dur-fast-02) var(--ease-productive-exit),
+    transform var(--dur-fast-02) var(--ease-productive-exit),
+    display var(--dur-fast-02) allow-discrete;
+}
+@starting-style {
+  .session-bar:not([hidden]),
+  .cal-mobile-drawer:not([hidden]),
+  .scope-z-banner:not([hidden]),
+  .urgent-reminder:not([hidden]) {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.active-kpi-pill,
+.clear-filters-btn,
+.export-open-link {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity var(--dur-moderate-01) var(--ease-productive-entrance),
+    transform var(--dur-moderate-02) var(--ease-productive-entrance),
+    background-color var(--dur-moderate-01) var(--ease-productive),
+    border-color var(--dur-moderate-01) var(--ease-productive),
+    color var(--dur-moderate-01) var(--ease-productive),
+    display var(--dur-moderate-01) allow-discrete;
+}
+.active-kpi-pill[hidden],
+.clear-filters-btn[hidden],
+.export-open-link[hidden] {
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--dur-fast-02) var(--ease-productive-exit),
+    transform var(--dur-fast-02) var(--ease-productive-exit),
+    display var(--dur-fast-02) allow-discrete;
+}
+@starting-style {
+  .active-kpi-pill:not([hidden]),
+  .clear-filters-btn:not([hidden]),
+  .export-open-link:not([hidden]) {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+/* --- Error shake --- */
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.sheet-validation-banner.is-visible { animation: shakeX var(--dur-moderate-02) var(--ease-productive); }
+.sheet-transient-error { animation: shakeX var(--dur-moderate-02) var(--ease-productive); }
+
+/* --- Radio dot (crisp scale 0.85 -> 1, zero overshoot) --- */
+.radio-dot::after {
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    transform var(--dur-fast-02) var(--ease-productive-entrance),
+    opacity var(--dur-fast-02) var(--ease-productive-entrance);
+}
+
+/* --- Segmented sliding thumb (GPU transform only) --- */
+.seg-group { position: relative; }
+.seg-opt { position: relative; z-index: 1; transition: color var(--dur-moderate-01) var(--ease-productive); }
+.seg-thumb {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 33.3333%;
+  background: var(--tone-bg, var(--accent-soft));
+  box-shadow: inset 0 -2px 0 var(--tone-ink, var(--accent));
+  transition: transform var(--dur-moderate-02) var(--ease-productive-standard);
+  z-index: 0; pointer-events: none;
+}
+.seg-opt.is-selected { background: transparent; box-shadow: none; }
+
+/* --- Clean re-entry for filtered rule cards (no delayed flash) --- */
+@keyframes ruleReenter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.criteria-list .rule-card { animation: ruleReenter var(--dur-moderate-01) var(--ease-productive-entrance) backwards; }
+.criteria-list .rule-card:nth-child(2) { animation-delay: 25ms; }
+.criteria-list .rule-card:nth-child(3) { animation-delay: 50ms; }
+.criteria-list .rule-card:nth-child(n+4) { animation-delay: 75ms; }
+
+/* --- Export success one-shot SVG check draw --- */
+@keyframes exportSuccessIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes checkDraw {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+.export-status.is-success {
+  animation: exportSuccessIn var(--dur-moderate-02) var(--ease-productive-entrance) backwards;
+}
+.export-status-check {
+  flex: 0 0 auto;
+}
+.export-status-check path {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 0;
+}
+.export-status.is-success .export-status-check path {
+  animation: checkDraw 320ms var(--ease-expressive-entrance) backwards;
+}
+
+/* --- Results 6-status proportional distribution hairline (no scores or percentages) --- */
+.status-dist-bar {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+  margin-top: 12px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--line);
+}
+.status-dist-seg {
+  height: 100%;
+  min-width: 4px;
+  transform-origin: left center;
+  animation: hairlineIn var(--dur-slow-01) var(--ease-expressive-entrance) backwards;
+}
+.status-dist-seg.GAP { background: var(--st-gap-ink); }
+.status-dist-seg.REVIEW { background: var(--st-review-ink); animation-delay: 40ms; }
+.status-dist-seg.UNKNOWN { background: var(--st-unknown-ink); animation-delay: 80ms; }
+.status-dist-seg.OK { background: var(--st-ok-ink); animation-delay: 120ms; }
+.status-dist-seg.EXEMPT { background: var(--st-exempt-ink); animation-delay: 160ms; }
+.status-dist-seg.NA { background: var(--st-na-ink); animation-delay: 200ms; }
+
+/* --- Contact copy -> check contextual icon swap (opacity + scale + blur) --- */
+.ac-copy-icon-stack {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+.ac-ic-copy,
+.ac-ic-check {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity var(--dur-moderate-01) var(--ease-productive-standard),
+    transform var(--dur-moderate-01) var(--ease-productive-standard),
+    filter var(--dur-moderate-01) var(--ease-productive-standard);
+}
+.ac-ic-copy {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0);
+}
+.ac-ic-check {
+  opacity: 0;
+  transform: scale(0.82);
+  filter: blur(3px);
+  color: var(--st-ok-ink);
+}
+.ac-copy-btn.is-copied .ac-ic-copy {
+  opacity: 0;
+  transform: scale(0.82);
+  filter: blur(3px);
+}
+.ac-copy-btn.is-copied .ac-ic-check {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0);
+}
+
+/* --- Sticky header scroll shadow --- */
+.site-header.is-scrolled { box-shadow: 0 1px 0 var(--line), 0 6px 20px -8px rgba(15, 23, 42, 0.10); }
+
+/* Clockwise 4-edge perimeter border trace (Home .flow-card signature only; 0 layout thrash) */
 @keyframes perimeterTopRight {
   0% {
     clip-path: inset(0 100% calc(100% - 2px) 0);
@@ -888,7 +1317,7 @@ main:focus {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   cursor: pointer;
-  transition: background-color 160ms var(--ease-productive), border-color 160ms var(--ease-productive);
+  transition: background-color var(--dur-moderate-01) var(--ease-productive), border-color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .flow-card input {
@@ -901,6 +1330,34 @@ main:focus {
   background: var(--surface);
   border-color: var(--line-dark);
 }
+
+.flow-card,
+.opt-card,
+.ac-pill,
+.count-card,
+.journey-item,
+.priority-card,
+.info-pillar-card {
+  transition:
+    background-color var(--dur-moderate-01) var(--ease-productive),
+    border-color var(--dur-moderate-01) var(--ease-productive),
+    box-shadow var(--dur-moderate-01) var(--ease-productive),
+    transform var(--dur-fast-01) var(--ease-productive);
+}
+
+/* Only interactive cards lift subtly; static info cards stay still (no false affordance) */
+.flow-card:hover,
+.opt-card:hover,
+.ac-pill:hover,
+.count-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.18);
+}
+
+.flow-card:active,
+.opt-card:active,
+.ac-pill:active,
+.count-card:active { transform: scale(0.99); }
 
 .flow-card:has(input:focus-visible) {
   outline: 2px solid var(--accent);
@@ -926,14 +1383,14 @@ main:focus {
   border: 2px solid transparent;
   border-top-color: var(--trace-color);
   border-right-color: var(--trace-color);
-  animation: perimeterTopRight 180ms var(--ease-productive) forwards;
+  animation: perimeterTopRight var(--dur-moderate-01) var(--ease-productive) forwards;
 }
 
 .flow-card.is-selected::after {
   border: 2px solid transparent;
   border-bottom-color: var(--trace-color);
   border-left-color: var(--trace-color);
-  animation: perimeterBottomLeft 360ms var(--ease-productive) forwards;
+  animation: perimeterBottomLeft 300ms var(--ease-productive) forwards;
 }
 
 .flow-card-head {
@@ -963,7 +1420,7 @@ main:focus {
   background: var(--surface);
   position: relative;
   flex: 0 0 auto;
-  transition: border-color 140ms var(--ease-productive), background-color 140ms var(--ease-productive);
+  transition: border-color var(--dur-fast-02) var(--ease-productive), background-color var(--dur-fast-02) var(--ease-productive);
 }
 
 .radio-dot::after {
@@ -972,8 +1429,11 @@ main:focus {
   inset: 3.5px;
   border-radius: 50%;
   background: var(--accent);
-  transform: scale(0);
-  transition: transform 160ms var(--ease-expressive);
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    transform var(--dur-fast-02) var(--ease-productive-entrance),
+    opacity var(--dur-fast-02) var(--ease-productive-entrance);
 }
 
 .flow-card.is-selected .radio-dot,
@@ -986,6 +1446,7 @@ main:focus {
 .opt-card.is-selected .radio-dot::after,
 .ac-pill.is-selected .radio-dot::after {
   background: var(--trace-color, var(--accent));
+  opacity: 1;
   transform: scale(1);
 }
 
@@ -1005,9 +1466,8 @@ main:focus {
 .selector-foot {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px 24px;
+  align-items: center;
+  gap: 12px 20px;
   padding-top: 6px;
 }
 
@@ -1017,60 +1477,26 @@ main:focus {
   font-size: 0.9375rem;
 }
 
-.multi-details {
-  flex: 1 1 280px;
-  max-width: 560px;
-}
-
-.multi-details summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 0;
+.selected-flow {
+  margin: 0;
   font-size: 0.875rem;
-  font-weight: 500;
   color: var(--muted);
-  cursor: pointer;
-  list-style: none;
 }
 
-.multi-details summary::-webkit-details-marker {
-  display: none;
-}
-
-.multi-details summary:hover {
-  color: var(--ink);
-}
-
-.multi-details .chevron {
-  width: 15px;
-  height: 15px;
-  transition: transform 180ms var(--ease-productive);
-}
-
-.multi-details[open] .chevron {
-  transform: rotate(180deg);
-}
-
-.multi-examples {
-  margin-top: 10px;
-  padding: 14px 16px;
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  font-size: 0.875rem;
-  color: var(--ink-2);
-}
-
-.multi-examples h3 {
-  margin: 12px 0 4px;
-  font-size: 0.875rem;
+.selected-flow-name {
   font-weight: 600;
   color: var(--ink);
 }
 
-.multi-examples p {
-  margin: 0 0 6px;
+@media (max-width: 640px) {
+  .selector-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .home-start-cta {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 /* Beat 3: Clean 3-Step Horizontal Carbon Strip */
@@ -1185,7 +1611,7 @@ main:focus {
   border-radius: inherit;
   background: var(--accent);
   transform-origin: left center;
-  transition: transform 280ms var(--ease-productive), background-color 200ms var(--ease-productive);
+  transition: transform var(--dur-moderate-02) var(--ease-productive), background-color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .ruler-bar-fill.is-complete {
@@ -1289,7 +1715,7 @@ main:focus {
   font-size: 0.8rem;
   line-height: 1.35;
   color: var(--muted);
-  transition: background-color 120ms var(--ease-productive), color 120ms var(--ease-productive);
+  transition: background-color var(--dur-fast-02) var(--ease-productive), color var(--dur-fast-02) var(--ease-productive);
 }
 
 .cal-q-btn:hover {
@@ -1354,7 +1780,7 @@ main:focus {
   font-weight: 600;
   cursor: pointer;
   text-align: left;
-  transition: background-color 140ms var(--ease-productive), border-color 140ms var(--ease-productive), color 140ms var(--ease-productive);
+  transition: background-color var(--dur-moderate-01) var(--ease-productive), border-color var(--dur-moderate-01) var(--ease-productive), color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .cal-jump-missing:hover {
@@ -1437,7 +1863,7 @@ main:focus {
   position: relative;
   padding: 34px 0;
   border-bottom: 1px solid var(--line);
-  transition: background-color 140ms var(--ease-productive);
+  transition: background-color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .q-row.has-open-menu,
@@ -1592,9 +2018,9 @@ main:focus {
   line-height: 1.45;
   cursor: pointer;
   transition:
-    background-color 140ms var(--ease-productive),
-    border-color 140ms var(--ease-productive),
-    color 140ms var(--ease-productive);
+    background-color var(--dur-moderate-01) var(--ease-productive),
+    border-color var(--dur-moderate-01) var(--ease-productive),
+    color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .cloze-trigger[data-tone="empty"] {
@@ -1634,7 +2060,7 @@ main:focus {
 
 .cloze-chevron {
   opacity: 0.72;
-  transition: transform 160ms var(--ease-productive), opacity 160ms var(--ease-productive);
+  transition: transform var(--dur-moderate-01) var(--ease-productive), opacity var(--dur-moderate-01) var(--ease-productive);
 }
 
 .cloze-trigger.is-open .cloze-chevron {
@@ -1678,7 +2104,7 @@ main:focus {
   color: var(--ink-2);
   border: 0;
   background: transparent;
-  transition: background-color 110ms var(--ease-productive), color 110ms var(--ease-productive);
+  transition: background-color var(--dur-fast-02) var(--ease-productive), color var(--dur-fast-02) var(--ease-productive);
 }
 
 .cloze-opt:hover,
@@ -1729,8 +2155,8 @@ main:focus {
   color: var(--muted);
   text-align: center;
   transition:
-    background-color 150ms var(--ease-productive),
-    color 150ms var(--ease-productive);
+    background-color var(--dur-moderate-01) var(--ease-productive),
+    color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .seg-opt:last-child {
@@ -1761,7 +2187,7 @@ main:focus {
   box-shadow: inset 0 -2px 0 var(--tone-ink, var(--accent));
 }
 
-/* 3. Multi-Choice Radio Cards with Clockwise Border-Trace Animation */
+/* 3. Multi-Choice Radio Cards (Fast, crisp Carbon utility selection — no 360ms trace) */
 .opt-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1782,7 +2208,11 @@ main:focus {
   font-size: 0.92rem;
   line-height: 1.58;
   color: var(--ink);
-  transition: background-color 150ms var(--ease-productive), border-color 150ms var(--ease-productive);
+  transition:
+    background-color var(--dur-fast-02) var(--ease-productive),
+    border-color var(--dur-fast-02) var(--ease-productive),
+    box-shadow var(--dur-fast-02) var(--ease-productive),
+    transform var(--dur-fast-01) var(--ease-productive);
 }
 
 .opt-card[data-tone="neutral"] {
@@ -1811,31 +2241,8 @@ main:focus {
 
 .opt-card.is-selected {
   background: var(--tone-bg, var(--accent-soft));
-  border-color: var(--tone-bd, var(--accent-border));
-}
-
-.opt-card.is-selected::before,
-.opt-card.is-selected::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: var(--r-md);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.opt-card.is-selected::before {
-  border: 2px solid transparent;
-  border-top-color: var(--trace-color);
-  border-right-color: var(--trace-color);
-  animation: perimeterTopRight 180ms var(--ease-productive) forwards;
-}
-
-.opt-card.is-selected::after {
-  border: 2px solid transparent;
-  border-bottom-color: var(--trace-color);
-  border-left-color: var(--trace-color);
-  animation: perimeterBottomLeft 360ms var(--ease-productive) forwards;
+  border-color: var(--trace-color);
+  box-shadow: inset 0 0 0 1px var(--trace-color);
 }
 
 .opt-grid.has-unsure-row .opt-card.is-unsure-row {
@@ -1935,7 +2342,7 @@ main:focus {
 .q-help .chevron {
   width: 15px;
   height: 15px;
-  transition: transform 180ms var(--ease-productive);
+  transition: transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .q-help[open] .chevron {
@@ -2086,7 +2493,7 @@ main:focus {
 .summary-group .chevron {
   width: 16px;
   height: 16px;
-  transition: transform 180ms var(--ease-productive);
+  transition: transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .summary-group[open] .chevron {
@@ -2257,9 +2664,9 @@ main:focus {
   text-align: left;
   cursor: pointer;
   transition:
-    background-color 150ms var(--ease-productive),
-    border-color 150ms var(--ease-productive),
-    box-shadow 150ms var(--ease-productive);
+    background-color var(--dur-moderate-01) var(--ease-productive),
+    border-color var(--dur-moderate-01) var(--ease-productive),
+    box-shadow var(--dur-moderate-01) var(--ease-productive);
 }
 
 .count-card:first-child {
@@ -2335,7 +2742,7 @@ main:focus {
   font-weight: 600;
   opacity: 0;
   transform: translateX(-3px);
-  transition: opacity 140ms var(--ease-productive), transform 140ms var(--ease-productive);
+  transition: opacity var(--dur-moderate-01) var(--ease-productive), transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .count-card:hover .count-card-cue,
@@ -2562,6 +2969,9 @@ main:focus {
 }
 
 .export-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   padding: 2px 10px;
   background: var(--st-ok-bg);
@@ -2599,7 +3009,7 @@ main:focus {
   width: 14px;
   height: 14px;
   color: var(--subtle);
-  transition: transform 160ms var(--ease-productive);
+  transition: transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .export-preview-box[open] .chevron {
@@ -2770,7 +3180,7 @@ main:focus {
 .scope-details-box .chevron {
   width: 15px;
   height: 15px;
-  transition: transform 160ms var(--ease-productive);
+  transition: transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .scope-details-box[open] .chevron {
@@ -2884,9 +3294,9 @@ main:focus {
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 140ms var(--ease-productive),
-    border-color 140ms var(--ease-productive),
-    color 140ms var(--ease-productive);
+    background-color var(--dur-moderate-01) var(--ease-productive),
+    border-color var(--dur-moderate-01) var(--ease-productive),
+    color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .filter-chip:hover {
@@ -2950,7 +3360,7 @@ main:focus {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 130ms var(--ease-productive), background-color 130ms var(--ease-productive);
+  transition: color var(--dur-moderate-01) var(--ease-productive), background-color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .duty-tab:hover {
@@ -3047,9 +3457,9 @@ main:focus {
   font-size: 0.86rem;
   cursor: pointer;
   transition:
-    background-color 140ms var(--ease-productive),
-    border-color 140ms var(--ease-productive),
-    box-shadow 140ms var(--ease-productive);
+    background-color var(--dur-moderate-01) var(--ease-productive),
+    border-color var(--dur-moderate-01) var(--ease-productive),
+    box-shadow var(--dur-moderate-01) var(--ease-productive);
 }
 
 .ed-select-trigger:hover {
@@ -3097,7 +3507,7 @@ main:focus {
   height: 14px;
   margin-left: 4px;
   color: var(--muted);
-  transition: transform 160ms var(--ease-productive);
+  transition: transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .ed-select-trigger.is-open .ed-select-chev {
@@ -3137,7 +3547,7 @@ main:focus {
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background-color 110ms var(--ease-productive), color 110ms var(--ease-productive);
+  transition: background-color var(--dur-fast-02) var(--ease-productive), color var(--dur-fast-02) var(--ease-productive);
 }
 
 .ed-select-opt:hover {
@@ -3226,9 +3636,9 @@ main:focus {
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 130ms var(--ease-productive),
-    color 130ms var(--ease-productive),
-    border-color 130ms var(--ease-productive);
+    background-color var(--dur-moderate-01) var(--ease-productive),
+    color var(--dur-moderate-01) var(--ease-productive),
+    border-color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .btn-toggle-expand:hover {
@@ -3266,7 +3676,7 @@ main:focus {
   background: var(--surface);
   border: 1px solid var(--line);
   border-top: 0;
-  transition: background-color 140ms var(--ease-productive);
+  transition: background-color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .rule-card:first-child {
@@ -3350,7 +3760,7 @@ main:focus {
   width: 16px;
   height: 16px;
   color: var(--muted);
-  transition: transform 180ms var(--ease-productive);
+  transition: transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .rule-card[open] > .rule-summary .chevron {
@@ -3480,7 +3890,7 @@ main:focus {
   color: inherit;
   cursor: help;
   font: inherit;
-  transition: background-color 120ms var(--ease-productive), color 120ms var(--ease-productive), text-decoration-color 120ms var(--ease-productive);
+  transition: background-color var(--dur-fast-02) var(--ease-productive), color var(--dur-fast-02) var(--ease-productive), text-decoration-color var(--dur-fast-02) var(--ease-productive);
 }
 
 .term-trigger:hover,
@@ -3902,7 +4312,7 @@ main:focus {
 .tech-drawer > summary .chevron {
   width: 16px;
   height: 16px;
-  transition: transform 180ms var(--ease-productive);
+  transition: transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .tech-drawer[open] > summary .chevron {
@@ -3989,7 +4399,7 @@ main:focus {
   line-height: 1.35;
   text-align: left;
   cursor: pointer;
-  transition: background-color 140ms var(--ease-productive), border-color 140ms var(--ease-productive), color 140ms var(--ease-productive);
+  transition: background-color var(--dur-moderate-01) var(--ease-productive), border-color var(--dur-moderate-01) var(--ease-productive), color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .ac-pill .radio-dot {
@@ -4031,7 +4441,7 @@ main:focus {
   line-height: 1.6;
   color: var(--ink);
   resize: vertical;
-  transition: border-color 140ms var(--ease-productive);
+  transition: border-color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .ac-textarea:hover {
@@ -4157,7 +4567,7 @@ main:focus {
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: border-color 130ms var(--ease-productive), color 130ms var(--ease-productive), background-color 130ms var(--ease-productive);
+  transition: border-color var(--dur-moderate-01) var(--ease-productive), color var(--dur-moderate-01) var(--ease-productive), background-color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .ac-mini-copy:hover {
@@ -4274,7 +4684,7 @@ main:focus {
   font-weight: 500;
   text-decoration: none;
   border-bottom: 1px solid transparent;
-  transition: color 140ms var(--ease-productive), border-color 140ms var(--ease-productive);
+  transition: color var(--dur-moderate-01) var(--ease-productive), border-color var(--dur-moderate-01) var(--ease-productive);
 }
 
 .footer-ext-link:hover,
@@ -4296,14 +4706,32 @@ main:focus {
   font-size: 0.84rem;
   color: var(--muted);
   cursor: pointer;
+  position: relative;
   border-bottom: 1px solid transparent;
-  transition: color 140ms var(--ease-productive), border-color 140ms var(--ease-productive);
+  transition: color var(--dur-moderate-01) var(--ease-productive);
+}
+
+.footer-links button::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-moderate-01) var(--ease-expressive);
+}
+
+.footer-links button:hover::after,
+.footer-links button:focus-visible::after {
+  transform: scaleX(1);
 }
 
 .footer-links button:hover,
 .footer-links button:focus-visible {
   color: var(--ink);
-  border-bottom-color: var(--ink);
 }
 
 .footer-bottom {
@@ -4441,7 +4869,7 @@ main:focus {
     border-radius: inherit;
     background: var(--accent);
     transform-origin: left center;
-    transition: transform 240ms var(--ease-productive);
+    transition: transform var(--dur-moderate-02) var(--ease-productive);
   }
   .cal-mobile-fill.is-complete {
     background: var(--st-ok-ink);
@@ -4576,6 +5004,8 @@ main:focus {
   .seg-group {
     grid-template-columns: 1fr;
   }
+  .seg-thumb { display: none; }
+  .seg-opt.is-selected { background: var(--tone-bg, var(--accent-soft)); box-shadow: inset 0 -2px 0 var(--tone-ink, var(--accent)); }
   .seg-opt {
     border-right: 0;
     border-bottom: 1px solid var(--line);
@@ -4664,19 +5094,68 @@ main:focus {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+  .site-header::after {
+    display: none !important;
+  }
+  details::details-content,
+  details[open]::details-content {
+    transition: none !important;
+  }
+  .cloze-menu,
+  .ed-select-menu,
+  .glossary-popover,
+  .session-bar,
+  .cal-mobile-drawer,
+  .scope-z-banner,
+  .urgent-reminder,
+  .active-kpi-pill,
+  .clear-filters-btn,
+  .export-open-link,
+  .nav-indicator,
+  .ruler-bar-fill,
+  .cal-mobile-fill,
+  .seg-thumb,
+  .radio-dot::after,
+  .ac-ic-copy,
+  .ac-ic-check,
+  .chevron,
+  .cloze-chevron,
+  .ed-select-chevron,
+  .link,
+  .footer-links button::after {
+    transition-duration: 0.01ms !important;
+    filter: none !important;
+  }
   .flow-card.is-selected::before,
-  .flow-card.is-selected::after,
-  .opt-card.is-selected::before,
-  .opt-card.is-selected::after {
+  .flow-card.is-selected::after {
     animation: none !important;
     clip-path: none !important;
     opacity: 1 !important;
   }
   .session-return-btn:hover .session-return-icon,
-  .session-return-btn:focus-visible .session-return-icon {
-    transform: none;
+  .session-return-btn:focus-visible .session-return-icon,
+  .btn:hover:not(:disabled),
+  .flow-card:hover,
+  .opt-card:hover,
+  .ac-pill:hover,
+  .count-card:hover,
+  .journey-item:hover,
+  .priority-card:hover,
+  .info-pillar-card:hover,
+  .flow-card:active,
+  .opt-card:active,
+  .ac-pill:active,
+  .count-card:active,
+  .btn:active:not(:disabled),
+  .btn-primary:hover:not(:disabled) > span + .icon,
+  .btn.primary:hover:not(:disabled) > span + .icon {
+    transform: none !important;
   }
+  .reveal { opacity: 1 !important; transform: none !important; }
 }

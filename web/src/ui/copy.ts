@@ -44,11 +44,10 @@ export const UI_COPY = {
       { label: 'Nhận được', value: '3 việc ưu tiên, căn cứ điều khoản và báo cáo PDF A4' },
     ],
     flowHeading: 'Chọn một hoạt động muốn rà soát trước',
-    flowSub: 'Mỗi lượt nên tập trung vào một công việc cụ thể để kết quả rõ ràng và sát thực tế.',
+    flowSub: 'Mỗi lượt rà soát một hoạt động để không lẫn căn cứ luật — nếu có nhiều hoạt động, tải PDF rồi bắt đầu lượt mới.',
     flowGroupAria: 'Chọn một hoạt động dữ liệu để bắt đầu',
     startCta: 'Bắt đầu rà soát',
-    multiSummary: 'Đơn vị có nhiều hoạt động khác nhau?',
-    multiLead: 'Hãy chọn một hoạt động chính để làm trước. Sau khi lưu báo cáo PDF về máy, xóa phiên và bắt đầu lượt mới cho hoạt động tiếp theo để không lẫn vai trò và căn cứ luật.',
+    selectedPrefix: 'Đang chọn:',
     journeyAria: 'Ba bước thực hiện',
     journey: [
       {

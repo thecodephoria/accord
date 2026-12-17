@@ -3,6 +3,34 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": []
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "design-previews/radius-polish/index.html"
+        ],
+        "createdAt": "2026-12-17T09:47:55.022Z",
+        "reason": "Faithful preview of production app.css cal-step-row and q-inline-urgent components for radius comparison"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "design-previews/radius-polish/index.html"
+        ],
+        "createdAt": "2026-12-17T09:47:55.053Z",
+        "reason": "Faithful preview of production app.css priority-card component to compare 6px vs 2px corner interaction"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "files": [
+          "motion-audits/tuanthuso-2026-12-17.html"
+        ],
+        "createdAt": "2026-12-17T10:58:16.588Z",
+        "reason": "Required by design-motion-principles HTML report spec"
+      }
+    ]
   }
 }
