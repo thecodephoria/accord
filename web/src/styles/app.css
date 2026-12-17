@@ -699,71 +699,132 @@ main:focus {
 }
 
 /* ============================================================================
-   HOMEPAGE — 3 CRISP BEATS (7/5 HERO · 2x2 SELECTOR · 3-STEP STRIP)
+   UNIFIED PAGE HERO — DIRECTION C (7 SCREENS · 7/5 CARBON EDITORIAL)
    ============================================================================ */
 
-.home-view {
-  padding-top: 32px;
-  display: grid;
-  gap: 28px;
+.page-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  line-height: 1.2;
+  color: var(--accent-strong);
 }
 
-/* Beat 1: Asymmetric 7/5 Carbon Editorial Hero */
-.home-hero {
+.page-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  background: var(--accent);
+  flex: 0 0 auto;
+}
+
+.page-hero {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 40px;
-  align-items: end;
-  padding-bottom: 24px;
+  align-items: start;
+  padding-bottom: 22px;
   border-bottom: 1px solid var(--line);
 }
 
-.home-title {
-  margin: 0 0 12px;
-  font-size: clamp(1.85rem, 3.1vw, 2.55rem);
+.page-hero.is-display {
+  padding-bottom: 20px;
+}
+
+.page-hero-main {
+  min-width: 0;
+}
+
+.page-h1 {
+  margin: 0 0 10px;
+  font-size: clamp(1.65rem, 2.5vw, 2.125rem);
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
+  line-height: 1.18;
+  letter-spacing: -0.022em;
   text-wrap: balance;
   color: var(--ink);
 }
 
-.home-subtitle {
+.page-h1.is-display {
+  font-size: clamp(1.85rem, 3.1vw, 2.5rem);
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+}
+
+.page-lead {
   margin: 0;
+  font-size: 0.985rem;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 58ch;
+}
+
+.page-lead.is-display {
   font-size: 1rem;
   line-height: 1.5;
-  color: var(--muted);
   max-width: 52ch;
 }
 
-.hero-facts {
-  margin: 0;
+.page-hero-actions {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-facts {
+  margin: 4px 0 0;
   display: grid;
   border-top: 1px solid var(--line);
 }
 
-.hero-fact-row {
+.page-fact-row {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-columns: 124px minmax(0, 1fr);
   gap: 12px;
-  padding: 10px 0;
+  padding: 9px 0;
   border-bottom: 1px solid var(--line);
   align-items: baseline;
 }
 
-.hero-fact-row dt {
-  font-size: 0.78rem;
+.page-fact-row dt {
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.045em;
+  line-height: 1.4;
   color: var(--accent-strong);
+  white-space: nowrap;
 }
 
-.hero-fact-row dd {
+.page-fact-row dd {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.45;
   color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.fact-strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ============================================================================
+   HOMEPAGE — 3 CRISP BEATS (7/5 HERO · 2x2 SELECTOR · 3-STEP STRIP)
+   ============================================================================ */
+
+.home-view {
+  padding-top: 24px;
+  display: grid;
+  gap: 24px;
 }
 
 /* Beat 2: 2x2 Activity Selector */
@@ -1884,7 +1945,12 @@ main:focus {
    SUMMARY & STATE CARDS (OUT-OF-SCOPE / BLOCKED)
    ============================================================================ */
 
-.summary-shell,
+.summary-shell {
+  padding-top: 24px;
+  display: grid;
+  gap: 20px;
+}
+
 .state-shell {
   padding-top: 28px;
   max-width: 860px;
@@ -2018,6 +2084,10 @@ main:focus {
 .overview-panel {
   background: var(--surface);
   border: 1px solid var(--line);
+}
+
+.overview-panel:has(> .counts-grid:first-child) {
+  border-top: 0;
 }
 
 .overview-top {
@@ -2837,9 +2907,9 @@ main:focus {
    ============================================================================ */
 
 .info-page {
-  padding-top: 32px;
+  padding-top: 24px;
   display: grid;
-  gap: 28px;
+  gap: 24px;
 }
 
 .info-head {
@@ -3450,9 +3520,14 @@ main:focus {
   .site-nav button {
     padding: 8px 10px;
   }
-  .home-hero {
+  .page-hero {
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: 18px;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  .page-facts {
+    margin-top: 0;
   }
   .journey-grid,
   .info-pillars-grid,
@@ -3618,7 +3693,40 @@ main:focus {
   .seg-opt:last-child {
     border-bottom: 0;
   }
-  .hero-fact-row,
+  .home-view,
+  .info-page,
+  .summary-shell {
+    padding-top: 18px;
+    gap: 18px;
+  }
+  .page-eyebrow {
+    font-size: 0.75rem;
+    margin-bottom: 8px;
+  }
+  .page-h1 {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+  }
+  .page-h1.is-display {
+    font-size: 1.65rem;
+  }
+  .page-lead {
+    font-size: 0.92rem;
+  }
+  .page-fact-row {
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 0;
+  }
+  .page-fact-row dt {
+    font-size: 0.75rem;
+    letter-spacing: 0.025em;
+    white-space: normal;
+  }
+  .page-fact-row dd {
+    font-size: 0.84rem;
+    line-height: 1.4;
+  }
   .info-dl-row,
   .export-preview-row {
     grid-template-columns: 1fr;

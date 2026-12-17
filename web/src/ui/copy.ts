@@ -35,6 +35,7 @@ export const UI_COPY = {
   },
 
   home: {
+    eyebrow: 'Tự rà soát pháp lý dữ liệu',
     headline: 'Tự kiểm tra nghĩa vụ pháp lý về dữ liệu trong 10 phút.',
     subtitle: 'Rà soát dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng theo pháp luật Việt Nam.',
     facts: [
@@ -108,6 +109,7 @@ export const UI_COPY = {
 
   summary: {
     title: 'Rà soát câu trả lời trước khi xem kết quả',
+    lead: 'Kiểm tra nhanh toàn bộ lựa chọn theo từng bước trước khi hệ thống đối chiếu nghĩa vụ pháp lý và tạo báo cáo PDF A4.',
     meta: (answered: number, unknown: number) => `${answered} câu đã trả lời · ${unknown} câu đang chọn "Chưa rõ"`,
     conflictNote: 'Cần chỉnh lại điểm mâu thuẫn bên trên trước khi tạo báo cáo.',
     revisitTag: 'Kiểm tra lại sau khi sửa câu trước',
@@ -118,6 +120,7 @@ export const UI_COPY = {
 
   results: {
     title: 'Kết quả tự rà soát',
+    lead: 'Tổng hợp theo 6 trạng thái gắn điều khoản luật. Công cụ không chấm điểm phần trăm tuân thủ.',
     editBtn: 'Sửa câu trả lời',
     countsAria: 'Số lượng nghĩa vụ theo 6 trạng thái',
     attentionHeading: 'Điểm cần chú ý ngay',
@@ -194,6 +197,7 @@ export const UI_COPY = {
   },
 
   scopePage: {
+    eyebrow: 'Căn cứ đối chiếu',
     title: 'Phạm vi & Pháp lý',
     lead: 'Danh mục 14 văn bản pháp luật đang áp dụng, 1 văn bản theo dõi chờ hiệu lực, cách đọc 6 trạng thái kết quả và ranh giới phần công cụ chưa đánh giá.',
     lawsHeading: 'Văn bản pháp luật đang đối chiếu',
@@ -228,6 +232,7 @@ export const UI_COPY = {
   },
 
   privacyPage: {
+    eyebrow: 'Cam kết kỹ thuật',
     title: 'Quyền riêng tư',
     lead: 'Mọi câu trả lời và tệp báo cáo PDF chỉ tồn tại tạm thời trên máy tính hoặc điện thoại của bạn, không bao giờ gửi về máy chủ.',
     pillars: [
@@ -260,6 +265,7 @@ export const UI_COPY = {
   },
 
   aboutPage: {
+    eyebrow: 'Về công cụ',
     title: 'Giới thiệu & Minh bạch',
     lead: 'Tuân thủ số là công cụ cộng đồng miễn phí do Qoreveil phối hợp cùng Công ty TNHH Luật Tân Sơn phát triển, giúp hộ kinh doanh và doanh nghiệp tại Việt Nam nắm rõ nghĩa vụ dữ liệu một cách dễ hiểu.',
     partnerHeading: 'Đơn vị hợp tác & Tác giả',
@@ -289,6 +295,7 @@ export const UI_COPY = {
   },
 
   contactPage: {
+    eyebrow: 'Tiếp nhận góp ý',
     title: 'Liên hệ & Góp ý',
     lead: 'Gửi góp ý về câu chữ, căn cứ pháp lý hoặc báo lỗi hiển thị qua ứng dụng email trên máy của bạn.',
     topicHeading: 'Chọn chủ đề trao đổi',
