@@ -71,10 +71,26 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   const secondaryGroup = elClass('div', 'export-secondary-group', downloadMd, open, print)
   const actions = elClass('div', 'actions export-actions', download, secondaryGroup)
 
+  function setBtnLoading(btn: HTMLButtonElement, loading: boolean) {
+    btn.classList.toggle('is-loading', loading)
+    if (loading) {
+      btn.setAttribute('aria-busy', 'true')
+      if (!btn.querySelector('.btn-spinner')) {
+        const spin = elClass('span', 'btn-spinner')
+        spin.setAttribute('aria-hidden', 'true')
+        btn.prepend(spin)
+      }
+    } else {
+      btn.removeAttribute('aria-busy')
+      btn.querySelector('.btn-spinner')?.remove()
+    }
+  }
+
   async function saveMarkdown() {
     if (downloadMd.disabled || !current()) return
     const token = generation
     downloadMd.disabled = true
+    setBtnLoading(downloadMd, true)
     setStatus(UI_COPY.export.creatingMd)
     try {
       const text = await makeMarkdown(report)
@@ -90,6 +106,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       if (generation !== token || !current()) return
       setStatus(UI_COPY.export.mdError)
     } finally {
+      setBtnLoading(downloadMd, false)
       if (generation === token) downloadMd.disabled = false
     }
   }
@@ -99,6 +116,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     cancelExport()
     const token = generation
     download.disabled = true
+    setBtnLoading(download, true)
     open.hidden = true
     open.removeAttribute('href')
     setStatus(UI_COPY.export.creatingPdf)
@@ -128,9 +146,13 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       setStatus(open.hidden ? UI_COPY.export.pdfError : UI_COPY.export.pdfPopupError)
       downloadLabel.textContent = UI_COPY.export.retryPdf
     } finally {
+      setBtnLoading(download, false)
       if (generation === token) download.disabled = false
     }
   }
+
+  const kickerDot = elClass('span', 'export-kicker-dot', '·')
+  kickerDot.setAttribute('aria-hidden', 'true')
 
   const head = elClass(
     'div',
@@ -139,16 +161,16 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       'div',
       'export-kicker',
       elClass('span', 'export-filename', svgIcon('file-text', 'icon icon-xs'), el('span', filename)),
-      elClass('span', 'export-kicker-dot', '·'),
-      el('span', 'Tạo cục bộ trên trình duyệt'),
+      kickerDot,
+      el('span', 'Tạo trực tiếp trên máy bạn'),
     ),
     elClass('h2', 'export-card-title', UI_COPY.export.title),
     elClass(
       'p',
       'export-card-summary',
       `${entityLabel} · ${stageLabel} · `,
-      el('strong', `${openCount} việc cần làm hoặc xem xét`),
-      ...(priorityCount ? [' · ', el('strong', `${priorityCount} việc ưu tiên`)] : []),
+      el('strong', `${openCount}\u00A0mục\u00A0cần\u00A0xử\u00A0lý`),
+      ...(priorityCount ? [' · ', el('strong', `${priorityCount}\u00A0việc\u00A0ưu\u00A0tiên`)] : []),
     ),
   )
 
@@ -158,13 +180,13 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     'dl',
     'export-preview-grid',
     elClass('div', 'export-preview-row', el('dt', 'Tệp A4 tạo tại máy'), el('dd', elClass('span', 'export-mono', filename))),
-    elClass('div', 'export-preview-row', el('dt', 'Bản văn bản Markdown'), el('dd', elClass('span', 'export-mono', mdFilename))),
+    elClass('div', 'export-preview-row', el('dt', 'Bản văn bản (.md)'), el('dd', elClass('span', 'export-mono', mdFilename))),
     elClass('div', 'export-preview-row', el('dt', 'Hồ sơ rà soát'), el('dd', `${flowLabel} · ${entityLabel} · ${stageLabel}`)),
     elClass(
       'div',
       'export-preview-row',
       el('dt', 'Nội dung chính'),
-      el('dd', `Trang 1 tổng quan (${sc01Active ? 'kèm cảnh báo SC01, ' : ''}6 số liệu, ${priorityCount} việc ưu tiên) · Chi tiết ${openCount} mục cần chú ý · Bảng đầy đủ ${report.findings.length} nghĩa vụ & danh mục văn bản luật`),
+      el('dd', `Tổng quan (${sc01Active ? 'cảnh báo sự cố khẩn, ' : ''}6 nhóm trạng thái, ${priorityCount} việc ưu tiên) · ${openCount} mục cần chú ý · Đầy đủ ${report.findings.length} nghĩa vụ & văn bản luật`),
     ),
     elClass(
       'div',

@@ -129,13 +129,12 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
   const page = elClass('article', 'info-page about-page')
 
   const head = pageHero({
-    eyebrow: UI_COPY.aboutPage.eyebrow,
     title: UI_COPY.aboutPage.title,
     lead: UI_COPY.aboutPage.lead,
     facts: [
-      { label: 'Bản phát hành', value: [factStrong(release), ` · mốc luật ${asOfVn}`] },
-      { label: 'Phê duyệt', value: [factStrong(`${reviewSummary.totalRows}/${reviewSummary.totalRows} dòng`), ` sổ rà · ${CONTACT_CONFIG.partners.tanSonName}`] },
-      { label: 'Kiểm chứng', value: [factStrong('19 định lý Lean 4'), ` · khóa nguồn ${scheduleZ.sourceId} trước ${zCutoffVn}`] },
+      { label: 'Phiên bản', icon: 'file-text', value: [factStrong(release), ` · mốc luật ${asOfVn}`] },
+      { label: 'Thẩm định', icon: 'scale', value: [factStrong('100% quy tắc'), ` do ${CONTACT_CONFIG.partners.tanSonName} rà soát`] },
+      { label: 'Cập nhật', icon: 'clock', value: ['Chủ động nâng cấp trước mốc ', factStrong(zCutoffVn)] },
     ],
   })
 
@@ -155,7 +154,7 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
         'div',
         'info-dl-row',
         el('dt', UI_COPY.aboutPage.partnerTechLabel),
-        el('dd', el('strong', CONTACT_CONFIG.partners.qoreveilName), ' · Kiến trúc 100% bộ nhớ tạm & chứng minh logic Lean 4'),
+        el('dd', el('strong', CONTACT_CONFIG.partners.qoreveilName), ' · Xây dựng công cụ chạy trực tiếp trên thiết bị, không lưu dữ liệu'),
       ),
       elClass(
         'div',
@@ -178,19 +177,17 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
   )
 
   // 3 Operating Principles
-  const principlesGrid = elClass(
-    'div',
+  const principles = elClass(
+    'section',
     'info-pillars-grid',
     ...UI_COPY.aboutPage.howItems.map(item =>
-      elClass('div', 'info-pillar-card', el('h3', item.title), el('p', item.body)),
+      elClass(
+        'div',
+        'info-pillar-card',
+        elClass('div', 'info-pillar-head', svgIcon(item.icon, 'icon pillar-icon'), el('h2', item.title)),
+        el('p', item.body),
+      ),
     ),
-  )
-
-  const principlesSection = elClass(
-    'section',
-    'info-section',
-    elClass('h2', 'info-h2', UI_COPY.aboutPage.howHeading),
-    principlesGrid,
   )
 
   // Expandable Secondary Layer: Technical Verification, Lean 4, 118-Row Ledger & Version History
@@ -258,7 +255,7 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
   techDrawer.className = 'tech-drawer'
   techDrawer.open = Boolean(opts.openTech)
 
-  page.append(head, partnerCard, principlesSection, techDrawer)
+  page.append(head, principles, partnerCard, techDrawer)
   return page
 }
 
@@ -288,12 +285,15 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
   const guardrailNote = elClass(
     'p',
     'ac-guardrail',
-    svgIcon('shield', 'icon'),
+    svgIcon('info', 'icon icon-xs'),
     el('span', UI_COPY.contactPage.guardrail),
   )
 
   const mailtoLink = el('a', svgIcon('mail', 'icon'), el('span', UI_COPY.contactPage.emailBtn))
   mailtoLink.className = 'btn btn-primary primary ac-mailto-btn'
+  mailtoLink.onclick = () => {
+    copyStatus.textContent = UI_COPY.contactPage.mailtoTriggeredStatus
+  }
   mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), '', release, edition)
 
   const copyLabel = el('span', UI_COPY.contactPage.copyBtn)
@@ -335,7 +335,12 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
     const isSelected = topic.id === selectedTopic
     const dot = elClass('span', 'radio-dot')
     dot.setAttribute('aria-hidden', 'true')
-    const btn = el('button', dot, el('span', topic.label)) as HTMLButtonElement
+    const btn = el(
+      'button',
+      dot,
+      svgIcon(topic.icon, 'icon icon-sm ac-pill-icon'),
+      el('span', topic.label),
+    ) as HTMLButtonElement
     btn.type = 'button'
     btn.dataset.topic = topic.id
     btn.className = isSelected ? 'ac-pill is-selected' : 'ac-pill'
@@ -381,6 +386,7 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
     if (ok) {
       directCopyBtn.textContent = UI_COPY.contactPage.directCopiedBtn
       directCopyBtn.classList.toggle('is-done', true)
+      copyStatus.textContent = `Đã sao chép địa chỉ email ${CONTACT_CONFIG.email}.`
       if (typeof window !== 'undefined') {
         addrResetTimer = window.setTimeout(() => {
           directCopyBtn.textContent = UI_COPY.contactPage.directCopyBtn
@@ -395,13 +401,12 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
   const page = elClass('article', 'info-page contact-page')
 
   const head = pageHero({
-    eyebrow: UI_COPY.contactPage.eyebrow,
     title: UI_COPY.contactPage.title,
     lead: UI_COPY.contactPage.lead,
     facts: [
-      { label: 'Cách gửi', value: ['Mở trực tiếp ', factStrong('ứng dụng email trên máy'), ' · không qua máy chủ'] },
-      { label: 'Phạm vi', value: ['Câu chữ, nội dung pháp lý, lỗi hiển thị hoặc hợp tác'] },
-      { label: 'An toàn', value: ['Chỉ gửi mô tả chung, ', factStrong('không đính kèm PDF'), ' hay dữ liệu khách hàng thật'] },
+      { label: 'Cách gửi', icon: 'mail', value: ['Mở trực tiếp ', factStrong('ứng dụng email trên máy'), ' · không qua máy chủ'] },
+      { label: 'Phạm vi', icon: 'chat', value: ['Câu chữ, nội dung pháp lý, lỗi hiển thị hoặc hợp tác'] },
+      { label: 'An toàn', icon: 'shield', value: ['Chỉ mô tả chung, ', factStrong('không đính kèm PDF'), ' hay dữ liệu thật'] },
     ],
   })
 
@@ -435,28 +440,18 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
     ),
     elClass(
       'div',
-      'ac-credits',
-      coBrandLockup('footer'),
-      elClass(
-        'dl',
-        'ac-credits-dl',
-        elClass(
-          'div',
-          'ac-credit-item',
-          el('dt', UI_COPY.aboutPage.partnerLegalLabel),
-          el(
-            'dd',
-            externalLink(CONTACT_CONFIG.partners.tanSonName, CONTACT_CONFIG.partners.tanSonUrl),
-            elClass('span', 'ac-mst', ` · MST ${CONTACT_CONFIG.partners.tanSonTaxId}`),
-          ),
-        ),
-        elClass(
-          'div',
-          'ac-credit-item',
-          el('dt', UI_COPY.aboutPage.partnerAuthorLabel),
-          el('dd', externalLink(CONTACT_CONFIG.author.name, CONTACT_CONFIG.author.linkedinUrl)),
-        ),
-      ),
+      'ac-tips',
+      elClass('h2', 'ac-rail-title', UI_COPY.contactPage.tipsHeading),
+      elClass('ul', 'ac-tips-list', ...UI_COPY.contactPage.tips.map(t => el('li', t))),
+    ),
+    elClass(
+      'p',
+      'ac-side-credit',
+      UI_COPY.brand.partnerLeft,
+      ' × ',
+      externalLink(CONTACT_CONFIG.partners.tanSonName, CONTACT_CONFIG.partners.tanSonUrl),
+      ' · ',
+      externalLink(CONTACT_CONFIG.author.name, CONTACT_CONFIG.author.linkedinUrl),
     ),
   )
   sidebar.setAttribute('aria-label', 'Thông tin tiếp nhận và đơn vị đồng hành')

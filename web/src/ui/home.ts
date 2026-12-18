@@ -7,7 +7,8 @@ import { pageHero } from './pages/shared'
 export type InfoPageId = 'about' | 'scope' | 'privacy' | 'contact' | 'transparency'
 
 export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPageId) => void): HTMLElement {
-  const root = elClass('div', 'home-view is-view-enter')
+  const supportsVt = typeof (document as Document & { startViewTransition?: unknown }).startViewTransition === 'function'
+  const root = elClass('div', supportsVt ? 'home-view' : 'home-view is-view-enter')
   const flows = guidance.flows.length
     ? guidance.flows
     : [{ id: 'OTHER', label: 'Công việc khác có dùng dữ liệu', examples: ['Rà soát một công việc xử lý dữ liệu cụ thể.'] }]
@@ -18,12 +19,13 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
   // BEAT 1: Unified 7/5 Carbon Editorial Hero (0 walls of text)
   // =========================================================================
   const hero = pageHero({
-    eyebrow: UI_COPY.home.eyebrow,
+    eyebrow: '',
     title: UI_COPY.home.headline,
     lead: UI_COPY.home.subtitle,
     display: true,
     facts: UI_COPY.home.facts.map(item => ({
       label: item.label,
+      icon: item.icon,
       value: [item.value],
     })),
   })
@@ -115,6 +117,7 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
   const journey = elClass(
     'section',
     'home-journey',
+    elClass('h2', 'sr-only', UI_COPY.home.journeyAria),
     elClass(
       'ol',
       'journey-grid',
@@ -122,7 +125,12 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
         elClass(
           'li',
           'journey-item',
-          elClass('span', 'journey-num', step.num.padStart(2, '0')),
+          elClass(
+            'div',
+            'journey-head',
+            elClass('span', 'journey-num', step.num.padStart(2, '0')),
+            svgIcon(step.icon, 'icon journey-icon'),
+          ),
           elClass('h3', 'journey-title', step.title),
           elClass('p', 'journey-desc', step.desc),
         ),

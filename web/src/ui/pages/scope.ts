@@ -3,7 +3,8 @@ import { edition, guidance, policy, profiles } from '../../gate'
 import type { Status } from '../../types'
 import type { InfoPageContext } from '../app'
 import { UI_COPY } from '../copy'
-import { el, elClass, statusBadge, svgIcon } from '../dom'
+import { formatSourceNote, normalizeSearchText } from '../display-text'
+import { button, el, elClass, statusBadge, svgIcon } from '../dom'
 import { factStrong, formatVnDate, pageHero } from './shared'
 
 type LawGroup = 'ALL' | 'PERSONAL' | 'DATA' | 'CYBER' | 'AI' | 'SANCTION' | 'PENDING'
@@ -49,7 +50,11 @@ const SOURCE_TO_GROUP: Record<string, Exclude<LawGroup, 'ALL'>> = {
 }
 
 function docLink(url: string, text: string, ariaLabel: string, className = 'info-ext-link'): HTMLAnchorElement {
-  const link = el('a', el('span', text), svgIcon('external', 'icon icon-xs'))
+  const parts = text.trim().split(/\s+/)
+  const tailWord = parts.pop() ?? text
+  const headText = parts.length ? `${parts.join(' ')} ` : ''
+  const tail = elClass('span', 'ext-link-tail', tailWord, svgIcon('external', 'icon icon-xs'))
+  const link = el('a', ...(headText ? [headText] : []), tail)
   link.className = className
   link.href = url
   link.target = '_blank'
@@ -68,7 +73,7 @@ function buildSourceRows(activeSourceIds: string[]): SourceRowData[] {
     rows.push({
       id,
       title: raw.title,
-      note: raw.note ?? '',
+      note: formatSourceNote(raw.note ?? ''),
       effectiveDate: formatVnDate(raw.effectiveDate),
       group,
       groupLabel: UI_COPY.scopePage.lawGroups[group],
@@ -81,7 +86,7 @@ function buildSourceRows(activeSourceIds: string[]): SourceRowData[] {
   rows.push({
     id: scheduleZ.sourceId,
     title: zRaw?.title ?? scheduleZ.title,
-    note: zRaw?.note ?? 'Chưa áp dụng để kết luận hiện hành; hệ thống sẽ cập nhật khi đến mốc hiệu lực.',
+    note: formatSourceNote(zRaw?.note ?? 'Chưa áp dụng để kết luận hiện hành; hệ thống sẽ cập nhật khi đến mốc hiệu lực.'),
     effectiveDate: formatVnDate(zRaw?.effectiveDate ?? scheduleZ.effectiveDate),
     group: 'PENDING',
     groupLabel: UI_COPY.scopePage.lawGroups.PENDING,
@@ -101,13 +106,12 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
   const page = elClass('article', 'info-page scope-page')
 
   const head = pageHero({
-    eyebrow: UI_COPY.scopePage.eyebrow,
     title: UI_COPY.scopePage.title,
     lead: UI_COPY.scopePage.lead,
     facts: [
-      { label: 'Đối chiếu', value: [factStrong(`${activeRuleIds.length} nghĩa vụ`), ' · 6 trạng thái kết quả'] },
-      { label: 'Văn bản luật', value: [factStrong(`${activeSourceIds.length} đang áp dụng`), ' · 1 văn bản chờ hiệu lực'] },
-      { label: 'Mốc cập nhật', value: [factStrong(formatVnDate(policy.asOf)), ` · bản ${policy.release}`] },
+      { label: 'Đối chiếu', icon: 'list-checks', value: [factStrong(`${activeRuleIds.length} nghĩa vụ`), ' · 6 trạng thái kết quả'] },
+      { label: 'Văn bản luật', icon: 'scale', value: [factStrong(`${activeSourceIds.length} đang áp dụng`), ' · 1 văn bản sắp hiệu\u00A0lực'] },
+      { label: 'Mốc cập nhật', icon: 'clock', value: [factStrong(formatVnDate(policy.asOf)), ' · bản ', elClass('span', 'nowrap-token', policy.release)] },
     ],
   })
 
@@ -120,11 +124,95 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
 
   const groupOrder: LawGroup[] = ['ALL', 'PERSONAL', 'DATA', 'CYBER', 'AI', 'SANCTION', 'PENDING']
   let activeFilter: LawGroup = 'ALL'
+  let searchQuery = ''
   const filterButtons: HTMLButtonElement[] = []
+
+  const searchIndex = new Map<string, string>()
+  for (const row of sourceRows) {
+    const supp = row.supplementaryUrls.map(s => s.label).join(' ')
+    searchIndex.set(
+      row.id,
+      normalizeSearchText([row.title, row.note, row.groupLabel, row.effectiveDate, supp].filter(Boolean).join(' ')),
+    )
+  }
 
   const filterBar = elClass('div', 'scope-filter-bar')
   filterBar.setAttribute('role', 'group')
   filterBar.setAttribute('aria-label', UI_COPY.scopePage.filterAria)
+
+  const searchInput = el('input') as HTMLInputElement
+  searchInput.type = 'search'
+  searchInput.id = 'scope-search'
+  searchInput.className = 'search-input'
+  searchInput.autocomplete = 'off'
+  searchInput.placeholder = UI_COPY.scopePage.searchPlaceholder
+  searchInput.setAttribute('aria-label', UI_COPY.scopePage.searchAria)
+
+  const searchClearBtn = elClass('button', 'search-clear-btn', svgIcon('close', 'icon icon-xs')) as HTMLButtonElement
+  searchClearBtn.type = 'button'
+  searchClearBtn.setAttribute('aria-label', UI_COPY.scopePage.searchClearAria)
+  searchClearBtn.hidden = true
+
+  const searchKbd = elClass('kbd', 'search-kbd', '/')
+  searchKbd.setAttribute('aria-hidden', 'true')
+
+  function setSearchQuery(next: string) {
+    searchQuery = next
+    if (searchInput.value !== next) searchInput.value = next
+    const hasText = Boolean(next.trim())
+    searchClearBtn.hidden = !hasText
+    searchKbd.hidden = hasText
+    renderSourceTable()
+  }
+
+  searchInput.oninput = () => {
+    setSearchQuery(searchInput.value)
+  }
+  searchInput.onkeydown = e => {
+    if (e.key === 'Escape') {
+      if (searchInput.value) {
+        e.preventDefault()
+        setSearchQuery('')
+      } else {
+        searchInput.blur?.()
+      }
+    }
+  }
+  searchClearBtn.onclick = () => {
+    setSearchQuery('')
+    searchInput.focus?.()
+  }
+
+  const searchField = elClass(
+    'div',
+    'search-field scope-search-field',
+    svgIcon('search', 'icon icon-xs search-field-icon'),
+    searchInput,
+    searchKbd,
+    searchClearBtn,
+  )
+  searchField.setAttribute('role', 'search')
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && typeof AbortController !== 'undefined') {
+    const scopeAc = new AbortController()
+    document.addEventListener('keydown', e => {
+      if (!searchInput.isConnected) {
+        scopeAc.abort()
+        return
+      }
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const activeEl = document.activeElement as HTMLElement | null
+        const tag = activeEl?.tagName
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl?.isContentEditable) return
+        e.preventDefault()
+        searchInput.focus()
+        searchInput.select?.()
+      }
+    }, { signal: scopeAc.signal })
+  }
+
+  const scopeCountStatus = elClass('p', 'scope-count-status')
+  scopeCountStatus.setAttribute('role', 'status')
 
   const zBanner = elClass(
     'div',
@@ -136,16 +224,51 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
 
   const tbody = el('tbody')
 
+  function matchesSearch(row: SourceRowData): boolean {
+    const q = normalizeSearchText(searchQuery)
+    if (!q) return true
+    const hay = searchIndex.get(row.id) ?? ''
+    return q.split(/\s+/).every(tok => hay.includes(tok))
+  }
+
   function renderSourceTable() {
     zBanner.hidden = activeFilter !== 'PENDING'
-    const visible = sourceRows.filter(r => activeFilter === 'ALL' || r.group === activeFilter)
+    const visible = sourceRows.filter(r => (activeFilter === 'ALL' || r.group === activeFilter) && matchesSearch(r))
+    const trimmed = searchQuery.trim()
+    scopeCountStatus.textContent = UI_COPY.scopePage.shownCount(visible.length, sourceRows.length)
     tbody.replaceChildren()
 
     if (!visible.length) {
-      const msg = activeFilter === 'AI' && edition === 'core'
-        ? (activeProfile?.disclosure ?? 'Cấu hình hiện tại chưa bật nhóm văn bản hệ thống AI.')
-        : 'Không có văn bản nào thuộc nhóm đang chọn.'
-      const emptyCell = elClass('td', 'scope-empty-cell', msg)
+      const allMatches = trimmed ? sourceRows.filter(matchesSearch).length : 0
+      const hasOtherGroupMatches = Boolean(trimmed && activeFilter !== 'ALL' && allMatches > 0)
+      const msg = hasOtherGroupMatches
+        ? UI_COPY.scopePage.emptySearchInGroup(trimmed, allMatches)
+        : trimmed
+          ? UI_COPY.scopePage.emptySearch(trimmed)
+          : activeFilter === 'AI' && edition === 'core'
+            ? (activeProfile?.disclosure ?? 'Cấu hình hiện tại chưa bật nhóm văn bản hệ thống AI.')
+            : 'Không có văn bản nào thuộc nhóm đang chọn.'
+      const emptyCell = elClass('td', 'scope-empty-cell', el('span', msg))
+      if (hasOtherGroupMatches) {
+        emptyCell.append(
+          button(UI_COPY.scopePage.showAllLawsBtn(allMatches), () => {
+            activeFilter = 'ALL'
+            for (const b of filterButtons) {
+              const on = b.dataset.filter === 'ALL'
+              b.classList.toggle('is-active', on)
+              b.setAttribute('aria-pressed', String(on))
+            }
+            renderSourceTable()
+          }, 'btn-sm scope-empty-clear'),
+        )
+      } else if (trimmed) {
+        emptyCell.append(
+          button(UI_COPY.scopePage.clearSearchBtn, () => {
+            setSearchQuery('')
+            searchInput.focus?.()
+          }, 'btn-sm scope-empty-clear'),
+        )
+      }
       emptyCell.colSpan = 4
       tbody.append(el('tr', emptyCell))
       return
@@ -181,7 +304,11 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
         row.url
           ? docLink(
               row.url,
-              row.group === 'PENDING' ? UI_COPY.scopePage.pendingSource : UI_COPY.scopePage.openSource,
+              row.group === 'PENDING'
+                ? UI_COPY.scopePage.pendingSource
+                : row.url.toLowerCase().endsWith('.pdf') && row.supplementaryUrls.length > 0
+                  ? UI_COPY.scopePage.openPdfSource
+                  : UI_COPY.scopePage.openSource,
               `Mở ${row.title}`,
             )
           : elClass('span', 'scope-pending-text', 'Chờ bản chính thức'),
@@ -235,11 +362,18 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
     tbody,
   )
 
+  const scopeToolbar = elClass(
+    'div',
+    'scope-toolbar',
+    filterBar,
+    elClass('div', 'scope-search-row', searchField, scopeCountStatus),
+  )
+
   const lawsPanel = elClass(
     'section',
     'info-panel',
     elClass('h2', 'info-h2', UI_COPY.scopePage.lawsHeading),
-    filterBar,
+    scopeToolbar,
     zBanner,
     elClass('div', 'info-table-wrap', table),
   )

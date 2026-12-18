@@ -473,7 +473,18 @@ async function completeSurvey(
             const input = row.querySelector<HTMLInputElement>(`input[name="${id}"][value="${code}"]`)
             if (!input || input.checked) continue
             const trigger = row.querySelector<HTMLButtonElement>('.cloze-trigger')
-            if (trigger) trigger.click()
+            if (trigger) {
+              trigger.click()
+              const optBtn = row.querySelector<HTMLElement>(`.cloze-opt[data-code="${code}"]`)
+              if (optBtn) {
+                optBtn.click()
+                clickedAny = true
+                if (id === 'S01' && code !== 'Y') {
+                  return code === 'N' ? ('OUT' as const) : ('UNSURE' as const)
+                }
+                break
+              }
+            }
             const label = row.querySelector<HTMLLabelElement>(`label:has(input[name="${id}"][value="${code}"])`)
             if (!label) continue
             label.click()
@@ -494,7 +505,7 @@ async function completeSurvey(
     }
 
     if (await page.locator('h1.step-title', { hasText: 'Rà soát câu trả lời' }).count()) {
-      const viewBtn = page.getByRole('button', { name: 'Xem kết quả rà soát' })
+      const viewBtn = page.getByRole('button', { name: 'Xem kết quả rà soát' }).first()
       await pwExpect(viewBtn).toBeEnabled()
       await viewBtn.click()
       await pwExpect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
@@ -1024,9 +1035,11 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       expect(await completeSurvey(fullPage, t60Full.answers as Answers, 'CONTENT')).toBe('REPORT')
       await assertReportMatchesExpected(fullPage, t60Full.expected as never, 49)
 
-      // Verify P1 AI questions visible in T60 appear in Step 5 on full
+      // Verify P1 AI questions visible in T60 appear in Step 5b on full
       await fullPage.getByRole('button', { name: 'Sửa câu trả lời' }).click()
       await fullPage.locator('.cal-step-row[data-step="5"]').click()
+      const aiTab = fullPage.locator('[data-step5-phase="ai"]')
+      if (await aiTab.count()) await aiTab.click()
       for (const qId of ['A05', 'A06', 'A07', 'A08', 'A09']) {
         await pwExpect(fullPage.locator(`#${qId}`)).toBeVisible()
       }
@@ -1120,11 +1133,10 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       const xb01 = fullPage.locator('details.rule-card[data-rule="XB01"]')
       await xb01.locator('summary.rule-summary').click()
       await xb01.locator('summary', { hasText: 'Chỉnh câu trả lời liên quan' }).click()
-      await xb01.getByRole('button', { name: /^X06 ·/ }).click()
+      await xb01.locator('button[data-question-id="X06"]').click()
       await pwExpect(fullPage.locator('h1', { hasText: 'Kết quả tự rà soát' })).toHaveCount(0)
       await selectQuestionOption(fullPage, 'X06', 'U')
-      await fullPage.getByRole('button', { name: 'Rà soát lại' }).click()
-      await fullPage.getByRole('button', { name: 'Xem kết quả rà soát' }).click()
+      await fullPage.locator('#sheet-return-results-btn').click()
       await fullPage.locator('[data-filter-chip="ALL"]').click()
       await pwExpect(fullPage.locator('details.rule-card[data-rule="XB01"]')).toHaveAttribute('data-status', 'UNKNOWN')
       await pwExpect(
@@ -1176,9 +1188,10 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         await selectQuestionOption(page, 'S04', 'LIVE')
         await scrollCenterAndClick(page.locator('#sheet-next-btn')) // Step 1 -> Step 2
         await page.locator('.cal-step-row[data-step="5"]').click()
+        const aiPhaseTab = page.locator('[data-step5-phase="ai"]')
+        if (await aiPhaseTab.count()) await aiPhaseTab.click()
         await selectQuestionOption(page, 'A13', 'FIRST')
-        await page.getByRole('button', { name: 'Rà soát lại' }).click()
-        await page.getByRole('button', { name: 'Xem kết quả rà soát' }).click()
+        await page.locator('#sheet-return-results-btn').click()
         await pwExpect(page.locator('.res-overview .page-facts')).toContainText('Đang hoạt động')
 
         const [pdfDl] = await Promise.all([
@@ -1263,13 +1276,12 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       const measureClick = async (qId: string, code: string) => {
         const row = page.locator(`.q-row#${qId}`)
         const trigger = row.locator('.cloze-trigger')
-        if (await trigger.count()) {
-          await scrollCenterAndClick(trigger)
-        }
-        const label = row.locator(`label:has(input[name="${qId}"][value="${code}"])`)
-        await label.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        const target = (await trigger.count())
+          ? (await scrollCenterAndClick(trigger), row.locator(`.cloze-opt[data-code="${code}"]`))
+          : row.locator(`label:has(input[name="${qId}"][value="${code}"])`)
+        await target.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
         // Measure true in-browser branch update + DOM commit latency to next paint frame (excluding CDP IPC overhead)
-        const latencyMs = await measureDomPaintClick(label)
+        const latencyMs = await measureDomPaintClick(target)
         await pwExpect(row.locator(`input[name="${qId}"][value="${code}"]`)).toBeChecked()
         turnLatenciesMs.push(latencyMs)
       }
@@ -1289,7 +1301,11 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       await measureStepNext()
       for (const id of ['E01', 'E02', 'E06', 'E07']) await measureClick(id, t01[id]!)
       await measureStepNext()
-      for (const id of ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09', 'A01', 'A02', 'A03', 'A04', 'A13', 'A05', 'A06', 'A09', 'A11']) {
+      for (const id of ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09']) {
+        await measureClick(id, t01[id]!)
+      }
+      await measureStepNext()
+      for (const id of ['A01', 'A02', 'A03', 'A04', 'A13', 'A05', 'A06', 'A09', 'A11']) {
         await measureClick(id, t01[id]!)
       }
       // Exercise branch pruning toggle A01 Y->N->Y and re-answer opened branch
@@ -1306,7 +1322,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       }
       await measureStepNext()
 
-      const evalLatencyMs = await measureDomPaintClick(page.getByRole('button', { name: 'Xem kết quả rà soát' }))
+      const evalLatencyMs = await measureDomPaintClick(page.getByRole('button', { name: 'Xem kết quả rà soát' }).first())
       await pwExpect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
       turnLatenciesMs.push(evalLatencyMs)
 
@@ -1335,7 +1351,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
           const bytes = fs.readFileSync((await dl.path())!)
           expect(bytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
         }
-        await pwExpect(page.locator('.export-status')).toContainText('Đã tạo báo cáo PDF A4')
+        await pwExpect(page.locator('.export-status')).toContainText('Đã tạo PDF A4')
       }
       const pdfP95 = percentile(pdfLatenciesMs, 95)
       console.log(

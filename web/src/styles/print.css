@@ -14,8 +14,20 @@
   .criteria-toolbar,
   .bulk-controls,
   .criteria-count-status,
-  .btn,
-  .link,
+  .count-card-cue,
+  .status-dist-bar,
+  .unknown-more-btn,
+  .actionable-subfilter,
+  .search-field,
+  .clear-filters-btn,
+  .sheet-return-context,
+  .mobile-nav-backdrop,
+  .ruler-shortcut-hint,
+  .btn-unknown-filter,
+  .step5-subnav,
+  .mobile-menu-btn,
+  .btn:not(.unknown-duty-link),
+  .link:not(.unknown-duty-link),
   .actions,
   .end,
   .progress-ruler,
@@ -45,29 +57,84 @@
 
   .counts-grid {
     display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6pt !important;
     background: #fff !important;
-    border-top: 1px solid #888;
+    border-top: 0;
+  }
+  .kpi-cluster {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    border: 1px solid #888 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
   }
   .counts-grid .count-card {
     display: flex !important;
     flex-direction: column;
     justify-content: space-between;
     gap: 4pt;
-    padding: 6pt 8pt;
+    padding: 6pt 7pt;
     background: #fff !important;
     color: #000 !important;
-    border: 0;
-    border-right: 1px solid #888;
-    border-top: 1px solid #888;
+    border: 0 !important;
+    border-right: 1px solid #888 !important;
+    border-radius: 0 !important;
     min-height: 0;
     text-align: left;
   }
-  .counts-grid .count-card:nth-child(3n) { border-right: 0; }
-  .counts-grid .count-card:nth-child(-n+3) { border-top: 0; }
+  .counts-grid .count-card:last-child { border-right: 0 !important; }
   .counts-grid .count-card-main,
   .counts-grid .count-card-sub,
   .counts-grid .count-card-val { color: #000 !important; }
+  .term-trigger {
+    text-decoration: none !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: inherit !important;
+  }
+  .unknown-duty-link {
+    display: inline !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #000 !important;
+    font: inherit !important;
+    text-decoration: none !important;
+    text-align: left !important;
+  }
+  .unknown-card[hidden] {
+    display: grid !important;
+  }
+  .unknown-affected-more {
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+  .unknown-affected-more > summary {
+    display: none !important;
+  }
+  .unknown-affected-more > ul {
+    display: block !important;
+  }
+  .unknown-block > h3,
+  .unknown-affected,
+  .unknown-affected-summary,
+  .unknown-affected-more > summary,
+  .source-link,
+  .priority-rank,
+  .page-fact-row dt,
+  .fact-icon,
+  .res-heading-icon,
+  .warning-card h2,
+  .count-card-head {
+    color: #000 !important;
+  }
+  .source-link .icon {
+    display: none !important;
+  }
 
   .priority-grid {
     display: grid !important;
@@ -131,6 +198,9 @@
   .rule-summary-top {
     grid-template-columns: 140pt minmax(0, 1fr) !important;
     gap: 8pt !important;
+  }
+  .rule-preview {
+    display: none !important;
   }
   .rule-body {
     display: grid !important;

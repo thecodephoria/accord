@@ -23,14 +23,15 @@ export function renderPrivacyPage(_ctx: InfoPageContext): HTMLElement {
 
   const page = elClass('article', 'info-page privacy-page')
 
+  const sessionHours = Math.round(sessionMaxAgeMinutes / 60)
   const head = pageHero({
-    eyebrow: UI_COPY.privacyPage.eyebrow,
+    meta: `Phiên bản ${release} · Mốc luật ${asOfVn}`,
     title: UI_COPY.privacyPage.title,
     lead: UI_COPY.privacyPage.lead,
     facts: [
-      { label: 'Nơi xử lý', value: [factStrong('100% trong RAM'), ' trình duyệt, không gửi máy chủ'] },
-      { label: 'Lưu trữ', value: [factStrong('0 cookie'), ' · 0 bộ nhớ cục bộ · 0 mã theo dõi'] },
-      { label: 'Tự xóa', value: ['Đóng tab, tải lại hoặc tối đa ', factStrong(`${sessionMaxAgeMinutes} phút`), ` (${release} · ${asOfVn})`] },
+      { label: 'Nơi xử lý', icon: 'lock', value: [factStrong('Ngay trên máy bạn'), ' · không gửi máy chủ'] },
+      { label: 'Lưu vết', icon: 'shield', value: [factStrong('Không tài khoản'), ' · không lưu vết · không theo dõi'] },
+      { label: 'Tự xóa', icon: 'clock', value: ['Khi đóng tab, tải lại hoặc sau ', factStrong(`${sessionHours} giờ`)] },
     ],
   })
 
@@ -39,7 +40,12 @@ export function renderPrivacyPage(_ctx: InfoPageContext): HTMLElement {
     'section',
     'info-pillars-grid',
     ...UI_COPY.privacyPage.pillars.map(p =>
-      elClass('div', 'info-pillar-card', el('h2', p.title), el('p', p.body)),
+      elClass(
+        'div',
+        'info-pillar-card',
+        elClass('div', 'info-pillar-head', svgIcon(p.icon, 'icon pillar-icon'), el('h2', p.title)),
+        el('p', p.body),
+      ),
     ),
   )
 
@@ -76,12 +82,16 @@ export function renderPrivacyPage(_ctx: InfoPageContext): HTMLElement {
   )
 
   // Collapsible Technical Verification Details
+  const verifyItems = [
+    ...UI_COPY.privacyPage.verifyItems,
+    `Thời hạn bộ nhớ tạm tự xóa: tối đa ${sessionMaxAgeMinutes} phút (${sessionHours} giờ) theo cấu hình phiên bản ${release}.`,
+  ]
   const techVerify = details(
     UI_COPY.privacyPage.verifyHeading,
     elClass(
       'div',
       'tech-drawer-body',
-      elClass('ul', 'info-list', ...UI_COPY.privacyPage.verifyItems.map(item => el('li', item))),
+      elClass('ul', 'info-list', ...verifyItems.map(item => el('li', item))),
     ),
   )
   techVerify.className = 'tech-drawer'

@@ -1,12 +1,14 @@
-import { el, elClass } from '../dom'
+import { el, elClass, svgIcon, type IconName } from '../dom'
 
 export interface PageHeroFact {
   label: string
+  icon?: IconName
   value: (string | Node)[]
 }
 
 export interface PageHeroOptions {
-  eyebrow: string
+  eyebrow?: string
+  meta?: string
   title: string
   lead?: string
   facts: PageHeroFact[]
@@ -28,12 +30,12 @@ export function factStrong(text: string): HTMLElement {
 export function pageHero(opts: PageHeroOptions): HTMLElement {
   const isDisplay = Boolean(opts.display)
   const h1Cls = opts.titleClass ?? (isDisplay ? 'page-h1 is-display' : 'page-h1')
-  const mainChildren: (string | Node)[] = [
-    elClass('p', 'page-eyebrow', opts.eyebrow),
-    elClass('h1', h1Cls, opts.title),
-  ]
+  const mainChildren: (string | Node)[] = [elClass('h1', h1Cls, opts.title)]
   if (opts.lead) {
     mainChildren.push(elClass('p', isDisplay ? 'page-lead is-display' : 'page-lead', opts.lead))
+  }
+  if (opts.meta) {
+    mainChildren.push(elClass('p', 'page-hero-meta', opts.meta))
   }
   if (opts.actions?.length) {
     mainChildren.push(elClass('div', 'page-hero-actions', ...opts.actions))
@@ -46,7 +48,9 @@ export function pageHero(opts: PageHeroOptions): HTMLElement {
       elClass(
         'div',
         'page-fact-row',
-        el('dt', item.label),
+        item.icon
+          ? elClass('dt', 'has-icon', svgIcon(item.icon, 'icon icon-xs fact-icon'), el('span', item.label))
+          : el('dt', item.label),
         el('dd', ...item.value),
       ),
     ),

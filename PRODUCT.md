@@ -16,7 +16,7 @@ Designed first for **non-IT household businesses and SMEs in Vietnam without ded
 
 ## Positioning
 
-A calm, approachable, trustworthy public-interest compliance tool co-created by **Qoreveil × Luật Tân Sơn** (Công ty TNHH Luật Tân Sơn). Every rule is mathematically verified in Lean 4 and evaluated 100% locally in browser RAM with zero login, zero tracking, and zero data leaving the device — while speaking plain, natural Vietnamese up front and placing deep technical verification (Lean 4 theorems `L1–L18`, SHA-256 integrity, CSP, vibe-coding/BaaS tips) cleanly in an expandable secondary layer.
+A calm, approachable, trustworthy public-interest compliance tool co-created by **Qoreveil × Luật Tân Sơn** (Công ty TNHH Luật Tân Sơn). Every rule is mathematically verified in Lean 4 and evaluated 100% locally in browser RAM with zero login, zero tracking, and zero data leaving the device — while speaking plain, natural Vietnamese up front and placing deep technical verification (Lean 4 theorems `L1–L19`, SHA-256 integrity, CSP, vibe-coding/BaaS tips) cleanly in an expandable secondary layer.
 
 ## Operating Context
 

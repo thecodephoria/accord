@@ -1,13 +1,13 @@
 # Design System: Tuân thủ số (`Qoreveil × Luật Tân Sơn`)
 
-**Direction:** Carbon White Editorial (2px Architectural Radii) — pairing Carbon's architectural clarity on a pure white `#FFFFFF` canvas with a subtle uniform `2px` corner radius, crisp Civic Cobalt `#0043CE` primary controls, and warm, plain-Vietnamese legal guidance built first for non-IT household businesses and SMEs while remaining rigorous enough for large enterprises and engineering teams.
+**Direction:** Carbon White Editorial (2px Architectural Radii) — pairing Carbon's architectural clarity on a pure white `#FFFFFF` canvas with a subtle uniform `2px` corner radius, crisp Azure Cobalt `#0A58E5` primary controls, and warm, plain-Vietnamese legal guidance built first for non-IT household businesses and SMEs while remaining rigorous enough for large enterprises and engineering teams.
 
 ---
 
 ## 1. Visual Theme & Identity
 
-- **Co-brand Lockup:** Pure editorial `IBM Plex Serif` typography (`Qoreveil × Luật Tân Sơn`) with a crisp Civic Cobalt `#0043CE` multiplication sign (`×`), zero decorative circle-plus badges or gimmicky icons. Full legal credit: `Công ty TNHH Luật Tân Sơn` (MST `0109413968`), author `Mạnh Nguyễn`.
-- **Header & Footer:** Pure white Carbon sticky header (`#FFFFFF`, `1px solid #DDE3EC`, deep slate `#0F172A` ink, Cobalt `#0043CE` active indicator) with a permanently locked 2-cluster layout (Brand left, 4 unified nav links right — zero horizontal nav shift across every view and session state; no `#header-cta`). Sole paused-session return control is the sticky `#session-bar` (`#F0F5FF` wash, Cobalt dot, 3-level typographic progress on desktop, compact 1-row `~48px` `top: 0` sticky bar on `<= 640px`, single `← Quay lại khảo sát` CTA). Clean 2-tier 3-column footer grounded on whisper-light Cool Ice (`#F6F8FB`) with `#footer-home` (`Về trang tự rà soát`) + 4 unified nav links, subtle hover-only link underlines, and zero brand duplication.
+- **Co-brand Lockup:** Pure editorial `IBM Plex Serif` typography (`Qoreveil × Luật Tân Sơn`) with a crisp Azure Cobalt `#0A58E5` multiplication sign (`×`), zero decorative circle-plus badges or gimmicky icons. Full legal credit: `Công ty TNHH Luật Tân Sơn` (MST `0109413968`), author `Mạnh Nguyễn`.
+- **Header & Footer:** Pure white Carbon sticky header (`#FFFFFF`, `1px solid #DFE6F0`, deep slate `#0F172A` ink, Cobalt `#0A58E5` active indicator) with a permanently locked 2-cluster layout (Brand left, 4 unified nav links right — zero horizontal nav shift across every view and session state; no `#header-cta`). Sole paused-session return control is the sticky `#session-bar` (`#EEF5FF` wash, Cobalt dot, 3-level typographic progress on desktop, compact 1-row `~48px` `top: 0` sticky bar on `<= 640px`, single `← Quay lại khảo sát` CTA). Clean 2-tier 3-column footer grounded on whisper-light Crisp Ice (`#F7FAFE`) with `#footer-home` (`Về trang tự rà soát`) + 4 unified nav links, subtle hover-only link underlines, and zero brand duplication.
 - **Zero-Score Rule:** Never display compliance percentage scores or `"Đã tuân thủ"` labels. Always show exact counts across the 6 legally traceable statuses with dual signal (vivid color + distinct SVG icon).
 
 ---
@@ -47,7 +47,7 @@
 ### 3-Polarity Survey Answer Tones (`web/src/ui/question-ui.ts`)
 - **`incident` (`S02`):** `Y` = danger (`#C61D23` / `#FFF1F2`), `N` = positive (`#157347` / `#ECFBF2`), `U` = caution (`#A14A06` / `#FFF8EB`).
 - **`readiness` (compliance readiness checks):** `Y` = positive (`#157347` / `#ECFBF2`), `N` = gap (`#A14A06` / `#FFF8EB`), `U` = unknown (`#6D28D9` / `#F5F2FF`).
-- **`neutral` (factual branching questions):** selected = Cobalt neutral (`#0033A0` / `#F0F5FF`), `U` = unknown (`#6D28D9` / `#F5F2FF`).
+- **`neutral` (factual branching questions):** selected = Cobalt neutral (`#0849C4` / `#EEF5FF`), `U` = unknown (`#6D28D9` / `#F5F2FF`).
 
 ---
 
@@ -79,13 +79,13 @@
   2. Attention block (SC01, UNKNOWN questions, context callouts, collapsible scope summary).
   3. 3 Priority cards using CSS `subgrid` (`grid-row: span 5; grid-template-rows: subgrid`) so all `Phụ trách:` divider hairlines and footer rows align `0.0px` horizontally across all 3 columns.
   4. Expandable duty rows with fixed `196px` status badge column (`0px` title rail spread), default `Cần làm & xem xét` filter + reconciled filter chips (`Đã có`, `Được miễn`, `Không áp dụng`, `Tất cả`).
-- **4 Unified Info Pages:** `Phạm vi & Pháp lý` (14+1 laws with hairline tabular filter chip counts + 6 status guide cards with `3px` colored top Carbon rules), `Quyền riêng tư` (production Cloudflare Pages lifecycle table), `Giới thiệu & Minh bạch` (editorial co-brand showcase + collapsible Lean 4 / 118-row verification drawer), `Liên hệ` (zero-`<form>` `mailto:` composer). Zero bottom action strips (`.info-bottom-actions` removed) so sticky `#session-bar` is the sole resume CTA when paused and footer `#footer-home` + header brand logo handle idle return.
+- **4 Unified Info Pages:** `Phạm vi & Pháp lý` (14+1 laws with hairline tabular filter chip counts + 6 status guide cards with `1px` semantic colored borders), `Quyền riêng tư` (production Cloudflare Pages lifecycle table), `Giới thiệu & Minh bạch` (editorial co-brand showcase + collapsible Lean 4 / 118-row verification drawer), `Liên hệ` (zero-`<form>` `mailto:` composer). Zero bottom action strips (`.info-bottom-actions` removed) so sticky `#session-bar` is the sole resume CTA when paused and footer `#footer-home` + header brand logo handle idle return.
 
 ---
 
 ## 5. Motion & Accessibility
 
-- **Curves:** `--ease-productive: cubic-bezier(0.2, 0, 0.38, 0.9)` and `--ease-expressive: cubic-bezier(0.16, 1, 0.3, 1)`. Zero layout-property animations (`width`/`height`/`top`/`left`).
-- **Clockwise 4-Edge Perimeter Border Trace:** Pure GPU-composited `clip-path: inset(...)` across `::before` (top L→R + right T→B, `180ms`) and `::after` (bottom R→L + left B→T, `360ms`) on `.flow-card.is-selected` and `.opt-card.is-selected`.
+- **Curves:** `--ease-productive: cubic-bezier(0.2, 0, 0.38, 0.9)` and `--ease-expressive: cubic-bezier(0, 0, 0.3, 1)`. Zero layout-property animations (`width`/`height`/`top`/`left`).
+- **Clockwise 4-Edge Perimeter Border Trace:** Pure GPU-composited `clip-path: inset(...)` across `::before` (top L→R + right T→B, `180ms`) and `::after` (bottom R→L + left B→T, `360ms`) on `.flow-card.is-selected`.
 - **Reduced Motion:** `@media (prefers-reduced-motion: reduce)` instantaneously settles transitions and renders full static borders (`animation: none; clip-path: none;`).
 - **Security & Privacy Floor:** Strict CSP (`connect-src 'none'`, `style-src 'self'`, `script-src 'self'`, `font-src 'self'`), zero `innerHTML`, zero Web Storage/cookies, 1 fixed URL (`/`), `pagehide` DOM clear, total gzipped bundle <= 2 MiB (`772.3 KiB`).

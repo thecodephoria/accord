@@ -11,13 +11,17 @@ const read = (rel: string) => readFileSync(resolve(repoRoot, rel), 'utf8')
 interface FakeElement {
   nodeType: number
   tagName: string
+  id: string
   className: string
   classList: { toggle: (cls: string, force?: boolean) => boolean; contains: (cls: string) => boolean }
   textContent: string
+  value: string
   hidden: boolean
   title: string
   colSpan: number
   type: string
+  autocomplete: string
+  placeholder: string
   href: string
   target: string
   rel: string
@@ -25,6 +29,8 @@ interface FakeElement {
   attrs: Record<string, string>
   children: (FakeElement | string)[]
   onclick: (() => unknown) | null
+  oninput: (() => unknown) | null
+  onkeydown: ((e: unknown) => unknown) | null
   append: (...items: (FakeElement | string)[]) => void
   replaceChildren: (...items: (FakeElement | string)[]) => void
   setAttribute: (k: string, v: string) => void
@@ -35,13 +41,17 @@ function makeFakeElement(tag: string, text = ''): FakeElement {
   const node: FakeElement = {
     nodeType: tag ? 1 : 3,
     tagName: tag.toUpperCase(),
+    id: '',
     className: '',
     classList: null as unknown as FakeElement['classList'],
     textContent: text,
+    value: '',
     hidden: false,
     title: '',
     colSpan: 1,
     type: '',
+    autocomplete: '',
+    placeholder: '',
     href: '',
     target: '',
     rel: '',
@@ -49,6 +59,8 @@ function makeFakeElement(tag: string, text = ''): FakeElement {
     attrs: {},
     children: [],
     onclick: null,
+    oninput: null,
+    onkeydown: null,
     append(...items) {
       for (const item of items) {
         this.children.push(item)
@@ -183,6 +195,39 @@ test('scope page law filter chips show tabular counts and toggle Z gate banner',
   personalChip.onclick?.()
   expect(zBanner.hidden).toBe(true)
   expect(tbody.children).toHaveLength(3)
+})
+
+test('scope page instant search filters accent-insensitively without <form> and cleans raw technical note codes', () => {
+  restore = installFakeDom()
+  const root = renderPage('scope', makeCtx()) as unknown as FakeElement
+
+  expect(findAll(root, el => el.tagName === 'FORM')).toHaveLength(0)
+
+  const fullText = collectText(root)
+  expect(fullText).not.toContain('tại G.')
+  expect(fullText).not.toContain('Nhánh P1 xét')
+  expect(fullText).toContain('tại Nghị định 356/2025/NĐ-CP.')
+  expect(fullText).toContain('Áp dụng cho nhóm nghĩa vụ AI: xét')
+
+  const searchInput = findAll(root, el => el.id === 'scope-search')[0]
+  expect(searchInput).toBeDefined()
+  expect(searchInput.autocomplete).toBe('off')
+
+  const tbody = findAll(root, el => el.tagName === 'TBODY')[0]
+  const statusEl = findAll(root, el => el.className.includes('scope-count-status'))[0]
+  const totalRows = profiles[edition].sources.length + 1
+  expect(statusEl.textContent).toBe(`Hiển thị ${totalRows}/${totalRows} văn bản`)
+
+  searchInput.value = 'luat 91'
+  searchInput.oninput?.()
+  expect(tbody.children.length).toBeGreaterThan(0)
+  expect(tbody.children.length).toBeLessThan(totalRows)
+  expect(collectText(tbody)).toContain('91/2025/QH15')
+  expect(statusEl.textContent).toBe(`Hiển thị ${tbody.children.length}/${totalRows} văn bản`)
+
+  searchInput.value = ''
+  searchInput.oninput?.()
+  expect(tbody.children).toHaveLength(totalRows)
 })
 
 test('scope page omits redundant bottom action strip in both idle and inSession states', () => {

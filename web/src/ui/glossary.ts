@@ -4,6 +4,7 @@ import { el, elClass, sourceLink, svgIcon } from './dom'
 export interface GlossaryEntry {
   id: string
   term: string
+  title?: string
   aliases?: string[]
   summary: string
   sources: { source: string; pin: string }[]
@@ -60,6 +61,7 @@ export const GLOSSARY_TERMS: readonly GlossaryEntry[] = [
   {
     id: 'controller-processor',
     term: 'bên kiểm soát',
+    title: 'Bên kiểm soát & Bên xử lý dữ liệu',
     aliases: ['bên xử lý dữ liệu', 'bên xử lý'],
     summary: 'Bên kiểm soát quyết định mục đích và phương tiện xử lý dữ liệu cá nhân; bên xử lý chỉ thực hiện việc xử lý thay mặt bên kiểm soát theo hợp đồng hoặc thỏa thuận.',
     sources: [{ source: 'P', pin: 'Điều 2 Luật 91' }],
@@ -352,7 +354,9 @@ function openPopover(trigger: HTMLButtonElement, entry: GlossaryEntry, pin: bool
     trigger.focus()
   }
 
-  const titleEl = elClass('strong', 'glossary-pop-title', entry.term)
+  const rawTitle = entry.title ?? entry.term
+  const displayTitle = rawTitle.charAt(0).toLocaleUpperCase('vi-VN') + rawTitle.slice(1)
+  const titleEl = elClass('strong', 'glossary-pop-title', displayTitle)
   titleEl.id = 'glossary-pop-title'
   const bodyEl = elClass('p', 'glossary-pop-body', entry.summary)
   const nodes: HTMLElement[] = [elClass('div', 'glossary-pop-head', titleEl, closeBtn), bodyEl]
@@ -370,7 +374,7 @@ function openPopover(trigger: HTMLButtonElement, entry: GlossaryEntry, pin: bool
 
   pop.replaceChildren(...nodes)
   pop.setAttribute('aria-labelledby', titleEl.id)
-  pop.setAttribute('aria-label', `Giải thích thuật ngữ: ${entry.term}`)
+  pop.setAttribute('aria-label', `Giải thích thuật ngữ: ${displayTitle}`)
   pop.hidden = false
 
   activeTrigger = trigger

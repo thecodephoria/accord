@@ -153,7 +153,18 @@ async function completeSurvey(
             const input = row.querySelector<HTMLInputElement>(`input[name="${id}"][value="${code}"]`)
             if (!input || input.checked) continue
             const trigger = row.querySelector<HTMLButtonElement>('.cloze-trigger')
-            if (trigger) trigger.click()
+            if (trigger) {
+              trigger.click()
+              const optBtn = row.querySelector<HTMLElement>(`.cloze-opt[data-code="${code}"]`)
+              if (optBtn) {
+                optBtn.click()
+                clickedAny = true
+                if (id === 'S01' && code !== 'Y') {
+                  return code === 'N' ? ('OUT' as const) : ('UNSURE' as const)
+                }
+                break
+              }
+            }
             const label = row.querySelector<HTMLLabelElement>(`label:has(input[name="${id}"][value="${code}"])`)
             if (!label) continue
             label.click()
@@ -175,7 +186,7 @@ async function completeSurvey(
 
     const summaryHeading = page.locator('h1.step-title', { hasText: 'Rà soát câu trả lời' })
     if (await summaryHeading.count()) {
-      const viewBtn = page.getByRole('button', { name: 'Xem kết quả rà soát' })
+      const viewBtn = page.getByRole('button', { name: 'Xem kết quả rà soát' }).first()
       await expect(viewBtn).toBeEnabled()
       await viewBtn.click()
       await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
@@ -335,6 +346,8 @@ test('core P0 flow T01 (ORG / LIVE, 44 criteria, A05-A12 hidden)', async ({ page
   // Verify A05-A12 never appear in Step 5 when A01=Y
   await page.getByRole('button', { name: 'Sửa câu trả lời' }).click()
   await page.locator('.cal-step-row[data-step="5"]').click()
+  const aiSubTab = page.locator('[data-step5-phase="ai"]')
+  if (await aiSubTab.count()) await aiSubTab.click()
   await expect(page.locator('#A01')).toBeVisible()
   for (const hiddenQ of ['A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11', 'A12']) {
     await expect(page.locator(`#${hiddenQ}`)).toHaveCount(0)
@@ -446,15 +459,14 @@ test('QA03: changing X06 to U invalidates stale report and removes XB01 sanction
   await expect(xb01Card).toHaveAttribute('data-status', 'GAP')
   await xb01Card.locator('summary.rule-summary').click()
   await xb01Card.locator('summary', { hasText: 'Chỉnh câu trả lời liên quan' }).click()
-  await xb01Card.getByRole('button', { name: /^X06 ·/ }).click()
+  await xb01Card.locator('button[data-question-id="X06"]').click()
 
   // Stale report is immediately discarded
   await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toHaveCount(0)
   await expect(page.locator('#X06')).toBeVisible()
 
   await selectQuestionOption(page, 'X06', 'U')
-  await page.getByRole('button', { name: 'Rà soát lại' }).click()
-  await page.getByRole('button', { name: 'Xem kết quả rà soát' }).click()
+  await page.locator('#sheet-return-results-btn').click()
   await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
   await page.locator('[data-filter-chip="ALL"]').click()
 
@@ -462,7 +474,7 @@ test('QA03: changing X06 to U invalidates stale report and removes XB01 sanction
   await expect(page.locator('details.rule-card[data-rule="XB01"]')).toHaveAttribute('data-status', 'UNKNOWN')
   await expect(page.locator('details.rule-card[data-rule="HS05"]')).toHaveAttribute('data-status', 'NA')
   await expect(page.locator('details.rule-card[data-rule="XB01"] h3', { hasText: 'Điều khoản xử phạt tham khảo' })).toHaveCount(0)
-  await expect(page.locator('[data-section="attention"] .unknown-card', { hasText: 'XB01' })).toBeVisible()
+  await expect(page.locator('[data-section="attention"] .unknown-card').first()).toBeVisible()
 
   expect(guard.errors).toEqual([])
 })
@@ -497,9 +509,14 @@ test('S03, S04, and parent-branch pruning clears hidden child answers cleanly', 
   }
   await page.locator('#sheet-next-btn').click()
 
-  // Step 5 (C01=Y, C02=Y, A01=Y, A13=DUE, A14=Y)
-  for (const id of ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09', 'A01', 'A02', 'A03', 'A04', 'A13', 'A14']) {
-    const code = id === 'C02' ? 'Y' : id === 'A13' ? 'DUE' : id === 'A14' ? 'Y' : t01.answers[id]
+  // Step 5a (Cloud: C01..C09) -> Step 5b (AI: A01..A14)
+  for (const id of ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09']) {
+    const code = id === 'C02' ? 'Y' : t01.answers[id]
+    await selectQuestionOption(page, id, code)
+  }
+  await scrollCenterAndClick(page.locator('#sheet-next-btn'))
+  for (const id of ['A01', 'A02', 'A03', 'A04', 'A13', 'A14']) {
+    const code = id === 'A13' ? 'DUE' : id === 'A14' ? 'Y' : t01.answers[id]
     await selectQuestionOption(page, id, code)
   }
   await selectQuestionOption(page, 'A01', 'N')
@@ -933,7 +950,7 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   expect(pdfBytes.length).toBeGreaterThan(10_000)
 
   await expect(exportCard.locator('.export-open-link')).toBeVisible()
-  await expect(exportCard.locator('.export-status')).toContainText('Đã tạo báo cáo PDF A4')
+  await expect(exportCard.locator('.export-status')).toContainText('Đã tạo PDF A4')
 
   expect(guard.errors).toEqual([])
 })

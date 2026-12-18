@@ -4,10 +4,17 @@ import { openFindings } from '../report'
 import { question } from '../session'
 import type { Finding, Report, Status } from '../types'
 import { UI_COPY } from './copy'
+import { formatPlainAction, formatPlainNote, formatPlainTitle, formatPlainWhy, normalizeSearchText } from './display-text'
 import { button, details, el, elClass, scrollBehavior, source, statusBadge, svgIcon, animateCount, observeReveal, tagReveal, prefersReducedMotion, raf, type IconName } from './dom'
 import { exportControls } from './export'
 import { annotateText } from './glossary'
 import { factStrong, pageHero } from './pages/shared'
+import { getQuestionDisplayTitle, getQuestionShortLabel } from './question-ui'
+
+export interface EditQuestionOptions {
+  fromResults?: boolean
+  returnRuleId?: string
+}
 
 const STATUS_ORDER: Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT', 'NA']
 const ACTIONABLE_STATUSES: Status[] = ['GAP', 'REVIEW', 'UNKNOWN']
@@ -21,13 +28,21 @@ function splitStatusLabel(fullLabel: string): { main: string; sub: string } {
 }
 
 function actionSummaryText(f: Finding) {
-  if (f.status === 'OK') return `${UI_COPY.results.ruleKeepEvidencePrefix} ${f.evidence}`
-  if (f.status === 'NA' || f.status === 'EXEMPT') return f.why
-  return f.status === 'UNKNOWN' ? UI_COPY.results.ruleUnknownPrefix + f.action : f.action
+  let text: string
+  if (f.status === 'OK') text = `${UI_COPY.results.ruleKeepEvidencePrefix} ${f.evidence}`
+  else if (f.status === 'NA' || f.status === 'EXEMPT') text = formatPlainWhy(f, id => question(id).title)
+  else if (f.status === 'UNKNOWN') {
+    const missingShort = f.trace.missing.map(id => getQuestionShortLabel(id, question(id).title)).filter(Boolean)
+    text = missingShort.length ? `Còn câu chưa rõ: ${missingShort.join(', ')}` : formatPlainAction(f.action)
+  } else {
+    text = formatPlainAction(f.action)
+  }
+  return text.replace(/\.+$/, '')
 }
 
 function renderActionBlock(f: Finding) {
-  const text = f.status === 'UNKNOWN' ? UI_COPY.results.ruleUnknownPrefix + f.action : f.action
+  const plainAction = formatPlainAction(f.action)
+  const text = f.status === 'UNKNOWN' ? UI_COPY.results.ruleUnknownPrefix + plainAction : plainAction
   return el(
     'div',
     el('p', annotateText(text)),
@@ -36,7 +51,11 @@ function renderActionBlock(f: Finding) {
   )
 }
 
-function renderCriterionCard(f: Finding, edit: (id: string) => void, expandedByDefault = false) {
+function renderCriterionCard(
+  f: Finding,
+  edit: (id: string, opts?: EditQuestionOptions) => void,
+  expandedByDefault = false,
+) {
   const summaryTop = elClass(
     'div',
     'rule-summary-top',
@@ -44,7 +63,7 @@ function renderCriterionCard(f: Finding, edit: (id: string) => void, expandedByD
     elClass(
       'div',
       'rule-text-col',
-      elClass('strong', 'rule-title', f.title),
+      elClass('strong', 'rule-title', formatPlainTitle(f.title)),
       elClass('span', f.status === 'NA' ? 'rule-preview is-na-preview' : 'rule-preview', actionSummaryText(f)),
     ),
   )
@@ -59,7 +78,7 @@ function renderCriterionCard(f: Finding, edit: (id: string) => void, expandedByD
   const body = elClass('div', 'rule-body')
 
   body.append(
-    elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleWhy), el('p', annotateText(f.why))),
+    elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleWhy), el('p', annotateText(formatPlainWhy(f, id => question(id).title)))),
     elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleCites), el('ul', ...f.cites.map(c => source(c.source, c.pin)))),
   )
 
@@ -115,13 +134,24 @@ function renderCriterionCard(f: Finding, edit: (id: string) => void, expandedByD
   }
 
   if (f.note) {
-    body.append(elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleNote), el('p', annotateText(f.note))))
+    body.append(elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleNote), el('p', annotateText(formatPlainNote(f.note)))))
   }
 
   const ids = f.trace.missing.length ? f.trace.missing : f.trace.decisive
   const editDetails = details(
     UI_COPY.results.ruleEditSummary,
-    ...ids.map(id => button(`${id} · ${question(id).title}`, () => edit(id), 'link')),
+    ...ids.map(id => {
+      const btn = elClass(
+        'button',
+        'link rule-edit-link',
+        elClass('span', 'rule-edit-q', getQuestionDisplayTitle(id, question(id).title)),
+        elClass('span', 'rule-edit-cta', UI_COPY.summary.editBtn),
+      ) as HTMLButtonElement
+      btn.type = 'button'
+      btn.dataset.questionId = id
+      btn.onclick = () => edit(id, { fromResults: true, returnRuleId: f.id })
+      return btn
+    }),
   )
   editDetails.className = 'rule-subdetails'
   body.append(
@@ -140,44 +170,135 @@ function renderCriterionCard(f: Finding, edit: (id: string) => void, expandedByD
   return box
 }
 
-export function results(report: Report, edit: (id: string) => void, current: () => boolean) {
+export function results(
+  report: Report,
+  edit: (id: string, opts?: EditQuestionOptions) => void,
+  current: () => boolean,
+  initialRuleId?: string | null,
+) {
   const { findings, counts, firstThree, stage } = report
   const flow = guidance.flows.find(f => f.id === report.flowKind)
   const created = new Date(report.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
 
   const byTopic = new Map(policy.rules.map(r => [r.id, r.topic]))
   const open = openFindings(findings)
-  const ordered = [...open, ...findings.filter(f => !open.includes(f))]
+  // Present confirmed GAP and REVIEW rows before UNKNOWN so SME users see concrete gaps immediately.
+  const openForList = [...open].sort((a, b) =>
+    ACTIONABLE_STATUSES.indexOf(a.status) - ACTIONABLE_STATUSES.indexOf(b.status) ||
+    a.priority - b.priority ||
+    (a.id < b.id ? -1 : 1),
+  )
+  const ordered = [...openForList, ...findings.filter(f => !open.includes(f))]
 
   const shell = elClass('div', 'results-shell')
 
-  const runCountUp = () => {
-    if (prefersReducedMotion()) {
-      shell.querySelectorAll<HTMLElement>('.count-card-val').forEach(el => {
-        const t = Number(el.dataset.target ?? el.textContent ?? 0)
-        if (Number.isFinite(t)) el.textContent = String(t)
-      })
-      return
-    }
-    shell.querySelectorAll<HTMLElement>('.count-card-val').forEach((el, i) => {
-      const t = Number(el.dataset.target ?? 0)
-      if (!Number.isFinite(t)) return
-      el.style.transition = 'none'
-      window.setTimeout(() => animateCount(el, t), i * 50)
+  const countUpTimers: number[] = []
+  const countUpCancels: (() => void)[] = []
+  const settleCounts = () => {
+    while (countUpTimers.length) window.clearTimeout(countUpTimers.pop())
+    while (countUpCancels.length) countUpCancels.pop()?.()
+    shell.querySelectorAll<HTMLElement>('.count-card-val').forEach(node => {
+      const t = Number(node.dataset.target ?? node.textContent ?? 0)
+      if (Number.isFinite(t)) node.textContent = String(t)
     })
   }
 
-  let activeFilter: DutyChipFilter = open.length > 0 ? 'ACTIONABLE' : 'ALL'
+  const runCountUp = () => {
+    const isPrint = typeof window.matchMedia === 'function' && window.matchMedia('print').matches
+    if (prefersReducedMotion() || isPrint) {
+      settleCounts()
+      return
+    }
+    shell.querySelectorAll<HTMLElement>('.count-card-val').forEach((node, i) => {
+      const t = Number(node.dataset.target ?? 0)
+      if (!Number.isFinite(t)) return
+      node.style.transition = 'none'
+      const tid = window.setTimeout(() => {
+        countUpCancels.push(animateCount(node, t))
+      }, i * 40)
+      countUpTimers.push(tid)
+    })
+  }
+
+  const defaultFilter: DutyChipFilter = open.length > 0 ? 'ACTIONABLE' : 'ALL'
+  const populatedActionableKinds = ACTIONABLE_STATUSES.filter(st => counts[st] > 0).length
+  let activeFilter: DutyChipFilter = defaultFilter
   let activeTopic = ''
+  let searchQuery = ''
   let topicMenuOpen = false
   let allExpanded = false
 
+  const searchIndex = new Map<string, string>()
+  for (const f of findings) {
+    const citeText = f.cites.map(c => `${policy.sources[c.source]?.title ?? ''} ${c.pin}`).join(' ')
+    const plainWhy = formatPlainWhy(f, id => question(id).title)
+    searchIndex.set(
+      f.id,
+      normalizeSearchText([f.id, f.title, f.action, f.why, plainWhy, f.evidence, f.owner, f.note, citeText].filter(Boolean).join(' ')),
+    )
+  }
+
   const countButtons: HTMLButtonElement[] = []
   const chipButtons: { id: DutyChipFilter; btn: HTMLButtonElement }[] = []
+  const subFilterButtons: { id: DutyChipFilter; btn: HTMLButtonElement }[] = []
   const cardsContainer = elClass('div', 'criteria-list')
   cardsContainer.dataset.cards = ''
   const countStatus = elClass('p', 'criteria-count-status')
   countStatus.setAttribute('role', 'status')
+
+  // Instant 100% RAM Search (no <form> tag)
+  const searchInput = el('input') as HTMLInputElement
+  searchInput.type = 'search'
+  searchInput.id = 'results-search'
+  searchInput.className = 'search-input'
+  searchInput.autocomplete = 'off'
+  searchInput.placeholder = UI_COPY.results.searchPlaceholder
+  searchInput.setAttribute('aria-label', UI_COPY.results.searchAria)
+
+  const searchClearBtn = elClass('button', 'search-clear-btn', svgIcon('close', 'icon icon-xs')) as HTMLButtonElement
+  searchClearBtn.type = 'button'
+  searchClearBtn.setAttribute('aria-label', UI_COPY.results.searchClearAria)
+  searchClearBtn.hidden = true
+
+  const searchKbd = elClass('kbd', 'search-kbd', '/')
+  searchKbd.setAttribute('aria-hidden', 'true')
+
+  function setSearchQuery(next: string) {
+    searchQuery = next
+    if (searchInput.value !== next) searchInput.value = next
+    const hasText = Boolean(next.trim())
+    searchClearBtn.hidden = !hasText
+    searchKbd.hidden = hasText
+    renderFilteredList()
+  }
+
+  searchInput.addEventListener('input', () => {
+    setSearchQuery(searchInput.value)
+  })
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (searchInput.value) {
+        e.preventDefault()
+        setSearchQuery('')
+      } else {
+        searchInput.blur?.()
+      }
+    }
+  })
+  searchClearBtn.onclick = () => {
+    setSearchQuery('')
+    searchInput.focus()
+  }
+
+  const searchField = elClass(
+    'div',
+    'search-field',
+    svgIcon('search', 'icon icon-xs search-field-icon'),
+    searchInput,
+    searchKbd,
+    searchClearBtn,
+  )
+  searchField.setAttribute('role', 'search')
 
   // Editorial Topic Dropdown (sibling of survey cloze-menu)
   const topicValSpan = elClass('span', 'ed-select-val', UI_COPY.results.filterAllOption)
@@ -193,14 +314,22 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   topicTrigger.setAttribute('aria-expanded', 'false')
 
   const topicMenu = elClass('div', 'ed-select-menu')
+  topicMenu.id = 'results-topic-menu'
   topicMenu.setAttribute('role', 'listbox')
   topicMenu.hidden = true
+  topicTrigger.setAttribute('aria-controls', topicMenu.id)
 
   const topicDropdown = elClass('div', 'ed-select', topicTrigger, topicMenu)
 
   function setTopicMenuOpen(next: boolean) {
     topicMenuOpen = next
     topicMenu.hidden = !next
+    if (next) {
+      const spaceBelow = window.innerHeight - topicTrigger.getBoundingClientRect().bottom
+      topicMenu.classList.toggle('is-upward', spaceBelow < 340)
+    } else {
+      topicMenu.classList.remove('is-upward')
+    }
     topicTrigger.classList.toggle('is-open', next)
     topicTrigger.setAttribute('aria-expanded', String(next))
   }
@@ -210,31 +339,132 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     setTopicMenuOpen(!topicMenuOpen)
   }
 
-  document.addEventListener('click', e => {
-    if (topicMenuOpen && !topicDropdown.contains(e.target as Node)) setTopicMenuOpen(false)
-  })
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && topicMenuOpen) {
-      setTopicMenuOpen(false)
-      topicTrigger.focus()
+  topicTrigger.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (!topicMenuOpen) setTopicMenuOpen(true)
+      const opts = [...topicMenu.querySelectorAll<HTMLButtonElement>('[role="option"]')]
+      if (!opts.length) return
+      const target = e.key === 'ArrowDown' ? opts[0] : opts[opts.length - 1]
+      target.focus()
     }
   })
 
-  // Active single-KPI filter pill (when user clicks GAP / REVIEW / UNKNOWN tile)
-  const kpiPillLabel = el('span')
-  const kpiPillClose = elClass('button', 'pill-close', svgIcon('close', 'icon icon-xs')) as HTMLButtonElement
-  kpiPillClose.type = 'button'
-  kpiPillClose.setAttribute('aria-label', 'Bỏ lọc trạng thái')
-  kpiPillClose.onclick = () => {
-    activeFilter = open.length > 0 ? 'ACTIONABLE' : 'ALL'
-    renderFilteredList()
+  topicMenu.addEventListener('keydown', e => {
+    const opts = [...topicMenu.querySelectorAll<HTMLButtonElement>('[role="option"]')]
+    if (!opts.length) return
+    const idx = opts.indexOf(document.activeElement as HTMLButtonElement)
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      opts[(idx + 1) % opts.length].focus()
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      opts[(idx - 1 + opts.length) % opts.length].focus()
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      opts[0].focus()
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      opts[opts.length - 1].focus()
+    }
+  })
+
+  const docAc = new AbortController()
+  document.addEventListener('click', e => {
+    if (!topicDropdown.isConnected) {
+      docAc.abort()
+      return
+    }
+    if (topicMenuOpen && !topicDropdown.contains(e.target as Node)) setTopicMenuOpen(false)
+  }, { signal: docAc.signal })
+  document.addEventListener('keydown', e => {
+    if (!topicDropdown.isConnected) {
+      docAc.abort()
+      return
+    }
+    if (e.key === 'Escape' && topicMenuOpen) {
+      setTopicMenuOpen(false)
+      topicTrigger.focus()
+      return
+    }
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const activeEl = document.activeElement as HTMLElement | null
+      const tag = activeEl?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl?.isContentEditable) return
+      e.preventDefault()
+      searchInput.focus()
+      searchInput.select?.()
+    }
+  }, { signal: docAc.signal })
+
+  const printState: { closedDetails: HTMLDetailsElement[]; hiddenUnknowns: HTMLElement[] } = {
+    closedDetails: [],
+    hiddenUnknowns: [],
   }
-  const activeKpiPill = elClass('span', 'active-kpi-pill', kpiPillLabel, kpiPillClose)
-  activeKpiPill.hidden = true
+  window.addEventListener('beforeprint', () => {
+    if (!shell.isConnected) {
+      docAc.abort()
+      return
+    }
+    settleCounts()
+    printState.closedDetails = []
+    printState.hiddenUnknowns = []
+    for (const d of shell.querySelectorAll<HTMLDetailsElement>('details')) {
+      if (!d.open) {
+        printState.closedDetails.push(d)
+        d.open = true
+      }
+    }
+    for (const u of shell.querySelectorAll<HTMLElement>('.unknown-card[hidden]')) {
+      printState.hiddenUnknowns.push(u)
+      u.hidden = false
+    }
+  }, { signal: docAc.signal })
+  window.addEventListener('afterprint', () => {
+    for (const d of printState.closedDetails) d.open = false
+    for (const u of printState.hiddenUnknowns) u.hidden = true
+    printState.closedDetails = []
+    printState.hiddenUnknowns = []
+  }, { signal: docAc.signal })
+
+  const subFilterBar = elClass('div', 'actionable-subfilter')
+  subFilterBar.setAttribute('role', 'group')
+  subFilterBar.setAttribute('aria-label', UI_COPY.results.subFilterAria)
+  subFilterBar.hidden = true
+
+  const subFilterSpecs: { id: DutyChipFilter; label: string; count: number; statusClass: string }[] = [
+    { id: 'ACTIONABLE', label: UI_COPY.results.subFilterAllActionable, count: open.length, statusClass: 'st-ALL' },
+    { id: 'GAP', label: UI_COPY.results.subFilterGap, count: counts.GAP, statusClass: 'st-GAP' },
+    { id: 'REVIEW', label: UI_COPY.results.subFilterReview, count: counts.REVIEW, statusClass: 'st-REVIEW' },
+    { id: 'UNKNOWN', label: UI_COPY.results.subFilterUnknown, count: counts.UNKNOWN, statusClass: 'st-UNKNOWN' },
+  ]
+
+  for (const spec of subFilterSpecs) {
+    if (spec.id !== 'ACTIONABLE' && spec.count === 0) continue
+    const btn = elClass(
+      'button',
+      `actionable-sub-btn ${spec.statusClass}`,
+      elClass('span', 'actionable-sub-label', spec.label),
+      elClass('span', 'actionable-sub-count', String(spec.count)),
+    ) as HTMLButtonElement
+    btn.type = 'button'
+    btn.dataset.subFilter = spec.id
+    btn.setAttribute('aria-pressed', 'false')
+    btn.onclick = () => {
+      activeFilter = spec.id
+      renderFilteredList()
+    }
+    subFilterButtons.push({ id: spec.id, btn })
+    subFilterBar.append(btn)
+  }
 
   const clearFilterBtn = button(UI_COPY.results.clearFilterBtn, () => {
     activeTopic = ''
-    activeFilter = 'ALL'
+    searchQuery = ''
+    searchInput.value = ''
+    searchClearBtn.hidden = true
+    searchKbd.hidden = false
+    activeFilter = defaultFilter
     setTopicMenuOpen(false)
     renderFilteredList()
   }, 'btn-clear-quiet clear-filters-btn')
@@ -248,8 +478,16 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     return f.status === activeFilter
   }
 
+  function matchesSearchOnly(f: Finding): boolean {
+    const q = normalizeSearchText(searchQuery)
+    if (!q) return true
+    const hay = searchIndex.get(f.id) ?? ''
+    return q.split(/\s+/).every(tok => hay.includes(tok))
+  }
+
   function matchesFilter(f: Finding): boolean {
     if (activeTopic && byTopic.get(f.id) !== activeTopic) return false
+    if (!matchesSearchOnly(f)) return false
     return matchesStatusOnly(f)
   }
 
@@ -257,7 +495,7 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     const entries: [string, string][] = [['', UI_COPY.results.filterAllOption], ...Object.entries(UI_COPY.results.topics)]
     topicMenu.replaceChildren(
       ...entries.map(([id, label]) => {
-        const count = ordered.filter(f => matchesStatusOnly(f) && (!id || byTopic.get(f.id) === id)).length
+        const count = ordered.filter(f => matchesStatusOnly(f) && matchesSearchOnly(f) && (!id || byTopic.get(f.id) === id)).length
         const isSelected = activeTopic === id
         const opt = elClass(
           'button',
@@ -288,35 +526,83 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   }
 
   function syncFilterIndicators() {
+    const isActionableActive = activeFilter === 'ACTIONABLE' || activeFilter === 'GAP' || activeFilter === 'REVIEW' || activeFilter === 'UNKNOWN'
     for (const btn of countButtons) {
       const isActive = activeFilter === btn.dataset.statusCard
       btn.classList.toggle('is-active', isActive)
       btn.setAttribute('aria-pressed', String(isActive))
-      const cue = btn.querySelector('.count-card-cue')
-      if (cue) cue.textContent = isActive ? 'Đang lọc' : 'Xem →'
+      const cue = btn.querySelector<HTMLElement>('.count-card-cue')
+      if (cue) {
+        if (isActive) cue.replaceChildren(el('span', 'Đang lọc'))
+        else cue.replaceChildren(svgIcon('arrow-right', 'icon icon-xs'))
+      }
     }
     for (const chip of chipButtons) {
-      const isActive = activeFilter === chip.id
+      const isActive = chip.id === 'ACTIONABLE' ? isActionableActive : activeFilter === chip.id
       chip.btn.classList.toggle('is-active', isActive)
-      chip.btn.setAttribute('aria-selected', String(isActive))
+      chip.btn.setAttribute('aria-pressed', String(isActive))
     }
-    if (activeFilter === 'GAP' || activeFilter === 'REVIEW' || activeFilter === 'UNKNOWN') {
-      activeKpiPill.hidden = false
-      activeKpiPill.className = `active-kpi-pill st-${activeFilter}`
-      kpiPillLabel.textContent = `Đang lọc: ${splitStatusLabel(policy.statusLabels[activeFilter]).main}`
-    } else {
-      activeKpiPill.hidden = true
+    subFilterBar.hidden = !(isActionableActive && (populatedActionableKinds >= 2 || activeFilter !== 'ACTIONABLE'))
+    for (const sub of subFilterButtons) {
+      const isActive = activeFilter === sub.id
+      sub.btn.classList.toggle('is-active', isActive)
+      sub.btn.setAttribute('aria-pressed', String(isActive))
     }
-    clearFilterBtn.hidden = !activeTopic && activeFilter === 'ALL'
+    clearFilterBtn.hidden = !activeTopic && !searchQuery.trim() && activeFilter === defaultFilter
     renderTopicOptions()
   }
+
+  let toggleExpandBtn: HTMLButtonElement | null = null
 
   function renderFilteredList(openRuleId?: string) {
     syncFilterIndicators()
     const shown = ordered.filter(matchesFilter)
+    if (toggleExpandBtn) toggleExpandBtn.disabled = shown.length === 0
+    const trimmedQuery = searchQuery.trim()
+    const allSearchMatches = trimmedQuery ? ordered.filter(matchesSearchOnly).length : 0
+    const hasOtherMatches = Boolean(trimmedQuery && !shown.length && allSearchMatches > 0 && (activeFilter !== 'ALL' || activeTopic))
+    const emptyMsg = hasOtherMatches
+      ? UI_COPY.results.emptySearchInFilter(trimmedQuery, allSearchMatches)
+      : trimmedQuery ? UI_COPY.results.emptySearch(trimmedQuery) : UI_COPY.results.emptyFilter
+
     countStatus.textContent = shown.length
       ? UI_COPY.results.shownCount(shown.length, findings.length)
-      : UI_COPY.results.emptyFilter
+      : UI_COPY.results.shownEmpty(findings.length)
+    if (!shown.length) {
+      const actions: HTMLElement[] = []
+      if (hasOtherMatches) {
+        actions.push(button(UI_COPY.results.showAllMatchesBtn(allSearchMatches), () => {
+          activeTopic = ''
+          activeFilter = 'ALL'
+          renderFilteredList()
+        }, 'btn-sm primary'))
+      } else if (trimmedQuery) {
+        actions.push(button(UI_COPY.results.clearSearchBtn, () => {
+          setSearchQuery('')
+          searchInput.focus()
+        }, 'btn-sm'))
+      }
+      if (!hasOtherMatches && (activeFilter !== 'ALL' || activeTopic)) {
+        actions.push(button(UI_COPY.results.showAllBtn, () => {
+          activeTopic = ''
+          activeFilter = 'ALL'
+          searchQuery = ''
+          searchInput.value = ''
+          searchClearBtn.hidden = true
+          searchKbd.hidden = false
+          renderFilteredList()
+        }, 'btn-sm btn-ghost'))
+      }
+      cardsContainer.replaceChildren(
+        elClass(
+          'div',
+          'criteria-empty-state',
+          el('p', emptyMsg),
+          ...(actions.length ? [elClass('div', 'criteria-empty-actions', ...actions)] : []),
+        ),
+      )
+      return
+    }
     cardsContainer.replaceChildren(
       ...shown.map(f => renderCriterionCard(f, edit, allExpanded || openRuleId === f.id)),
     )
@@ -326,6 +612,10 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     let target = cardsContainer.querySelector<HTMLDetailsElement>(`[data-rule="${ruleId}"]`)
     if (!target) {
       activeTopic = ''
+      searchQuery = ''
+      searchInput.value = ''
+      searchClearBtn.hidden = true
+      searchKbd.hidden = false
       activeFilter = 'ALL'
       renderFilteredList(ruleId)
       target = cardsContainer.querySelector<HTMLDetailsElement>(`[data-rule="${ruleId}"]`)
@@ -341,11 +631,13 @@ export function results(report: Report, edit: (id: string) => void, current: () 
 
   function printAll() {
     // Always export/print the full set of findings regardless of active UI filter.
+    settleCounts()
     const snapshot = shell.cloneNode(true) as HTMLElement
     for (const c of snapshot.querySelectorAll('.count-card.is-active')) c.classList.remove('is-active')
     const cards = snapshot.querySelector('[data-cards]')!
     cards.replaceChildren(...ordered.map(f => renderCriterionCard(f, edit, true)))
     for (const d of snapshot.querySelectorAll('details')) d.open = true
+    for (const u of snapshot.querySelectorAll<HTMLElement>('.unknown-card[hidden]')) u.hidden = false
     shell.replaceWith(snapshot)
     try { window.print() } finally { snapshot.replaceWith(shell) }
   }
@@ -353,17 +645,17 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   // =========================================================================
   // 1. UNIFIED PAGE HERO + 6 UNIFORM-BASELINE VIVID KPI TILES + EXPORT DOCK
   // =========================================================================
-  const editTopBtn = button(UI_COPY.results.editBtn, () => edit('S01'), 'btn-sm')
+  const editTopBtn = button(UI_COPY.results.editBtn, () => edit('S01', { fromResults: true }), 'btn-sm')
 
   const resultsHero = pageHero({
-    eyebrow: `Phát hành ${report.release} · ${created} (giờ Việt Nam)`,
+    meta: `Phát hành ${report.release} · ${created} (giờ Việt\u00A0Nam)`,
     title: UI_COPY.results.title,
     lead: UI_COPY.results.lead,
     actions: [editTopBtn],
     facts: [
-      { label: 'Hoạt động', value: [factStrong(flow?.label ?? 'Hoạt động đang xét')] },
-      { label: 'Đơn vị', value: [guidance.entityLabels[report.entityKind], ' · ', factStrong(guidance.stageLabels[stage])] },
-      { label: 'Đối chiếu', value: [factStrong(`${findings.length} nghĩa vụ`), ' thuộc 9 nhóm chuyên đề'] },
+      { label: 'Hoạt động', icon: report.flowKind as IconName, value: [factStrong(flow?.label ?? 'Hoạt động đang xét')] },
+      { label: 'Đơn vị', icon: 'ACCOUNT', value: [factStrong(guidance.entityLabels[report.entityKind]), ' · ', guidance.stageLabels[stage]] },
+      { label: 'Đối chiếu', icon: 'scale', value: [factStrong(`${findings.length} nghĩa vụ`), ' thuộc 9 chuyên đề'] },
     ],
   })
 
@@ -388,27 +680,29 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     )
     const btn = elClass(
       'button',
-      `count-card ${st}${hasItems ? ' has-items' : ''}${isZero ? ' is-zero' : ''}`,
+      `count-card ${st}${hasItems ? ' has-items' : ''}${isZero ? ' is-zero' : ' has-count'}`,
       elClass('span', 'count-card-head', svgIcon(`status-${st}` as IconName, 'icon status-icon'), headLabel),
       elClass(
         'span',
         'count-card-foot',
         (() => {
-          const v = elClass('span', 'count-card-val', '0')
+          const v = elClass('span', 'count-card-val', String(val))
           v.dataset.target = String(val)
           return v
         })(),
-        elClass('span', 'count-card-cue', 'Xem →'),
+        elClass('span', 'count-card-cue', svgIcon('arrow-right', 'icon icon-xs')),
       ),
     ) as HTMLButtonElement
     btn.type = 'button'
+    btn.disabled = isZero
     btn.dataset.statusCard = st
     btn.setAttribute('aria-pressed', 'false')
-    btn.setAttribute('aria-label', `Lọc danh sách theo ${labelText}: ${val} mục`)
+    btn.setAttribute('aria-label', isZero ? `${labelText}: 0 mục` : `Lọc danh sách theo ${labelText}: ${val} mục`)
     btn.onclick = () => {
-      const wasOnlyThisStatus = activeFilter === st && !activeTopic
+      if (isZero) return
+      const wasOnlyThisStatus = activeFilter === st && !activeTopic && !searchQuery.trim()
       activeTopic = ''
-      activeFilter = wasOnlyThisStatus ? 'ALL' : st
+      activeFilter = wasOnlyThisStatus ? defaultFilter : st
       renderFilteredList()
       dutiesSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
     }
@@ -449,33 +743,78 @@ export function results(report: Report, edit: (id: string) => void, current: () 
       elClass(
         'article',
         'warning-card',
-        el('h2', `${UI_COPY.results.urgentCardHeading} (${sc01.id})`),
+        el('h2', UI_COPY.results.urgentCardHeading),
         el('p', annotateText(sc01.action)),
-        el('p', annotateText(sc01.note)),
-        button(UI_COPY.results.urgentCardBtn, () => jumpToRule('SC01'), 'btn-sm'),
+        elClass('p', 'warning-card-note', annotateText(formatPlainNote(sc01.note))),
+        elClass(
+          'div',
+          'warning-card-foot',
+          button(UI_COPY.results.urgentCardBtn, () => jumpToRule('SC01'), 'btn-sm'),
+          elClass('span', 'rule-ref-code', `${UI_COPY.results.ruleCodePrefix}: ${sc01.id}`),
+        ),
       ),
     )
   }
 
   if (counts.UNKNOWN > 0) {
     const unknownGrid = elClass('div', 'unknown-grid')
+    const unknownCards: HTMLElement[] = []
     for (const q of policy.questions) {
       const affected = findings.filter(f => f.trace.missing.includes(q.id))
       if (!affected.length) continue
-      unknownGrid.append(
-        elClass(
-          'article',
-          'unknown-card',
-          el('h3', q.title),
-          el('p', annotateText(q.help)),
-          elClass('p', 'unknown-affected', el('strong', `${UI_COPY.results.unknownAffectedPrefix} `), affected.map(f => f.id).join(', ')),
-          button(UI_COPY.results.unknownFixBtn, () => edit(q.id), 'btn-sm'),
-        ),
+      const inlineCap = affected.length <= 4 ? affected.length : 3
+      const previewAffected = affected.slice(0, inlineCap)
+      const extraAffected = affected.slice(inlineCap)
+      const affectedList = elClass(
+        'ul',
+        'unknown-affected-list',
+        ...previewAffected.map(f => el('li', button(formatPlainTitle(f.title), () => jumpToRule(f.id), 'link unknown-duty-link'))),
       )
+      const affectedBox = elClass(
+        'div',
+        'unknown-affected',
+        elClass('p', 'unknown-affected-summary', el('strong', `${UI_COPY.results.unknownAffectedPrefix} `), `${affected.length} nghĩa vụ`),
+        affectedList,
+      )
+      if (extraAffected.length) {
+        const moreDetails = details(
+          `Xem thêm ${extraAffected.length} nghĩa vụ khác`,
+          elClass(
+            'ul',
+            'unknown-affected-list',
+            ...extraAffected.map(f => el('li', button(formatPlainTitle(f.title), () => jumpToRule(f.id), 'link unknown-duty-link'))),
+          ),
+        )
+        moreDetails.className = 'unknown-affected-more'
+        affectedBox.append(moreDetails)
+      }
+      const card = elClass(
+        'article',
+        'unknown-card',
+        el('h4', getQuestionDisplayTitle(q.id, q.title)),
+        el('p', annotateText(q.help)),
+        affectedBox,
+        button(UI_COPY.results.unknownFixBtn, () => edit(q.id, { fromResults: true, returnRuleId: affected[0]?.id }), 'btn-sm'),
+      )
+      unknownCards.push(card)
+      unknownGrid.append(card)
     }
-    attentionItems.push(
-      elClass('div', 'unknown-block', el('h3', UI_COPY.results.unknownHeading(counts.UNKNOWN)), unknownGrid),
-    )
+    const visibleCardCap = unknownCards.length <= 5 ? unknownCards.length : 4
+    for (let i = visibleCardCap; i < unknownCards.length; i++) unknownCards[i].hidden = true
+    const unknownBlock = elClass('div', 'unknown-block', el('h3', UI_COPY.results.unknownHeading(unknownCards.length, counts.UNKNOWN)), unknownGrid)
+    if (unknownCards.length > visibleCardCap) {
+      let expanded = false
+      const extraCount = unknownCards.length - visibleCardCap
+      const moreBtn = button(`Xem thêm ${extraCount} câu chưa rõ`, () => {
+        expanded = !expanded
+        for (let i = visibleCardCap; i < unknownCards.length; i++) unknownCards[i].hidden = !expanded
+        moreBtn.textContent = expanded ? 'Thu gọn danh sách câu chưa rõ' : `Xem thêm ${extraCount} câu chưa rõ`
+        moreBtn.setAttribute('aria-expanded', String(expanded))
+      }, 'btn-sm btn-ghost unknown-more-btn')
+      moreBtn.setAttribute('aria-expanded', 'false')
+      unknownBlock.append(moreBtn)
+    }
+    attentionItems.push(unknownBlock)
   }
 
   const callouts = elClass('div', 'callout-stack')
@@ -504,10 +843,17 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   scopeDetails.className = 'scope-details-box'
   attentionItems.push(scopeDetails)
 
+  const hasOnlyScopeBox = attentionItems.length === 1 && attentionItems[0] === scopeDetails
+  const attentionHeadingNode = hasOnlyScopeBox
+    ? elClass('h2', 'sr-only', UI_COPY.results.attentionHeading)
+    : (!sc01 || attentionItems.length > 1
+        ? elClass('h2', 'res-heading has-icon', svgIcon('alert', 'icon res-heading-icon is-attention-icon'), el('span', UI_COPY.results.attentionHeading))
+        : null)
+
   const attentionSection = elClass(
     'section',
     'res-section res-attention',
-    ...(attentionItems.length > 1 ? [elClass('h2', 'res-heading', UI_COPY.results.attentionHeading)] : []),
+    ...(attentionHeadingNode ? [attentionHeadingNode] : []),
     ...attentionItems,
   )
   attentionSection.dataset.section = 'attention'
@@ -524,10 +870,17 @@ export function results(report: Report, edit: (id: string) => void, current: () 
         'article',
         'priority-card',
         elClass('div', 'priority-top', elClass('span', 'priority-rank', UI_COPY.results.priorityRank(idx)), statusBadge(f.status)),
-        elClass('h3', 'priority-title', f.title),
-        elClass('p', 'priority-body', annotateText(f.action)),
+        elClass('h3', 'priority-title', formatPlainTitle(f.title)),
+        elClass('p', 'priority-body', annotateText(formatPlainAction(f.action))),
         elClass('div', 'priority-owner', el('strong', `${UI_COPY.results.priorityOwnerLabel} `), el('span', f.owner)),
-        elClass('div', 'priority-foot', button(UI_COPY.results.priorityDetailBtn, () => jumpToRule(id), 'btn-sm btn-jump-rule')),
+        elClass(
+          'div',
+          'priority-foot',
+          button(UI_COPY.results.priorityDetailBtn, () => jumpToRule(id), 'btn-sm btn-jump-rule'),
+          ...(f.status === 'UNKNOWN' && f.trace.missing.length
+            ? [button('Trả lời câu còn thiếu', () => edit(f.trace.missing[0], { fromResults: true, returnRuleId: id }), 'btn-sm btn-unknown-fix')]
+            : []),
+        ),
       )
       pCard.dataset.priorityRule = id
       priorityGrid.append(pCard)
@@ -536,7 +889,7 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     const prioritySection = elClass(
       'section',
       'res-section res-priorities',
-      elClass('h2', 'res-heading', guidance.priorityHeadings[stage]),
+      elClass('h2', 'res-heading has-icon', svgIcon('list-checks', 'icon res-heading-icon'), el('span', guidance.priorityHeadings[stage])),
       elClass('p', 'res-sub', UI_COPY.results.prioritiesNote),
       priorityGrid,
     )
@@ -556,10 +909,11 @@ export function results(report: Report, edit: (id: string) => void, current: () 
   ]
 
   const chipBar = elClass('div', 'duty-tab-rail')
-  chipBar.setAttribute('role', 'tablist')
+  chipBar.setAttribute('role', 'group')
   chipBar.setAttribute('aria-label', UI_COPY.results.filterStatusLabel)
 
   for (const spec of chipSpecs) {
+    const isDisabled = spec.count === 0 && spec.id !== 'ALL'
     const btn = elClass(
       'button',
       `duty-tab${spec.count === 0 ? ' is-empty' : ''}`,
@@ -567,9 +921,11 @@ export function results(report: Report, edit: (id: string) => void, current: () 
       elClass('span', 'duty-tab-count', String(spec.count)),
     ) as HTMLButtonElement
     btn.type = 'button'
-    btn.setAttribute('role', 'tab')
+    btn.disabled = isDisabled
+    btn.setAttribute('aria-pressed', 'false')
     btn.dataset.filterChip = spec.id
     btn.onclick = () => {
+      if (isDisabled) return
       activeFilter = spec.id
       renderFilteredList()
     }
@@ -577,9 +933,26 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     chipBar.append(btn)
   }
 
+  chipBar.addEventListener('keydown', e => {
+    const tabs = chipButtons.map(c => c.btn).filter(b => !b.disabled)
+    if (!tabs.length) return
+    const idx = tabs.indexOf(document.activeElement as HTMLButtonElement)
+    if (idx < 0) return
+    let nextIdx = -1
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length
+    else if (e.key === 'Home') nextIdx = 0
+    else if (e.key === 'End') nextIdx = tabs.length - 1
+    if (nextIdx >= 0) {
+      e.preventDefault()
+      tabs[nextIdx].focus()
+      tabs[nextIdx].click()
+    }
+  })
+
   const toggleExpandLabel = el('span', UI_COPY.results.expandAllBtn)
   const toggleExpandIcon = elClass('span', 'toggle-expand-icon', svgIcon('expand', 'icon icon-xs'))
-  const toggleExpandBtn = elClass('button', 'btn-toggle-expand', toggleExpandIcon, toggleExpandLabel) as HTMLButtonElement
+  toggleExpandBtn = elClass('button', 'btn-toggle-expand', toggleExpandIcon, toggleExpandLabel) as HTMLButtonElement
   toggleExpandBtn.type = 'button'
   toggleExpandBtn.onclick = () => {
     allExpanded = !allExpanded
@@ -594,14 +967,15 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     'div',
     'criteria-toolbar',
     chipBar,
+    subFilterBar,
     elClass(
       'div',
       'criteria-controls-row',
       elClass(
         'div',
         'filter-controls',
+        searchField,
         topicDropdown,
-        activeKpiPill,
         clearFilterBtn,
       ),
       elClass('div', 'bulk-controls', toggleExpandBtn),
@@ -629,6 +1003,7 @@ export function results(report: Report, edit: (id: string) => void, current: () 
     tagReveal(shell)
     observeReveal(shell)
     runCountUp()
+    if (initialRuleId) jumpToRule(initialRuleId)
   })
 
   return shell

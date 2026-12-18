@@ -4,13 +4,13 @@ import { change, changeMany, disallowedOptions, issues, label, normalize, questi
 import type { FlowKind, Report, Step } from '../types'
 import { renderAboutPage, renderContactPage } from './about-contact'
 import { UI_COPY } from './copy'
-import { button, details, el, elClass, radio, scrollBehavior, svgIcon, prefersReducedMotion, observeReveal, tagReveal, raf, withViewTransition } from './dom'
+import { button, details, el, elClass, radio, scrollBehavior, svgIcon, prefersReducedMotion, observeReveal, tagReveal, raf, withViewTransition, type IconName } from './dom'
 import { cancelExport, pdfReady } from './export'
 import { annotateText, closeGlossaryPopover } from './glossary'
 import { home, type InfoPageId } from './home'
 import { factStrong, pageHero } from './pages/shared'
-import { CLOZE_TEMPLATES, getOptionTone, getQuestionShortLabel } from './question-ui'
-import { results } from './results'
+import { CLOZE_TEMPLATES, getOptionTone, getQuestionDisplayTitle, getQuestionShortLabel } from './question-ui'
+import { results, type EditQuestionOptions } from './results'
 
 export interface InfoPageContext {
   inSession: boolean
@@ -38,6 +38,8 @@ const footerHomeBtn = document.querySelector<HTMLButtonElement>('#footer-home')
 const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-page]'))
 const siteHeader = document.querySelector<HTMLElement>('.site-header')
 const siteNav = document.querySelector<HTMLElement>('.site-nav')
+const siteFooter = document.querySelector<HTMLElement>('.site-footer')
+const mobileMenuBtn = document.querySelector<HTMLButtonElement>('#mobile-menu-btn')
 let navIndicator: HTMLElement | null = null
 if (siteNav) {
   navIndicator = elClass('span', 'nav-indicator')
@@ -46,10 +48,78 @@ if (siteNav) {
   siteNav.append(navIndicator)
 }
 
+let mobileNavBackdrop: HTMLElement | null = null
+let mobileNavHomeBtn: HTMLButtonElement | null = null
+if (siteNav && mobileMenuBtn) {
+  mobileNavHomeBtn = elClass('button', 'nav-home-mobile', UI_COPY.footer.homeLink) as HTMLButtonElement
+  mobileNavHomeBtn.type = 'button'
+  mobileNavHomeBtn.hidden = true
+  mobileNavHomeBtn.onclick = () => goHomePreservingSession()
+  siteNav.prepend(mobileNavHomeBtn)
+
+  mobileNavBackdrop = elClass('div', 'mobile-nav-backdrop')
+  mobileNavBackdrop.setAttribute('aria-hidden', 'true')
+  mobileNavBackdrop.hidden = true
+  siteHeader?.insertAdjacentElement('afterend', mobileNavBackdrop)
+  mobileNavBackdrop.onclick = () => setMobileMenuOpen(false)
+}
+
+function setMobileMenuOpen(open: boolean, returnFocus = false, focusFirstItem = false) {
+  if (!siteNav || !mobileMenuBtn) return
+  siteNav.classList.toggle('is-open', open)
+  if (mobileNavHomeBtn) {
+    mobileNavHomeBtn.hidden = activeHomeView
+  }
+  if (mobileNavBackdrop) {
+    mobileNavBackdrop.hidden = !open
+    mobileNavBackdrop.classList.toggle('is-open', open)
+  }
+  if ('inert' in main) main.inert = open
+  if ('inert' in sessionBar) sessionBar.inert = open
+  if (siteFooter && 'inert' in siteFooter) siteFooter.inert = open
+  mobileMenuBtn.setAttribute('aria-expanded', String(open))
+  mobileMenuBtn.setAttribute('aria-label', open ? 'Đóng trình đơn điều hướng' : 'Mở trình đơn điều hướng')
+  const lbl = mobileMenuBtn.querySelector<HTMLElement>('.mobile-menu-label')
+  if (lbl) lbl.textContent = open ? 'Đóng' : 'Menu'
+  if (open && focusFirstItem) {
+    const firstBtn = Array.from(siteNav.querySelectorAll<HTMLButtonElement>('button')).find(b => !b.hidden)
+    firstBtn?.focus()
+  } else if (!open && returnFocus) {
+    mobileMenuBtn.focus()
+  }
+}
+
+if (mobileMenuBtn && siteNav) {
+  mobileMenuBtn.onclick = e => {
+    e.stopPropagation()
+    const willOpen = !siteNav.classList.contains('is-open')
+    setMobileMenuOpen(willOpen, false, willOpen && e.detail === 0)
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!siteNav.classList.contains('is-open')) return
+    const target = e.target as Node | null
+    if (target && siteHeader?.contains(target)) return
+    setMobileMenuOpen(false)
+  })
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && siteNav.classList.contains('is-open')) {
+      e.preventDefault()
+      setMobileMenuOpen(false, true)
+    }
+  })
+}
+
 function syncNavIndicator() {
   if (!siteNav || !navIndicator) return
+  if (window.innerWidth > 640 && siteNav.classList.contains('is-open')) {
+    setMobileMenuOpen(false)
+  }
+  if (window.innerWidth <= 960) {
+    navIndicator.classList.remove('is-visible')
+    return
+  }
   const activeBtn = siteNav.querySelector<HTMLButtonElement>('button[aria-current="page"]')
-  if (!activeBtn || activeBtn.offsetWidth <= 0) {
+  if (!activeBtn || activeBtn.offsetWidth <= 0 || activeBtn.offsetTop > 8) {
     navIndicator.classList.remove('is-visible')
     return
   }
@@ -109,8 +179,10 @@ const STEPS = UI_COPY.survey.steps
 
 interface ActiveSession {
   label: () => string
+  returnLabel: () => string
   resume: () => void
   reset: () => void
+  hasAnswers: () => boolean
 }
 
 type ViewMode = 'HOME' | 'INFO' | 'FORM' | 'SUMMARY' | 'REPORT' | 'OUT' | 'BLOCKED'
@@ -126,6 +198,13 @@ let activeHomeView = false
 let cleanupInfoPage: (() => void) | null = null
 let beforeUnloadHandler: ((e: BeforeUnloadEvent) => void) | null = null
 let resetEscapeHandler: ((e: KeyboardEvent) => void) | null = null
+let formShortcutHandler: ((e: KeyboardEvent) => void) | null = null
+
+function clearFormShortcuts() {
+  if (!formShortcutHandler) return
+  document.removeEventListener('keydown', formShortcutHandler)
+  formShortcutHandler = null
+}
 
 function setBeforeUnload(enabled: boolean) {
   if (enabled && !beforeUnloadHandler) {
@@ -196,6 +275,8 @@ function updateSessionBar() {
       nodes.push(sep2, elClass('span', 'session-bar-flow', flowPart))
     }
     sessionBarText.replaceChildren(...nodes)
+    const retSpan = sessionReturnBtn.querySelector<HTMLElement>('span')
+    if (retSpan) retSpan.textContent = currentSession.returnLabel()
     sessionBar.hidden = false
   } else {
     sessionBar.hidden = true
@@ -333,9 +414,53 @@ function current() {
   return true
 }
 
+function startSurveyFromHome(flow: FlowKind) {
+  if (currentSession?.hasAnswers()) {
+    const foot = main.querySelector<HTMLElement>('.selector-foot')
+    if (foot && !foot.querySelector('.reset-confirm-bar')) {
+      const dismissBar = (focusStart = false) => {
+        clearResetEscape()
+        bar.remove()
+        if (focusStart) main.querySelector<HTMLButtonElement>('#start')?.focus()
+      }
+      const resumeBtn = button(UI_COPY.sessionBar.resumeBtn, () => {
+        clearResetEscape()
+        currentSession?.resume()
+      }, 'btn-sm reset-confirm-cancel')
+      const overwriteBtn = button('Bắt đầu lượt mới', () => {
+        clearResetEscape()
+        const checked = main.querySelector<HTMLInputElement>('input[name="flow"]:checked')?.value as FlowKind | undefined
+        survey(checked ?? flow)
+      }, 'btn-sm btn-danger reset-confirm-ok')
+      const bar = elClass(
+        'div',
+        'reset-confirm-bar',
+        elClass('span', 'reset-confirm-text', 'Đang có phiên khảo sát tạm dừng. Bắt đầu lượt mới sẽ xóa tiến độ hiện tại.'),
+        elClass('div', 'reset-confirm-actions', resumeBtn, overwriteBtn),
+      )
+      bar.setAttribute('role', 'region')
+      bar.setAttribute('aria-label', 'Xác nhận bắt đầu lượt khảo sát mới')
+      foot.append(bar)
+      resumeBtn.focus()
+
+      clearResetEscape()
+      resetEscapeHandler = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape' || e.defaultPrevented) return
+        e.preventDefault()
+        dismissBar(true)
+      }
+      document.addEventListener('keydown', resetEscapeHandler)
+      main.querySelector('#flows')?.addEventListener('change', () => dismissBar(false), { once: true })
+      return
+    }
+  }
+  survey(flow)
+}
+
 function openHome() {
   if (!current()) return
   setFormScrollSpy(null)
+  clearFormShortcuts()
   closeActiveCloze()
   closeGlossaryPopover()
   cancelExport()
@@ -348,7 +473,7 @@ function openHome() {
   updateSessionBar()
   syncUrgentVisibility('HOME')
   renderNotice()
-  const homeView = home(survey, openInfoPage)
+  const homeView = home(startSurveyFromHome, openInfoPage)
   tagReveal(homeView)
   withViewTransition(() => {
     main.replaceChildren(homeView)
@@ -361,6 +486,7 @@ function openHome() {
 function openInfoPage(pageId: InfoPageId) {
   if (!current()) return
   setFormScrollSpy(null)
+  clearFormShortcuts()
   closeActiveCloze()
   closeGlossaryPopover()
   clearResetEscape()
@@ -404,7 +530,8 @@ function openInfoPage(pageId: InfoPageId) {
   } else {
     pageEl = renderAboutPage(ctx)
   }
-  pageEl.classList.add('is-view-enter')
+  const supportsVt = typeof (document as Document & { startViewTransition?: unknown }).startViewTransition === 'function'
+  if (!supportsVt) pageEl.classList.add('is-view-enter')
   tagReveal(pageEl)
   withViewTransition(() => {
     main.replaceChildren(pageEl)
@@ -454,10 +581,13 @@ function survey(flow: FlowKind) {
 
   let state = normalize({})
   let step: Step = 1
+  let step5Phase: 'cloud' | 'ai' = 'cloud'
   let maxReachedStep: Step = 1
   let viewKind: 'FORM' | 'OUT' | 'SUMMARY' | 'REPORT' = 'FORM'
   let outCode: string | null = null
   let latestReport: Report | null = null
+  let returnToResults = false
+  let returnRuleId: string | null = null
   const invalidIds = new Set<string>()
   const revisit = new Set<string>()
   const openHelpIds = new Set<string>()
@@ -480,7 +610,24 @@ function survey(flow: FlowKind) {
       }
       showResetConfirm(actionsEl)
     }, 'btn-ghost btn-reset-flow')
-    actionsEl.replaceChildren(exitBtn)
+    const nodes: HTMLElement[] = [exitBtn]
+    if (import.meta.env.DEV && viewKind === 'FORM') {
+      const randomBtn = button(UI_COPY.survey.randomResultBtn, () => {
+        state = randomize(edition)
+        invalidIds.clear()
+        revisit.clear()
+        newlyAddedIds.clear()
+        const allSteps = [...new Set(state.visible.map(id => question(id).step))]
+        maxReachedStep = allSteps[allSteps.length - 1] ?? 1
+        setBeforeUnload(true)
+        syncTopUrgentReminder()
+        enterDirection = 'next'
+        openReport()
+      }, 'btn-sm btn-dev-util')
+      randomBtn.id = 'sheet-random-btn'
+      nodes.push(randomBtn)
+    }
+    actionsEl.replaceChildren(...nodes)
   }
 
   function showResetConfirm(actionsEl: HTMLElement) {
@@ -528,9 +675,14 @@ function survey(flow: FlowKind) {
       if (viewKind === 'REPORT') return `Kết quả · ${flowLabel}`
       if (viewKind === 'SUMMARY') return `Rà soát câu trả lời · ${flowLabel}`
       if (viewKind === 'OUT') return `Phạm vi áp dụng · ${flowLabel}`
-      const ids = state.visible.filter(id => question(id).step === step)
+      const ids = renderedStepIds()
       const answered = ids.filter(id => Boolean(state.answers[id])).length
-      return `Bước ${step}/7 (${answered}/${ids.length} câu) · ${flowLabel}`
+      return `Bước ${stepDisplayCode()}/7 (${answered}/${ids.length} câu) · ${flowLabel}`
+    },
+    returnLabel: () => {
+      if (viewKind === 'REPORT') return UI_COPY.sessionBar.resumeResultBtn
+      if (viewKind === 'SUMMARY') return UI_COPY.sessionBar.resumeSummaryBtn
+      return UI_COPY.sessionBar.resumeBtn
     },
     resume: () => {
       if (!current()) return
@@ -545,13 +697,17 @@ function survey(flow: FlowKind) {
       }
     },
     reset,
+    hasAnswers: hasAnyAnswer,
   }
 
   let enterDirection: 'next' | 'prev' | 'none' = 'none'
 
   function show(body: HTMLElement, keepPosition = false) {
     if (!current()) return
-    if (viewKind !== 'FORM') setFormScrollSpy(null)
+    if (viewKind !== 'FORM') {
+      setFormScrollSpy(null)
+      clearFormShortcuts()
+    }
     closeActiveCloze()
     closeGlossaryPopover()
     clearResetEscape()
@@ -578,6 +734,14 @@ function survey(flow: FlowKind) {
   }
 
   function focusQuestion(id: string, smooth = false) {
+    if (step === 5 && isStep5Split()) {
+      const targetPhase: 'cloud' | 'ai' = id.startsWith('C') ? 'cloud' : 'ai'
+      if (targetPhase !== step5Phase) {
+        step5Phase = targetPhase
+        activeQuestionId = id
+        form()
+      }
+    }
     activeQuestionId = id
     syncLiveStatus()
     const group = document.getElementById(id)
@@ -588,11 +752,19 @@ function survey(flow: FlowKind) {
     group.scrollIntoView({ block: 'center', behavior: smooth ? scrollBehavior() : 'auto' })
   }
 
-  function edit(id: string) {
+  function edit(id: string, opts?: EditQuestionOptions) {
     if (!current()) return
     cancelExport()
     latestReport = null
+    if (opts?.fromResults) {
+      returnToResults = true
+      returnRuleId = opts.returnRuleId ?? null
+    } else if (viewKind !== 'FORM') {
+      returnToResults = false
+      returnRuleId = null
+    }
     step = question(id).step
+    if (step === 5) step5Phase = id.startsWith('C') ? 'cloud' : 'ai'
     activeQuestionId = id
     viewKind = 'FORM'
     form()
@@ -610,14 +782,32 @@ function survey(flow: FlowKind) {
     return state.visible.filter(id => question(id).step === stepNum)
   }
 
+  function isStep5Split() {
+    if (step !== 5) return false
+    const ids = stepQuestionIds(5)
+    return ids.some(id => id.startsWith('C')) && ids.some(id => !id.startsWith('C'))
+  }
+
+  function stepDisplayCode(): string {
+    return step === 5 && isStep5Split() ? (step5Phase === 'cloud' ? '5a' : '5b') : String(step)
+  }
+
+  function renderedStepIds() {
+    const ids = stepQuestionIds(step)
+    if (!isStep5Split()) return ids
+    return step5Phase === 'cloud'
+      ? ids.filter(id => id.startsWith('C'))
+      : ids.filter(id => !id.startsWith('C'))
+  }
+
   function groupStepQuestions(stepNum: Step, ids: string[]) {
-    const groups: { key: string; title: string; ids: string[] }[] = []
+    const groups: { key: string; title: string; icon?: IconName; ids: string[] }[] = []
     if (stepNum === 3) {
       const identitySet = new Set(['P01', 'P02', 'P03', 'P04', 'P05', 'P06'])
       const g1 = ids.filter(id => identitySet.has(id))
       const g2 = ids.filter(id => !identitySet.has(id))
-      if (g1.length) groups.push({ key: 'step3-identity', title: 'Nhận diện, vai trò và bảo vệ dữ liệu cá nhân', ids: g1 })
-      if (g2.length) groups.push({ key: 'step3-consent', title: 'Thu thập, đồng ý và chuyển giao dữ liệu', ids: g2 })
+      if (g1.length) groups.push({ key: 'step3-identity', title: 'Nhận diện, vai trò và bảo vệ dữ liệu cá nhân', icon: 'ACCOUNT', ids: g1 })
+      if (g2.length) groups.push({ key: 'step3-consent', title: 'Thu thập, đồng ý và chuyển giao dữ liệu', icon: 'shield', ids: g2 })
       return groups
     }
     if (stepNum === 5) {
@@ -625,16 +815,16 @@ function survey(flow: FlowKind) {
       const gCloud = ids.filter(id => id.startsWith('C'))
       const gAiData = ids.filter(id => aiDataSet.has(id))
       const gAiLaw = ids.filter(id => !id.startsWith('C') && !aiDataSet.has(id))
-      if (gCloud.length) groups.push({ key: 'step5-cloud', title: 'Dịch vụ đám mây (Cloud / BaaS)', ids: gCloud })
-      if (gAiData.length) groups.push({ key: 'step5-ai-data', title: 'Xử lý dữ liệu cá nhân bằng AI', ids: gAiData })
-      if (gAiLaw.length) groups.push({ key: 'step5-ai-law', title: 'Phân loại và thông báo hệ thống AI', ids: gAiLaw })
+      if (gCloud.length) groups.push({ key: 'step5-cloud', title: 'Dịch vụ đám mây', icon: 'cloud', ids: gCloud })
+      if (gAiData.length) groups.push({ key: 'step5-ai-data', title: 'Xử lý dữ liệu cá nhân bằng AI', icon: 'sparkle', ids: gAiData })
+      if (gAiLaw.length) groups.push({ key: 'step5-ai-law', title: 'Phân loại và thông báo hệ thống AI', icon: 'scale', ids: gAiLaw })
       return groups
     }
     if (stepNum === 7) {
       const gNet = ids.filter(id => id.startsWith('N'))
       const gSys = ids.filter(id => !id.startsWith('N'))
-      if (gNet.length) groups.push({ key: 'step7-network', title: 'Dịch vụ trực tuyến tại Việt Nam', ids: gNet })
-      if (gSys.length) groups.push({ key: 'step7-system', title: 'Hệ thống thông tin tại Việt Nam', ids: gSys })
+      if (gNet.length) groups.push({ key: 'step7-network', title: 'Dịch vụ trực tuyến tại Việt Nam', icon: 'globe', ids: gNet })
+      if (gSys.length) groups.push({ key: 'step7-system', title: 'Hệ thống thông tin tại Việt Nam', icon: 'server', ids: gSys })
       return groups
     }
     return [{ key: `step${stepNum}-all`, title: '', ids }]
@@ -718,7 +908,7 @@ function survey(flow: FlowKind) {
     const allDone = answeredCount === totalInStep && totalInStep > 0
 
     if (!activeQuestionId || !ids.includes(activeQuestionId)) {
-      activeQuestionId = missing[0] ?? ids[ids.length - 1] ?? ''
+      activeQuestionId = missing[0] ?? ids[0] ?? ''
     }
 
     const computedRatio = Math.min(1, Math.max(0.05, ((step - 1) + (totalInStep ? answeredCount / totalInStep : 0)) / 7))
@@ -727,7 +917,7 @@ function survey(flow: FlowKind) {
 
     const ratioBadge = workbench.querySelector<HTMLElement>('#cal-ratio-badge')
     if (ratioBadge) {
-      ratioBadge.textContent = `Bước ${step} / 7`
+      ratioBadge.textContent = `Bước ${stepDisplayCode()} / 7`
     }
 
     const stepStat = workbench.querySelector<HTMLElement>(`#cal-step-${step}-stat`)
@@ -736,19 +926,51 @@ function survey(flow: FlowKind) {
     const currentStepRow = workbench.querySelector<HTMLElement>(`.cal-step-row[data-step="${step}"]`)
     if (currentStepRow) currentStepRow.classList.toggle('is-done', allDone)
 
+    const mobStepStat = workbench.querySelector<HTMLElement>(`[data-mobile-step-stat="${step}"]`)
+    if (mobStepStat) mobStepStat.textContent = `${answeredCount}/${totalInStep}`
+
+    const mobStepRow = workbench.querySelector<HTMLElement>(`.cal-mobile-step-item[data-mobile-step="${step}"]`)
+    if (mobStepRow) mobStepRow.classList.toggle('is-done', allDone)
+
+    if (step === 5) {
+      const cIds = ids.filter(id => id.startsWith('C'))
+      const aIds = ids.filter(id => !id.startsWith('C'))
+      const cDone = cIds.filter(id => Boolean(state.answers[id])).length
+      const aDone = aIds.filter(id => Boolean(state.answers[id])).length
+      const cTab = workbench.querySelector<HTMLElement>('[data-step5-phase="cloud"]')
+      const aTab = workbench.querySelector<HTMLElement>('[data-step5-phase="ai"]')
+      if (cTab) {
+        cTab.classList.toggle('is-done', cIds.length > 0 && cDone === cIds.length)
+        const st = cTab.querySelector<HTMLElement>('.step5-subtab-stat')
+        if (st) st.textContent = `${cDone}/${cIds.length}`
+      }
+      if (aTab) {
+        aTab.classList.toggle('is-done', aIds.length > 0 && aDone === aIds.length)
+        const st = aTab.querySelector<HTMLElement>('.step5-subtab-stat')
+        if (st) st.textContent = `${aDone}/${aIds.length}`
+      }
+    }
+
     const deskFill = workbench.querySelector<HTMLElement>('#ruler-bar-fill')
     if (deskFill) {
       deskFill.style.transform = `scaleX(${ratio.toFixed(3)})`
       deskFill.classList.toggle('is-complete', allDone)
     }
 
+    const phaseIds = renderedStepIds()
+    const phaseTotal = phaseIds.length
+    const phaseAnswered = phaseIds.filter(id => Boolean(state.answers[id])).length
+    const phaseAllDone = phaseTotal > 0 && phaseAnswered === phaseTotal
+
+    const phaseStat = workbench.querySelector<HTMLElement>('.cal-q-phase-stat')
+    if (phaseStat) phaseStat.textContent = `${phaseAnswered}/${phaseTotal}`
+
     const mobMeta = workbench.querySelector<HTMLElement>('#cal-mobile-meta')
-    if (mobMeta) mobMeta.textContent = `Bước ${step}/7 · ${answeredCount}/${totalInStep} câu`
+    if (mobMeta) mobMeta.textContent = `Bước ${stepDisplayCode()}/7 · ${phaseAnswered}/${phaseTotal} câu`
     const mobFill = workbench.querySelector<HTMLElement>('#cal-mobile-fill')
     if (mobFill) {
-      const stepRatio = totalInStep ? Math.max(0.04, answeredCount / totalInStep) : 0.04
-      mobFill.style.transform = `scaleX(${stepRatio.toFixed(3)})`
-      mobFill.classList.toggle('is-complete', allDone)
+      mobFill.style.transform = `scaleX(${ratio.toFixed(3)})`
+      mobFill.classList.toggle('is-complete', phaseAllDone)
     }
 
     const rail = workbench.querySelector<HTMLElement>('#cal-q-rail')
@@ -763,23 +985,40 @@ function survey(flow: FlowKind) {
         const cls = pipToneClass(id)
         tick.classList.remove('is-missing', 'tone-positive', 'tone-gap', 'tone-danger', 'tone-caution', 'tone-unknown', 'tone-neutral')
         if (cls) tick.classList.add(cls)
+        if (isActive && rail && rail.scrollHeight > rail.clientHeight) {
+          const tickTop = tick.offsetTop - rail.offsetTop
+          const tickBottom = tickTop + tick.offsetHeight
+          if (tickTop < rail.scrollTop) rail.scrollTop = Math.max(0, tickTop - 8)
+          else if (tickBottom > rail.scrollTop + rail.clientHeight) rail.scrollTop = tickBottom - rail.clientHeight + 8
+        }
       }
     })
 
     const jumpBtn = workbench.querySelector<HTMLButtonElement>('#cal-jump-btn')
     if (jumpBtn) {
-      if (missing.length) {
-        const missingPos = ids.indexOf(missing[0]) + 1
+      const visibleIds = renderedStepIds()
+      const visibleMissing = visibleIds.filter(id => !state.answers[id])
+      if (visibleMissing.length) {
+        const missingPos = visibleIds.indexOf(visibleMissing[0]) + 1
         jumpBtn.textContent = UI_COPY.survey.jumpMissing(missingPos)
-        jumpBtn.onclick = () => focusQuestion(missing[0], true)
+        jumpBtn.onclick = () => focusQuestion(visibleMissing[0], true)
+      } else if (returnToResults) {
+        const missingAll = state.visible.filter(id => !state.answers[id])
+        jumpBtn.textContent = missingAll.length
+          ? UI_COPY.survey.fillNewQuestionsBtn(missingAll.length)
+          : UI_COPY.survey.updateAndReturnBtn
+        jumpBtn.onclick = () => {
+          workbench.querySelector<HTMLButtonElement>('#sheet-return-results-btn')?.click()
+        }
+      } else if (isStep5Split() && step5Phase === 'cloud') {
+        jumpBtn.textContent = UI_COPY.survey.jumpNextToAi
+        jumpBtn.onclick = () => {
+          workbench.querySelector<HTMLButtonElement>('#sheet-next-btn')?.click()
+        }
       } else {
         jumpBtn.textContent = UI_COPY.survey.jumpReady
         jumpBtn.onclick = () => {
-          const nextBtn = workbench.querySelector<HTMLButtonElement>('#sheet-next-btn')
-          if (nextBtn) {
-            nextBtn.focus({ preventScroll: true })
-            nextBtn.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
-          }
+          workbench.querySelector<HTMLButtonElement>('#sheet-next-btn')?.click()
         }
       }
     }
@@ -787,7 +1026,8 @@ function survey(flow: FlowKind) {
     const valBanner = workbench.querySelector<HTMLElement>('#validation-banner')
     const valText = workbench.querySelector<HTMLElement>('#validation-text')
     if (valBanner && valText) {
-      const remainingInvalid = ids.filter(id => invalidIds.has(id) && !state.answers[id])
+      const visibleIds = renderedStepIds()
+      const remainingInvalid = visibleIds.filter(id => invalidIds.has(id) && !state.answers[id])
       if (remainingInvalid.length) {
         valBanner.classList.add('is-visible')
         valText.textContent = UI_COPY.survey.missingBanner(remainingInvalid.length)
@@ -795,6 +1035,17 @@ function survey(flow: FlowKind) {
         valBanner.classList.remove('is-visible')
         valText.textContent = ''
       }
+    }
+
+    const returnResultsBtn = workbench.querySelector<HTMLButtonElement>('#sheet-return-results-btn')
+    const topReturnBtn = workbench.querySelector<HTMLButtonElement>('#sheet-return-context-btn')
+    if (returnResultsBtn || topReturnBtn) {
+      const missingAll = state.visible.filter(id => !state.answers[id])
+      const labelText = missingAll.length
+        ? UI_COPY.survey.fillNewQuestionsBtn(missingAll.length)
+        : UI_COPY.survey.updateAndReturnBtn
+      if (returnResultsBtn) returnResultsBtn.textContent = labelText
+      if (topReturnBtn) topReturnBtn.textContent = labelText
     }
 
     updateSessionBar()
@@ -836,11 +1087,11 @@ function survey(flow: FlowKind) {
       trigger.classList.add('is-selected')
       const valSpan = trigger.querySelector<HTMLElement>('.cloze-trigger-val')
       if (valSpan) valSpan.textContent = clozeSpec.labels[code] ?? code
+      row.querySelectorAll<HTMLInputElement>(`input[name="${id}"]`).forEach(input => {
+        input.checked = input.value === code
+      })
       menu.querySelectorAll<HTMLElement>('.cloze-opt').forEach(opt => {
-        const input = opt.querySelector<HTMLInputElement>('input')
-        if (!input) return
-        const selected = input.value === code
-        input.checked = selected
+        const selected = opt.dataset.code === code
         opt.classList.toggle('is-selected', selected)
         opt.setAttribute('aria-selected', String(selected))
       })
@@ -934,7 +1185,7 @@ function survey(flow: FlowKind) {
     closeActiveCloze()
     invalidIds.delete(id)
     latestReport = null
-    const prevStepIds = stepQuestionIds(step)
+    const prevStepIds = renderedStepIds()
     const wasAllVisibleAnswered = state.visible.every(key => Boolean(state.answers[key]))
     const prevRowTop = document.getElementById(id)?.getBoundingClientRect().top ?? null
 
@@ -957,7 +1208,7 @@ function survey(flow: FlowKind) {
       viewKind = 'FORM'
       syncUrgentVisibility(viewKind, step)
       activeQuestionId = id
-      const nextStepIds = stepQuestionIds(step)
+      const nextStepIds = renderedStepIds()
       const isAllVisibleAnsweredNow = state.visible.every(key => Boolean(state.answers[key]))
       const sameStepShape = prevStepIds.join(',') === nextStepIds.join(',') &&
         wasAllVisibleAnswered === isAllVisibleAnsweredNow &&
@@ -988,10 +1239,11 @@ function survey(flow: FlowKind) {
       }
     }
 
+    const addedInStep = renderedStepIds().filter(key => !prevStepIds.includes(key)).length
     const msgs = [
       dropped.length ? UI_COPY.survey.branchDroppedMsg : '',
       cleared.length ? UI_COPY.survey.clearedOptionMsg : '',
-      added.length ? UI_COPY.survey.branchAddedMsg(added.length) : '',
+      added.length ? UI_COPY.survey.branchAddedMsg(added.length, addedInStep) : '',
     ].filter(Boolean)
     renderNotice(msgs.join(' '))
   }
@@ -1019,6 +1271,7 @@ function survey(flow: FlowKind) {
     const activeTone = currentCode ? getOptionTone(id, currentCode) : 'empty'
     const menuId = `${id}-menu`
 
+    const sentenceId = `${id}-sentence`
     const triggerVal = elClass('span', 'cloze-trigger-val', currentCode ? (spec.labels[currentCode] ?? currentCode) : spec.placeholder)
     const trigger = elClass(
       'button',
@@ -1031,6 +1284,7 @@ function survey(flow: FlowKind) {
     trigger.setAttribute('aria-haspopup', 'listbox')
     trigger.setAttribute('aria-expanded', 'false')
     trigger.setAttribute('aria-controls', menuId)
+    trigger.setAttribute('aria-labelledby', sentenceId)
 
     const menu = elClass('div', 'cloze-menu')
     menu.id = menuId
@@ -1038,10 +1292,11 @@ function survey(flow: FlowKind) {
     menu.hidden = true
 
     const optNodes: { code: string; node: HTMLElement }[] = []
+    const hiddenInputs: HTMLInputElement[] = []
 
     const closeMenu = (returnFocus = false) => {
       menu.hidden = true
-      menu.classList.remove('is-upward')
+      menu.classList.remove('is-upward', 'is-align-right')
       trigger.setAttribute('aria-expanded', 'false')
       trigger.classList.remove('is-open')
       trigger.closest('.q-row')?.classList.remove('has-open-menu')
@@ -1053,6 +1308,8 @@ function survey(flow: FlowKind) {
       menu.hidden = false
       const spaceBelow = window.innerHeight - trigger.getBoundingClientRect().bottom
       menu.classList.toggle('is-upward', spaceBelow < 180)
+      const sheetRight = trigger.closest('.survey-sheet')?.getBoundingClientRect().right ?? window.innerWidth - 16
+      menu.classList.toggle('is-align-right', menu.getBoundingClientRect().right > sheetRight - 8)
       trigger.setAttribute('aria-expanded', 'true')
       trigger.classList.add('is-open')
       trigger.closest('.q-row')?.classList.add('has-open-menu')
@@ -1066,28 +1323,42 @@ function survey(flow: FlowKind) {
       const optTone = getOptionTone(id, code)
       const optLabel = spec.labels[code] ?? optDef.label
 
+      // Hidden native radio sibling preserves form semantics and test selectors without violating ARIA option descendants.
       const input = radio(id, code, checked, () => {
         closeMenu(false)
         answer(id, code)
       })
       input.className = 'sr-only'
       input.tabIndex = -1
+      input.setAttribute('aria-hidden', 'true')
+      hiddenInputs.push(input)
 
       const checkEl = elClass('span', 'cloze-opt-check', svgIcon('check', 'icon icon-xs'))
       checkEl.setAttribute('aria-hidden', 'true')
 
+      const itemKey = elClass('span', 'key-hint cloze-key-hint', String(optNodes.length + 1))
+      itemKey.setAttribute('aria-hidden', 'true')
+
       const item = elClass(
-        'label',
+        'button',
         checked ? 'cloze-opt is-selected' : 'cloze-opt',
-        input,
+        itemKey,
         elClass('span', 'cloze-opt-label', optLabel),
         checkEl,
-      )
+      ) as HTMLButtonElement
+      item.type = 'button'
       item.setAttribute('role', 'option')
       item.setAttribute('aria-selected', String(checked))
       item.dataset.code = code
       item.dataset.tone = optTone
       item.tabIndex = -1
+
+      item.onclick = e => {
+        e.stopPropagation()
+        input.checked = true
+        closeMenu(false)
+        answer(id, code)
+      }
 
       item.addEventListener('keydown', e => {
         const idx = optNodes.findIndex(o => o.code === code)
@@ -1099,6 +1370,7 @@ function survey(flow: FlowKind) {
           optNodes[(idx - 1 + optNodes.length) % optNodes.length]?.node.focus()
         } else if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
+          input.checked = true
           closeMenu(true)
           answer(id, code)
         } else if (e.key === 'Escape') {
@@ -1125,14 +1397,16 @@ function survey(flow: FlowKind) {
       }
     }
 
-    const control = elClass('span', 'cloze-control', trigger, menu)
-    return elClass(
+    const control = elClass('span', 'cloze-control', ...hiddenInputs, trigger, menu)
+    const sentence = elClass(
       'div',
       'cloze-sentence',
       elClass('span', 'cloze-text', annotateText(spec.before)),
       control,
       elClass('span', 'cloze-text', annotateText(spec.after)),
     )
+    sentence.id = sentenceId
+    return sentence
   }
 
   function renderField(id: string, pos: number, total: number, isSubBranch: boolean) {
@@ -1166,9 +1440,10 @@ function survey(flow: FlowKind) {
       metaRow.append(elClass('span', 'q-branch-tag', UI_COPY.survey.branchTag))
     }
 
+    const displayTitle = getQuestionDisplayTitle(id, q.title)
     const legend = hasCloze
-      ? elClass('legend', 'q-legend is-cloze-legend', metaRow, elClass('span', 'sr-only', q.title))
-      : elClass('legend', 'q-legend', metaRow, elClass('span', 'q-title-text', annotateText(q.title)))
+      ? elClass('legend', 'q-legend is-cloze-legend', metaRow, elClass('span', 'sr-only', displayTitle))
+      : elClass('legend', 'q-legend', metaRow, elClass('span', 'q-title-text', annotateText(displayTitle)))
 
     const group = elClass('fieldset', 'q-fieldset', legend)
     const describedBy: string[] = []
@@ -1179,28 +1454,31 @@ function survey(flow: FlowKind) {
       group.append(renderClozeControl(id, q, currentCode))
     } else if (shortMode) {
       const seg = elClass('div', 'seg-group')
-      for (const { code, label: optLabel } of q.options) {
+      q.options.forEach(({ code, label: optLabel }, optIdx) => {
         const checked = currentCode === code
         const locked = lockedCodes.has(code)
         const tone = getOptionTone(id, code)
         const input = radio(id, code, checked, () => answer(id, code))
         if (locked) input.disabled = true
+        const keyBadge = elClass('span', 'key-hint', String(optIdx + 1))
+        keyBadge.setAttribute('aria-hidden', 'true')
         const lbl = elClass(
           'label',
           [checked ? 'seg-opt is-selected' : 'seg-opt', locked ? 'is-locked' : ''].filter(Boolean).join(' '),
           input,
+          keyBadge,
           elClass('span', 'seg-label', optLabel),
         )
         lbl.dataset.tone = tone
         if (locked) lbl.setAttribute('aria-disabled', 'true')
         seg.append(lbl)
-      }
+      })
       if (currentCode) syncSegThumb(seg)
       group.append(seg)
     } else {
       const hasOddUnsure = q.options.length % 2 === 1 && q.options.some(o => o.code === 'U')
       const grid = elClass('div', hasOddUnsure ? 'opt-grid has-unsure-row' : 'opt-grid')
-      for (const { code, label: optLabel } of q.options) {
+      q.options.forEach(({ code, label: optLabel }, optIdx) => {
         const checked = currentCode === code
         const locked = lockedCodes.has(code)
         const tone = getOptionTone(id, code)
@@ -1233,17 +1511,20 @@ function survey(flow: FlowKind) {
           lockedCard.setAttribute('aria-disabled', 'true')
           grid.append(lockedCard)
         } else {
+          const keyBadge = elClass('span', 'key-hint opt-key-hint', String(optIdx + 1))
+          keyBadge.setAttribute('aria-hidden', 'true')
           const card = elClass(
             'label',
             cardCls,
             radio(id, code, checked, () => answer(id, code)),
             dot,
             elClass('span', 'opt-text', optLabel),
+            keyBadge,
           )
           card.dataset.tone = tone
           grid.append(card)
         }
-      }
+      })
       group.append(grid)
     }
 
@@ -1270,7 +1551,10 @@ function survey(flow: FlowKind) {
     if (hint) {
       helpBodyNodes.push(elClass('p', 'q-help-hint', annotateText(hint)))
     }
-    const helpDetails = details(UI_COPY.survey.helpToggle, elClass('div', 'q-help-body', ...helpBodyNodes))
+    const helpDetails = details(
+      elClass('span', 'q-help-summary-label', svgIcon('info', 'icon icon-xs q-help-icon'), el('span', UI_COPY.survey.helpToggle)),
+      elClass('div', 'q-help-body', ...helpBodyNodes),
+    )
     helpDetails.className = 'q-help'
     helpDetails.open = openHelpIds.has(id)
     helpDetails.addEventListener('toggle', () => {
@@ -1306,10 +1590,15 @@ function survey(flow: FlowKind) {
     const ruler = elClass('aside', 'progress-ruler')
     ruler.setAttribute('aria-label', UI_COPY.survey.rulerAria)
 
-    const ratioBadge = elClass('span', 'cal-ratio-badge', `Bước ${step} / 7`)
+    const ratioBadge = elClass('span', 'cal-ratio-badge', `Bước ${stepDisplayCode()} / 7`)
     ratioBadge.id = 'cal-ratio-badge'
 
-    const mobMetaText = elClass('span', 'cal-mobile-meta', `Bước ${step}/7 · ${answeredCount}/${totalInStep} câu`)
+    const phaseIdsInit = renderedStepIds()
+    const phaseTotalInit = phaseIdsInit.length
+    const phaseAnsweredInit = phaseIdsInit.filter(id => Boolean(state.answers[id])).length
+    const phaseAllDoneInit = phaseTotalInit > 0 && phaseAnsweredInit === phaseTotalInit
+
+    const mobMetaText = elClass('span', 'cal-mobile-meta', `Bước ${stepDisplayCode()}/7 · ${phaseAnsweredInit}/${phaseTotalInit} câu`)
     mobMetaText.id = 'cal-mobile-meta'
     const mobStepBtn = elClass(
       'button',
@@ -1340,9 +1629,9 @@ function survey(flow: FlowKind) {
 
     const mobTrack = elClass('div', 'cal-mobile-track')
     mobTrack.setAttribute('aria-hidden', 'true')
-    const mobFill = elClass('div', allDoneInStep ? 'cal-mobile-fill is-complete' : 'cal-mobile-fill')
+    const mobFill = elClass('div', phaseAllDoneInit ? 'cal-mobile-fill is-complete' : 'cal-mobile-fill')
     mobFill.id = 'cal-mobile-fill'
-    mobFill.style.transform = `scaleX(${(totalInStep ? Math.max(0.04, answeredCount / totalInStep) : 0.04).toFixed(3)})`
+    mobFill.style.transform = `scaleX(${lastProgressRatio.toFixed(3)})`
     mobTrack.append(mobFill)
 
     const mobDrawer = elClass('div', 'cal-mobile-drawer')
@@ -1372,19 +1661,24 @@ function survey(flow: FlowKind) {
       const sAnswered = sIds.filter(id => Boolean(state.answers[id])).length
       const isCurrent = s === step
       const isReachable = sIds.length > 0 && (s <= maxReachedStep || s < step || sAnswered > 0)
+      const isSkipped = sIds.length === 0 && (s < step || s < maxReachedStep)
       const isDone = sIds.length > 0 && sAnswered === sIds.length && (isCurrent || isReachable)
       const canJumpStep = !isCurrent && isReachable
-      const statText = sIds.length > 0 && (isCurrent || isReachable) ? `${sAnswered}/${sIds.length}` : '·'
+      const statText = sIds.length > 0 && (isCurrent || isReachable)
+        ? `${sAnswered}/${sIds.length}`
+        : isSkipped ? 'Bỏ qua' : '·'
 
       const rowCls = [
         'cal-step-row',
         isCurrent ? 'is-current' : '',
         isDone ? 'is-done' : '',
+        isSkipped ? 'is-skipped' : '',
         canJumpStep ? 'is-clickable' : '',
       ].filter(Boolean).join(' ')
 
       const stepNode = canJumpStep ? elClass('button', rowCls) : elClass('div', rowCls)
       stepNode.dataset.step = String(s)
+      if (isSkipped) stepNode.setAttribute('aria-label', `Bước ${s}: ${STEPS[s - 1]} — Không áp dụng`)
       if (canJumpStep) {
         ;(stepNode as HTMLButtonElement).type = 'button'
         ;(stepNode as HTMLButtonElement).onclick = () => {
@@ -1392,6 +1686,7 @@ function survey(flow: FlowKind) {
           newlyAddedIds.clear()
           enterDirection = s > step ? 'next' : 'prev'
           step = s
+          if (step === 5) step5Phase = 'cloud'
           activeQuestionId = sIds[0] ?? ''
           form()
         }
@@ -1409,14 +1704,17 @@ function survey(flow: FlowKind) {
         'cal-mobile-step-item',
         isCurrent ? 'is-current' : '',
         isDone ? 'is-done' : '',
+        isSkipped ? 'is-skipped' : '',
         canJumpStep ? 'is-clickable' : '',
       ].filter(Boolean).join(' ')
+      const mobStatEl = elClass('span', 'cal-step-stat', statText)
+      mobStatEl.dataset.mobileStepStat = String(s)
       const mobItem = elClass(
         'button',
         mobItemCls,
         elClass('span', 'cal-step-num', String(s).padStart(2, '0')),
         elClass('span', 'cal-step-name', STEPS[s - 1]),
-        elClass('span', 'cal-step-stat', statText),
+        mobStatEl,
       ) as HTMLButtonElement
       mobItem.type = 'button'
       mobItem.dataset.mobileStep = String(s)
@@ -1430,6 +1728,7 @@ function survey(flow: FlowKind) {
           newlyAddedIds.clear()
           enterDirection = s > step ? 'next' : 'prev'
           step = s
+          if (step === 5) step5Phase = 'cloud'
           activeQuestionId = sIds[0] ?? ''
           form()
         }
@@ -1440,7 +1739,20 @@ function survey(flow: FlowKind) {
         const qRail = elClass('div', 'cal-q-rail')
         qRail.id = 'cal-q-rail'
 
-        ids.forEach((id, qIdx) => {
+        const railIds = renderedStepIds()
+        if (step === 5 && isStep5Split()) {
+          const phaseLabel = step5Phase === 'cloud' ? UI_COPY.survey.step5CloudLabel : UI_COPY.survey.step5AiLabel
+          const phaseDone = railIds.filter(id => Boolean(state.answers[id])).length
+          qRail.append(
+            elClass(
+              'div',
+              'cal-q-phase-head',
+              el('span', phaseLabel),
+              elClass('span', 'cal-q-phase-stat', `${phaseDone}/${railIds.length}`),
+            ),
+          )
+        }
+        railIds.forEach((id, qIdx) => {
           const q = question(id)
           const h = hierarchy.get(id)!
           const toneCls = pipToneClass(id)
@@ -1455,7 +1767,7 @@ function survey(flow: FlowKind) {
           ) as HTMLButtonElement
           tickBtn.type = 'button'
           tickBtn.dataset.tick = id
-          tickBtn.title = q.title
+          tickBtn.title = getQuestionDisplayTitle(id, q.title)
           tickBtn.onclick = () => focusQuestion(id, true)
 
           const pip = elClass('span', 'cal-q-dot')
@@ -1478,37 +1790,19 @@ function survey(flow: FlowKind) {
     const jumpBtn = elClass('button', 'cal-jump-missing') as HTMLButtonElement
     jumpBtn.type = 'button'
     jumpBtn.id = 'cal-jump-btn'
-    const calFoot = elClass('div', 'cal-foot', jumpBtn)
+    const shortcutHint = elClass('p', 'ruler-shortcut-hint', UI_COPY.survey.shortcutHint)
+    const calFoot = elClass('div', 'cal-foot', jumpBtn, shortcutHint)
 
     ruler.append(rulerHead, deskTrack, mobTrack, mobDrawer, stepList, calFoot)
 
     // =========================================================================
     // Right Continuous Carbon Sheet (Flat group dividers, NO nested accordions)
     // =========================================================================
-    const randomBtn = button(UI_COPY.survey.randomResultBtn, () => {
-      state = randomize(edition)
-      invalidIds.clear()
-      revisit.clear()
-      newlyAddedIds.clear()
-      const allSteps = [...new Set(state.visible.map(id => question(id).step))]
-      maxReachedStep = allSteps[allSteps.length - 1] ?? 1
-      setBeforeUnload(true)
-      syncTopUrgentReminder()
-      enterDirection = 'next'
-      openReport()
-    }, 'btn-sm')
-    randomBtn.id = 'sheet-random-btn'
-
     const sheetHeader = elClass(
       'header',
       'sheet-header',
       elClass('h1', 'step-title', STEPS[step - 1]),
-      elClass(
-        'div',
-        'sheet-footer-group',
-        randomBtn,
-        elClass('span', 'step-flow-pill', svgIcon(flow, 'icon icon-xs'), el('span', flowLabel)),
-      ),
+      elClass('span', 'step-flow-pill', svgIcon(flow, 'icon icon-xs'), el('span', flowLabel)),
     )
 
     const valBanner = elClass('div', 'sheet-validation-banner')
@@ -1519,43 +1813,160 @@ function survey(flow: FlowKind) {
     valText.id = 'validation-text'
     valBanner.append(valText)
 
-    const sheet = elClass('div', 'survey-sheet', sheetHeader, valBanner)
+    const handleReturnToResults = () => {
+      const problem = issues(state)
+      if (!problem) {
+        const targetRule = returnRuleId
+        enterDirection = 'next'
+        openReport(targetRule, UI_COPY.survey.resultsUpdatedNotice)
+        return
+      }
+      if (problem.mode === 'INCOMPLETE' && problem.errors.length) {
+        const firstMissing = problem.errors[0]
+        const missingStep = question(firstMissing).step
+        for (const id of problem.errors) invalidIds.add(id)
+        if (missingStep !== step) {
+          enterDirection = missingStep > step ? 'next' : 'prev'
+          step = missingStep
+          if (step === 5) step5Phase = firstMissing.startsWith('C') ? 'cloud' : 'ai'
+          activeQuestionId = firstMissing
+          form()
+        } else {
+          form(true)
+        }
+        focusQuestion(firstMissing, true)
+        renderNotice(UI_COPY.survey.newQuestionsRequiredNotice(problem.errors.length))
+      }
+    }
 
-    const groups = groupStepQuestions(step, ids)
+    const split5 = isStep5Split()
+    const visibleSheetIds = renderedStepIds()
+    const sheet = elClass('div', 'survey-sheet')
+    if (returnToResults) {
+      const missingAllCount = state.visible.filter(id => !state.answers[id]).length
+      const topReturnBtn = button(
+        missingAllCount ? UI_COPY.survey.fillNewQuestionsBtn(missingAllCount) : UI_COPY.survey.updateAndReturnBtn,
+        handleReturnToResults,
+        'btn-sm sheet-return-context-btn',
+      )
+      topReturnBtn.id = 'sheet-return-context-btn'
+      const returnContext = elClass(
+        'div',
+        'sheet-return-context',
+        elClass('span', 'sheet-return-context-label', svgIcon('info', 'icon icon-xs'), el('span', UI_COPY.survey.editingFromResultsBanner)),
+        topReturnBtn,
+      )
+      sheet.append(returnContext)
+    }
+    sheet.append(sheetHeader)
+
+    if (split5) {
+      const cIds = ids.filter(id => id.startsWith('C'))
+      const aIds = ids.filter(id => !id.startsWith('C'))
+      const cDone = cIds.filter(id => Boolean(state.answers[id])).length
+      const aDone = aIds.filter(id => Boolean(state.answers[id])).length
+
+      const makeSubTab = (phase: 'cloud' | 'ai', icon: IconName, labelText: string, done: number, total: number) => {
+        const isActive = step5Phase === phase
+        const isDone = total > 0 && done === total
+        const tab = elClass(
+          'button',
+          `step5-subtab${isActive ? ' is-active' : ''}${isDone ? ' is-done' : ''}`,
+          svgIcon(icon, 'icon icon-xs'),
+          el('span', labelText),
+          elClass('span', 'step5-subtab-stat', `${done}/${total}`),
+        ) as HTMLButtonElement
+        tab.type = 'button'
+        tab.dataset.step5Phase = phase
+        tab.setAttribute('aria-pressed', String(isActive))
+        tab.onclick = () => {
+          if (step5Phase === phase) return
+          invalidIds.clear()
+          newlyAddedIds.clear()
+          enterDirection = phase === 'ai' ? 'next' : 'prev'
+          step5Phase = phase
+          activeQuestionId = (phase === 'cloud' ? cIds : aIds)[0] ?? ''
+          form()
+        }
+        return tab
+      }
+
+      const subNav = elClass(
+        'div',
+        'step5-subnav',
+        makeSubTab('cloud', 'cloud', UI_COPY.survey.step5CloudLabel, cDone, cIds.length),
+        makeSubTab('ai', 'sparkle', UI_COPY.survey.step5AiLabel, aDone, aIds.length),
+      )
+      subNav.setAttribute('role', 'group')
+      subNav.setAttribute('aria-label', 'Chọn chặng Bước 5')
+      sheet.append(subNav)
+    }
+
+    sheet.append(valBanner)
+
+    const groups = groupStepQuestions(step, visibleSheetIds)
+    const totalRendered = visibleSheetIds.length
     let posCounter = 0
     for (const grp of groups) {
-      if (grp.title) {
-        sheet.append(elClass('h2', 'step-group-heading', grp.title))
+      const skipRedundantStep5Heading = split5 && (
+        (step5Phase === 'cloud' && grp.key === 'step5-cloud') ||
+        (step5Phase === 'ai' && groups.length === 1 && grp.key === 'step5-ai-data')
+      )
+      if (grp.title && !skipRedundantStep5Heading) {
+        sheet.append(
+          grp.icon
+            ? elClass('h2', 'step-group-heading has-icon', svgIcon(grp.icon, 'icon icon-xs step-group-icon'), el('span', grp.title))
+            : elClass('h2', 'step-group-heading', grp.title),
+        )
       }
       for (const id of grp.ids) {
         posCounter++
         const h = hierarchy.get(id)!
-        sheet.append(renderField(id, posCounter, totalInStep, h.isSubBranch))
+        sheet.append(renderField(id, posCounter, totalRendered, h.isSubBranch))
       }
     }
 
     const index = visibleSteps.indexOf(step)
     const leftGroup = elClass('div', 'sheet-footer-group')
-    if (index > 0) {
-      leftGroup.append(button(UI_COPY.survey.backBtn, () => {
-        const curSteps = [...new Set(state.visible.map(id => question(id).step))]
-        const curIdx = curSteps.indexOf(step)
+    if (index > 0 || (split5 && step5Phase === 'ai')) {
+      const backBtn = button(UI_COPY.survey.backBtn, () => {
         invalidIds.clear()
         newlyAddedIds.clear()
-        step = curSteps[Math.max(0, curIdx - 1)]
-        activeQuestionId = stepQuestionIds(step)[0] ?? ''
         enterDirection = 'prev'
+        if (split5 && step5Phase === 'ai') {
+          step5Phase = 'cloud'
+          activeQuestionId = renderedStepIds()[0] ?? ''
+          form()
+          return
+        }
+        const curSteps = [...new Set(state.visible.map(id => question(id).step))]
+        const curIdx = curSteps.indexOf(step)
+        step = curSteps[Math.max(0, curIdx - 1)]
+        if (step === 5) step5Phase = 'ai'
+        activeQuestionId = renderedStepIds()[0] ?? ''
         form()
-      }))
+      })
+      backBtn.setAttribute('aria-keyshortcuts', 'Alt+ArrowLeft')
+      backBtn.title = `${UI_COPY.survey.backBtn} (Alt + ←)`
+      leftGroup.append(backBtn)
     }
 
     const rightGroup = elClass('div', 'sheet-footer-group')
-    if (visibleSteps[index + 1] && state.visible.every(id => state.answers[id])) {
+    if (returnToResults) {
+      const missingAllCount = state.visible.filter(id => !state.answers[id]).length
+      const returnBtnLabel = missingAllCount
+        ? UI_COPY.survey.fillNewQuestionsBtn(missingAllCount)
+        : UI_COPY.survey.updateAndReturnBtn
+      const returnResultsBtn = button(returnBtnLabel, handleReturnToResults, 'primary')
+      returnResultsBtn.id = 'sheet-return-results-btn'
+      rightGroup.append(returnResultsBtn)
+    } else if (visibleSteps[index + 1] && state.visible.every(id => state.answers[id])) {
       rightGroup.append(button(UI_COPY.survey.reviewBtn, summary))
     }
 
-    const nextBtn = button(UI_COPY.survey.nextBtn, () => {
-      const curIds = stepQuestionIds(step)
+    const nextLabel = split5 && step5Phase === 'cloud' ? UI_COPY.survey.nextToAiBtn : UI_COPY.survey.nextBtn
+    const nextBtn = button(nextLabel, () => {
+      const curIds = renderedStepIds()
       const curMissing = curIds.filter(id => !state.answers[id])
       const curSteps = [...new Set(state.visible.map(id => question(id).step))]
       const curIdx = curSteps.indexOf(step)
@@ -1568,11 +1979,19 @@ function survey(flow: FlowKind) {
           document.getElementById('validation-banner')?.classList.add('sheet-transient-error')
         })
         focusQuestion(curMissing[0], true)
+      } else if (isStep5Split() && step5Phase === 'cloud') {
+        invalidIds.clear()
+        newlyAddedIds.clear()
+        step5Phase = 'ai'
+        activeQuestionId = renderedStepIds()[0] ?? ''
+        enterDirection = 'next'
+        form()
       } else if (curSteps[curIdx + 1]) {
         invalidIds.clear()
         newlyAddedIds.clear()
         step = curSteps[curIdx + 1]
-        activeQuestionId = stepQuestionIds(step)[0] ?? ''
+        if (step === 5) step5Phase = 'cloud'
+        activeQuestionId = renderedStepIds()[0] ?? ''
         enterDirection = 'next'
         form()
       } else {
@@ -1581,9 +2000,92 @@ function survey(flow: FlowKind) {
         enterDirection = 'next'
         summary()
       }
-    }, 'primary')
+    }, returnToResults ? '' : 'primary')
     nextBtn.id = 'sheet-next-btn'
+    nextBtn.setAttribute('aria-keyshortcuts', 'Alt+ArrowRight')
+    nextBtn.title = `${UI_COPY.survey.nextBtn} (Alt + →)`
     rightGroup.append(nextBtn)
+
+    clearFormShortcuts()
+    formShortcutHandler = (e: KeyboardEvent) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault()
+          nextBtn.click()
+        } else if (e.key === 'ArrowLeft') {
+          const backBtn = leftGroup.querySelector<HTMLButtonElement>('button')
+          if (backBtn) {
+            e.preventDefault()
+            backBtn.click()
+          }
+        }
+        return
+      }
+      if (viewKind !== 'FORM' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (!/^[1-5]$/.test(e.key)) return
+      const activeEl = document.activeElement as HTMLElement | null
+      if (activeEl) {
+        const tag = activeEl.tagName
+        if (tag === 'TEXTAREA' || activeEl.isContentEditable) return
+        if (tag === 'INPUT') {
+          const inputType = (activeEl as HTMLInputElement).type.toLowerCase()
+          if (inputType !== 'radio' && inputType !== 'checkbox') return
+        }
+      }
+      const openClozeRow = activeClozeClose ? document.querySelector<HTMLElement>('.q-row.has-open-menu') : null
+      const focusedRow = openClozeRow ?? activeEl?.closest<HTMLElement>('.q-row') ?? null
+      const isRowVisible = (row: HTMLElement | null) => {
+        if (!row) return false
+        const r = row.getBoundingClientRect()
+        return r.bottom > 56 && r.top < window.innerHeight - 32
+      }
+      let targetRow = focusedRow ?? (activeQuestionId ? document.getElementById(activeQuestionId) : null)
+      if (!focusedRow && !isRowVisible(targetRow)) {
+        const visibleRows = renderedStepIds()
+          .map(id => document.getElementById(id))
+          .filter((n): n is HTMLElement => isRowVisible(n))
+        targetRow = visibleRows[0] ?? null
+      }
+      if (!targetRow || !targetRow.classList.contains('q-row') || !isRowVisible(targetRow)) return
+      if (targetRow.id && targetRow.id !== activeQuestionId) {
+        activeQuestionId = targetRow.id
+        syncLiveStatus()
+      }
+      const optIdx = Number(e.key) - 1
+      const clozeCtrl = targetRow.querySelector<HTMLElement>('.cloze-control')
+      if (clozeCtrl) {
+        const clozeOpt = clozeCtrl.querySelectorAll<HTMLButtonElement>('.cloze-opt')[optIdx]
+        if (clozeOpt) {
+          e.preventDefault()
+          clozeOpt.click()
+        }
+        return
+      }
+      const segGroup = targetRow.querySelector<HTMLElement>('.seg-group')
+      if (segGroup) {
+        const segOpt = segGroup.querySelectorAll<HTMLElement>('.seg-opt')[optIdx]
+        if (segOpt && !segOpt.classList.contains('is-locked')) {
+          const radioEl = segOpt.querySelector<HTMLInputElement>('input')
+          if (radioEl && !radioEl.disabled) {
+            e.preventDefault()
+            radioEl.click()
+          }
+        }
+        return
+      }
+      const optGrid = targetRow.querySelector<HTMLElement>('.opt-grid')
+      if (optGrid) {
+        const optCard = optGrid.querySelectorAll<HTMLElement>('.opt-card')[optIdx]
+        if (optCard && !optCard.classList.contains('is-locked')) {
+          const radioEl = optCard.querySelector<HTMLInputElement>('input')
+          if (radioEl && !radioEl.disabled) {
+            e.preventDefault()
+            radioEl.click()
+          }
+        }
+      }
+    }
+    document.addEventListener('keydown', formShortcutHandler)
 
     sheet.append(elClass('footer', 'sheet-footer', leftGroup, rightGroup))
 
@@ -1619,13 +2121,16 @@ function survey(flow: FlowKind) {
     })
   }
 
-  function openReport() {
+  function openReport(targetRuleId?: string | null, noticeText?: string) {
     const currentAge = age()
     const result = evaluate(state.answers, new Date(), flow, edition, currentAge)
     if (result.mode === 'REPORT') {
+      returnToResults = false
+      returnRuleId = null
       latestReport = result.report
       viewKind = 'REPORT'
-      show(results(result.report, edit, current))
+      show(results(result.report, edit, current, targetRuleId))
+      if (noticeText) renderNotice(noticeText)
     } else {
       blocked(resolveBlockedReason(new Date(), currentAge))
     }
@@ -1636,62 +2141,126 @@ function survey(flow: FlowKind) {
     if (problem?.mode === 'INCOMPLETE') return edit(problem.errors[0])
     viewKind = 'SUMMARY'
     const unknown = state.visible.filter(id => state.answers[id] === 'U')
+    const isLongSession = state.visible.length > 25
 
+    const viewBtnTop = button(UI_COPY.summary.viewResultsBtn, () => openReport(), 'primary')
     const body = elClass(
       'section',
       'summary-shell',
       pageHero({
-        eyebrow: flowLabel,
+        meta: flowLabel,
         title: UI_COPY.summary.title,
         lead: UI_COPY.summary.lead,
         titleClass: 'page-h1 step-title',
+        actions: [viewBtnTop],
         facts: [
-          { label: 'Đã trả lời', value: [factStrong(`${state.visible.length} câu hỏi`), ' phù hợp với hoạt động đã chọn'] },
-          { label: 'Chọn Chưa rõ', value: [factStrong(`${unknown.length} mục`), unknown.length ? ' đang thiếu thông tin cần kiểm tra thêm' : ' · đã trả lời đủ'] },
-          { label: 'Tình trạng', value: [factStrong(UI_COPY.summary.readyStatus), UI_COPY.summary.readyStatusDetail] },
+          { label: 'Đã trả lời', icon: 'list-checks', value: [factStrong(`${state.visible.length} câu hỏi`), ' khớp hoạt động đã chọn'] },
+          { label: 'Chọn Chưa rõ', icon: 'alert', value: [factStrong(`${unknown.length} câu`), unknown.length ? ' đang chọn Chưa rõ' : ' · đã trả lời đủ'] },
+          { label: 'Tình trạng', icon: 'check', value: [factStrong(UI_COPY.summary.readyStatus), UI_COPY.summary.readyStatusDetail] },
         ],
       }),
     )
 
+    const summaryGroups: HTMLDetailsElement[] = []
+    let allGroupsOpen = false
+    let onlyUnknown = false
+
+    function syncToggleAllLabel() {
+      const visibleGroups = summaryGroups.filter(g => !g.hidden)
+      allGroupsOpen = visibleGroups.length > 0 && visibleGroups.every(g => g.open)
+      toggleAllBtn.textContent = allGroupsOpen ? UI_COPY.results.collapseAllBtn : UI_COPY.results.expandAllBtn
+    }
+
+    const toggleAllBtn = button(UI_COPY.results.expandAllBtn, () => {
+      allGroupsOpen = !allGroupsOpen
+      for (const g of summaryGroups) {
+        if (!g.hidden) g.open = allGroupsOpen
+      }
+      toggleAllBtn.textContent = allGroupsOpen ? UI_COPY.results.collapseAllBtn : UI_COPY.results.expandAllBtn
+    }, 'btn-sm btn-ghost')
+
+    const summaryToolNodes: HTMLElement[] = []
+    if (unknown.length > 0) {
+      const unknownFilterBtn = button(UI_COPY.summary.onlyUnknownBtn(unknown.length), () => {
+        onlyUnknown = !onlyUnknown
+        unknownFilterBtn.setAttribute('aria-pressed', String(onlyUnknown))
+        unknownFilterBtn.classList.toggle('is-active', onlyUnknown)
+        for (const g of summaryGroups) {
+          const rows = Array.from(g.querySelectorAll<HTMLElement>('.summary-row'))
+          let hasU = false
+          for (const r of rows) {
+            const isU = r.dataset.isUnknown === 'true'
+            if (isU) hasU = true
+            r.hidden = onlyUnknown && !isU
+          }
+          g.hidden = onlyUnknown && !hasU
+          if (onlyUnknown && hasU) g.open = true
+        }
+        syncToggleAllLabel()
+      }, 'btn-sm btn-unknown-filter')
+      unknownFilterBtn.setAttribute('aria-pressed', 'false')
+      summaryToolNodes.push(unknownFilterBtn)
+    }
+    summaryToolNodes.push(toggleAllBtn)
+
+    const summaryTools = elClass('div', 'summary-tools', ...summaryToolNodes)
+    body.append(summaryTools)
+
     STEPS.forEach((title, idx) => {
       const ids = state.visible.filter(id => question(id).step === idx + 1)
       if (!ids.length) return
-      const section = details(`Bước ${idx + 1} · ${title} (${ids.length} câu)`)
+      const stepUnknown = ids.filter(id => state.answers[id] === 'U').length
+      const summaryTitleNode = elClass(
+        'span',
+        'summary-group-title',
+        el('span', `Bước ${idx + 1} · ${title} (${ids.length} câu)`),
+        ...(stepUnknown > 0 ? [elClass('span', 'summary-unknown-badge', `${stepUnknown} Chưa rõ`)] : []),
+      )
+      const section = details(summaryTitleNode)
       section.className = 'summary-group'
       for (const id of ids) {
+        const isUnknown = state.answers[id] === 'U'
         const row = elClass(
           'div',
           'summary-row',
-          elClass('p', 'summary-q', question(id).title),
-          elClass('strong', 'summary-ans', label(state.answers, id)),
+          elClass('p', 'summary-q', getQuestionDisplayTitle(id, question(id).title)),
+          elClass('strong', isUnknown ? 'summary-ans is-unknown' : 'summary-ans', label(state.answers, id)),
           button(UI_COPY.summary.editBtn, () => edit(id), 'link'),
         )
+        row.dataset.isUnknown = String(isUnknown)
         if (revisit.has(id)) row.prepend(elClass('span', 'revisit-badge', UI_COPY.summary.revisitTag))
         section.append(row)
       }
-      section.open = ids.some(id => revisit.has(id))
+      section.open = isLongSession
+        ? ids.some(id => revisit.has(id))
+        : (ids.some(id => revisit.has(id)) || stepUnknown > 0)
+      summaryGroups.push(section)
       body.append(section)
     })
 
-    const viewBtn = button(UI_COPY.summary.viewResultsBtn, openReport, 'primary')
+    syncToggleAllLabel()
+
+    const viewBtn = button(UI_COPY.summary.viewResultsBtn, () => openReport(), 'primary')
 
     const summaryActionNodes: HTMLElement[] = [button(UI_COPY.summary.backBtn, () => { enterDirection = 'prev'; form() }), viewBtn]
     body.append(elClass('div', 'actions summary-actions', ...summaryActionNodes))
     show(body)
   }
 
-  edit('S01')
+  form()
 }
 
 // Wire global SPA navigation, home links & session return bar
 for (const btn of navButtons) {
   btn.onclick = () => {
+    setMobileMenuOpen(false)
     const id = btn.dataset.page as InfoPageId | undefined
     if (id) openInfoPage(id)
   }
 }
 
 sessionReturnBtn.onclick = () => {
+  setMobileMenuOpen(false)
   if (!currentSession) return begin()
   activeInfoPage = null
   activeHomeView = false
@@ -1701,6 +2270,7 @@ sessionReturnBtn.onclick = () => {
 }
 
 function goHomePreservingSession() {
+  setMobileMenuOpen(false)
   if (currentSession) openHome()
   else begin()
 }

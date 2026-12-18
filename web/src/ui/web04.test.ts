@@ -4,7 +4,8 @@ import { afterEach, beforeAll, expect, test } from 'vitest'
 import fullCases from '../../../data/cases.json'
 import sampleReport from '../../../fixtures/report.T01.json'
 import { edition, policy, ready } from '../gate'
-import { evaluate } from '../report'
+import { evaluate, openFindings } from '../report'
+import { formatPlainNote, formatPlainWhy, formatSourceNote, normalizeSearchText } from './display-text'
 import {
   annotateText,
   closeGlossaryPopover,
@@ -13,7 +14,7 @@ import {
   extractGlossaryEntries,
   GLOSSARY_TERMS,
 } from './glossary'
-import { CLOZE_TEMPLATES, QUESTION_SHORT_LABELS } from './question-ui'
+import { CLOZE_TEMPLATES, getQuestionDisplayTitle, QUESTION_DISPLAY_TITLES, QUESTION_SHORT_LABELS } from './question-ui'
 import { results } from './results'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
@@ -401,6 +402,7 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
     'web/src/ui/dom.ts',
     'web/src/ui/home.ts',
     'web/src/ui/copy.ts',
+    'web/src/ui/display-text.ts',
     'web/src/ui/question-ui.ts',
     'web/src/ui/glossary.ts',
     'web/src/ui/results.ts',
@@ -510,7 +512,7 @@ test('WEB04 F7 glossary keyboard activation moves focus into #glossary-popover, 
   expect(document.activeElement).toBe(chip)
 })
 
-test('WEB04 F13 results syncs Tier 1 .count-card.is-active/aria-pressed, toggles "Xóa bộ lọc", and sets 2-line preview on non-NA rules', () => {
+test('WEB04 F13 results syncs unified 1-1 KPI/tab/subfilter model, resets cleanly on "Xóa lọc", and sets 2-line preview on non-NA rules', () => {
   restoreDoc = installFakeDocument()
   const evaluated = evaluate(fullCases.cases[0].answers, new Date(sampleReport.generatedAt), 'CONTENT', edition)
   expect(evaluated.mode).toBe('REPORT')
@@ -526,27 +528,122 @@ test('WEB04 F13 results syncs Tier 1 .count-card.is-active/aria-pressed, toggles
     expect(c.getAttribute('aria-pressed')).toBe('false')
   }
 
+  // No detached .active-kpi-pill exists
+  expect(host.querySelector('.active-kpi-pill')).toBeNull()
+
+  const tabs = host.querySelectorAll('.duty-tab')
+  expect(tabs).toHaveLength(5)
+  const actionableTab = tabs.find(t => t.dataset.filterChip === 'ACTIONABLE')!
+  const allTab = tabs.find(t => t.dataset.filterChip === 'ALL')!
+  expect(actionableTab.classList.contains('is-active')).toBe(true)
+  expect(actionableTab.getAttribute('aria-pressed')).toBe('true')
+
   const clearBtn = host.querySelector('.clear-filters-btn')!
   expect(clearBtn.textContent).toBe('Xóa lọc')
-  // Default filter is ACTIONABLE when open findings exist -> clear button visible
-  expect(clearBtn.hidden).toBe(false)
+  expect(clearBtn.hidden).toBe(true)
 
-  // Click GAP card -> active state synced + list filtered to GAP only
+  // Click GAP card -> KPI, parent ACTIONABLE tab, and GAP sub-filter all sync 1-1
   const gapCard = cards.find(c => c.dataset.statusCard === 'GAP')!
   gapCard.click()
   expect(gapCard.classList.contains('is-active')).toBe(true)
   expect(gapCard.getAttribute('aria-pressed')).toBe('true')
+  expect(actionableTab.classList.contains('is-active')).toBe(true)
+  expect(actionableTab.getAttribute('aria-pressed')).toBe('true')
+  const gapSubBtn = host.querySelectorAll('.actionable-sub-btn').find(b => b.dataset.subFilter === 'GAP')!
+  expect(gapSubBtn.classList.contains('is-active')).toBe(true)
+  expect(gapSubBtn.getAttribute('aria-pressed')).toBe('true')
   expect(clearBtn.hidden).toBe(false)
   expect(host.querySelectorAll('.rule-card').every(c => c.dataset.status === 'GAP')).toBe(true)
 
-  // Click "Xóa lọc" -> resets to ALL findings, clears active card, and hides clear button
+  // Click "Xóa lọc" -> restores default ACTIONABLE view and hides clear button
   clearBtn.click()
   expect(gapCard.classList.contains('is-active')).toBe(false)
   expect(gapCard.getAttribute('aria-pressed')).toBe('false')
+  expect(actionableTab.classList.contains('is-active')).toBe(true)
   expect(clearBtn.hidden).toBe(true)
+  const expectedOpen = openFindings(evaluated.report.findings).length
+  expect(host.querySelectorAll('.rule-card').length).toBe(expectedOpen)
+
+  // Click "Tất cả mục" tab -> renders all findings including NA with .is-na-preview
+  allTab.click()
+  expect(allTab.classList.contains('is-active')).toBe(true)
   expect(host.querySelectorAll('.rule-card').length).toBe(evaluated.report.findings.length)
   const naCard = host.querySelectorAll('.rule-card').find(c => c.dataset.status === 'NA')
   if (naCard) expect(naCard.querySelector('.rule-preview')!.classList.contains('is-na-preview')).toBe(true)
+})
+
+test('Results instant RAM search matches accent-insensitive Vietnamese text inside closed details and responds to / shortcut', () => {
+  restoreDoc = installFakeDocument()
+  const evaluated = evaluate(fullCases.cases[0].answers, new Date(sampleReport.generatedAt), 'CONTENT', edition)
+  expect(evaluated.mode).toBe('REPORT')
+  if (evaluated.mode !== 'REPORT') return
+
+  const host = results(evaluated.report, () => {}, () => true) as unknown as FakeNode
+  document.body.append(host as unknown as Node)
+
+  const searchInput = host.querySelector('#results-search')!
+  expect(searchInput).not.toBeNull()
+  expect(host.querySelectorAll('form')).toHaveLength(0)
+
+  // Switch to ALL so we search across full findings
+  const allTab = host.querySelectorAll('.duty-tab').find(t => t.dataset.filterChip === 'ALL')!
+  allTab.click()
+
+  // Accent-insensitive search for "nhay cam" matches closed rule cards containing "nhạy cảm"
+  searchInput.value = 'nhay cam'
+  searchInput.dispatchEvent({ type: 'input' })
+  const matched = host.querySelectorAll('.rule-card')
+  expect(matched.length).toBeGreaterThan(0)
+  expect(matched.length).toBeLessThan(evaluated.report.findings.length)
+  expect(matched.every(c => c.open === false)).toBe(true)
+
+  // Search by rule code e.g. "XB01"
+  searchInput.value = 'XB01'
+  searchInput.dispatchEvent({ type: 'input' })
+  expect(host.querySelectorAll('.rule-card').map(c => c.dataset.rule)).toContain('XB01')
+
+  // Non-matching query shows empty state with clear button
+  searchInput.value = 'khong-ton-tai-999'
+  searchInput.dispatchEvent({ type: 'input' })
+  expect(host.querySelectorAll('.rule-card')).toHaveLength(0)
+  expect(host.querySelector('.criteria-empty-state')).not.toBeNull()
+
+  // Escape inside search clears query
+  searchInput.dispatchEvent({ type: 'keydown', key: 'Escape' })
+  expect(searchInput.value).toBe('')
+  expect(host.querySelectorAll('.rule-card').length).toBe(evaluated.report.findings.length)
+
+  // Pressing '/' on document focuses #results-search
+  ;(document as unknown as FakeNode).dispatchEvent({ type: 'keydown', key: '/' })
+  expect(document.activeElement).toBe(searchInput)
+})
+
+test('UI display-text layer strips raw question IDs in formatPlainWhy, cleans source notes, and displays H02 with "Đơn vị"', () => {
+  expect(normalizeSearchText('Dữ liệu nhạy cảm — Luật 91/2025 (Đơn vị)')).toBe('du lieu nhay cam — luat 91/2025 (don vi)')
+  expect(formatSourceNote('Xem Điều 12 và bản sửa khoản 2 Điều 16 tại G.')).toBe('Xem Điều 12 và bản sửa khoản 2 Điều 16 tại Nghị định 356/2025/NĐ-CP.')
+  expect(formatSourceNote('Nhánh P1 xét vai trò, phân loại, thông báo và chuyển tiếp.')).toBe('Áp dụng cho nhóm nghĩa vụ AI: xét vai trò, phân loại, thông báo và chuyển tiếp.')
+  expect(formatSourceNote('Áp dụng cho văn bản mới (mã Z).')).toBe('Áp dụng cho văn bản mới.')
+
+  const h02Raw = policy.questions.find(q => q.id === 'H02')!.title
+  const h02Display = getQuestionDisplayTitle('H02', h02Raw)
+  expect(QUESTION_DISPLAY_TITLES.H02).toBe(h02Display)
+  expect(h02Display).toContain('Đơn vị')
+  expect(h02Display).not.toContain('Doanh nghiệp')
+
+  const evaluated = evaluate(fullCases.cases[0].answers, new Date(sampleReport.generatedAt), 'CONTENT', edition)
+  expect(evaluated.mode).toBe('REPORT')
+  if (evaluated.mode !== 'REPORT') return
+  const qTitle = (id: string) => policy.questions.find(q => q.id === id)?.title ?? id
+  for (const f of evaluated.report.findings) {
+    const plain = formatPlainWhy(f, qTitle)
+    expect(plain, `${f.id} leaked raw fact IDs: ${plain}`).not.toMatch(/\([A-Z]\d{2}:\s/)
+    expect(plain, `${f.id} leaked raw trace label: ${plain}`).not.toContain('Dữ kiện đã ghi nhận:')
+  }
+
+  for (const r of policy.rules) {
+    const note = formatPlainNote(r.note)
+    expect(note, `${r.id} note leaked raw predicate: ${note}`).not.toMatch(/[A-Z]\d{2}[=∈]|employeeOnly|chế tài [VW]\b|\bREVIEW\b/)
+  }
 })
 
 test('WEB04 F3/F5/F6/F7/F8/F10/F11/F12/F17/F18/F19/F20/F23 app.ts structural & behavioral invariants', () => {
