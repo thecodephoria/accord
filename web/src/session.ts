@@ -83,6 +83,21 @@ export function issues({ visible, answers }: ReturnType<typeof normalize>) {
   if (missing.length) return { mode: 'INCOMPLETE', errors: missing } as const
 }
 
+export function randomize(version: Edition = edition, rng: () => number = Math.random) {
+  const ids = profiles[version].questions
+  const answers: Record<string, string> = { S01: 'Y' }
+  const value = reader(policy, answers)
+  for (const q of policy.questions) {
+    if (q.id === 'S01') continue
+    if (!ids.includes(q.id) || value(q.when) !== 'T') continue
+    if (q.skipWhen !== undefined && value(q.skipWhen) === 'T') continue
+    const allowed = q.options.filter(o => !optionIsDisallowed(q, o.code, value))
+    const picked = allowed[Math.floor(rng() * allowed.length)]
+    if (picked) answers[q.id] = picked.code
+  }
+  return normalize(answers, version)
+}
+
 export function startClock() {
   const wall = Date.now()
   const mono = performance.now()

@@ -11,7 +11,7 @@ import rawGuidance from '../../../data/guidance.json?raw'
 import { allowed, gate, policy, ready, verifyAssets } from '../gate'
 import { lookup, validateGraph } from '../lookup'
 import { evaluate } from '../report'
-import { change, changeMany, disallowedOptions, normalize, question } from '../session'
+import { change, changeMany, disallowedOptions, issues, normalize, question, randomize } from '../session'
 import type { Answers, Tri } from '../types'
 
 const now = new Date(sample.generatedAt)
@@ -162,4 +162,13 @@ test('v4 ADR-004: eliminates V1-V4 by construction (skipWhen, disallowWhen, D06 
   expect(unlocked.next.answers.X01).toBe('FZONE')
   expect(unlocked.next.visible).toContain('C02')
   expect(unlocked.next.answers.C02).toBeUndefined()
+})
+
+test('randomize produces complete valid answers that evaluate to a report', () => {
+  for (const seed of [0, 0.25, 0.5, 0.75, 0.99]) {
+    const state = randomize('full', () => seed)
+    expect(state.answers.S01).toBe('Y')
+    expect(issues(state)).toBeUndefined()
+    expect(evaluate(state.answers, now, 'CONTENT', 'full').mode).toBe('REPORT')
+  }
 })

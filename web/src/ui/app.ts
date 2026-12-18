@@ -1,6 +1,6 @@
 import { allowed, dependencies, edition, gate, guidance, localTime, manifest, policy, ready, sessionMaxAgeMinutes } from '../gate'
 import { evaluate } from '../report'
-import { change, changeMany, disallowedOptions, issues, label, normalize, question, startClock } from '../session'
+import { change, changeMany, disallowedOptions, issues, label, normalize, question, randomize, startClock } from '../session'
 import type { FlowKind, Report, Step } from '../types'
 import { renderAboutPage, renderContactPage } from './about-contact'
 import { UI_COPY } from './copy'
@@ -1485,11 +1485,30 @@ function survey(flow: FlowKind) {
     // =========================================================================
     // Right Continuous Carbon Sheet (Flat group dividers, NO nested accordions)
     // =========================================================================
+    const randomBtn = button(UI_COPY.survey.randomResultBtn, () => {
+      state = randomize(edition)
+      invalidIds.clear()
+      revisit.clear()
+      newlyAddedIds.clear()
+      const allSteps = [...new Set(state.visible.map(id => question(id).step))]
+      maxReachedStep = allSteps[allSteps.length - 1] ?? 1
+      setBeforeUnload(true)
+      syncTopUrgentReminder()
+      enterDirection = 'next'
+      openReport()
+    }, 'btn-sm')
+    randomBtn.id = 'sheet-random-btn'
+
     const sheetHeader = elClass(
       'header',
       'sheet-header',
       elClass('h1', 'step-title', STEPS[step - 1]),
-      elClass('span', 'step-flow-pill', svgIcon(flow, 'icon icon-xs'), el('span', flowLabel)),
+      elClass(
+        'div',
+        'sheet-footer-group',
+        randomBtn,
+        elClass('span', 'step-flow-pill', svgIcon(flow, 'icon icon-xs'), el('span', flowLabel)),
+      ),
     )
 
     const valBanner = elClass('div', 'sheet-validation-banner')
@@ -1600,6 +1619,18 @@ function survey(flow: FlowKind) {
     })
   }
 
+  function openReport() {
+    const currentAge = age()
+    const result = evaluate(state.answers, new Date(), flow, edition, currentAge)
+    if (result.mode === 'REPORT') {
+      latestReport = result.report
+      viewKind = 'REPORT'
+      show(results(result.report, edit, current))
+    } else {
+      blocked(resolveBlockedReason(new Date(), currentAge))
+    }
+  }
+
   function summary() {
     const problem = issues(state)
     if (problem?.mode === 'INCOMPLETE') return edit(problem.errors[0])
@@ -1642,17 +1673,7 @@ function survey(flow: FlowKind) {
       body.append(section)
     })
 
-    const viewBtn = button(UI_COPY.summary.viewResultsBtn, () => {
-      const currentAge = age()
-      const result = evaluate(state.answers, new Date(), flow, edition, currentAge)
-      if (result.mode === 'REPORT') {
-        latestReport = result.report
-        viewKind = 'REPORT'
-        show(results(result.report, edit, current))
-      } else {
-        blocked(resolveBlockedReason(new Date(), currentAge))
-      }
-    }, 'primary')
+    const viewBtn = button(UI_COPY.summary.viewResultsBtn, openReport, 'primary')
 
     const summaryActionNodes: HTMLElement[] = [button(UI_COPY.summary.backBtn, () => { enterDirection = 'prev'; form() }), viewBtn]
     body.append(elClass('div', 'actions summary-actions', ...summaryActionNodes))

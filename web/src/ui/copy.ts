@@ -90,6 +90,7 @@ export const UI_COPY = {
     backBtn: 'Quay lại',
     nextBtn: 'Tiếp tục',
     reviewBtn: 'Rà soát lại',
+    randomResultBtn: 'Random kết quả',
     restartBtn: 'Đánh giá hoạt động khác',
     resetConfirmText: 'Xóa toàn bộ câu trả lời trong tab này để chuyển sang hoạt động khác?',
     resetCancel: 'Giữ lại',
