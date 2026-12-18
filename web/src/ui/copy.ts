@@ -220,6 +220,7 @@ export const UI_COPY = {
   export: {
     title: 'Lưu báo cáo kết quả',
     downloadPdf: 'Tải báo cáo PDF A4',
+    downloadDocx: 'Tải báo cáo Word (.docx)',
     downloadMd: 'Tải bản văn bản (.md)',
     openPdf: 'Mở tệp PDF',
     printPdf: 'In báo cáo',
@@ -229,11 +230,14 @@ export const UI_COPY = {
     pdfError: 'Chưa tạo được PDF lúc này. Hãy thử lại hoặc chọn "In báo cáo".',
     pdfPopupError: 'Trình duyệt không tự tải. Bấm "Mở tệp PDF" để lưu.',
     retryPdf: 'Thử tải lại PDF',
+    creatingDocx: 'Đang tạo tệp Word (.docx) trên máy bạn…',
+    createdDocx: (name: string) => `Đã tạo tệp ${name}.`,
+    docxError: 'Chưa tạo được tệp Word. Hãy thử lại.',
     creatingMd: 'Đang tạo tệp văn bản…',
     createdMd: (name: string) => `Đã tạo tệp ${name}.`,
     mdError: 'Chưa tạo được tệp văn bản. Hãy thử lại.',
-    previewSummary: (count: number) => `Xem trước nội dung tệp PDF (${count} nghĩa vụ)`,
-    securityNote: 'Nên tải PDF trước khi rà hoạt động khác. Xóa phiên trên web không xóa tệp đã lưu trên máy.',
+    previewSummary: (count: number) => `Xem trước nội dung tệp PDF, Word, Markdown (${count} nghĩa vụ)`,
+    securityNote: 'Tệp PDF, Word và Markdown chỉ được tạo trên máy bạn. Xóa phiên trên web không xóa tệp đã lưu trên máy.',
   },
 
   scopePage: {
@@ -306,7 +310,7 @@ export const UI_COPY = {
     tableHeaders: ['Loại thông tin', 'Nơi xử lý', 'Thời điểm xóa & ranh giới'],
     lifecycleRows: [
       ['Câu trả lời & kết quả', 'Ngay trên tab trình duyệt đang mở.', 'Tự xóa khi bấm làm mới, tải lại, đóng tab hoặc sau 8 giờ.'],
-      ['Tệp PDF A4 & văn bản', 'Tạo trực tiếp trên thiết bị của bạn.', 'Tệp tải về máy hoặc bản in giấy do bạn tự lưu giữ.'],
+      ['Tệp PDF, Word, Markdown & bản in', 'Tạo trực tiếp trên thiết bị của bạn.', 'Tệp tải về máy hoặc bản in giấy do bạn tự lưu giữ.'],
       ['Lưu lượng tải trang web', 'Hệ thống phân phối Cloudflare Pages.', 'Chỉ xử lý kết nối tải trang tĩnh; không thu thập đáp án hay theo dõi hành vi.'],
       ['Liên kết văn bản luật gốc', 'Chỉ mở khi bạn bấm sang Cổng Chính phủ.', 'Mở tab mới không kèm dữ liệu phiên.'],
     ],

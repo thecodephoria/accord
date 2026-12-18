@@ -2,13 +2,24 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { inflateSync } from 'node:zlib'
 import { expect, test } from 'vitest'
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFRef, PDFString } from 'pdf-lib'
+import {
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFNumber,
+  PDFRawStream,
+  PDFRef,
+  PDFString,
+} from 'pdf-lib'
 import fullCases from '../data/cases.json'
 import { policy, profiles, ready } from '../web/src/gate'
 import sample from '../fixtures/report.T01.json'
 import beta from '../fixtures/report.T101.json'
 import { makeMarkdown } from '../web/src/markdown'
 import { makePdf } from '../web/src/pdf'
+import { buildReportDoc } from '../web/src/report-doc'
 import { evaluate } from '../web/src/report'
 import type { Answers, Report } from '../web/src/types'
 import { cancelExport, exportControls } from '../web/src/ui/export'
@@ -16,6 +27,7 @@ import { cancelExport, exportControls } from '../web/src/ui/export'
 const MIN_MARGIN_PT = (15 * 72) / 25.4 // 42.5197 pt (15 mm)
 const A4_W = 595.28
 const A4_H = 841.89
+const RAIL_WIDTH_PT = (48 * 72) / 25.4 // 136.06 pt
 
 function extractPageStreams(doc: PDFDocument) {
   return doc.getPages().map(page => {
@@ -39,11 +51,112 @@ function extractPageStreams(doc: PDFDocument) {
   })
 }
 
-function extractLinks(doc: PDFDocument) {
-  return doc.getPages().flatMap(page => page.node.Annots()?.asArray() ?? []).map(ref => {
-    const action = doc.context.lookup(ref, PDFDict).lookup(PDFName.of('A'), PDFDict)
-    return action.lookup(PDFName.of('URI'), PDFString).decodeText()
-  })
+function asDict(doc: PDFDocument, obj: unknown): PDFDict | undefined {
+  if (!obj) return undefined
+  const resolved = obj instanceof PDFRef ? doc.context.lookup(obj) : obj
+  return resolved instanceof PDFDict ? resolved : undefined
+}
+
+interface ParsedDest {
+  pageIndex: number
+  kind: string
+  y: number
+}
+
+function parseDest(doc: PDFDocument, obj: unknown): ParsedDest | undefined {
+  const resolved = obj instanceof PDFRef ? doc.context.lookup(obj) : obj
+  if (!(resolved instanceof PDFArray)) return undefined
+  const items = resolved.asArray()
+  const pageRef = items[0]
+  if (!(pageRef instanceof PDFRef)) return undefined
+  const pageIndex = doc.getPages().findIndex(page => page.ref.toString() === pageRef.toString())
+  if (pageIndex < 0) return undefined
+  const kind = items[1]?.toString() ?? ''
+  let y = 0
+  if (kind === '/FitH' && items[2] instanceof PDFNumber) y = items[2].asNumber()
+  else if (kind === '/XYZ' && items[3] instanceof PDFNumber) y = items[3].asNumber()
+  else return undefined
+  return { pageIndex, kind, y }
+}
+
+interface PdfAnnotation {
+  pageIndex: number
+  rect: number[]
+  kind: 'uri' | 'goto' | 'other'
+  uri?: string
+  dest?: ParsedDest
+}
+
+function extractAnnotations(doc: PDFDocument): PdfAnnotation[] {
+  return doc.getPages().flatMap((page, pageIndex) =>
+    (page.node.Annots()?.asArray() ?? []).flatMap<PdfAnnotation>(ref => {
+      const annot = doc.context.lookup(ref, PDFDict)
+      const subtype = annot.get(PDFName.of('Subtype'))?.toString()
+      if (subtype !== '/Link') return []
+      const rectObj = annot.get(PDFName.of('Rect'))
+      const rect = rectObj instanceof PDFArray
+        ? rectObj.asArray().map(v => (v instanceof PDFNumber ? v.asNumber() : Number.NaN))
+        : []
+      const action = asDict(doc, annot.get(PDFName.of('A')))
+      if (!action) return [{ pageIndex, rect, kind: 'other' as const }]
+      const actionType = action.get(PDFName.of('S'))?.toString()
+      if (actionType === '/URI') {
+        const uriObj = action.get(PDFName.of('URI'))
+        const uri = uriObj instanceof PDFString || uriObj instanceof PDFHexString ? uriObj.decodeText() : undefined
+        return [{ pageIndex, rect, kind: 'uri' as const, uri }]
+      }
+      if (actionType === '/GoTo') {
+        return [{ pageIndex, rect, kind: 'goto' as const, dest: parseDest(doc, action.get(PDFName.of('D'))) }]
+      }
+      return [{ pageIndex, rect, kind: 'other' as const }]
+    }),
+  )
+}
+
+function extractLinks(doc: PDFDocument): string[] {
+  return extractAnnotations(doc)
+    .filter(a => a.kind === 'uri' && a.uri)
+    .map(a => a.uri!)
+}
+
+interface OutlineNode {
+  title: string
+  dest?: ParsedDest
+  children: OutlineNode[]
+}
+
+function extractOutlines(doc: PDFDocument): OutlineNode[] {
+  const root = asDict(doc, doc.catalog.get(PDFName.of('Outlines')))
+  if (!root) return []
+  const readSiblings = (first: unknown): OutlineNode[] => {
+    const out: OutlineNode[] = []
+    let cur: unknown = first
+    let guard = 0
+    while (cur && guard++ < 500) {
+      const dict = asDict(doc, cur)
+      if (!dict) break
+      const titleObj = dict.get(PDFName.of('Title'))
+      const title = titleObj instanceof PDFHexString || titleObj instanceof PDFString ? titleObj.decodeText() : ''
+      out.push({
+        title,
+        dest: parseDest(doc, dict.get(PDFName.of('Dest'))),
+        children: readSiblings(dict.get(PDFName.of('First'))),
+      })
+      cur = dict.get(PDFName.of('Next'))
+    }
+    return out
+  }
+  return readSiblings(root.get(PDFName.of('First')))
+}
+
+function assertValidDest(doc: PDFDocument, dest: ParsedDest | undefined, label: string) {
+  expect(dest, label).toBeDefined()
+  if (!dest) return
+  expect(dest.pageIndex, label).toBeGreaterThanOrEqual(0)
+  expect(dest.pageIndex, label).toBeLessThan(doc.getPageCount())
+  expect(dest.kind === '/FitH' || dest.kind === '/XYZ', label).toBe(true)
+  expect(dest.y, label).toBeGreaterThanOrEqual(0)
+  expect(dest.y, label).toBeLessThanOrEqual(A4_H)
 }
 
 function assertSpec6Geometry(doc: PDFDocument) {
@@ -62,25 +175,102 @@ function assertSpec6Geometry(doc: PDFDocument) {
     }
     const coords = [...stream.matchAll(/1\s+0\s+0\s+1\s+([\d.-]+)\s+([\d.-]+)\s+Tm/g)]
     expect(coords.length).toBeGreaterThan(0)
+    let contentCoords = 0
     for (const [, xs, ys] of coords) {
       const x = Number(xs)
       const y = Number(ys)
+      if (x < RAIL_WIDTH_PT - 0.5) {
+        // Rail chrome is allowed outside the 15 mm content margin, but stays on the page.
+        expect(x).toBeGreaterThanOrEqual(0)
+        expect(y).toBeGreaterThanOrEqual(0)
+        expect(y).toBeLessThanOrEqual(A4_H)
+        continue
+      }
+      contentCoords++
       expect(x).toBeGreaterThanOrEqual(MIN_MARGIN_PT - 0.5)
       expect(x).toBeLessThanOrEqual(A4_W - MIN_MARGIN_PT + 0.5)
       expect(y).toBeGreaterThanOrEqual(MIN_MARGIN_PT - 0.5)
       expect(y).toBeLessThanOrEqual(A4_H - MIN_MARGIN_PT + 0.5)
     }
+    expect(contentCoords, 'content text present on every page').toBeGreaterThan(0)
   }
+}
+
+function assertInternalLinksAndOutlines(doc: PDFDocument, report: Report) {
+  const annotations = extractAnnotations(doc)
+  const goTo = annotations.filter(a => a.kind === 'goto')
+  const railLinks = goTo.filter(a => a.rect[0] < RAIL_WIDTH_PT)
+  const contentLinks = goTo.filter(a => a.rect[0] >= RAIL_WIDTH_PT)
+  const d = buildReportDoc(report)
+
+  // Every page carries 5 clickable TOC rows, all destinations valid.
+  expect(railLinks.length).toBe(doc.getPageCount() * 5)
+  for (const link of goTo) {
+    expect(link.rect.length).toBe(4)
+    expect(link.rect.every(Number.isFinite)).toBe(true)
+    assertValidDest(doc, link.dest, 'GoTo destination')
+  }
+  for (let p = 0; p < doc.getPageCount(); p++) {
+    const onPage = railLinks.filter(l => l.pageIndex === p)
+    expect(onPage.length).toBe(5)
+    const pageDests = onPage.map(l => l.dest!.pageIndex)
+    for (let i = 1; i < pageDests.length; i++) {
+      expect(pageDests[i]).toBeGreaterThanOrEqual(pageDests[i - 1])
+    }
+  }
+  // Priority cards + problem map codes link to finding details.
+  expect(contentLinks.length).toBe(d.priorities.length + d.open.length)
+  for (const link of contentLinks) {
+    assertValidDest(doc, link.dest, 'finding cross link')
+    expect(link.dest!.pageIndex).toBeGreaterThanOrEqual(railLinks[3].dest!.pageIndex)
+  }
+
+  const outlines = extractOutlines(doc)
+  expect(outlines.map(o => o.title)).toEqual([
+    '01 Tổng quan',
+    '02 Việc nên ưu tiên',
+    '03 Bản đồ vấn đề',
+    '04 Chi tiết tiêu chí',
+    '05 Phụ lục & căn cứ',
+  ])
+  for (const item of outlines) {
+    assertValidDest(doc, item.dest, `outline ${item.title}`)
+  }
+  const details = outlines.find(o => o.title === '04 Chi tiết tiêu chí')!
+  expect(details.children.map(c => c.title)).toEqual(d.open.map(o => `${o.finding.id} — ${o.finding.title}`))
+  for (const child of details.children) {
+    assertValidDest(doc, child.dest, `outline finding ${child.title}`)
+    expect(child.dest!.pageIndex).toBeGreaterThanOrEqual(details.dest!.pageIndex)
+  }
+  expect(outlines.filter(o => o.title !== '04 Chi tiết tiêu chí').every(o => o.children.length === 0)).toBe(true)
+}
+
+function assertEmbeddedVietnameseFonts(doc: PDFDocument) {
+  const fonts: string[] = []
+  let toUnicode = 0
+  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFDict)) continue
+    if (obj.get(PDFName.of('Type'))?.toString() !== '/Font') continue
+    const base = obj.get(PDFName.of('BaseFont'))?.toString()
+    if (base) fonts.push(base)
+    if (obj.get(PDFName.of('ToUnicode'))) toUnicode++
+  }
+  expect(fonts.some(f => f.includes('IBMPlexSans'))).toBe(true)
+  expect(fonts.some(f => f.includes('IBMPlexSerif'))).toBe(true)
+  expect(fonts.some(f => f.includes('BeVietnam'))).toBe(false)
+  expect(toUnicode).toBeGreaterThanOrEqual(4)
 }
 
 test.each([sample, beta, { ...sample, stage: 'UNKNOWN' }])('PDF A4 nội bộ · $stage', async fixture => {
   const report = fixture as Report
   const doc = await PDFDocument.load(await makePdf(report), { updateMetadata: false })
   assertSpec6Geometry(doc)
+  assertEmbeddedVietnameseFonts(doc)
   expect(doc.getPageCount()).toBeGreaterThan(2)
   const links = extractLinks(doc)
   const ids = profiles.full.sources.filter(id => report.stage === 'LIVE' || !['V', 'W'].includes(id))
   expect(links).toEqual(ids.map(id => policy.sources[id].url))
+  assertInternalLinksAndOutlines(doc, report)
 })
 
 test('T101 và T116 không in khối hay nguồn chế tài V, W khi stage !== LIVE', async () => {
@@ -93,6 +283,8 @@ test('T101 và T116 không in khối hay nguồn chế tài V, W khi stage !== L
     expect(res.report.sanctionRefs).toEqual([])
     const doc = await PDFDocument.load(await makePdf(res.report), { updateMetadata: false })
     assertSpec6Geometry(doc)
+    assertEmbeddedVietnameseFonts(doc)
+    assertInternalLinksAndOutlines(doc, res.report)
     const links = extractLinks(doc)
     expect(links).not.toContain(policy.sources.V.url)
     expect(links).not.toContain(policy.sources.W.url)
@@ -110,18 +302,21 @@ test('Đủ 49 mã (full) và 44 mã (core), kèm thẻ khẩn SC01 khi REVIEW',
     expect(res.report.findings.find(f => f.id === 'SC01')?.status).toBe('REVIEW')
     const doc = await PDFDocument.load(await makePdf(res.report), { updateMetadata: false })
     assertSpec6Geometry(doc)
+    assertInternalLinksAndOutlines(doc, res.report)
   }
 })
 
 test('Thẻ dài được ngắt trang, không thay đổi báo cáo gốc', async () => {
   const report = structuredClone(sample) as Report
   const first = report.findings.find(f => f.id === report.firstThree[0])!
-  const original = await PDFDocument.load(await makePdf(report))
+  const original = await PDFDocument.load(await makePdf(report), { updateMetadata: false })
   first.note = 'Đối chiếu điều kiện thực tế và hồ sơ trước khi kết luận. '.repeat(250)
   const before = structuredClone(report)
-  const long = await PDFDocument.load(await makePdf(report))
+  const long = await PDFDocument.load(await makePdf(report), { updateMetadata: false })
   expect(long.getPageCount()).toBeGreaterThan(original.getPageCount() + 1)
   expect(report).toEqual(before)
+  assertSpec6Geometry(long)
+  expect(extractAnnotations(long).filter(a => a.kind === 'goto').length).toBe(long.getPageCount() * 5 + buildReportDoc(report).priorities.length + buildReportDoc(report).open.length)
 })
 
 test('Hiệu năng tạo PDF dài nhất (T34 mở rộng) <= 4 giây', async () => {
@@ -139,9 +334,12 @@ test('Hiệu năng tạo PDF dài nhất (T34 mở rộng) <= 4 giây', async ()
   const elapsed = performance.now() - t0
   expect(bytes.byteLength).toBeGreaterThan(10_000)
   expect(elapsed).toBeLessThan(4000)
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false })
+  assertSpec6Geometry(doc)
+  assertInternalLinksAndOutlines(doc, t34)
 })
 
-test('exportControls giữ nguyên hợp đồng WEB06, preview cấu trúc PDF và FR08 1 chạm', () => {
+test('exportControls giữ hợp đồng WEB06, thêm Word theo thứ tự PDF → Word → Markdown → In, preview cấu trúc và FR08 1 chạm', () => {
   const prevDoc = (globalThis as { document?: unknown }).document
   const prevWin = (globalThis as { window?: unknown }).window
   interface NodeStub {
@@ -195,11 +393,14 @@ test('exportControls giữ nguyên hợp đồng WEB06, preview cấu trúc PDF 
     const card = exportControls(sample as Report, () => true, () => { printed = true }) as unknown as NodeStub
     expect(card.textContent).toContain('Lưu báo cáo kết quả')
     expect(card.textContent).toContain('tu-ra-soat-2026-12-18.pdf')
+    expect(card.textContent).toContain('tu-ra-soat-2026-12-18.docx')
     expect(card.textContent).toContain('Xem trước nội dung tệp PDF')
     expect(card.textContent).toContain('Tải báo cáo PDF A4')
+    expect(card.textContent).toContain('Tải báo cáo Word (.docx)')
     expect(card.textContent).toContain('Tải bản văn bản (.md)')
     expect(card.textContent).toContain('tu-ra-soat-2026-12-18.md')
     expect(card.textContent).toContain('In báo cáo')
+    expect(card.textContent).toContain('Tệp PDF, Word và Markdown chỉ được tạo trên máy bạn')
     expect(card.textContent).toContain('Xóa phiên trên web không xóa tệp đã lưu')
     const walk = (n: NodeStub, out: NodeStub[] = []): NodeStub[] => {
       out.push(n)
@@ -209,6 +410,13 @@ test('exportControls giữ nguyên hợp đồng WEB06, preview cấu trúc PDF 
     const nodes = walk(card)
     const statusEl = nodes.find(n => n.attrs.role === 'status')
     expect(statusEl).toBeDefined()
+    const buttons = nodes.filter(n => n.tagName === 'BUTTON').map(n => n.textContent)
+    expect(buttons).toEqual([
+      'Tải báo cáo PDF A4',
+      'Tải báo cáo Word (.docx)',
+      'Tải bản văn bản (.md)',
+      'In báo cáo',
+    ])
     const printBtn = nodes.find(n => n.tagName === 'BUTTON' && n.textContent === 'In báo cáo')
     printBtn?.onclick?.()
     expect(printed).toBe(true)
@@ -221,12 +429,16 @@ test('exportControls giữ nguyên hợp đồng WEB06, preview cấu trúc PDF 
   }
 })
 
-test('Hai mẫu PDF v1.3 trong fixtures/ hợp lệ A4 và không chứa metadata định danh', async () => {
+test('Hai mẫu PDF trong fixtures/ hợp lệ A4, có rail/link nội bộ và không chứa metadata định danh', async () => {
   const root = resolve(import.meta.dirname, '..')
   const t01Doc = await PDFDocument.load(readFileSync(resolve(root, 'fixtures/Bao-cao-mau.pdf')), { updateMetadata: false })
   const t101Doc = await PDFDocument.load(readFileSync(resolve(root, 'fixtures/Bao-cao-mau-T101.pdf')), { updateMetadata: false })
   assertSpec6Geometry(t01Doc)
   assertSpec6Geometry(t101Doc)
+  assertEmbeddedVietnameseFonts(t01Doc)
+  assertEmbeddedVietnameseFonts(t101Doc)
+  assertInternalLinksAndOutlines(t01Doc, sample as unknown as Report)
+  assertInternalLinksAndOutlines(t101Doc, beta as unknown as Report)
   expect(extractLinks(t01Doc)).toContain(policy.sources.V.url)
   expect(extractLinks(t101Doc)).not.toContain(policy.sources.V.url)
   expect(extractLinks(t101Doc)).not.toContain(policy.sources.W.url)
@@ -238,6 +450,7 @@ test('makeMarkdown xuất đầy đủ cấu trúc đồng bộ PDF, ẩn chế 
   const liveMd = await makeMarkdown(sample as Report)
   expect(sample).toEqual(before)
   expect(liveMd).toContain('# Tuân thủ số · Tin nhắn, hồ sơ và tài liệu trao đổi')
+  expect(liveMd).toContain('## Mục lục')
   expect(liveMd).toContain('## 1. Tổng quan kết quả')
   expect(liveMd).toContain('## 2. 3 việc nên ưu tiên làm trước')
   expect(liveMd).toContain('## 3. Vấn đề hệ thống & hướng xử lý')

@@ -15,6 +15,10 @@ function escCell(text: string): string {
   return text.replaceAll('|', '\\|').replace(/\r?\n/g, '<br>')
 }
 
+function findingAnchor(id: string): string {
+  return 'chi-tiet-' + id.toLocaleLowerCase('vi-VN')
+}
+
 export function formatMarkdown(report: Report): string {
   if (report.release !== policy.release) throw new Error('Không khớp phiên bản báo cáo')
   const d = buildReportDoc(report)
@@ -45,7 +49,27 @@ export function formatMarkdown(report: Report): string {
     out.push('')
   }
 
+  // Table of contents with explicit anchors
+  out.push('## Mục lục')
+  out.push('')
+  out.push('- [Tổng quan kết quả](#muc-1)')
+  out.push(`- [${d.priorityHeading}](#muc-2)`)
+  out.push('- [Vấn đề hệ thống & hướng xử lý](#muc-3)')
+  if (d.open.length) {
+    out.push(`  - [Chi tiết từng tiêu chí (${d.open.length})](#muc-chi-tiet)`)
+    for (const item of d.open) {
+      const f = item.finding
+      out.push(`    - [\`${f.id}\` · ${escCell(f.title)}](#${findingAnchor(f.id)})`)
+    }
+  }
+  out.push('- [Các tiêu chí còn lại](#muc-4)')
+  out.push('- [Gợi ý vận hành](#muc-5)')
+  out.push('- [Văn bản đối chiếu](#muc-6)')
+  out.push('')
+
   // Executive Diagnosis & 6 Status Counts
+  out.push('<a id="muc-1"></a>')
+  out.push('')
   out.push('## 1. Tổng quan kết quả')
   out.push('')
   out.push(`**${d.diagnosis}**`)
@@ -58,21 +82,25 @@ export function formatMarkdown(report: Report): string {
   out.push('')
 
   // Top 3 Priorities
+  out.push('<a id="muc-2"></a>')
+  out.push('')
+  out.push(`## 2. ${d.priorityHeading}`)
+  out.push('')
   if (d.priorities.length) {
-    out.push(`## 2. ${d.priorityHeading}`)
-    out.push('')
     out.push('_Thứ tự gợi ý của công cụ, không ấn định thời hạn pháp luật._')
     out.push('')
+    out.push('| # | Mã | Tiêu chí | Trạng thái | Hướng xử lý | Chủ trì | Minh chứng |')
+    out.push('| :--- | :--- | :--- | :--- | :--- | :--- | :--- |')
     for (const item of d.priorities) {
       const f = item.finding
-      out.push(`### ${item.num} · \`${f.id}\` · ${f.title}`)
-      out.push('')
-      out.push(`- **Trạng thái:** ${STATUS_MARK[f.status]} ${d.labels[f.status]}`)
-      out.push(`- **Hướng xử lý:** ${item.action}`)
-      out.push(`- **Chủ trì:** ${f.owner}`)
-      out.push(`- **Minh chứng:** ${f.evidence}`)
-      out.push('')
+      out.push(
+        `| ${item.num} | \`${f.id}\` | **${escCell(f.title)}** | ${STATUS_MARK[f.status]} ${escCell(d.labels[f.status])} | ${escCell(item.action)} | ${escCell(f.owner)} | ${escCell(f.evidence)} |`,
+      )
     }
+    out.push('')
+  } else {
+    out.push('_Không có việc ưu tiên nào trong lượt đánh giá này._')
+    out.push('')
   }
 
   // Governance & Scope Limits
@@ -95,89 +123,100 @@ export function formatMarkdown(report: Report): string {
   out.push('')
 
   // System Problem Map & Open Findings
-  if (d.open.length || d.roleNote) {
-    out.push('---')
+  out.push('---')
+  out.push('')
+  out.push('<a id="muc-3"></a>')
+  out.push('')
+  out.push('## 3. Vấn đề hệ thống & hướng xử lý')
+  out.push('')
+
+  if (d.domainGroups.length) {
+    out.push(`Tổng cộng **${d.open.length} tiêu chí đang mở** thuộc **${d.domainGroups.length} nhóm lĩnh vực**, sắp xếp theo mức độ ưu tiên:`)
     out.push('')
-    out.push('## 3. Vấn đề hệ thống & hướng xử lý')
+    out.push('| Lĩnh vực | Tiêu chí đang mở | Tóm tắt |')
+    out.push('| :--- | :--- | :--- |')
+    for (const group of d.domainGroups) {
+      const codes = group.findings
+        .map(f => `${STATUS_MARK[f.status]} [\`${f.id}\`](#${findingAnchor(f.id)})`)
+        .join(' ')
+      out.push(`| **${escCell(group.label)}** | ${codes} | ${escCell(group.summary)} |`)
+    }
     out.push('')
+  } else if (!d.open.length && !d.roleNote) {
+    out.push('_Không có tiêu chí nào đang mở trong lượt đánh giá này._')
+    out.push('')
+  }
 
-    if (d.domainGroups.length) {
-      out.push(`Tổng cộng **${d.open.length} tiêu chí đang mở** thuộc **${d.domainGroups.length} nhóm lĩnh vực**, sắp xếp theo mức độ ưu tiên:`)
+  if (d.unknownQuestions.length) {
+    out.push('### Câu đang chọn “Chưa rõ” cần xác minh')
+    out.push('')
+    for (const q of d.unknownQuestions) {
+      out.push(`- **\`${q.id}\` · ${q.title}** (ảnh hưởng: ${q.affectedIds.map(id => `\`${id}\``).join(', ')})`)
+      out.push(`  - ${q.help}`)
+    }
+    out.push('')
+  }
+
+  if (d.roleNote) {
+    out.push('> [!NOTE]')
+    out.push(`> **${d.roleNote.title}**`)
+    out.push('>')
+    out.push(`> ${d.roleNote.body}`)
+    out.push('')
+  }
+
+  if (d.open.length) {
+    out.push('<a id="muc-chi-tiet"></a>')
+    out.push('')
+    out.push(`### Chi tiết từng tiêu chí (${d.open.length})`)
+    out.push('')
+    for (const item of d.open) {
+      const f = item.finding
+      out.push(`<a id="${findingAnchor(f.id)}"></a>`)
       out.push('')
-      out.push('| Lĩnh vực | Tiêu chí đang mở | Tóm tắt |')
-      out.push('| :--- | :--- | :--- |')
-      for (const group of d.domainGroups) {
-        const codes = group.findings.map(f => `${STATUS_MARK[f.status]} \`${f.id}\``).join(' ')
-        out.push(`| **${escCell(group.label)}** | ${codes} | ${escCell(group.summary)} |`)
+      out.push(`#### \`${f.id}\` · ${f.title}`)
+      out.push('')
+      out.push(`**Trạng thái:** ${STATUS_MARK[f.status]} ${d.labels[f.status]} · **Chủ trì:** ${f.owner} · **Lĩnh vực:** ${item.topicLabel}`)
+      out.push('')
+      out.push(`> **${item.actionHeading}:** ${item.action}`)
+      out.push('')
+      out.push(`- **Vì sao:** ${f.why}`)
+      out.push(`- **Minh chứng:** ${f.evidence}`)
+      out.push(`- **Hoàn thành khi:** ${f.completion}`)
+      out.push(`- **Căn cứ:** ${item.cites}`)
+      if (item.sanctionRef) {
+        out.push('')
+        out.push('> [!IMPORTANT]')
+        out.push(`> **Điều khoản cần đối chiếu thêm · ${item.sanctionRef.source} ${item.sanctionRef.pin}:** ${item.sanctionRef.guide}`)
       }
-      out.push('')
-    }
-
-    if (d.unknownQuestions.length) {
-      out.push('### Câu đang chọn “Chưa rõ” cần xác minh')
-      out.push('')
-      for (const q of d.unknownQuestions) {
-        out.push(`- **\`${q.id}\` · ${q.title}** (ảnh hưởng: ${q.affectedIds.map(id => `\`${id}\``).join(', ')})`)
-        out.push(`  - ${q.help}`)
-      }
-      out.push('')
-    }
-
-    if (d.roleNote) {
-      out.push('> [!NOTE]')
-      out.push(`> **${d.roleNote.title}**`)
-      out.push('>')
-      out.push(`> ${d.roleNote.body}`)
-      out.push('')
-    }
-
-    if (d.open.length) {
-      out.push(`### Chi tiết từng tiêu chí cần xử lý (${d.open.length})`)
-      out.push('')
-      for (const item of d.open) {
-        const f = item.finding
-        out.push(`#### \`${f.id}\` · ${f.title}`)
+      if (item.dossier) {
         out.push('')
-        out.push(`**Trạng thái:** ${STATUS_MARK[f.status]} ${d.labels[f.status]} · **Chủ trì:** ${f.owner} · **Lĩnh vực:** ${item.topicLabel}`)
+        out.push(`**Hồ sơ cần đối chiếu: ${item.dossier.kind}**`)
         out.push('')
-        out.push(`> **${item.actionHeading}:** ${item.action}`)
+        out.push(`${item.dossier.lead} ${item.dossier.trigger}`)
         out.push('')
-        out.push(`- **Vì sao:** ${f.why}`)
-        out.push(`- **Minh chứng:** ${f.evidence}`)
-        out.push(`- **Hoàn thành khi:** ${f.completion}`)
-        out.push(`- **Căn cứ:** ${item.cites}`)
-        if (item.sanctionRef) {
-          out.push('')
-          out.push('> [!IMPORTANT]')
-          out.push(`> **Điều khoản cần đối chiếu thêm · ${item.sanctionRef.source} ${item.sanctionRef.pin}:** ${item.sanctionRef.guide}`)
-        }
-        if (item.dossier) {
-          out.push('')
-          out.push(`**Hồ sơ cần đối chiếu: ${item.dossier.kind}**`)
-          out.push('')
-          out.push(`${item.dossier.lead} ${item.dossier.trigger}`)
-          out.push('')
-          for (const att of item.dossier.attachments) {
-            out.push(`- [ ] ${att}`)
-          }
-          out.push('')
-          out.push(`_Căn cứ hồ sơ: ${item.dossier.pins}_`)
-        }
-        if (f.note) {
-          out.push('')
-          out.push(`_Lưu ý: ${f.note}_`)
+        for (const att of item.dossier.attachments) {
+          out.push(`- [ ] ${att}`)
         }
         out.push('')
+        out.push(`_Căn cứ hồ sơ: ${item.dossier.pins}_`)
       }
+      if (f.note) {
+        out.push('')
+        out.push(`_Lưu ý: ${f.note}_`)
+      }
+      out.push('')
     }
   }
 
   // Remaining Criteria Table
+  out.push('---')
+  out.push('')
+  out.push('<a id="muc-4"></a>')
+  out.push('')
+  out.push('## 4. Các tiêu chí còn lại')
+  out.push('')
   if (d.remaining.length) {
-    out.push('---')
-    out.push('')
-    out.push('## 4. Các tiêu chí còn lại')
-    out.push('')
     if (d.remainingSummary) {
       out.push(`_${d.remainingSummary}._`)
       out.push('')
@@ -193,14 +232,19 @@ export function formatMarkdown(report: Report): string {
       out.push(`| \`${f.id}\` | **${escCell(f.title)}** | ${STATUS_MARK[f.status]} ${escCell(d.labels[f.status])} | ${escCell(details.join(' · '))} |`)
     }
     out.push('')
+  } else {
+    out.push('_Không có tiêu chí nào ở nhóm còn lại._')
+    out.push('')
   }
 
   // Operational Tips
+  out.push('---')
+  out.push('')
+  out.push('<a id="muc-5"></a>')
+  out.push('')
+  out.push('## 5. Gợi ý vận hành')
+  out.push('')
   if (d.tips.length) {
-    out.push('---')
-    out.push('')
-    out.push('## 5. Gợi ý vận hành')
-    out.push('')
     out.push('_Khuyến nghị thực hành gắn với các mục đang mở, không phát sinh yêu cầu pháp lý mới._')
     out.push('')
     for (const tip of d.tips) {
@@ -211,19 +255,27 @@ export function formatMarkdown(report: Report): string {
       out.push(tip.body)
       out.push('')
     }
+  } else {
+    out.push('_Không có gợi ý vận hành nào cho lượt đánh giá này._')
+    out.push('')
   }
 
   // Legal References
+  out.push('---')
+  out.push('')
+  out.push('<a id="muc-6"></a>')
+  out.push('')
+  out.push('## 6. Văn bản đối chiếu')
+  out.push('')
   if (d.sources.length) {
-    out.push('---')
-    out.push('')
-    out.push('## 6. Văn bản đối chiếu')
-    out.push('')
     out.push('| Mã | Tên văn bản | Liên kết ngoài |')
     out.push('| :--- | :--- | :--- |')
     for (const src of d.sources) {
       out.push(`| \`${src.id}\` | ${escCell(src.title)} | [${src.url}](${src.url}) |`)
     }
+    out.push('')
+  } else {
+    out.push('_Không có văn bản đối chiếu nào cho cấu hình và giai đoạn này._')
     out.push('')
   }
 
