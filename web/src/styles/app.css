@@ -1165,12 +1165,6 @@ main:focus {
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 40px;
   align-items: start;
-  padding-bottom: 22px;
-  border-bottom: 1px solid var(--line);
-}
-
-.page-hero.is-display {
-  padding-bottom: 20px;
 }
 
 .page-hero-main {
@@ -1218,7 +1212,6 @@ main:focus {
 .page-facts {
   margin: 4px 0 0;
   display: grid;
-  border-top: 1px solid var(--line);
 }
 
 .page-fact-row {
@@ -1226,8 +1219,11 @@ main:focus {
   grid-template-columns: 124px minmax(0, 1fr);
   gap: 12px;
   padding: 9px 0;
-  border-bottom: 1px solid var(--line);
   align-items: baseline;
+}
+
+.page-fact-row + .page-fact-row {
+  border-top: 1px solid var(--line);
 }
 
 .page-fact-row dt {
@@ -4871,8 +4867,6 @@ main:focus {
   .page-hero {
     grid-template-columns: 1fr;
     gap: 18px;
-    padding-bottom: 0;
-    border-bottom: 0;
   }
   .page-facts {
     margin-top: 0;
