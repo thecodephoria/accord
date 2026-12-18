@@ -2,31 +2,31 @@
 
 /* ============================================================================
    TUÂN THỦ SỐ — CARBON WHITE EDITORIAL DESIGN SYSTEM
-   Ground: #FFFFFF · Soft Surface: #F6F8FB · Ink: #0F172A · Civic Cobalt: #0043CE
+   Ground: #FFFFFF · Soft Surface: #F7FAFE · Ink: #0F172A · Crisp Azure Cobalt: #0A58E5
    ============================================================================ */
 
 :root {
   /* Core Surfaces & Ink */
   --bg: #FFFFFF;
   --surface: #FFFFFF;
-  --surface-soft: #F6F8FB;
-  --surface-hover: #ECF1F8;
+  --surface-soft: #F7FAFE;
+  --surface-hover: #EAF2FD;
   --ink: #0F172A;
   --ink-2: #334155;
   --muted: #475569;
-  --subtle: #5C6B7E;
+  --subtle: #58677C;
 
   /* Architectural Cool Hairlines */
-  --line: #DDE3EC;
-  --line-strong: #B8C4D4;
-  --line-dark: #738296;
+  --line: #DFE6F0;
+  --line-strong: #BAC8DC;
+  --line-dark: #70829A;
 
-  /* Civic Cobalt Identity (WCAG AAA 7.79:1 on #FFFFFF) */
-  --accent: #0043CE;
-  --accent-hover: #00319E;
-  --accent-strong: #0033A0;
-  --accent-soft: #F0F5FF;
-  --accent-border: #B8CEFA;
+  /* Crisp Azure Cobalt Identity (WCAG AA 5.93:1 on #FFFFFF) */
+  --accent: #0A58E5;
+  --accent-hover: #0744B8;
+  --accent-strong: #0849C4;
+  --accent-soft: #EEF5FF;
+  --accent-border: #B8D2FD;
 
   /* 6 Vivid High-Contrast Status Tokens (WCAG AA >= 4.5:1) */
   --st-gap-ink: #C61D23;

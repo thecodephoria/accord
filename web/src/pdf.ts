@@ -18,19 +18,19 @@ function hex(h: string): RGB {
   return rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255)
 }
 
-// Carbon White Editorial palette (Pure White #FFFFFF · Deep Slate #0F172A · Civic Cobalt #0043CE)
+// Carbon White Editorial palette (Pure White #FFFFFF · Deep Slate #0F172A · Crisp Azure Cobalt #0A58E5)
 const C = {
-  headerBg: hex('#f6f8fb'),
-  headerRule: hex('#0043ce'),
+  headerBg: hex('#f7fafe'),
+  headerRule: hex('#0a58e5'),
   ink: hex('#0f172a'),
   ink2: hex('#334155'),
   muted: hex('#475569'),
-  subtleMuted: hex('#5c6b7e'),
-  accent: hex('#0043ce'),
-  hairline: hex('#dde3ec'),
-  border: hex('#b8c4d4'),
-  subtle: hex('#f6f8fb'),
-  zeroFill: hex('#f6f8fb'),
+  subtleMuted: hex('#58677c'),
+  accent: hex('#0a58e5'),
+  hairline: hex('#dfe6f0'),
+  border: hex('#bac8dc'),
+  subtle: hex('#f7fafe'),
+  zeroFill: hex('#f7fafe'),
   white: hex('#ffffff'),
 }
 

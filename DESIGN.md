@@ -18,20 +18,20 @@
 | :--- | :--- | :--- | :--- |
 | Ground (Pure White) | `--bg` | `#FFFFFF` | Page canvas (clean white) |
 | Primary Surface | `--surface` | `#FFFFFF` | Header, cards, survey sheet, overview panel, tables |
-| Subtle Surface (Cool Ice) | `--surface-soft` | `#F6F8FB` | Unselected tiles, sticky progress rail, help boxes, chips, table headers, footer |
-| Hover Surface | `--surface-hover` | `#ECF1F8` | Button & row hover states |
+| Subtle Surface (Crisp Ice) | `--surface-soft` | `#F7FAFE` | Unselected tiles, sticky progress rail, help boxes, chips, table headers, footer |
+| Hover Surface | `--surface-hover` | `#EAF2FD` | Button & row hover states |
 | Primary Ink | `--ink` | `#0F172A` | Primary text, headings, high-contrast labels (`17.85:1` on `#FFFFFF`) |
 | Secondary Ink | `--ink-2` | `#334155` | Body prose and explanations (`10.35:1`) |
 | Muted Ink | `--muted` | `#475569` | Helper text, metadata, captions (`7.58:1`) |
-| Subtle Ink | `--subtle` | `#5C6B7E` | Reference codes, footer headings (`5.44:1` on `#FFFFFF`, `5.11:1` on `#F6F8FB`) |
-| Hairline Border | `--line` | `#DDE3EC` | Structural 1px cool dividers |
-| Strong Border | `--line-strong` | `#B8C4D4` | Interactive inputs & filter chips |
-| Dark Border | `--line-dark` | `#738296` | Secondary button borders, radio dots, popovers (`3.92:1` UI contrast) |
-| Brand Primary (Civic Cobalt) | `--accent` | `#0043CE` | Primary CTA buttons, active filter chips, active nav underline, progress bar, border trace, `×` mark (`7.79:1` AAA) |
-| Primary Hover | `--accent-hover` | `#00319E` | Primary CTA hover fill (`10.86:1`) |
-| Strong Accent | `--accent-strong` | `#0033A0` | Links, section labels, accessible Cobalt ink (`10.60:1`) |
-| Soft Accent Wash | `--accent-soft` | `#F0F5FF` | Selected cards, session return bar, guardrails, text selection |
-| Accent Border | `--accent-border` | `#B8CEFA` | Selected card subtle border, session bar bottom rule |
+| Subtle Ink | `--subtle` | `#58677C` | Reference codes, footer headings (`5.76:1` on `#FFFFFF`, `5.50:1` on `#F7FAFE`) |
+| Hairline Border | `--line` | `#DFE6F0` | Structural 1px cool dividers |
+| Strong Border | `--line-strong` | `#BAC8DC` | Interactive inputs & filter chips |
+| Dark Border | `--line-dark` | `#70829A` | Secondary button borders, radio dots, popovers (`3.92:1` UI contrast) |
+| Brand Primary (Crisp Azure Cobalt) | `--accent` | `#0A58E5` | Primary CTA buttons, active filter chips, active nav underline, progress bar, border trace, `×` mark (`5.93:1` AA) |
+| Primary Hover | `--accent-hover` | `#0744B8` | Primary CTA hover fill (`8.20:1`) |
+| Strong Accent | `--accent-strong` | `#0849C4` | Links, section labels, accessible Cobalt ink (`6.93:1` on `#EEF5FF`) |
+| Soft Accent Wash | `--accent-soft` | `#EEF5FF` | Selected cards, session return bar, guardrails, text selection |
+| Accent Border | `--accent-border` | `#B8D2FD` | Selected card subtle border, session bar bottom rule |
 
 ### 6 Vivid Accessible Status Tokens (WCAG AA >= 4.5:1)
 
