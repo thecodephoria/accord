@@ -178,11 +178,7 @@ a {
   width: 18px;
   height: 18px;
   flex: 0 0 auto;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: square;
-  stroke-linejoin: miter;
+  fill: currentColor;
 }
 
 .icon-xs {
@@ -954,27 +950,16 @@ main:focus {
 .criteria-list .rule-card:nth-child(3) { animation-delay: 50ms; }
 .criteria-list .rule-card:nth-child(n+4) { animation-delay: 75ms; }
 
-/* --- Export success one-shot SVG check draw --- */
+/* --- Export success one-shot entrance --- */
 @keyframes exportSuccessIn {
   from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: translateY(0); }
-}
-@keyframes checkDraw {
-  from { stroke-dashoffset: 28; }
-  to { stroke-dashoffset: 0; }
 }
 .export-status.is-success {
   animation: exportSuccessIn var(--dur-moderate-02) var(--ease-productive-entrance) backwards;
 }
 .export-status-check {
   flex: 0 0 auto;
-}
-.export-status-check path {
-  stroke-dasharray: 28;
-  stroke-dashoffset: 0;
-}
-.export-status.is-success .export-status-check path {
-  animation: checkDraw 320ms var(--ease-expressive-entrance) backwards;
 }
 
 /* --- Results 6-status proportional distribution hairline (no scores or percentages) --- */
