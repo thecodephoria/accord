@@ -18,7 +18,7 @@ function externalLink(label: string, url: string): HTMLAnchorElement {
 }
 
 export function renderPrivacyPage(_ctx: InfoPageContext): HTMLElement {
-  const release = policy?.release ?? 'vn-2026.12.16'
+  const release = policy?.release ?? 'vn-2026.12.18'
   const asOfVn = formatVnDate(policy?.asOf)
 
   const page = elClass('article', 'info-page privacy-page')

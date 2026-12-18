@@ -11,13 +11,13 @@ import type { Answers, Edition, FlowKind, Outcome, Report, Status, Tri } from '.
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..')
 const BUILD_CORE_DIR = path.join(REPO_ROOT, 'build', 'core')
-const NOW = new Date('2026-12-16T10:00:00+07:00')
+const NOW = new Date('2026-12-18T10:00:00+07:00')
 const SEED = 14122026
 const RANDOM_RUNS = 10_000
 
 interface LeanCaseOutput {
   id: string
-  mode: 'REPORT' | 'CONFLICT' | 'INCOMPLETE' | 'OUT' | 'UNSURE'
+  mode: 'REPORT' | 'INCOMPLETE' | 'OUT' | 'UNSURE'
   entityKind?: string
   stage?: string
   byRule?: Record<string, Status>
@@ -106,7 +106,7 @@ function outcomeToComparable(id: string, outcome: Outcome): LeanCaseOutput {
       sanctionRefs: [...r.sanctionRefs],
     }
   }
-  if (outcome.mode === 'CONFLICT' || outcome.mode === 'INCOMPLETE') {
+  if (outcome.mode === 'INCOMPLETE') {
     return { id, mode: outcome.mode, errors: [...outcome.errors] }
   }
   if (outcome.mode === 'OUT' || outcome.mode === 'UNSURE') {
@@ -146,17 +146,7 @@ beforeAll(async () => {
     await actual.ready
     return {
       ...actual,
-      allowed: (now: Date, sessionAgeMinutes = 0): boolean => {
-        const g = {
-          ...coreManifest,
-          integrity: !!actual.policy,
-          from: coreManifest.validFrom,
-          until: coreManifest.validUntilExclusive,
-          today: actual.localTime(now).slice(0, 10),
-          sessionAgeMinutes,
-        }
-        return actual.gate(g).mode === 'BASE'
-      },
+      allowed: (now: Date, sessionAgeMinutes = 0): boolean => actual.allowed(now, sessionAgeMinutes),
     }
   })
 
@@ -305,7 +295,12 @@ describe('QA01a core parity & negative gates', () => {
         stage: 'LIVE',
         sanctionRefs: ['CN05', 'CN06', 'XB01', 'DL01'],
       })
-      expect(leanResults[107]).toEqual({ id: 'T108', mode: 'CONFLICT', errors: ['V1'] })
+      expect(leanResults[107]).toMatchObject({
+        id: 'T108',
+        mode: 'REPORT',
+        entityKind: 'HOUSEHOLD',
+        stage: 'LIVE',
+      })
       expect(leanResults[115]).toMatchObject({
         id: 'T116',
         stage: 'UNKNOWN',
@@ -325,9 +320,11 @@ describe('QA01a core parity & negative gates', () => {
         const raw: Record<string, string> = { S01: 'Y' }
         for (const q of corePolicy.questions) {
           if (q.id === 'S01') continue
-          const val = lookupMod.reader(corePolicy, raw)(q.when)
-          if (val === 'T') {
-            const pick = q.options[Math.floor(rng() * q.options.length)]
+          const read = lookupMod.reader(corePolicy, raw)
+          const shown = read(q.when) === 'T' && (q.skipWhen === undefined || read(q.skipWhen) !== 'T')
+          if (shown) {
+            const allowedOpts = q.options.filter((o) => o.disallowWhen === undefined || read(o.disallowWhen) !== 'T')
+            const pick = allowedOpts[Math.floor(rng() * allowedOpts.length)]
             raw[q.id] = pick.code
           }
         }
@@ -351,6 +348,10 @@ describe('QA01a core parity & negative gates', () => {
         { ...baseT01, S04: 'PRE_BETA', A13: 'DUE', A14: 'Y' }, // leaves A13, A14, N08 stale
         { ...baseT01, S04: 'U', A13: 'DUE', A14: 'Y' },
         { ...baseT01, X01: 'NO', X02: 'N', X03: 'N' }, // leaves X04..X06 stale
+        { ...baseT01, C01: 'N', X01: 'FZONE' }, // V4 disallowWhen clears X01=FZONE
+        { ...baseT01, E01: 'SMALL', P02: 'BOTH', P03: 'Y', P05: 'Y', P11: 'Y', P13: 'N', E03: 'N' }, // V1 skipWhen drops E03
+        { ...baseT01, D02: 'IMPORTANT', X01: 'NO', X03: 'Y', D06: 'N' }, // V2 skipWhen drops D06
+        { ...baseT01, C01: 'Y', A01: 'Y', X01: 'ABROAD', X04: 'Y' }, // V3 when drops X04
       ]
       pruningVariants.forEach((answers, idx) => {
         generated.push({
@@ -381,7 +382,6 @@ describe('QA01a core parity & negative gates', () => {
       const seenS03 = new Set<string>()
       const seenS04 = new Set<string>()
       let reportCount = 0
-      let conflictCount = 0
       let prunedCount = 0
 
       for (let i = 0; i < generated.length; i++) {
@@ -404,13 +404,8 @@ describe('QA01a core parity & negative gates', () => {
         const ts = outcomeToComparable(id, tsOutcome)
         expect(ts, `Turn ${id} TS vs Lean mismatch`).toEqual(lean)
 
-        if (tsOutcome.mode === 'CONFLICT') {
-          conflictCount++
-          // Must never emit a report when V1-V4 conflicts fire
-          expect('report' in tsOutcome).toBe(false)
-          expect(tsOutcome.errors.length).toBeGreaterThan(0)
-          expect(tsOutcome.errors.every((e) => ['V1', 'V2', 'V3', 'V4'].includes(e))).toBe(true)
-          continue
+        if (!expectPruned) {
+          expect(tsOutcome.mode, `Random turn ${id} must never be blocked in v4`).toBe('REPORT')
         }
 
         if (tsOutcome.mode !== 'REPORT') continue
@@ -441,8 +436,7 @@ describe('QA01a core parity & negative gates', () => {
       }
 
       expect(prunedCount).toBe(pruningVariants.length)
-      expect(reportCount).toBeGreaterThan(9_000)
-      expect(conflictCount).toBeGreaterThan(0)
+      expect(reportCount).toBeGreaterThanOrEqual(RANDOM_RUNS)
       expect(coveredRules.size).toBe(44)
       expect(seenS03).toEqual(new Set(['ORG', 'HOUSEHOLD', 'INDIV', 'UNKNOWN']))
       expect(seenS04).toEqual(new Set(['LIVE', 'PRE_BETA', 'UNKNOWN']))
@@ -486,7 +480,7 @@ describe('QA01a core parity & negative gates', () => {
           integrity: true,
           from: coreManifest.validFrom,
           until: coreManifest.validUntilExclusive,
-          today: '2026-12-16',
+          today: '2026-12-18',
           sessionAgeMinutes: 0,
         }),
       ).toEqual({ mode: 'BLOCKED', reason: 'UNAPPROVED_STATE' })

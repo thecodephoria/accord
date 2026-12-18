@@ -1,9 +1,9 @@
 {"validUntilExclusive": "2027-07-01",
- "validFrom": "2026-12-16",
+ "validFrom": "2026-12-18",
  "state": "approved",
  "sources":
  ["D", "H", "Q", "P", "G", "M", "N", "K", "R", "V", "W", "A", "I", "J"],
- "schemaVersion": 3,
+ "schemaVersion": 4,
  "sanctions":
  [{"source": "V",
    "rule": "CN05",
@@ -91,7 +91,7 @@
   "HT02",
   "HT03"],
  "reviewed": true,
- "release": "vn-2026.12.16",
+ "release": "vn-2026.12.18",
  "reconciledZ": false,
  "questionIds":
  ["S01",
@@ -103,7 +103,6 @@
   "D03",
   "D04",
   "D05",
-  "D06",
   "P01",
   "P02",
   "P03",
@@ -151,6 +150,7 @@
   "X01",
   "X02",
   "X03",
+  "D06",
   "X04",
   "X05",
   "X06",
@@ -169,11 +169,11 @@
   "H04",
   "H05"],
  "policySha256":
- "0dd0b6e7028d8c6309de7a0a37e205793b8851b449fbaf978c660c94623919f9",
- "manifestVersion": 3,
+ "efad7ea4a8b181f0b6356baf3dac41b28d292e49f9e7c80a128e7c1649466e88",
+ "manifestVersion": 4,
  "guidanceVersion": 2,
  "guidanceSha256":
- "f031fbfff9845ba441063a382d8d6b3d9e4fd8a0f0ed0bd84935cac662caf6f1",
+ "dd24a5ee966ef4f60448cc6a2fa43a7b2f08979645393fd3313f156dedb11b06",
  "enableZ": false,
  "edition": "full",
- "asOf": "2026-12-16"}
+ "asOf": "2026-12-18"}

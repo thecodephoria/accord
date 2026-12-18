@@ -156,7 +156,7 @@ test('renderAboutPage presents merged About + Transparency with pure serif Qorev
   expect(root.textContent).toContain('0109413968')
   expect(root.textContent).toContain('Mạnh Nguyễn')
   expect(root.textContent).toContain('Lean 4')
-  expect(root.textContent).toContain('L1–L18')
+  expect(root.textContent).toContain('L1–L19')
   expect(root.textContent).toContain('39/2026/QH16')
   expect(root.textContent).toContain('01/07/2027')
   expect(root.textContent).toContain('118/118')

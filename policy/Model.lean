@@ -9,7 +9,7 @@
   - `FactId` (74 questions in strict forward-DAG catalog order)
   - `KnownChoice q` and `Choice q` (per-question finite domains; distinct types for
     distinct semantics such as E06.OLD, X06.OLD, A06.OLD; `in` cannot target `U`)
-  - `Env`, `PredId` (45 named predicates), `Expr` (closed 6-form expression language)
+  - `Env`, `PredId` (47 named predicates), `Expr` (closed 6-form expression language)
   - `Subject`, `NormId`, `Norm`, `Relation`, `RuleId`, `TopicId`, `Criterion`, `Coverage`
 -/
 
@@ -286,12 +286,12 @@ structure Cite where
 /-- All 74 fact/question IDs in exact forward-DAG catalog order (A13–A14 precede A05–A12). -/
 inductive FactId where
   | S01 | S02 | S03 | S04
-  | D01 | D02 | D03 | D04 | D05 | D06
+  | D01 | D02 | D03 | D04 | D05
   | P01 | P02 | P03 | P04 | P05 | P06 | P07 | P08 | P09 | P10 | P11 | P12 | P13 | P14
   | E01 | E02 | E03 | E04 | E05 | E06 | E07
   | C01 | C02 | C03 | C04 | C05 | C06 | C07 | C08 | C09
   | A01 | A02 | A03 | A04 | A13 | A14 | A05 | A06 | A07 | A08 | A09 | A10 | A11 | A12
-  | X01 | X02 | X03 | X04 | X05 | X06 | X07
+  | X01 | X02 | X03 | D06 | X04 | X05 | X06 | X07
   | N01 | N02 | N03 | N04 | N05 | N06 | N07 | N08
   | H01 | H02 | H03 | H04 | H05
   deriving DecidableEq, Repr, Inhabited
@@ -307,12 +307,12 @@ instance : LawfulBEq FactId where
 
 def all : List FactId :=
   [ .S01, .S02, .S03, .S04
-  , .D01, .D02, .D03, .D04, .D05, .D06
+  , .D01, .D02, .D03, .D04, .D05
   , .P01, .P02, .P03, .P04, .P05, .P06, .P07, .P08, .P09, .P10, .P11, .P12, .P13, .P14
   , .E01, .E02, .E03, .E04, .E05, .E06, .E07
   , .C01, .C02, .C03, .C04, .C05, .C06, .C07, .C08, .C09
   , .A01, .A02, .A03, .A04, .A13, .A14, .A05, .A06, .A07, .A08, .A09, .A10, .A11, .A12
-  , .X01, .X02, .X03, .X04, .X05, .X06, .X07
+  , .X01, .X02, .X03, .D06, .X04, .X05, .X06, .X07
   , .N01, .N02, .N03, .N04, .N05, .N06, .N07, .N08
   , .H01, .H02, .H03, .H04, .H05
   ]
@@ -585,7 +585,7 @@ end Env
 
 /-! ## Named Predicates and Closed 6-Form Expression Language -/
 
-/-- All 45 reusable named predicates from SPEC Appendix B in strict topological order. -/
+/-- All 47 reusable named predicates in strict topological order. -/
 inductive PredId where
   | isOrg
   | isHousehold
@@ -603,6 +603,8 @@ inductive PredId where
   | collects
   | consent
   | smallGroup
+  | flowDirectSensitive
+  | xBorderSpecialImplied
   | excluded
   | eligible
   | relief
@@ -648,7 +650,8 @@ def rank (p : PredId) : Nat := p.ctorIdx
 def all : List PredId :=
   [ .isOrg, .isHousehold, .isIndiv, .nonOrg, .liveStage, .preBeta
   , .hasDataRole, .manages, .specialData, .personal, .controller, .processor
-  , .sensitive, .collects, .consent, .smallGroup, .excluded, .eligible, .relief
+  , .sensitive, .collects, .consent, .smallGroup, .flowDirectSensitive, .xBorderSpecialImplied
+  , .excluded, .eligible, .relief
   , .cloud, .personalAI, .autoAI, .xBorder, .employeeOnly, .otherException
   , .anyFile, .provider, .enterpriseProvider, .nonOrgProvider, .localData
   , .systemVN, .systemOrg, .systemOwner, .systemOperator
@@ -656,7 +659,7 @@ def all : List PredId :=
   , .aiClassified, .aiNotify, .cloudSigner, .aiYearDue, .sensitiveTransfer, .logPlan
   ]
 
-def maxRank : Nat := 44
+def maxRank : Nat := 46
 
 theorem rank_le_maxRank (p : PredId) : p.rank ≤ maxRank := by
   cases p <;> decide
@@ -1037,22 +1040,6 @@ def Coverage.active
   , hLimitationNonEmpty := h2
   , hZOnlyPending := by simp [hZ]
   }
-
-inductive ConflictId where
-  | V1 | V2 | V3 | V4
-  deriving DecidableEq, Repr, Inhabited
-
-namespace ConflictId
-
-def toCode : ConflictId → String
-  | .V1 => "V1"
-  | .V2 => "V2"
-  | .V3 => "V3"
-  | .V4 => "V4"
-
-def all : List ConflictId := [.V1, .V2, .V3, .V4]
-
-end ConflictId
 
 structure SanctionGuide where
   rule : RuleId

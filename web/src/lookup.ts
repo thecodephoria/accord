@@ -3,9 +3,14 @@ import type { Answers, Finding, Status, Step, Trace, Tri } from './types'
 type Node = { op: 'const', value: Tri } | { op: 'read', q: string, byCode: Record<string, Tri> }
   | { op: 'not', arg: number } | { op: 'and' | 'or', left: number, right: number }
 type Preview = typeof import('../../fixtures/policy.preview.json')
-export type Question = Preview['questions'][number] & { step: Step }
+export type QuestionOption = { code: string, label: string, disallowWhen?: number }
+export type Question = Omit<Preview['questions'][number], 'step' | 'options'> & {
+  step: Step
+  skipWhen?: number
+  options: QuestionOption[]
+}
 export type Rule = Preview['rules'][number] & Pick<Finding, 'priority'>
-export type Policy = Omit<Preview, 'nodes' | 'tables' | 'questions' | 'rules' | 'sources'> & {
+export type Policy = Omit<Preview, 'nodes' | 'tables' | 'questions' | 'rules' | 'sources' | 'conflicts'> & {
   preview?: boolean
   nodes: Node[]
   questions: Question[]
@@ -63,12 +68,16 @@ export function validateGraph(p: Policy) {
     const options = new Set(q.options.map(o => o.code))
     check(options.has('U') && options.size === q.options.length && q.options.every(o => /^[A-Z0-9_]+$/.test(o.code) && o.label))
     for (const id of inputs(q.when)) check(seen.has(id))
+    if (q.skipWhen !== undefined) {
+      for (const id of inputs(q.skipWhen)) check(seen.has(id))
+    }
+    for (const o of q.options) {
+      if (o.disallowWhen !== undefined) {
+        check(o.code !== 'U')
+        for (const id of inputs(o.disallowWhen)) check(seen.has(id))
+      }
+    }
     seen.add(q.id)
-  }
-  check(p.conflicts.map(c => c.id).join() === 'V1,V2,V3,V4')
-  for (const c of p.conflicts) {
-    inputs(c.when)
-    check(c.message && c.questions.length && c.questions.every(id => seen.has(id)))
   }
   check(new Set(p.rules.map(r => r.id)).size === p.rules.length)
   for (const r of p.rules) {

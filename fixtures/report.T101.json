@@ -1,7 +1,7 @@
 {
-  "release": "vn-2026.12.16",
-  "asOf": "2026-12-16",
-  "generatedAt": "2026-12-16T10:00:00+07:00",
+  "release": "vn-2026.12.18",
+  "asOf": "2026-12-18",
+  "generatedAt": "2026-12-18T10:00:00+07:00",
   "profile": [
     "Tư cách chủ thể: Cá nhân / Nhóm chưa đăng ký kinh doanh",
     "Giai đoạn sản phẩm: Đang chuẩn bị ra mắt",
@@ -1518,6 +1518,7 @@
         "decisive": [
           "S03",
           "P01",
+          "A01",
           "X01",
           "X03",
           "X05",
@@ -1525,7 +1526,7 @@
         ],
         "missing": []
       },
-      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (S03: Cá nhân hoặc nhóm chưa đăng ký doanh nghiệp, tổ chức hay hộ kinh doanh; P01: Có; X01: Chuyển từ Việt Nam sang lưu tại máy chủ nước ngoài (như Singapore, Mỹ, châu Âu); X03: Có; X05: Không; X06: Chưa hoàn tất việc lập, lưu sẵn hoặc gửi).",
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (S03: Cá nhân hoặc nhóm chưa đăng ký doanh nghiệp, tổ chức hay hộ kinh doanh; P01: Có; A01: Có; X01: Chuyển từ Việt Nam sang lưu tại máy chủ nước ngoài (như Singapore, Mỹ, châu Âu); X03: Có; X05: Không; X06: Chưa hoàn tất việc lập, lưu sẵn hoặc gửi).",
       "cites": [
         {
           "source": "P",

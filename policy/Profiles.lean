@@ -21,7 +21,7 @@ def criteria := [critSC01] ++ Law.Data.criteria ++
 
 def sources := p0CriteriaSources ++ p0SanctionSources
 
-def startDate : IsoDate := { year := 2026, month := 12, day := 16 }
+def startDate : IsoDate := { year := 2026, month := 12, day := 18 }
 def endDate : IsoDate := { year := 2027, month := 7, day := 1 }
 
 def dateKey (d : IsoDate) := d.year * 10000 + d.month * 100 + d.day
@@ -35,13 +35,18 @@ def closed : Bool :=
   questions.length == 66 && ids.length == 44 && ids.eraseDups == ids &&
   sources.length == 11 && !sources.contains .Z &&
   questions.all (fun q => (exprFacts (questionWhen q)).all known) &&
-  ConflictId.all.all (fun c => (exprFacts (conflictWhen c) ++ conflictQuestions c).all known) &&
+  questions.all (fun q => match questionSkipWhen q with | none => true | some s => (exprFacts s).all known) &&
+  questions.all (fun q => (Choice.all q).all fun c =>
+    match optionDisallowWhen q c with | none => true | some e => (exprFacts e).all known) &&
   allSanctionGuides.map (·.rule) == [.CN05, .CN06, .HS02, .XB01, .DL01] &&
   allSanctionGuides.all (fun g => ids.contains g.rule && p0SanctionSources.contains g.source) &&
   criteria.all fun c =>
     ![RuleId.AI03, .AI04, .AI05, .AI06, .AI07].contains c.id &&
     (criterionFacts c).all known && c.cites.all (fun cite => p0CriteriaSources.contains cite.source) &&
-    c.scope.validArity && c.exempt.validArity && c.review.validArity && c.check.validArity
+    c.scope.validArity && c.exempt.validArity && c.review.validArity && c.check.validArity &&
+  questions.all (fun q => match questionSkipWhen q with | none => true | some s => s.validArity) &&
+  questions.all (fun q => (Choice.all q).all fun c =>
+    match optionDisallowWhen q c with | none => true | some e => e.validArity)
 
 end Policy.Core
 
@@ -71,12 +76,17 @@ def closed : Bool :=
   questions.length == 74 && ids.length == 49 && ids.eraseDups == ids &&
   sources.length == 14 && !sources.contains .Z &&
   questions.all (fun q => (exprFacts (questionWhen q)).all known) &&
-  ConflictId.all.all (fun c => (exprFacts (conflictWhen c) ++ conflictQuestions c).all known) &&
+  questions.all (fun q => match questionSkipWhen q with | none => true | some s => (exprFacts s).all known) &&
+  questions.all (fun q => (Choice.all q).all fun c =>
+    match optionDisallowWhen q c with | none => true | some e => (exprFacts e).all known) &&
   allSanctionGuides.map (·.rule) == [.CN05, .CN06, .HS02, .XB01, .DL01] &&
   allSanctionGuides.all (fun g => ids.contains g.rule && p0SanctionSources.contains g.source) &&
   criteria.all fun c =>
     (criterionFacts c).all known && c.cites.all (fun cite => criteriaSources.contains cite.source) &&
-    c.scope.validArity && c.exempt.validArity && c.review.validArity && c.check.validArity
+    c.scope.validArity && c.exempt.validArity && c.review.validArity && c.check.validArity &&
+  questions.all (fun q => match questionSkipWhen q with | none => true | some s => s.validArity) &&
+  questions.all (fun q => (Choice.all q).all fun c =>
+    match optionDisallowWhen q c with | none => true | some e => e.validArity)
 
 end Policy.Full
 

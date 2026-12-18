@@ -22,7 +22,7 @@ import type { Answers, Edition, FlowKind, Outcome, Report, Status, Tri } from '.
 const REPO_ROOT = path.resolve(import.meta.dirname, '..')
 const BUILD_CORE_DIR = path.join(REPO_ROOT, 'build', 'core')
 const BUILD_FULL_DIR = path.join(REPO_ROOT, 'build', 'full')
-const NOW = new Date('2026-12-16T10:00:00+07:00')
+const NOW = new Date('2026-12-18T10:00:00+07:00')
 const SEED = 14122026
 const RANDOM_RUNS = 10_000
 const MAX_GZIP_BYTES = 2 * 1024 * 1024 // 2 MiB
@@ -30,7 +30,7 @@ const STATUSES: readonly Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT',
 
 interface LeanCaseOutput {
   id: string
-  mode: 'REPORT' | 'CONFLICT' | 'INCOMPLETE' | 'OUT' | 'UNSURE'
+  mode: 'REPORT' | 'INCOMPLETE' | 'OUT' | 'UNSURE'
   entityKind?: string
   stage?: string
   byRule?: Record<string, Status>
@@ -176,17 +176,7 @@ async function loadBundleRuntime(profile: Edition): Promise<LoadedBundle> {
     await actual.ready
     return {
       ...actual,
-      allowed: (now: Date, sessionAgeMinutes = 0): boolean => {
-        const g = {
-          ...manifest,
-          integrity: !!actual.policy,
-          from: manifest.validFrom,
-          until: manifest.validUntilExclusive,
-          today: actual.localTime(now).slice(0, 10),
-          sessionAgeMinutes,
-        }
-        return actual.gate(g).mode === 'BASE'
-      },
+      allowed: (now: Date, sessionAgeMinutes = 0): boolean => actual.allowed(now, sessionAgeMinutes),
     }
   })
 
@@ -217,7 +207,7 @@ function outcomeToComparable(id: string, outcome: Outcome): LeanCaseOutput {
       sanctionRefs: [...r.sanctionRefs],
     }
   }
-  if (outcome.mode === 'CONFLICT' || outcome.mode === 'INCOMPLETE') {
+  if (outcome.mode === 'INCOMPLETE') {
     return { id, mode: outcome.mode, errors: [...outcome.errors] }
   }
   if (outcome.mode === 'OUT' || outcome.mode === 'UNSURE') {
@@ -463,7 +453,7 @@ async function completeSurvey(
   page: Page,
   answers: Answers,
   flow: FlowKind = 'CONTENT',
-): Promise<'REPORT' | 'CONFLICT' | 'OUT' | 'UNSURE'> {
+): Promise<'REPORT' | 'OUT' | 'UNSURE'> {
   if (flow !== 'CONTENT') {
     await page.locator(`label.flow-card:has(input[name="flow"][value="${flow}"])`).click()
   }
@@ -505,7 +495,7 @@ async function completeSurvey(
 
     if (await page.locator('h1.step-title', { hasText: 'Rà soát câu trả lời' }).count()) {
       const viewBtn = page.getByRole('button', { name: 'Xem kết quả rà soát' })
-      if (await viewBtn.isDisabled()) return 'CONFLICT'
+      await pwExpect(viewBtn).toBeEnabled()
       await viewBtn.click()
       await pwExpect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
       return 'REPORT'
@@ -598,7 +588,7 @@ describe('QA02 Full & Cross-Profile Parity (Lean 4 ↔ build/full ↔ TS ↔ QA1
     coreBundle = await loadBundleRuntime('core')
   }, 120_000)
 
-  test('bundle manifests, SHA-256 digests, and Lean axiom gate (140 theorems)', () => {
+  test('bundle manifests, SHA-256 digests, and Lean axiom gate (145 theorems)', () => {
     for (const [profile, b] of [
       ['core', coreBundle],
       ['full', fullBundle],
@@ -607,8 +597,8 @@ describe('QA02 Full & Cross-Profile Parity (Lean 4 ↔ build/full ↔ TS ↔ QA1
       expect(sha256Hex(b.policyRaw)).toBe(b.manifest.policySha256)
       expect(sha256Hex(b.guidanceRaw)).toBe(b.manifest.guidanceSha256)
       expect(b.manifest.edition).toBe(profile)
-      expect(b.manifest.schemaVersion).toBe(3)
-      expect(b.manifest.manifestVersion).toBe(3)
+      expect(b.manifest.schemaVersion).toBe(4)
+      expect(b.manifest.manifestVersion).toBe(4)
       expect(b.manifest.guidanceVersion).toBe(2)
       expect(b.manifest.enableZ).toBe(false)
       expect(b.manifest.reconciledZ).toBe(false)
@@ -623,7 +613,7 @@ describe('QA02 Full & Cross-Profile Parity (Lean 4 ↔ build/full ↔ TS ↔ QA1
       encoding: 'utf8',
     })
     expect(axiomOut).toContain('0 sorry/admit/custom axiom')
-    expect(axiomOut).toContain('140 exported theorems')
+    expect(axiomOut).toContain('145 exported theorems')
   }, 60_000)
 
   test('81-row decision table parity across build/full/policy.json, decision-81.json, and TS lookup', () => {
@@ -836,8 +826,11 @@ describe('QA02 Full & Cross-Profile Parity (Lean 4 ↔ build/full ↔ TS ↔ QA1
         const raw: Record<string, string> = { S01: 'Y' }
         for (const q of fullBundle.policy.questions) {
           if (q.id === 'S01') continue
-          if (fullBundle.lookup.reader(fullBundle.policy, raw)(q.when) === 'T') {
-            const pick = q.options[Math.floor(rng() * q.options.length)]
+          const read = fullBundle.lookup.reader(fullBundle.policy, raw)
+          const shown = read(q.when) === 'T' && (q.skipWhen === undefined || read(q.skipWhen) !== 'T')
+          if (shown) {
+            const allowedOpts = q.options.filter((o) => o.disallowWhen === undefined || read(o.disallowWhen) !== 'T')
+            const pick = allowedOpts[Math.floor(rng() * allowedOpts.length)]
             raw[q.id] = pick.code
           }
         }
@@ -885,7 +878,6 @@ describe('QA02 Full & Cross-Profile Parity (Lean 4 ↔ build/full ↔ TS ↔ QA1
       const seenS03 = new Set<string>()
       const seenS04 = new Set<string>()
       let reportCount = 0
-      let conflictCount = 0
       let prunedCount = 0
 
       for (let i = 0; i < generated.length; i++) {
@@ -906,11 +898,8 @@ describe('QA02 Full & Cross-Profile Parity (Lean 4 ↔ build/full ↔ TS ↔ QA1
         const ts = outcomeToComparable(id, tsOutcome)
         expect(ts, `Turn ${id} TS vs Lean mismatch`).toEqual(lean)
 
-        if (tsOutcome.mode === 'CONFLICT') {
-          conflictCount++
-          expect('report' in tsOutcome).toBe(false)
-          expect(tsOutcome.errors.every((e) => ['V1', 'V2', 'V3', 'V4'].includes(e))).toBe(true)
-          continue
+        if (!expectPruned) {
+          expect(tsOutcome.mode).toBe('REPORT')
         }
         if (tsOutcome.mode !== 'REPORT') continue
         reportCount++
@@ -938,8 +927,7 @@ describe('QA02 Full & Cross-Profile Parity (Lean 4 ↔ build/full ↔ TS ↔ QA1
       }
 
       expect(prunedCount).toBe(pruningVariants.length)
-      expect(reportCount).toBeGreaterThan(9_000)
-      expect(conflictCount).toBeGreaterThan(0)
+      expect(reportCount).toBeGreaterThanOrEqual(RANDOM_RUNS)
       expect(coveredRules.size).toBe(49)
       expect(seenS03).toEqual(new Set(['ORG', 'HOUSEHOLD', 'INDIV', 'UNKNOWN']))
       expect(seenS04).toEqual(new Set(['LIVE', 'PRE_BETA', 'UNKNOWN']))
@@ -1019,11 +1007,11 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       // 1. Metadata & scope differences on HOME & Scope
       await gotoHome(corePage, coreSrv.url)
       await pwExpect(corePage.locator('.cobrand-header')).toContainText('Qoreveil')
-      await pwExpect(corePage.locator('#version')).toContainText('vn-2026.12.16')
+      await pwExpect(corePage.locator('#version')).toContainText('vn-2026.12.18')
 
       await gotoHome(fullPage, fullSrv.url)
       await pwExpect(fullPage.locator('.cobrand-header')).toContainText('Luật Tân Sơn')
-      await pwExpect(fullPage.locator('#version')).toContainText('vn-2026.12.16')
+      await pwExpect(fullPage.locator('#version')).toContainText('vn-2026.12.18')
 
       // 2. QA18 in real browser on T60 & T63 across core and full
       const t60Full = fullCases.cases[59]
@@ -1097,11 +1085,12 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         await fullPage.locator(`footer [data-page="${pageId}"]`).click()
         await pwExpect(fullPage.locator('#session-bar')).toBeVisible()
         if (pageId === 'scope') {
-          await pwExpect(fullPage.locator('.info-meta-strip')).toContainText('49 nghĩa vụ đối chiếu')
-          await pwExpect(fullPage.locator('.info-meta-strip')).toContainText('14 văn bản đang áp dụng')
+          await pwExpect(fullPage.locator('.scope-page .page-hero .page-facts')).toContainText('49 nghĩa vụ')
+          await pwExpect(fullPage.locator('.scope-page .page-hero .page-facts')).toContainText('14 đang áp dụng')
         }
         if (pageId === 'about') {
-          await pwExpect(fullPage.locator('.about-cobrand-note')).toContainText('49 nghĩa vụ đối chiếu')
+          await pwExpect(fullPage.locator('.about-partner-panel')).toContainText('Qoreveil')
+          await pwExpect(fullPage.locator('.about-partner-panel')).toContainText('Luật Tân Sơn')
           await pwExpect(fullPage.locator('#tech-verification')).toContainText('118/118')
         }
       }
@@ -1118,9 +1107,9 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
       await gotoHome(fullPage, fullSrv.url)
       expect(await completeSurvey(fullPage, fullCases.cases[107].answers as Answers, 'CONTENT')).toBe(
-        'CONFLICT',
+        'REPORT',
       )
-      await pwExpect(fullPage.locator('.warning-card h2')).toContainText('V1')
+      await assertReportMatchesExpected(fullPage, fullCases.cases[107].expected as never, 49)
 
       // QA03 on full T01: changing X06 to U invalidates report & removes XB01 sanction ref
       await gotoHome(fullPage, fullSrv.url)
@@ -1190,7 +1179,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         await selectQuestionOption(page, 'A13', 'FIRST')
         await page.getByRole('button', { name: 'Rà soát lại' }).click()
         await page.getByRole('button', { name: 'Xem kết quả rà soát' }).click()
-        await pwExpect(page.locator('.overview-chips')).toContainText('Đang hoạt động')
+        await pwExpect(page.locator('.res-overview .page-facts')).toContainText('Đang hoạt động')
 
         const [pdfDl] = await Promise.all([
           page.waitForEvent('download'),
@@ -1310,7 +1299,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         await measureClick(id, t01[id]!)
       }
       await measureStepNext()
-      for (const id of ['X01', 'X02', 'X03', 'X04', 'X05', 'X06', 'X07']) await measureClick(id, t01[id]!)
+      for (const id of ['X01', 'X02', 'X03', 'X05', 'X06', 'X07']) await measureClick(id, t01[id]!)
       await measureStepNext()
       for (const id of ['N01', 'N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'H01', 'H02', 'H03', 'H04', 'H05']) {
         await measureClick(id, t01[id]!)
@@ -1485,6 +1474,15 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       const fullGuidance = JSON.parse(fs.readFileSync(path.join(BUILD_FULL_DIR, 'guidance.json'), 'utf8'))
       const fullManifest = JSON.parse(fs.readFileSync(path.join(BUILD_FULL_DIR, 'manifest.json'), 'utf8'))
 
+      // Draft export is promoted only inside this temporary release-gate fixture.
+      const approvedRelease = 'vn-2026.12.18'
+      fullPolicy.state = 'approved'
+      fullPolicy.release = approvedRelease
+      fullGuidance.release = approvedRelease
+      fullManifest.state = 'approved'
+      fullManifest.reviewed = true
+      fullManifest.release = approvedRelease
+
       const policyRaw = JSON.stringify(fullPolicy, null, 2) + '\n'
       const guidanceRaw = JSON.stringify(fullGuidance, null, 2) + '\n'
       const policySha256 = buildRel.sha256Utf8(policyRaw)
@@ -1511,6 +1509,14 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       fs.writeFileSync(signedCsvPath, signedCsvLines.join('\n') + '\n', 'utf8')
       fs.writeFileSync(unsignedCsvPath, unsignedCsvLines.join('\n') + '\n', 'utf8')
 
+      const approvedPhase1 = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data', 'phase1.json'), 'utf8'))
+      approvedPhase1.release = approvedRelease
+      approvedPhase1.state = 'approved'
+      approvedPhase1.reviewed = true
+      approvedPhase1.reviewSummary.approvalStatus = 'approved'
+      const phase1Path = path.join(sandbox, 'phase1-approved.json')
+      fs.writeFileSync(phase1Path, JSON.stringify(approvedPhase1, null, 2) + '\n', 'utf8')
+
       // Negative gate probes: tampered sha256, draft release tag, withdrawn, unreviewed, expired date, premature Z, unsigned CSV
       const badDir = path.join(sandbox, 'bad-bundle')
       fs.cpSync(approvedBundle, badDir, { recursive: true })
@@ -1520,36 +1526,36 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
       mutateManifest({ policySha256: '0'.repeat(64) })
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-16' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, phase1Path, legalReviewPath: signedCsvPath, today: '2026-12-18' }),
       ).toThrow(/policySha256/)
 
       mutateManifest({ release: 'vn-2026.12.16-draft.5' })
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-16' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, phase1Path, legalReviewPath: signedCsvPath, today: '2026-12-18' }),
       ).toThrow(/Release tag mismatch|draft/)
 
       mutateManifest({ state: 'withdrawn' })
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-16' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, phase1Path, legalReviewPath: signedCsvPath, today: '2026-12-18' }),
       ).toThrow(/state/)
 
       mutateManifest({ reviewed: false })
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-16' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, phase1Path, legalReviewPath: signedCsvPath, today: '2026-12-18' }),
       ).toThrow(/reviewed/)
 
       mutateManifest({ enableZ: true })
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2026-12-16' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, phase1Path, legalReviewPath: signedCsvPath, today: '2026-12-18' }),
       ).toThrow(/Premature Z/)
 
       // Restore valid manifest, verify expired date (>= 2027-07-01) & unsigned CSV are blocked
       fs.writeFileSync(path.join(badDir, 'manifest.json'), manifestRaw, 'utf8')
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: signedCsvPath, today: '2027-07-01' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, phase1Path, legalReviewPath: signedCsvPath, today: '2027-07-01' }),
       ).toThrow(/expired/i)
       expect(() =>
-        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, legalReviewPath: unsignedCsvPath, today: '2026-12-16' }),
+        buildRel.validateReleaseInputs({ profile: 'full', bundleDir: badDir, phase1Path, legalReviewPath: unsignedCsvPath, today: '2026-12-18' }),
       ).toThrow(/reviewer|releaseSha256/)
 
       // Positive end-to-end build:release into isolated outDir
@@ -1564,10 +1570,12 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
           approvedBundle,
           '--out-dir',
           approvedDist,
+          '--phase1',
+          phase1Path,
           '--legal-review',
           signedCsvPath,
           '--today',
-          '2026-12-16',
+          '2026-12-18',
         ],
         { cwd: REPO_ROOT, stdio: 'pipe' },
       )

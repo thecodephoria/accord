@@ -1,6 +1,6 @@
 import { allowed, dependencies, edition, gate, guidance, localTime, manifest, policy, ready, sessionMaxAgeMinutes } from '../gate'
 import { evaluate } from '../report'
-import { change, issues, label, normalize, question, startClock } from '../session'
+import { change, changeMany, disallowedOptions, issues, label, normalize, question, startClock } from '../session'
 import type { FlowKind, Report, Step } from '../types'
 import { renderAboutPage, renderContactPage } from './about-contact'
 import { UI_COPY } from './copy'
@@ -898,6 +898,37 @@ function survey(flow: FlowKind) {
     show(card)
   }
 
+  function unlockCloudAndSelect(id: string, code: string) {
+    if (!current()) return
+    closeActiveCloze()
+    invalidIds.clear()
+    latestReport = null
+    const prevVisible = new Set(state.visible)
+    const { next, dropped, affected } = changeMany(state, { C01: 'Y', [id]: code })
+    state = next
+    setBeforeUnload(hasAnyAnswer())
+    revisit.delete('C01')
+    revisit.delete(id)
+    for (const key of dropped) {
+      revisit.delete(key)
+      invalidIds.delete(key)
+    }
+    for (const key of affected) revisit.add(key)
+
+    const addedCloud = next.visible.filter(key => question(key).step === 5 && !prevVisible.has(key) && !next.answers[key])
+    const firstCloudMissing = addedCloud[0] ?? next.visible.find(key => question(key).step === 5 && !next.answers[key]) ?? 'C01'
+    newlyAddedIds = new Set(addedCloud)
+    enterDirection = 'prev'
+    step = 5
+    activeQuestionId = firstCloudMissing
+    viewKind = 'FORM'
+    syncTopUrgentReminder()
+    syncUrgentVisibility(viewKind, step)
+    form()
+    focusQuestion(firstCloudMissing, false)
+    renderNotice(UI_COPY.survey.switchedToCloudNotice)
+  }
+
   function answer(id: string, code: string) {
     if (!current()) return
     closeActiveCloze()
@@ -907,12 +938,12 @@ function survey(flow: FlowKind) {
     const wasAllVisibleAnswered = state.visible.every(key => Boolean(state.answers[key]))
     const prevRowTop = document.getElementById(id)?.getBoundingClientRect().top ?? null
 
-    const { next, dropped, affected } = change(state, id, code)
+    const { next, dropped, cleared, affected } = change(state, id, code)
     const added = next.visible.filter(key => !state.visible.includes(key))
     state = next
     setBeforeUnload(hasAnyAnswer())
     revisit.delete(id)
-    for (const key of dropped) {
+    for (const key of [...dropped, ...cleared]) {
       revisit.delete(key)
       invalidIds.delete(key)
     }
@@ -929,7 +960,8 @@ function survey(flow: FlowKind) {
       const nextStepIds = stepQuestionIds(step)
       const isAllVisibleAnsweredNow = state.visible.every(key => Boolean(state.answers[key]))
       const sameStepShape = prevStepIds.join(',') === nextStepIds.join(',') &&
-        wasAllVisibleAnswered === isAllVisibleAnsweredNow
+        wasAllVisibleAnswered === isAllVisibleAnsweredNow &&
+        cleared.length === 0
 
       if (sameStepShape && syncQuestionSelectionInPlace(id, code)) {
         syncLiveStatus()
@@ -958,6 +990,7 @@ function survey(flow: FlowKind) {
 
     const msgs = [
       dropped.length ? UI_COPY.survey.branchDroppedMsg : '',
+      cleared.length ? UI_COPY.survey.clearedOptionMsg : '',
       added.length ? UI_COPY.survey.branchAddedMsg(added.length) : '',
     ].filter(Boolean)
     renderNotice(msgs.join(' '))
@@ -1140,20 +1173,26 @@ function survey(flow: FlowKind) {
     const group = elClass('fieldset', 'q-fieldset', legend)
     const describedBy: string[] = []
 
+    const lockedCodes = disallowedOptions(state.answers, id)
+
     if (hasCloze) {
       group.append(renderClozeControl(id, q, currentCode))
     } else if (shortMode) {
       const seg = elClass('div', 'seg-group')
       for (const { code, label: optLabel } of q.options) {
         const checked = currentCode === code
+        const locked = lockedCodes.has(code)
         const tone = getOptionTone(id, code)
+        const input = radio(id, code, checked, () => answer(id, code))
+        if (locked) input.disabled = true
         const lbl = elClass(
           'label',
-          checked ? 'seg-opt is-selected' : 'seg-opt',
-          radio(id, code, checked, () => answer(id, code)),
+          [checked ? 'seg-opt is-selected' : 'seg-opt', locked ? 'is-locked' : ''].filter(Boolean).join(' '),
+          input,
           elClass('span', 'seg-label', optLabel),
         )
         lbl.dataset.tone = tone
+        if (locked) lbl.setAttribute('aria-disabled', 'true')
         seg.append(lbl)
       }
       if (currentCode) syncSegThumb(seg)
@@ -1163,23 +1202,47 @@ function survey(flow: FlowKind) {
       const grid = elClass('div', hasOddUnsure ? 'opt-grid has-unsure-row' : 'opt-grid')
       for (const { code, label: optLabel } of q.options) {
         const checked = currentCode === code
+        const locked = lockedCodes.has(code)
         const tone = getOptionTone(id, code)
         const dot = elClass('span', 'radio-dot')
         dot.setAttribute('aria-hidden', 'true')
         const cardCls = [
           'opt-card',
           checked ? 'is-selected' : '',
+          locked ? 'is-locked' : '',
           hasOddUnsure && code === 'U' ? 'is-unsure-row' : '',
         ].filter(Boolean).join(' ')
-        const card = elClass(
-          'label',
-          cardCls,
-          radio(id, code, checked, () => answer(id, code)),
-          dot,
-          elClass('span', 'opt-text', optLabel),
-        )
-        card.dataset.tone = tone
-        grid.append(card)
+        if (locked) {
+          const unlockNodes: HTMLElement[] = [
+            elClass('span', 'opt-text', optLabel),
+            elClass('span', 'opt-locked-note', UI_COPY.survey.lockedOptionReasonCloud),
+          ]
+          if (id === 'X01' && code === 'FZONE') {
+            const unlockBtn = button(UI_COPY.survey.lockedOptionSwitchCloudBtn, () => unlockCloudAndSelect(id, code), 'opt-unlock-btn')
+            unlockBtn.dataset.unlockOption = `${id}:${code}`
+            unlockNodes.push(unlockBtn)
+          }
+          const lockedCard = elClass(
+            'div',
+            cardCls,
+            dot,
+            elClass('div', 'opt-locked-body', ...unlockNodes),
+          )
+          lockedCard.dataset.tone = tone
+          lockedCard.dataset.lockedOption = code
+          lockedCard.setAttribute('aria-disabled', 'true')
+          grid.append(lockedCard)
+        } else {
+          const card = elClass(
+            'label',
+            cardCls,
+            radio(id, code, checked, () => answer(id, code)),
+            dot,
+            elClass('span', 'opt-text', optLabel),
+          )
+          card.dataset.tone = tone
+          grid.append(card)
+        }
       }
       group.append(grid)
     }
@@ -1543,7 +1606,6 @@ function survey(flow: FlowKind) {
     viewKind = 'SUMMARY'
     const unknown = state.visible.filter(id => state.answers[id] === 'U')
 
-    const conflictCount = problem?.mode === 'CONFLICT' ? problem.errors.length : 0
     const body = elClass(
       'section',
       'summary-shell',
@@ -1555,27 +1617,10 @@ function survey(flow: FlowKind) {
         facts: [
           { label: 'Đã trả lời', value: [factStrong(`${state.visible.length} câu hỏi`), ' phù hợp với hoạt động đã chọn'] },
           { label: 'Chọn Chưa rõ', value: [factStrong(`${unknown.length} mục`), unknown.length ? ' đang thiếu thông tin cần kiểm tra thêm' : ' · đã trả lời đủ'] },
-          { label: 'Tình trạng', value: conflictCount ? [factStrong(`${conflictCount} điểm mâu thuẫn`), ' cần chỉnh trước khi tạo báo cáo'] : [factStrong('Sẵn sàng đối chiếu'), ' · 0 điểm mâu thuẫn'] },
+          { label: 'Tình trạng', value: [factStrong(UI_COPY.summary.readyStatus), UI_COPY.summary.readyStatusDetail] },
         ],
       }),
     )
-
-    if (problem?.mode === 'CONFLICT') {
-      for (const conflict of policy.conflicts.filter(c => problem.errors.includes(c.id))) {
-        const warning = elClass(
-          'article',
-          'warning-card',
-          el('h2', `${conflict.id} · ${conflict.title}`),
-          el('p', annotateText(conflict.message)),
-          elClass(
-            'div',
-            'actions',
-            ...conflict.questions.filter(id => state.visible.includes(id)).map(id => button(`${UI_COPY.summary.editBtn} (${id})`, () => edit(id), 'btn-sm')),
-          ),
-        )
-        body.append(warning)
-      }
-    }
 
     STEPS.forEach((title, idx) => {
       const ids = state.visible.filter(id => question(id).step === idx + 1)
@@ -1608,16 +1653,8 @@ function survey(flow: FlowKind) {
         blocked(resolveBlockedReason(new Date(), currentAge))
       }
     }, 'primary')
-    viewBtn.disabled = !!problem
 
     const summaryActionNodes: HTMLElement[] = [button(UI_COPY.summary.backBtn, () => { enterDirection = 'prev'; form() }), viewBtn]
-    if (problem) {
-      const disabledNote = elClass('p', 'summary-disabled-note', UI_COPY.summary.conflictNote)
-      disabledNote.id = 'summary-disabled-note'
-      viewBtn.setAttribute('aria-describedby', disabledNote.id)
-      summaryActionNodes.push(disabledNote)
-    }
-
     body.append(elClass('div', 'actions summary-actions', ...summaryActionNodes))
     show(body)
   }

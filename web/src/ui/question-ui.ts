@@ -97,7 +97,6 @@ export const QUESTION_SHORT_LABELS: Record<string, string> = {
   D03: 'Kiểm tra chất lượng',
   D04: 'Đánh giá rủi ro dữ liệu',
   D05: 'Yêu cầu thu hồi & xóa',
-  D06: 'Lưu trữ ngoài Việt Nam',
 
   // Bước 3: Dữ liệu cá nhân
   P01: 'Nhận diện cá nhân',
@@ -153,6 +152,7 @@ export const QUESTION_SHORT_LABELS: Record<string, string> = {
   X01: 'Nơi lưu trữ DLCN',
   X02: 'Chuyển cho bên nước ngoài',
   X03: 'Đưa lên nền tảng ngoại',
+  D06: 'Chuyển dữ liệu quan trọng',
   X04: 'Chỉ lưu hồ sơ nhân sự',
   X05: 'Trường hợp miễn trừ khác',
   X06: 'Hồ sơ ĐGTĐ xuyên biên giới',
@@ -209,8 +209,8 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
     labels: { Y: 'đã có', N: 'chưa có', U: 'chưa rõ' },
   },
   D06: {
-    before: 'Nhóm dữ liệu này ',
-    after: ' được lưu ngoài Việt Nam, chuyển cho bên nước ngoài hoặc xử lý trên nền tảng nước ngoài.',
+    before: 'Nhóm dữ liệu quan trọng hoặc cốt lõi này ',
+    after: ' được lưu ngoài Việt Nam, xử lý trên nền tảng nước ngoài hoặc chuyển cho tổ chức, cá nhân nước ngoài (kể cả đang ở Việt Nam).',
     placeholder: 'chọn tình trạng',
     labels: { Y: 'có', N: 'không', U: 'chưa rõ' },
   },

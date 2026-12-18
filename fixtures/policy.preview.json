@@ -1,5 +1,5 @@
 {"validUntilExclusive": "2027-07-01",
- "validFrom": "2026-12-16",
+ "validFrom": "2026-12-18",
  "timezone": "Asia/Ho_Chi_Minh",
  "tables":
  {"or": ["F", "T", "U", "T", "T", "T", "U", "T", "U"],
@@ -252,18 +252,18 @@
    "milestone": "P1",
    "kind": "criteria",
    "effectiveDate": "2026-03-01"}},
- "schemaVersion": 3,
+ "schemaVersion": 4,
  "rules":
  [{"topic": "SC",
    "title": "Sự cố cần xử lý ngay",
-   "scope": 122,
+   "scope": 120,
    "review": 0,
    "priority": 0,
    "owner": "Phụ trách sự cố",
    "note":
    "Nhà cung cấp thuộc Điều 41 phải ứng cứu và báo cáo ngay khi có sự cố an ninh mạng. Bên xử lý khi phát hiện vi phạm dữ liệu cá nhân phải báo kịp thời cho bên kiểm soát hoặc bên kiểm soát và xử lý. Mốc tối đa 72 giờ từ khi phát hiện chỉ gắn với chủ thể và điều kiện tại khoản 1 Điều 23. Xét riêng khoản 3. Không chờ hết thời hạn.",
    "id": "SC01",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Biên bản và dấu thời gian thông báo.",
    "completion":
    "Đầu mối đã tiếp nhận, ghi mốc phát hiện, phân loại và quyết định việc thông báo theo từng chế độ. Tiếp tục quy trình ứng cứu đến khi đóng sự cố.",
@@ -271,19 +271,19 @@
    [{"source": "N", "pin": "Điều 40 khoản 1 điểm c, Điều 41 khoản 3"},
     {"source": "P", "pin": "Điều 23 khoản 1–4"},
     {"source": "G", "pin": "Điều 28 khoản 1, Điều 29 khoản 1"}],
-   "check": 123,
+   "check": 121,
    "action":
    "Kích hoạt ứng cứu, ghi nhận thời điểm phát hiện và liên hệ ngay đầu mối an ninh, pháp chế. Xác định vai trò, thiệt hại, nghĩa vụ báo cáo và kênh phù hợp."},
   {"topic": "DL",
    "title": "Phân loại dữ liệu số",
    "scope": 1,
-   "review": 123,
+   "review": 121,
    "priority": 1,
    "owner": "Phụ trách dữ liệu",
    "note":
    "Kiểm tra việc đã phân loại. Công cụ không xác nhận phân loại chính xác.",
    "id": "DL01",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Bảng phân loại kèm mục đã đối chiếu.",
    "completion":
    "Từng tập dữ liệu có người chịu trách nhiệm, căn cứ phân loại và ngày rà lại.",
@@ -291,36 +291,36 @@
    [{"source": "D",
      "pin": "Điều 3 khoản 13–14, Điều 13 khoản 1 điểm b và khoản 2"},
     {"source": "Q", "pin": "Điều 1 và Phụ lục mục I, II"}],
-   "check": 124,
+   "check": 122,
    "action":
    "Đối chiếu danh mục theo từng tập dữ liệu và ghi lại lý do xếp nhóm."},
   {"topic": "DL",
    "title": "Quy trình quản trị đang vận hành",
    "scope": 1,
-   "review": 123,
+   "review": 121,
    "priority": 3,
    "owner": "Phụ trách dữ liệu",
    "note":
    "Đây là chỉ dấu thực hiện quản trị. Cách tổ chức cụ thể tùy điều kiện của chủ thể vận hành.",
    "id": "DL02",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Quy trình và một lần kiểm tra gần nhất.",
    "completion":
    "Quy trình được giao người phụ trách và có kết quả kiểm tra chất lượng của một kỳ thực tế.",
    "cites": [{"source": "D", "pin": "Điều 15 khoản 1, 2, 4"}],
-   "check": 125,
+   "check": 123,
    "action":
    "Xác định người quản lý, quy tắc chất lượng và bước sửa dữ liệu sai phù hợp thực tế."},
   {"topic": "DL",
    "title": "Đánh giá và xử lý rủi ro dữ liệu",
    "scope": 2,
-   "review": 123,
+   "review": 121,
    "priority": 2,
    "owner": "Chủ quản dữ liệu",
    "note":
    "Không tự suy ra phải lập thêm một hồ sơ theo NĐ 165 cho dữ liệu đồng thời là dữ liệu cá nhân.",
    "id": "DL03",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Bảng rủi ro và việc đã xử lý.",
    "completion":
    "Có bản đánh giá rủi ro cho đúng nhóm dữ liệu và bằng chứng triển khai biện pháp tương ứng.",
@@ -328,36 +328,36 @@
    [{"source": "D", "pin": "Điều 25 khoản 3–4"},
     {"source": "H", "pin": "Điều 16 khoản 2"},
     {"source": "G", "pin": "Điều 42 khoản 3"}],
-   "check": 126,
+   "check": 124,
    "action":
    "Ghi nhận rủi ro, biện pháp giảm thiểu và đầu mối thông báo khi phát sinh. Kiểm tra quy định riêng nếu dữ liệu thuộc danh mục."},
   {"topic": "DL",
    "title": "Tiếp nhận yêu cầu thu hồi, xóa, hủy",
    "scope": 2,
-   "review": 123,
+   "review": 121,
    "priority": 2,
    "owner": "Chủ quản dữ liệu",
    "note":
    "Không kiểm tra thay lịch lưu trữ bắt buộc theo pháp luật chuyên ngành.",
    "id": "DL04",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Kết quả thử xử lý yêu cầu.",
    "completion":
    "Thử một yêu cầu giả từ lúc tiếp nhận đến khi ghi kết quả thu hồi, xóa, hủy hoặc lý do giữ lại.",
    "cites": [{"source": "D", "pin": "Điều 26 khoản 1"}],
-   "check": 127,
+   "check": 125,
    "action":
    "Thiết lập kênh xác minh yêu cầu và thử quy trình thu hồi, xóa hoặc hủy với dữ liệu giả. Kiểm tra căn cứ phải lưu."},
   {"topic": "DL",
    "title": "Phạm vi dữ liệu quan trọng hoặc cốt lõi",
-   "scope": 129,
+   "scope": 127,
    "review": 0,
    "priority": 1,
    "owner": "Pháp chế và chủ quản",
    "note":
    "Khi chưa phân loại, cần làm rõ trước. Chưa thể xác định nghĩa vụ riêng cho nhóm này.",
    "id": "DL05",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Đối chiếu danh mục và ý kiến người chịu trách nhiệm.",
    "completion":
    "Đã nhận diện chính xác mục danh mục hoặc ghi căn cứ loại trừ và chuyển việc cho người có thẩm quyền.",
@@ -367,19 +367,19 @@
      "Điều 13 khoản 1 điểm b và khoản 2, Điều 25 khoản 4, Điều 27 khoản 3"},
     {"source": "Q", "pin": "Điều 1 và Phụ lục mục I, II"},
     {"source": "G", "pin": "Điều 42 khoản 3"}],
-   "check": 123,
+   "check": 121,
    "action":
    "Xác nhận nhóm dữ liệu trước khi quyết định chuyển hoặc thay đổi cơ chế bảo vệ. Nếu thuộc danh mục, đối chiếu chế độ riêng theo vai trò."},
   {"topic": "DL",
    "title": "Chuyển dữ liệu quan trọng hoặc cốt lõi phi cá nhân",
-   "scope": 133,
+   "scope": 131,
    "review": 0,
    "priority": 1,
    "owner": "Pháp chế và chủ quản",
    "note":
    "Chỉ xét tập thuần phi cá nhân. Nếu chưa biết có thuộc danh mục hay không, xem DL05 trước.",
    "id": "DL06",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Hồ sơ và mốc gửi hoặc kết quả đánh giá.",
    "completion":
    "Người phụ trách xác nhận chế độ áp dụng cho phần phi cá nhân và các bước hồ sơ, thẩm định hoặc thông báo tương ứng.",
@@ -387,7 +387,7 @@
    [{"source": "D", "pin": "Điều 23 khoản 2–3"},
     {"source": "H", "pin": "Điều 12 khoản 1, 4–6, 8"},
     {"source": "Q", "pin": "Điều 1 và Phụ lục mục I, II"}],
-   "check": 123,
+   "check": 121,
    "action":
    "Kiểm tra ngay thủ tục trước chuyển. Với dữ liệu cốt lõi, kiểm tra kết quả đánh giá đạt trước quyết định chuyển. Với dữ liệu quan trọng, kiểm tra hồ sơ và mốc gửi trước 15 ngày theo khoản 6."},
   {"topic": "DL",
@@ -399,7 +399,7 @@
    "note":
    "Không cộng thêm đánh giá rủi ro hoặc đánh giá tác động chuyển, xử lý theo NĐ 165 cho phần thuộc quy định này. Không suy ra miễn mọi nghĩa vụ khác.",
    "id": "DL07",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Bản đồ phân tách tập dữ liệu và hồ sơ liên quan.",
    "completion":
    "Bản đồ chỉ ra phần giao thoa và việc nào thực hiện theo từng chế độ, không tính lặp hồ sơ.",
@@ -408,19 +408,19 @@
     {"source": "H", "pin": "Điều 16 khoản 2"},
     {"source": "G", "pin": "Điều 42 khoản 3"},
     {"source": "P", "pin": "Điều 20 khoản 1–2, Điều 21 khoản 1, 3"}],
-   "check": 123,
+   "check": 121,
    "action":
    "Xác minh phần giao nhau và vai trò chủ quản. Đối chiếu hồ sơ dữ liệu cá nhân cho phần thuộc khoản 2 Điều 16 đã sửa. Tách phần phi cá nhân."},
   {"topic": "CN",
    "title": "Mục đích và phạm vi xử lý",
-   "scope": 4,
-   "review": 123,
+   "scope": 3,
+   "review": 121,
    "priority": 1,
    "owner": "Chủ sản phẩm",
    "note":
    "Không thẩm định tính hợp pháp nội dung từng mục đích kinh doanh cụ thể.",
    "id": "CN01",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Bảng trường dữ liệu theo mục đích.",
    "completion":
    "Mỗi trường dữ liệu có mục đích cụ thể và luồng đã bỏ các trường không cần thiết.",
@@ -430,13 +430,13 @@
    "Gắn từng trường với mục đích cụ thể. Loại phần không cần khỏi biểu mẫu, nhật ký và đầu vào AI."},
   {"topic": "CN",
    "title": "Kiểm soát dữ liệu nhạy cảm",
-   "scope": 6,
-   "review": 123,
+   "scope": 5,
+   "review": 121,
    "priority": 1,
    "owner": "An toàn thông tin",
    "note": "Chỉ ghi nhận tự khai; không kiểm toán kỹ thuật phân quyền thực tế.",
    "id": "CN02",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Ma trận quyền và quy trình xử lý.",
    "completion":
    "Người có quyền, biện pháp bảo vệ và quy trình cho từng nhóm nhạy cảm đã được kiểm tra.",
@@ -448,14 +448,14 @@
    "Giới hạn người truy cập và ghi nhận biện pháp bảo mật, quy trình xử lý riêng."},
   {"topic": "CN",
    "title": "Thực hiện quyền của cá nhân",
-   "scope": 8,
-   "review": 123,
+   "scope": 7,
+   "review": 121,
    "priority": 2,
    "owner": "Phụ trách bảo vệ dữ liệu",
    "note":
    "Chưa đánh giá toàn bộ thời hạn xử lý từng yêu cầu quyền theo Điều 5 NĐ 356.",
    "id": "CN03",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Hướng dẫn công khai và kết quả thử.",
    "completion":
    "Có kênh công bố, người xử lý và kết quả thử một yêu cầu đến bước trả lời.",
@@ -467,33 +467,33 @@
    "Công bố cách gửi yêu cầu, phân công xử lý, chuẩn hóa biểu mẫu và thử một yêu cầu giả."},
   {"topic": "CN",
    "title": "Căn cứ trước khi thu thập",
-   "scope": 10,
+   "scope": 9,
    "review": 138,
    "priority": 1,
    "owner": "Pháp chế",
    "note":
    "Chỉ kiểm tra căn cứ tự khai. Xét riêng hoạt động đã có đồng ý hoặc thỏa thuận hợp lệ theo chế độ chuyển tiếp.",
    "id": "CN04",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Bảng mục đích, căn cứ và tài liệu đối chiếu.",
    "completion":
    "Căn cứ thu thập được xác nhận cho đúng chủ thể, mục đích và thời điểm trước thu thập.",
    "cites":
    [{"source": "P",
      "pin": "Điều 11 khoản 1, Điều 19 khoản 1–2, Điều 39 khoản 1"}],
-   "check": 11,
+   "check": 10,
    "action":
    "Đối chiếu căn cứ theo từng mục đích. Nếu dựa vào ngoại lệ, xác định đúng điều khoản, lưu lý do và kiểm tra cơ chế giám sát."},
   {"topic": "CN",
    "title": "Lựa chọn tự nguyện, đủ thông tin",
-   "scope": 12,
-   "review": 123,
+   "scope": 11,
+   "review": 121,
    "priority": 1,
    "owner": "Thiết kế sản phẩm",
    "note":
    "Không kiểm tra giao diện thực tế; chỉ dẫn tra cứu chế tài V chỉ hiển thị khi S04=LIVE.",
    "id": "CN05",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Ảnh giao diện và kịch bản kiểm thử.",
    "completion":
    "Thử biểu mẫu mới thấy lựa chọn để trống, đủ thông tin, có thể từ chối và tách mục đích.",
@@ -505,14 +505,14 @@
    "Hiển thị đủ thông tin, bỏ lựa chọn mặc định và tách mục đích. Kiểm thử cả đường từ chối."},
   {"topic": "CN",
    "title": "Lưu bằng chứng đồng ý",
-   "scope": 12,
-   "review": 123,
+   "scope": 11,
+   "review": 121,
    "priority": 2,
    "owner": "Kỹ thuật",
    "note":
    "Không tải lên bản ghi mẫu; chỉ dẫn tra cứu chế tài V chỉ hiển thị khi S04=LIVE.",
    "id": "CN06",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Bản ghi đồng ý mẫu đã ẩn danh.",
    "completion":
    "Có thể truy lại đúng người, thời điểm và phiên bản nội dung đã đồng ý trong nguồn nội bộ.",
@@ -524,14 +524,14 @@
    "Lưu nội dung, người xác nhận, thời điểm và phiên bản theo cách có thể kiểm chứng. Giới hạn truy cập."},
   {"topic": "CN",
    "title": "Thông tin khi xin đồng ý với dữ liệu nhạy cảm",
-   "scope": 13,
-   "review": 123,
+   "scope": 12,
+   "review": 121,
    "priority": 1,
    "owner": "Chủ sản phẩm",
    "note":
    "Chỉ áp dụng cho luồng thu thập dựa trên đồng ý và có dữ liệu nhạy cảm.",
    "id": "CN07",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Phiên bản thông báo.",
    "completion":
    "Bản thông báo trước lúc đồng ý nhận diện rõ dữ liệu nhạy cảm đang xử lý.",
@@ -541,14 +541,14 @@
    "Nêu rõ tính nhạy cảm của dữ liệu khi xin đồng ý và kiểm tra lại giao diện."},
   {"topic": "CN",
    "title": "Nhận và xử lý dữ liệu theo thỏa thuận",
-   "scope": 15,
-   "review": 123,
+   "scope": 14,
+   "review": 121,
    "priority": 1,
    "owner": "Pháp chế hợp đồng",
    "note":
    "Nếu chủ thể vận hành vừa kiểm soát vừa xử lý, vẫn cần đối chiếu khoản 3 Điều 37. Câu này chỉ xét bên thuần xử lý.",
    "id": "CN08",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Hợp đồng và mốc tiếp nhận đầu tiên.",
    "completion":
    "Có thỏa thuận trước tiếp nhận và luồng thực tế nằm trong phạm vi được giao.",
@@ -566,12 +566,12 @@
    "note":
    "Vai trò bên thứ ba luôn chuyển rà soát riêng theo quan hệ pháp lý thực tế.",
    "id": "CN09",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Sơ đồ các bên và thỏa thuận.",
    "completion":
    "Có kết luận về vai trò, quyền sử dụng và trách nhiệm đối với từng mục đích của bên nhận.",
    "cites": [{"source": "P", "pin": "Điều 2 khoản 7–10, Điều 23 khoản 1"}],
-   "check": 123,
+   "check": 121,
    "action":
    "Đối chiếu vai trò theo từng hoạt động và rà riêng căn cứ tham gia, nghĩa vụ liên quan."},
   {"topic": "CN",
@@ -583,7 +583,7 @@
    "note":
    "Xét độc lập với việc qua biên giới. Trạng thái REVIEW yêu cầu xác định phạm vi trước khi kết luận. Chỉ mã hóa chưa đủ để trả lời Có. Thỏa thuận chuyển giao 7 nội dung tại khoản 1 Điều 7 NĐ 356 cần rà riêng.",
    "id": "CN10",
-   "exempt": 123,
+   "exempt": 121,
    "evidence":
    "Bảng phân vai, căn cứ chuyển giao và biên bản kiểm tra các nhóm biện pháp.",
    "completion":
@@ -603,26 +603,26 @@
    "note":
    "Không kết luận nghĩa vụ cấp phép từ tên gọi SaaS hoặc việc sử dụng AI. Lưu ý Điều 22 khoản 1 NĐ 356 yêu cầu chủ thể kinh doanh dịch vụ xử lý dữ liệu cá nhân phải là tổ chức, doanh nghiệp thành lập và hoạt động theo pháp luật Việt Nam.",
    "id": "HS01",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Mô tả dịch vụ và hồ sơ điều kiện.",
    "completion":
    "Đã đối chiếu hoạt động thực tế với danh mục và xử lý thủ tục thuộc diện hoặc lưu căn cứ loại trừ.",
    "cites":
    [{"source": "G", "pin": "Điều 21 khoản 1–9, Điều 22, Điều 25 khoản 1, 3"},
     {"source": "M", "pin": "Điều 46 khoản 1–2"}],
-   "check": 123,
+   "check": 121,
    "action":
    "Đối chiếu dịch vụ thực tế với danh mục, điều kiện kinh doanh và thủ tục chứng nhận có liên quan."},
   {"topic": "HS",
    "title": "Hồ sơ đánh giá tác động xử lý",
-   "scope": 8,
-   "review": 35,
+   "scope": 7,
+   "review": 37,
    "priority": 1,
    "owner": "Phụ trách bảo vệ dữ liệu",
    "note":
    "Hồ sơ theo NĐ 13 được tiếp nhận trước 01/01/2026 có thể tiếp tục sử dụng theo Điều 39. Hồ sơ tiếp nhận trước 15/11/2026 cần đối chiếu chuyển tiếp theo NĐ 392. Đã gửi chưa chứng minh đúng hạn hay được thẩm định đạt. Với hộ kinh doanh (S03=HOUSEHOLD), được miễn khi không thuộc ba trường hợp loại trừ tại khoản 3 Điều 38. Với cá nhân/nhóm chưa lập pháp nhân (S03=INDIV), chuyển REVIEW để rà phạm vi áp dụng Điều 21, người đứng tên và nhu cầu đăng ký kinh doanh. Khi S04=PRE_BETA, chưa phát sinh mốc 60 ngày cho tới ngày đầu xử lý dữ liệu người dùng thật.",
    "id": "HS02",
-   "exempt": 43,
+   "exempt": 45,
    "evidence":
    "Mốc đầu, hồ sơ có phạm vi liên quan, tài liệu đính kèm và bằng chứng gửi hoặc tiếp nhận.",
    "completion":
@@ -636,18 +636,18 @@
     {"source": "P", "pin": "Điều 39 khoản 2"},
     {"source": "M", "pin": "Điều 48, Điều 49 khoản 3"},
     {"source": "G", "pin": "Điều 19 khoản 2 và Phụ lục, Mẫu số 10, 02a"}],
-   "check": 88,
+   "check": 94,
    "action":
    "Kiểm tra hồ sơ toàn đơn vị hoặc hộ kinh doanh, lưu sẵn và đối chiếu việc gửi một bản chính tới cơ quan chuyên trách thuộc Bộ Công an trong 60 ngày từ lần đầu xử lý nếu thuộc diện."},
   {"topic": "HS",
    "title": "Hồ sơ của bên chỉ xử lý theo yêu cầu",
-   "scope": 15,
+   "scope": 14,
    "review": 0,
    "priority": 1,
    "owner": "Pháp chế hợp đồng",
    "note": "Chỉ áp dụng cho vai trò thuần xử lý (P02=PROC).",
    "id": "HS03",
-   "exempt": 43,
+   "exempt": 45,
    "evidence": "Thỏa thuận, hồ sơ và xác nhận trách nhiệm.",
    "completion":
    "Phân công trách nhiệm trong thỏa thuận đã được đối chiếu với việc bên xử lý thực sự phải lập và giữ.",
@@ -659,19 +659,19 @@
     {"source": "G", "pin": "Điều 41 khoản 1–2"},
     {"source": "P", "pin": "Điều 39 khoản 2"},
     {"source": "M", "pin": "Điều 48, Điều 49 khoản 3"}],
-   "check": 123,
+   "check": 121,
    "action":
    "Kiểm tra thỏa thuận về lập, lưu hồ sơ và đối chiếu quy định về việc gửi theo vai trò cụ thể. Không gán tự động thủ tục của bên kiểm soát."},
   {"topic": "HS",
    "title": "Đầu mối bảo vệ dữ liệu cá nhân",
-   "scope": 4,
-   "review": 35,
+   "scope": 3,
+   "review": 37,
    "priority": 2,
    "owner": "Lãnh đạo doanh nghiệp",
    "note":
    "Hộ kinh doanh được miễn có điều kiện theo khoản 3 Điều 38 giống doanh nghiệp siêu nhỏ. Với cá nhân hoặc nhóm nhỏ chưa lập pháp nhân (S03=INDIV), chuyển REVIEW để đối chiếu phạm vi khoản 2 Điều 33 và tối thiểu phân công rõ một người trong nhóm làm đầu mối bảo vệ dữ liệu.",
    "id": "HS04",
-   "exempt": 43,
+   "exempt": 45,
    "evidence": "Quyết định hoặc hợp đồng và hồ sơ năng lực.",
    "completion":
    "Có văn bản giao nhiệm vụ hoặc dịch vụ phù hợp, đủ bằng chứng năng lực và đầu mối hoạt động được.",
@@ -692,7 +692,7 @@
    "note":
    "Chỉ rà thay đổi với hồ sơ đã khai. Tách hồ sơ xử lý và hồ sơ chuyển khi kiểm tra thực tế.",
    "id": "HS05",
-   "exempt": 43,
+   "exempt": 45,
    "evidence": "Bảng thay đổi, ngày phát sinh và bản cập nhật.",
    "completion":
    "Đã xác định hồ sơ bị ảnh hưởng, thời điểm cập nhật và bằng chứng hoàn tất bước áp dụng cho từng bộ.",
@@ -702,18 +702,18 @@
     {"source": "M", "pin": "Điều 45"},
     {"source": "P", "pin": "Điều 38 khoản 2–3"},
     {"source": "G", "pin": "Điều 41 khoản 1–2"}],
-   "check": 123,
+   "check": 121,
    "action":
    "Xem có thuộc diện phải cập nhật không. Nếu có, tách trường hợp cập nhật ngay tại khoản 2 khỏi cập nhật định kỳ 6 tháng khi có thay đổi."},
   {"topic": "CL",
    "title": "Mã hóa khi lưu trên cloud",
-   "scope": 49,
-   "review": 123,
+   "scope": 51,
+   "review": 121,
    "priority": 1,
    "owner": "Kỹ thuật hạ tầng",
    "note": "Phân biệt mã hóa kho lưu cloud với mã hóa ổ đĩa thiết bị đầu cuối.",
    "id": "CL01",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Cấu hình lưu trữ và sao lưu.",
    "completion":
    "Đã kiểm tra việc mã hóa của kho chính, bản sao và bản sao lưu có dữ liệu của luồng.",
@@ -725,13 +725,13 @@
    "Kiểm tra từng kho chính, bản sao và bản sao lưu. Bật mã hóa cho phần còn thiếu và kiểm tra lại."},
   {"topic": "CL",
    "title": "Mã hóa khi truyền trên cloud",
-   "scope": 49,
-   "review": 123,
+   "scope": 51,
+   "review": 121,
    "priority": 1,
    "owner": "Kỹ thuật hạ tầng",
    "note": "Không tự kiểm tra chứng chỉ số hay cấu hình TLS thực tế.",
    "id": "CL02",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Sơ đồ kết nối và cấu hình mã hóa.",
    "completion":
    "Đã kiểm tra việc mã hóa tại từng chặng truyền dữ liệu đi và về.",
@@ -743,13 +743,13 @@
    "Kiểm tra mọi kết nối mang dữ liệu cá nhân và xác nhận cơ chế mã hóa khi truyền."},
   {"topic": "CL",
    "title": "Quyền truy cập cloud",
-   "scope": 49,
-   "review": 123,
+   "scope": 51,
+   "review": 121,
    "priority": 1,
    "owner": "Kỹ thuật hạ tầng",
    "note": "Không quét cấu hình IAM hoặc RLS tự động; chỉ ghi nhận tự khai.",
    "id": "CL03",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Bảng quyền và biên bản rà soát.",
    "completion":
    "Quyền thừa được gỡ và phép thử tài khoản không có quyền bị từ chối.",
@@ -761,14 +761,14 @@
    "Rà quyền theo công việc, thu hồi quyền thừa và thử truy cập bằng tài khoản mẫu."},
   {"topic": "CL",
    "title": "Vai trò và điều khoản bảo mật cloud",
-   "scope": 51,
-   "review": 123,
+   "scope": 53,
+   "review": 121,
    "priority": 2,
    "owner": "Pháp chế và hạ tầng",
    "note":
    "Chỉ xét điểm b và c. Xem riêng CL05–CL07 cho điểm a. Chưa đánh giá trọn khoản 2 (các điểm d, đ, e, g) hoặc toàn bộ nghĩa vụ nhà cung cấp tại khoản 3.",
    "id": "CL04",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Sơ đồ luồng và điều khoản hợp đồng.",
    "completion":
    "Điều khoản có hiệu lực mô tả các bên, luồng, trách nhiệm và yêu cầu bảo mật, kỹ thuật, tổ chức.",
@@ -778,14 +778,14 @@
    "Lập sơ đồ các bên, ghi trách nhiệm và yêu cầu bảo mật vào thỏa thuận với nhà cung cấp."},
   {"topic": "CL",
    "title": "Điều khoản chấp hành pháp luật Việt Nam",
-   "scope": 51,
-   "review": 123,
+   "scope": 53,
+   "review": 121,
    "priority": 2,
    "owner": "Pháp chế và mua sắm",
    "note":
    "Chỉ xét phần chấp hành pháp luật về bảo vệ dữ liệu cá nhân. Đề nghị đã gửi và biện pháp bù chưa chứng minh rằng điều khoản đã được bổ sung.",
    "id": "CL05",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Điều khoản, phiên bản hợp đồng và phụ lục có hiệu lực.",
    "completion":
    "Bản hợp đồng hoặc phụ lục có hiệu lực nêu rõ việc chấp hành pháp luật Việt Nam về bảo vệ dữ liệu cá nhân.",
@@ -795,14 +795,14 @@
    "Đọc điều khoản hiện hành. Nếu thiếu, đề nghị nhà cung cấp bổ sung nội dung về pháp luật Việt Nam trong hợp đồng hoặc phụ lục có hiệu lực."},
   {"topic": "CL",
    "title": "Cung cấp thông tin đầu mối trong quan hệ cloud",
-   "scope": 51,
-   "review": 123,
+   "scope": 53,
+   "review": 121,
    "priority": 2,
    "owner": "Phụ trách bảo vệ dữ liệu",
    "note":
    "HS04 xét bố trí đầu mối. CL06 xét việc cung cấp thông tin theo điểm a. Không tự suy diễn quan hệ miễn trừ. Với cá nhân hoặc chủ thể miễn HS04, rà việc ghi nhận thông tin liên hệ của người chịu trách nhiệm bảo vệ dữ liệu trong tài khoản/DPA.",
    "id": "CL06",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Điều khoản hoặc bản ghi cung cấp thông tin đầu mối.",
    "completion":
    "Có bằng chứng thông tin đúng đầu mối đã được cung cấp tới bên liên quan.",
@@ -812,14 +812,14 @@
    "Xác định thông tin đầu mối cần cung cấp và kiểm tra việc chuyển thông tin cho bên liên quan."},
   {"topic": "CL",
    "title": "Thủ tục liên quan đến hợp đồng cloud",
-   "scope": 51,
+   "scope": 53,
    "review": 159,
    "priority": 2,
    "owner": "Pháp chế",
    "note":
    "Chỉ ghi nhận lời khai. Cần rà riêng nếu chưa xác định phạm vi. Xem độc lập HS02, HS05 và XB01. Không mặc định phát sinh thủ tục mới chỉ vì ký hợp đồng.",
    "id": "CL07",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Bảng thủ tục, căn cứ và chứng từ tương ứng.",
    "completion":
    "Từng thủ tục được xác định có căn cứ, tình trạng thực hiện và chứng từ tương ứng hoặc có kết luận về phạm vi.",
@@ -829,14 +829,14 @@
    "Lập danh sách thủ tục liên quan và căn cứ áp dụng, xác minh trạng thái từng thủ tục với đầu mối phụ trách."},
   {"topic": "AI",
    "title": "Rủi ro khi AI xử lý dữ liệu cá nhân",
-   "scope": 53,
-   "review": 123,
+   "scope": 55,
+   "review": 121,
    "priority": 1,
    "owner": "Phụ trách AI và dữ liệu",
    "note":
    "Chỉ xét phân loại rủi ro xử lý dữ liệu cá nhân bằng AI, tách biệt với phân loại hệ thống AI theo Luật 134.",
    "id": "AI01",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Bản phân loại rủi ro xử lý dữ liệu.",
    "completion":
    "Rủi ro với cá nhân được phân loại theo luồng và gắn với biện pháp bảo vệ đã chọn.",
@@ -848,13 +848,13 @@
    "Xem dữ liệu gửi đi, dữ liệu được suy luận và hậu quả với từng nhóm cá nhân. Phân loại rủi ro để chọn cách bảo vệ."},
   {"topic": "AI",
    "title": "Thông tin và lựa chọn khi AI xử lý tự động",
-   "scope": 56,
-   "review": 123,
+   "scope": 58,
+   "review": 121,
    "priority": 1,
    "owner": "Chủ sản phẩm",
    "note": "Không thẩm định chất lượng nội dung giải thích thuật toán thực tế.",
    "id": "AI02",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Thông báo và kết quả thử từ chối.",
    "completion":
    "Đã kiểm tra thông báo, giải thích ảnh hưởng và khả năng từ chối tham gia trong thực tế.",
@@ -864,14 +864,14 @@
    "Giải thích nguyên tắc xử lý và ảnh hưởng. Cung cấp rồi thử phương án không tham gia."},
   {"topic": "AI",
    "title": "Đánh giá tuân thủ hằng năm khi AI xử lý dữ liệu cá nhân",
-   "scope": 53,
+   "scope": 55,
    "review": 165,
    "priority": 2,
    "owner": "Phụ trách bảo vệ dữ liệu và AI",
    "note":
    "Chu kỳ một năm một lần. Khi đang chuẩn bị mở beta (S04=PRE_BETA) hoặc chưa đến kỳ đầu thì đặt lịch kiểm tra từ ngày mở beta/vận hành. Nếu vướng phạm vi thì xác minh riêng. Không tự kết luận trễ hạn hoặc miễn. Đã đánh giá không đồng nghĩa mọi vấn đề đã được khắc phục.",
    "id": "AI08",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Biên bản hoặc kết quả đánh giá có kỳ, phạm vi và đầu mối.",
    "completion":
    "Với kỳ phải thực hiện, có kết quả đánh giá bao phủ luồng và ghi nhận việc cần khắc phục. Lịch hẹn riêng chưa đủ.",
@@ -881,14 +881,14 @@
    "Đối chiếu phạm vi, kỳ áp dụng và hoạt động được đánh giá. Nếu đến kỳ, thực hiện đánh giá, ghi nhận kết quả và theo dõi việc khắc phục."},
   {"topic": "AI",
    "title": "Nhà cung cấp tự phân loại hệ thống",
-   "scope": 62,
+   "scope": 64,
    "review": 172,
    "priority": 1,
    "owner": "Nhà cung cấp AI",
    "note":
    "Không tự gán mức rủi ro. Lưu ý Điều 11 Luật 134 (minh bạch và gắn nhãn nội dung AI) cần rà riêng; nhà cung cấp tích hợp API bên thứ ba xem thêm Điều 12 khoản 3 và khoản 7 NĐ 142.",
    "id": "AI03",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Kết quả phân loại và thời điểm vận hành.",
    "completion":
    "Có kết quả tự phân loại đúng phiên bản, căn cứ và thời điểm trước sử dụng khi thuộc diện.",
@@ -896,19 +896,19 @@
    [{"source": "A", "pin": "Điều 10 khoản 1, Điều 35 khoản 1–2"},
     {"source": "I", "pin": "Điều 6 khoản 1–3"},
     {"source": "J", "pin": "Điều 4 khoản 1–3"}],
-   "check": 66,
+   "check": 68,
    "action":
    "Xác định hệ thống, phiên bản và căn cứ phân loại trước khi đưa vào sử dụng. Xem riêng lộ trình áp dụng."},
   {"topic": "AI",
    "title": "Thông báo kết quả phân loại trung bình hoặc cao",
-   "scope": 69,
+   "scope": 71,
    "review": 174,
    "priority": 1,
    "owner": "Nhà cung cấp AI",
    "note":
    "Chưa đánh giá chi tiết nội dung hồ sơ Điều 12 NĐ 142 hay nghĩa vụ minh bạch tại Điều 11 Luật 134.",
    "id": "AI04",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Xác nhận thông báo và ngày đưa vào sử dụng.",
    "completion":
    "Kết quả thông báo có bằng chứng gửi đúng nơi, đúng hệ thống và mốc áp dụng đã xác minh.",
@@ -921,14 +921,14 @@
    "Đối chiếu hồ sơ và kênh thông báo với Bộ Khoa học và Công nghệ, kiểm tra mốc chuyển tiếp."},
   {"topic": "AI",
    "title": "Phân loại lại sau khi thay đổi rủi ro",
-   "scope": 71,
+   "scope": 73,
    "review": 172,
    "priority": 1,
    "owner": "Bên triển khai AI",
    "note":
    "Không đánh giá mức độ thay đổi kỹ thuật cụ thể hoặc nghĩa vụ minh bạch tại Điều 11 Luật 134.",
    "id": "AI05",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Biên bản rà soát thay đổi và kết quả phân loại lại.",
    "completion":
    "Có kết quả phối hợp phân loại lại gắn với thay đổi đã nhận diện.",
@@ -948,7 +948,7 @@
    "note":
    "Không tự gắn rủi ro cao hoặc tự miễn theo câu trả lời về giám sát con người.",
    "id": "AI06",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Mục danh mục, hồ sơ chức năng và ý kiến về loại trừ.",
    "completion":
    "Đã đối chiếu dòng danh mục, trường hợp loại trừ và yêu cầu đánh giá sự phù hợp với người phụ trách.",
@@ -956,7 +956,7 @@
    [{"source": "J", "pin": "Điều 1–2, Phụ lục"},
     {"source": "I", "pin": "Điều 6 khoản 3, Điều 8 khoản 1–2, 5, Điều 13"},
     {"source": "A", "pin": "Điều 9 khoản 1, Điều 10 khoản 1–4"}],
-   "check": 123,
+   "check": 121,
    "action":
    "Đối chiếu đúng dòng danh mục, tiêu chí, căn cứ loại trừ và yêu cầu đánh giá sự phù hợp. Chuyển chuyên gia khi có tín hiệu hoặc kết quả trái nhau."},
   {"topic": "AI",
@@ -968,7 +968,7 @@
    "note":
    "Chưa xác định thời hạn cá biệt. Chuyển tiếp của hệ thống AI không xóa các kiểm tra dữ liệu cá nhân.",
    "id": "AI07",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Mốc vận hành và bảng đối chiếu chuyển tiếp.",
    "completion":
    "Đã đối chiếu ngày vận hành, lĩnh vực, phạm vi chuyển tiếp và mốc thực hiện cho chính phiên bản này.",
@@ -976,19 +976,19 @@
    [{"source": "A", "pin": "Điều 35 khoản 1–2"},
     {"source": "J", "pin": "Điều 3 khoản 1, Điều 4 khoản 1–3"},
     {"source": "I", "pin": "Điều 46 khoản 1"}],
-   "check": 123,
+   "check": 121,
    "action":
    "Đối chiếu ngày vận hành, lĩnh vực, danh mục và yêu cầu tạm dừng riêng nếu có. Xác nhận hạn theo đúng nhánh trước khi kết luận."},
   {"topic": "XB",
    "title": "Hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
-   "scope": 77,
-   "review": 85,
+   "scope": 80,
+   "review": 91,
    "priority": 1,
    "owner": "Phụ trách bảo vệ dữ liệu",
    "note":
    "Hồ sơ theo NĐ 13 được tiếp nhận trước 01/01/2026 có thể tiếp tục sử dụng theo Điều 39. Hồ sơ tiếp nhận trước 15/11/2026 cần đối chiếu chuyển tiếp theo NĐ 392. Đã gửi chưa chứng minh đúng hạn hay được thẩm định đạt. Ngoại lệ lưu trên cloud (employeeOnly) chỉ bật tự động cho cơ quan, tổ chức (S03=ORG) đối với dữ liệu người lao động của chính đơn vị trong luồng đang xét. Doanh nghiệp nhỏ, siêu nhỏ, hộ kinh doanh và cá nhân không được miễn hồ sơ chuyển theo Điều 38. Khi S04=PRE_BETA, chưa phát sinh mốc 60 ngày cho tới ngày đầu chuyển dữ liệu người dùng thật.",
    "id": "XB01",
-   "exempt": 82,
+   "exempt": 88,
    "evidence":
    "Mốc đầu, hồ sơ có phạm vi liên quan, tài liệu đính kèm và bằng chứng gửi hoặc tiếp nhận.",
    "completion":
@@ -1001,19 +1001,19 @@
     {"source": "P", "pin": "Điều 39 khoản 2"},
     {"source": "M", "pin": "Điều 48, Điều 49 khoản 3"},
     {"source": "G", "pin": "Điều 18 khoản 2 và Phụ lục, Mẫu số 09, 01a"}],
-   "check": 90,
+   "check": 96,
    "action":
    "Xác định bên chuyển và ngày đầu tiên chuyển. Nếu thuộc diện, lập, giữ sẵn và kiểm tra việc gửi một bản chính trong 60 ngày từ ngày đầu chuyển tới cơ quan chuyên trách thuộc Bộ Công an."},
   {"topic": "AN",
    "title": "Phương án ứng cứu khẩn cấp",
-   "scope": 94,
-   "review": 123,
+   "scope": 100,
+   "review": 121,
    "priority": 1,
    "owner": "Phụ trách an ninh",
    "note":
    "Chỉ áp dụng cho doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam (S03=ORG, N01=Y).",
    "id": "AN01",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Phương án ứng cứu và đầu mối.",
    "completion":
    "Phương án được giao người phụ trách, có đầu mối liên lạc và kết quả thử luồng ứng cứu.",
@@ -1023,14 +1023,14 @@
    "Lập phương án, ghi đầu mối xử lý và báo cáo ngay khi có sự cố. Thử với tình huống giả."},
   {"topic": "AN",
    "title": "Cảnh báo và hướng dẫn người dùng",
-   "scope": 94,
-   "review": 123,
+   "scope": 100,
+   "review": 121,
    "priority": 2,
    "owner": "Chủ dịch vụ",
    "note":
    "Chỉ áp dụng cho doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam (S03=ORG, N01=Y).",
    "id": "AN02",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Hướng dẫn đang công khai.",
    "completion":
    "Có hướng dẫn, kênh cảnh báo và kết quả thử gửi thông tin tới đúng nhóm người dùng.",
@@ -1040,14 +1040,14 @@
    "Cảnh báo rủi ro trong quá trình sử dụng và công bố cách phòng ngừa."},
   {"topic": "AN",
    "title": "Nơi lưu dữ liệu người dùng tại Việt Nam",
-   "scope": 96,
-   "review": 123,
+   "scope": 102,
+   "review": 121,
    "priority": 1,
    "owner": "Kỹ thuật hạ tầng và pháp chế",
    "note":
    "Mốc tối thiểu 24 tháng ở khoản 1 Điều 20 gắn với quy định về yêu cầu lưu trữ. Công cụ chỉ xét vị trí và khả năng truy xuất, không tính thời hạn hay kết luận cấm dùng cloud ngoài nước.",
    "id": "AN03",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Bảng vị trí lưu theo loại và kiểm tra truy xuất.",
    "completion":
    "Đã xác minh vị trí lưu tại Việt Nam cho từng loại thuộc diện của dịch vụ.",
@@ -1059,14 +1059,14 @@
    "Đối chiếu từng loại dữ liệu phải lưu với vị trí lưu tại Việt Nam và khả năng truy xuất. Rà yêu cầu cụ thể và thời hạn riêng."},
   {"topic": "AN",
    "title": "Xác nhận danh mục khi chỉ xử lý một phần",
-   "scope": 98,
-   "review": 123,
+   "scope": 104,
+   "review": 121,
    "priority": 2,
    "owner": "Pháp chế và chủ dịch vụ",
    "note":
    "Chỉ áp dụng cho doanh nghiệp xử lý một phần danh mục khoản 1 Điều 19 NĐ 333.",
    "id": "AN04",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Danh sách thực tế và tài liệu phối hợp.",
    "completion":
    "Có hồ sơ phối hợp xác nhận phạm vi danh mục đối với phần dữ liệu thực tế xử lý.",
@@ -1076,14 +1076,14 @@
    "Phối hợp với đầu mối có thẩm quyền để xác nhận dữ liệu thực có. Khi bổ sung, rà nghĩa vụ phối hợp, thông báo và cập nhật. Không thu thêm chỉ để đủ danh mục."},
   {"topic": "AN",
    "title": "Nhật ký phục vụ điều tra, xử lý vi phạm",
-   "scope": 94,
+   "scope": 100,
    "review": 185,
    "priority": 1,
    "owner": "Phụ trách an ninh",
    "note":
    "Chỉ xét nhật ký thuộc diện. Hệ thống mới chưa đủ thời gian quan sát thì rà lại, không suy là thiếu hay đủ từ cấu hình. Không áp mốc này cho mọi log. Nghĩa vụ gỡ bỏ thông tin vi phạm trong 24 giờ (06 giờ khẩn cấp) tại cùng điểm b khoản 2 Điều 25 chưa được mô hình hóa tự động.",
    "id": "AN05",
-   "exempt": 123,
+   "exempt": 121,
    "evidence":
    "Phân loại nhật ký, cấu hình, kết quả kiểm tra lịch sử và kho lưu.",
    "completion":
@@ -1103,14 +1103,14 @@
    "note":
    "Không tự loại trừ nghĩa vụ lưu trữ tại Việt Nam khi còn chênh lệch phạm vi danh mục.",
    "id": "AN06",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Đối chiếu các trường thuộc dịch vụ.",
    "completion":
    "Có kết quả đối chiếu dữ liệu thực tế với danh mục và căn cứ giải quyết phần chưa khớp.",
    "cites":
    [{"source": "N", "pin": "Điều 25 khoản 2 điểm d, khoản 3"},
     {"source": "K", "pin": "Điều 19 khoản 1, 4"}],
-   "check": 123,
+   "check": 121,
    "action":
    "So sánh dữ liệu quan hệ, dữ liệu người dùng tạo và danh mục trong nghị định. Xác nhận phạm vi thực tế trước khi loại trừ nghĩa vụ."},
   {"topic": "AN",
@@ -1123,7 +1123,7 @@
    "note":
    "Điều 25, 41 Luật 116 và Điều 19–20 NĐ 333 dùng chủ thể là doanh nghiệp. Tiêu chí này chỉ chuyển rà riêng khi S03 thuộc HOUSEHOLD hoặc INDIV và N01=Y, không tự kết luận áp hay miễn toàn bộ nghĩa vụ an ninh mạng.",
    "id": "AN07",
-   "exempt": 123,
+   "exempt": 121,
    "evidence":
    "Biên bản rà soát tư cách vận hành, kênh tiếp nhận sự cố và hướng dẫn an toàn công khai.",
    "completion":
@@ -1131,19 +1131,19 @@
    "cites":
    [{"source": "N", "pin": "Điều 25 khoản 2–3, Điều 41 khoản 2–3, 7"},
     {"source": "K", "pin": "Điều 19 khoản 1–2, Điều 20 khoản 1, 3"}],
-   "check": 123,
+   "check": 121,
    "action":
    "Rà soát phạm vi áp dụng của Luật An ninh mạng đối với mô hình mở beta hoặc vận hành dưới tư cách cá nhân, nhóm nhỏ hay hộ kinh doanh; xác định thời điểm cần chuyển đổi sang pháp nhân doanh nghiệp hoặc thủ tục chuyên ngành liên quan; đồng thời thiết lập kênh báo sự cố và cảnh báo an toàn cơ bản cho người dùng."},
   {"topic": "HT",
    "title": "Nhân sự an ninh mạng của chủ quản",
-   "scope": 105,
-   "review": 123,
+   "scope": 111,
+   "review": 121,
    "priority": 2,
    "owner": "Lãnh đạo chủ quản",
    "note":
    "Chỉ áp dụng cho chủ quản là doanh nghiệp/tổ chức (S03=ORG, H01=Y, H02∈{OWNER, BOTH}).",
    "id": "HT01",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Văn bản phân công và căn cứ về cấp độ.",
    "completion":
    "Phân công nhân sự hoặc bộ phận có hiệu lực phù hợp cấp độ và vai trò chủ quản.",
@@ -1155,14 +1155,14 @@
    "Xác định cấp độ và giao trách nhiệm theo đúng quy mô, thẩm quyền."},
   {"topic": "HT",
    "title": "Hồ sơ đề xuất cấp độ khi đang vận hành",
-   "scope": 109,
-   "review": 123,
+   "scope": 115,
+   "review": 121,
    "priority": 1,
    "owner": "Đơn vị vận hành",
    "note":
    "Chỉ kiểm tra bước lập hồ sơ đề xuất cấp độ, chưa thẩm định phê duyệt hay biện pháp theo từng cấp độ.",
    "id": "HT02",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Hồ sơ đề xuất cấp độ.",
    "completion":
    "Đã lập hồ sơ đề xuất đúng hệ thống, đúng thủ tục và lưu tình trạng trình duyệt riêng.",
@@ -1179,17 +1179,17 @@
    "note":
    "Với cá nhân, nhóm nhỏ hoặc hộ kinh doanh có hệ thống đặt tại Việt Nam (H01=Y, S03 thuộc HOUSEHOLD hoặc INDIV), tiêu chí này dùng biến thể rà riêng tư cách chủ quản, trách nhiệm của đơn vị cho thuê hạ tầng và thủ tục cấp độ (nếu phát sinh). Lưu ý mốc chuyển tiếp 01/01/2027 tại khoản 1 Điều 39 NĐ 331 cho hệ thống đang đầu tư trước 01/07/2026.",
    "id": "HT03",
-   "exempt": 123,
+   "exempt": 121,
    "evidence": "Quyết định cũ và lịch sử thay đổi.",
    "completion":
    "Đã xác nhận thẩm quyền, chế độ chuyển tiếp và trình tự áp dụng cho hệ thống hiện hữu.",
    "cites":
    [{"source": "N", "pin": "Điều 45 khoản 1"},
     {"source": "R", "pin": "Điều 2, Điều 25, Điều 39 khoản 1"}],
-   "check": 123,
+   "check": 121,
    "action":
    "Xác định tình trạng đầu tư, hồ sơ cũ và thẩm quyền. Rà thủ tục, mốc chuyển tiếp và biện pháp tương ứng."}],
- "release": "vn-2026.12.16",
+ "release": "vn-2026.12.18",
  "questions":
  [{"when": 0,
    "title":
@@ -1318,19 +1318,6 @@
    "help":
    "Cần có kênh tiếp nhận rõ ràng và bước kiểm tra nghĩa vụ phải lưu giữ theo luật thuế, kế toán trước khi xóa.",
    "group": "D"},
-  {"when": 3,
-   "title":
-   "Nhóm dữ liệu này có được lưu trữ ngoài Việt Nam, chuyển cho bên ở nước ngoài hoặc xử lý trên nền tảng nước ngoài không?",
-   "step": 2,
-   "scopeLabel": "Hoạt động đang xét",
-   "options":
-   [{"label": "Có", "code": "Y"},
-    {"label": "Không", "code": "N"},
-    {"label": "Chưa rõ", "code": "U"}],
-   "id": "D06",
-   "help":
-   "Chọn Có nếu có ít nhất một trong ba trường hợp trên. Nếu chưa đủ thông tin để loại trừ cả ba, chọn Chưa rõ.",
-   "group": "D"},
   {"when": 0,
    "title":
    "Nhóm dữ liệu này có thể xác định hoặc giúp nhận diện một cá nhân cụ thể không?",
@@ -1344,7 +1331,7 @@
    "help":
    "Gồm mọi thông tin nhận ra được một người thật: họ tên, số điện thoại, địa chỉ, email có tên, số CCCD, mã khách hàng gắn bảng danh bạ, lịch sử truy cập có IP hoặc nội dung khách gửi vào AI. Thay tên bằng mã nhưng vẫn còn bảng đối chiếu vẫn tính là nhận diện được.",
    "group": "P"},
-  {"when": 4,
+  {"when": 3,
    "title": "Đơn vị giữ vai trò gì khi xử lý nhóm dữ liệu cá nhân này?",
    "step": 3,
    "scopeLabel": "Hoạt động đang xét",
@@ -1360,7 +1347,7 @@
    "help":
    "Cửa hàng, doanh nghiệp tự thu thập và dùng dữ liệu cho khách hàng hay nhân viên của mình thường tự quyết định và trực tiếp xử lý. Nếu chỉ làm gia công hoặc xử lý hộ khách hàng doanh nghiệp theo hợp đồng, chọn Chỉ xử lý thay bên khác.",
    "group": "P"},
-  {"when": 4,
+  {"when": 3,
    "title": "Hoạt động này có chứa dữ liệu cá nhân nhạy cảm không?",
    "step": 3,
    "scopeLabel": "Hoạt động đang xét",
@@ -1372,7 +1359,7 @@
    "help":
    "Ví dụ: hồ sơ sức khỏe, thông tin tài chính/thẻ ngân hàng, sinh trắc học, định vị giao hàng hoặc dữ liệu theo dõi hành vi dùng dịch vụ trên mạng (như công cụ thống kê hành vi gắn trên website). Xem Điều 4 NĐ 356. Lưu ý: nếu trực tiếp xử lý dữ liệu nhạy cảm, hộ kinh doanh và doanh nghiệp nhỏ không còn hưởng miễn trừ Điều 38.",
    "group": "P"},
-  {"when": 4,
+  {"when": 3,
    "title":
    "Đơn vị đã xác định mục đích cụ thể và giới hạn việc xử lý trong đúng phạm vi đó chưa?",
    "step": 3,
@@ -1385,7 +1372,7 @@
    "help":
    "Đối chiếu từng cột thông tin đang thu thập (kể cả lịch sử truy cập, công cụ đo lường hoặc nội dung gửi AI) để bảo đảm không thu thừa so với mục đích đã thông báo.",
    "group": "P"},
-  {"when": 6,
+  {"when": 5,
    "title":
    "Đơn vị đã giới hạn người được truy cập, quy định cách xử lý và đặt biện pháp bảo mật riêng cho dữ liệu nhạy cảm chưa?",
    "step": 3,
@@ -1398,7 +1385,7 @@
    "help":
    "Chỉ chọn Có khi đã làm đủ cả ba: giới hạn người xem, có quy trình xử lý và có biện pháp bảo mật.",
    "group": "P"},
-  {"when": 8,
+  {"when": 7,
    "title":
    "Đơn vị đã có cách tiếp nhận, người phụ trách và hướng dẫn để cá nhân thực hiện quyền xem, sửa hoặc xóa dữ liệu của họ chưa?",
    "step": 3,
@@ -1411,7 +1398,7 @@
    "help":
    "Ví dụ: khách hàng biết rõ email hoặc biểu mẫu để yêu cầu chỉnh sửa, xóa thông tin và có người trong đơn vị thực hiện được trên hệ thống cùng bản sao lưu.",
    "group": "P"},
-  {"when": 8,
+  {"when": 7,
    "title":
    "Trong hoạt động này có khâu thu thập dữ liệu cá nhân do đơn vị quyết định không?",
    "step": 3,
@@ -1424,7 +1411,7 @@
    "help":
    "Tính cả phiếu đăng ký giấy, biểu mẫu website, tin nhắn khách gửi, hoặc việc thuê bên khác và gắn nút đăng nhập bên thứ ba.",
    "group": "P"},
-  {"when": 10,
+  {"when": 9,
    "title": "Trước khi thu thập dữ liệu cá nhân, đơn vị dựa trên căn cứ nào?",
    "step": 3,
    "scopeLabel": "Hoạt động đang xét",
@@ -1439,7 +1426,7 @@
    "help":
    "Nếu mỗi mục đích có căn cứ khác nhau thì xét riêng từng lượt. Việc có điều khoản sử dụng chung trên website chưa tự chứng minh thuộc diện miễn xin đồng ý.",
    "group": "P"},
-  {"when": 12,
+  {"when": 11,
    "title":
    "Người dùng có được thông báo rõ loại dữ liệu, mục đích, đơn vị xử lý, quyền nghĩa vụ và tự chọn đồng ý riêng cho từng mục đích không?",
    "step": 3,
@@ -1452,7 +1439,7 @@
    "help":
    "Chọn Không nếu biểu mẫu có ô đồng ý đánh dấu sẵn, gộp đồng ý nhận quảng cáo vào nút Tiếp tục, ép đồng ý mục đích khác hoặc coi sự im lặng là đồng ý.",
    "group": "P"},
-  {"when": 12,
+  {"when": 11,
    "title":
    "Đơn vị có lưu bằng chứng kiểm chứng được ai đã đồng ý, vào lúc nào và đồng ý nội dung gì không?",
    "step": 3,
@@ -1465,7 +1452,7 @@
    "help":
    "Ví dụ: phiếu có chữ ký, email xác nhận hoặc bản ghi hệ thống lưu mã người dùng, ngày giờ, phiên bản chính sách và thao tác xác nhận.",
    "group": "P"},
-  {"when": 13,
+  {"when": 12,
    "title":
    "Khi xin đồng ý, đơn vị có thông báo rõ đây là dữ liệu cá nhân nhạy cảm không?",
    "step": 3,
@@ -1478,7 +1465,7 @@
    "help":
    "Chọn Có nếu thông báo trước khi khách đồng ý nêu rõ dữ liệu thuộc nhóm nhạy cảm. Nếu chưa kiểm tra lại biểu mẫu, chọn Chưa rõ.",
    "group": "P"},
-  {"when": 15,
+  {"when": 14,
    "title":
    "Đơn vị đã ký thỏa thuận xử lý với bên giao dữ liệu trước khi nhận và chỉ xử lý trong phạm vi đó chưa?",
    "step": 3,
@@ -1491,7 +1478,7 @@
    "help":
    "Nếu đã nhận dữ liệu trước khi có thỏa thuận thì chọn Không, kể cả khi hiện giờ đã ký bổ sung.",
    "group": "P"},
-  {"when": 6,
+  {"when": 5,
    "title":
    "Hoạt động này có chuyển giao dữ liệu cá nhân nhạy cảm cho bên khác theo Điều 7 NĐ 356 không?",
    "step": 3,
@@ -1505,7 +1492,7 @@
    "help":
    "Tính cả việc chuyển giao trong nước (ngoại trừ trường hợp cung cấp theo từng yêu cầu riêng của chính chủ thể dữ liệu tại khoản 6 Điều 7 NĐ 356). Nếu mới biết có dùng đám mây mà chưa rõ có phải chuyển giao không, chọn Cần rà phạm vi áp dụng.",
    "group": "P"},
-  {"when": 17,
+  {"when": 16,
    "title":
    "Khi chuyển giao dữ liệu nhạy cảm, đơn vị đã áp dụng đủ bảo mật thiết bị lưu và truyền, mã hóa, ẩn danh và biện pháp bảo mật khác chưa?",
    "step": 3,
@@ -1518,7 +1505,7 @@
    "help":
    "Chỉ chọn Có khi đã áp dụng đủ các nhóm biện pháp. Biết chắc còn thiếu một nhóm chọn Không; chưa kiểm tra chọn Chưa rõ.",
    "group": "P"},
-  {"when": 19,
+  {"when": 18,
    "title": "Doanh nghiệp thuộc nhóm quy mô nào theo hồ sơ pháp lý hiện tại?",
    "step": 4,
    "scopeLabel": "Toàn đơn vị",
@@ -1534,7 +1521,7 @@
    "help":
    "Các câu từ E01 đến E05 tính trên toàn doanh nghiệp. Không tự đoán theo số nhân viên hay tuổi công ty; đối chiếu hồ sơ xác định doanh nghiệp siêu nhỏ, nhỏ hoặc khởi nghiệp. Nếu chưa kiểm tra, chọn Chưa rõ.",
    "group": "E"},
-  {"when": 4,
+  {"when": 3,
    "title":
    "Đơn vị có kinh doanh dịch vụ xử lý dữ liệu cá nhân thuộc danh mục tại Điều 21 NĐ 356 không?",
    "step": 4,
@@ -1547,10 +1534,11 @@
    "help":
    "Xét dịch vụ đơn vị bán ra cho khách hàng (ví dụ cung cấp phần mềm tự động xử lý dữ liệu thay khách), không tính việc đơn vị tự mua phần mềm về dùng nội bộ.",
    "group": "E"},
-  {"when": 24,
+  {"when": 23,
    "title":
    "Tính trên toàn doanh nghiệp hoặc hộ kinh doanh, đơn vị có trực tiếp xử lý dữ liệu cá nhân nhạy cảm không?",
    "step": 4,
+   "skipWhen": 28,
    "scopeLabel": "Toàn đơn vị",
    "options":
    [{"label": "Có", "code": "Y"},
@@ -1560,7 +1548,7 @@
    "help":
    "Tính cả các công việc khác ngoài lượt đang xét như hồ sơ sức khỏe nhân viên, bệnh án, thông tin tài chính hay công cụ theo dõi hành vi khách trên website. Nếu có, đơn vị không còn diện miễn trừ Điều 38.",
    "group": "E"},
-  {"when": 24,
+  {"when": 23,
    "title":
    "Cộng dồn từ khi hoạt động đến nay, đơn vị đã xử lý dữ liệu cá nhân của ít nhất 100.000 người khác nhau chưa?",
    "step": 4,
@@ -1573,7 +1561,7 @@
    "help":
    "Đếm số người khác nhau trên toàn đơn vị theo kết quả cộng dồn, không đếm số đơn hàng, số lượt truy cập hay chỉ khách hàng hiện tại.",
    "group": "E"},
-  {"when": 34,
+  {"when": 36,
    "title":
    "Trong thời gian được lựa chọn, doanh nghiệp nhỏ hoặc khởi nghiệp có chọn hưởng miễn trừ theo khoản 2 Điều 38 Luật 91 không?",
    "step": 4,
@@ -1586,7 +1574,7 @@
    "help":
    "Gồm miễn có điều kiện Điều 21, Điều 22 và khoản 2 Điều 33 Luật 91 trong thời hạn luật định. Nếu đơn vị chưa chốt lựa chọn này, chọn Chưa rõ.",
    "group": "E"},
-  {"when": 45,
+  {"when": 47,
    "title":
    "Tình trạng hồ sơ đánh giá tác động xử lý dữ liệu cá nhân của đơn vị hiện ra sao?",
    "step": 4,
@@ -1603,7 +1591,7 @@
    "help":
    "Xét hồ sơ có bao phủ hoạt động đang kiểm tra hay không. Nếu đang chuẩn bị ra mắt và chưa làm hồ sơ, chọn Chưa hoàn tất để nhận danh sách cần chuẩn bị sẵn trước ngày chạy. Đã gửi hồ sơ và được thẩm định đạt là hai bước khác nhau.",
    "group": "E"},
-  {"when": 47,
+  {"when": 49,
    "title":
    "Đơn vị của tôi đã bố trí người hoặc bộ phận phụ trách bảo vệ dữ liệu cá nhân (hoặc thuê đơn vị dịch vụ đủ điều kiện) chưa?",
    "step": 4,
@@ -1616,7 +1604,7 @@
    "help":
    "Đối chiếu văn bản phân công, năng lực nhân sự phụ trách hoặc hợp đồng thuê đơn vị bảo vệ dữ liệu cá nhân.",
    "group": "E"},
-  {"when": 4,
+  {"when": 3,
    "title":
    "Đơn vị của tôi có dùng dịch vụ đám mây (cloud) để lưu hoặc xử lý dữ liệu cá nhân trong hoạt động này không?",
    "step": 5,
@@ -1629,7 +1617,7 @@
    "help":
    "Tính cả Google Drive, OneDrive, phần mềm bán hàng/CRM trực tuyến, dịch vụ gửi email, nền tảng BaaS/cloud, cơ sở dữ liệu đám mây và bản sao lưu trực tuyến.",
    "group": "C"},
-  {"when": 49,
+  {"when": 51,
    "title":
    "Dữ liệu cá nhân trên đám mây (kể cả bản sao lưu) có được mã hóa khi lưu trữ không?",
    "step": 5,
@@ -1642,7 +1630,7 @@
    "help":
    "Kiểm tra cả cơ sở dữ liệu chính, kho tệp đính kèm và các bản sao lưu hoặc tệp xuất ra.",
    "group": "C"},
-  {"when": 49,
+  {"when": 51,
    "title":
    "Dữ liệu cá nhân có được mã hóa khi truyền qua các kết nối dịch vụ đám mây không?",
    "step": 5,
@@ -1655,7 +1643,7 @@
    "help":
    "Kiểm tra kết nối HTTPS/TLS ở mọi chặng giữa trình duyệt, ứng dụng, cơ sở dữ liệu và các dịch vụ tích hợp.",
    "group": "C"},
-  {"when": 49,
+  {"when": 51,
    "title":
    "Đơn vị đã phân quyền chặt chẽ và kiểm soát truy cập trái phép vào dữ liệu trên đám mây chưa?",
    "step": 5,
@@ -1668,7 +1656,7 @@
    "help":
    "Kiểm tra chỉ người có nhiệm vụ mới mở được dữ liệu, thu hồi tài khoản khi nhân viên nghỉ việc và không để thư mục tệp mở công khai. Với nhóm làm phần mềm/BaaS, rà thêm quyền theo hàng (RLS/security rules) và khóa truy cập phía trình duyệt.",
    "group": "C"},
-  {"when": 49,
+  {"when": 51,
    "title":
    "Đơn vị có phải bên đứng tên ký hợp đồng (hoặc chấp nhận điều khoản dịch vụ) với nhà cung cấp đám mây không?",
    "step": 5,
@@ -1681,7 +1669,7 @@
    "help":
    "Tính cả hợp đồng giấy lẫn điều khoản điện tử (ToS/DPA) khi mở tài khoản phần mềm hay đám mây cho đơn vị. Nếu dùng qua trung gian mà chưa rõ ai đứng tên, chọn Chưa rõ.",
    "group": "C"},
-  {"when": 51,
+  {"when": 53,
    "title":
    "Hợp đồng với nhà cung cấp đám mây có ghi rõ luồng dữ liệu, vai trò trách nhiệm và yêu cầu bảo mật không?",
    "step": 5,
@@ -1694,7 +1682,7 @@
    "help":
    "Kiểm tra cả bản hợp đồng chính và phụ lục xử lý dữ liệu (DPA) đi kèm.",
    "group": "C"},
-  {"when": 51,
+  {"when": 53,
    "title":
    "Hợp đồng đám mây có nêu rõ việc chấp hành pháp luật Việt Nam về bảo vệ dữ liệu cá nhân không?",
    "step": 5,
@@ -1707,7 +1695,7 @@
    "help":
    "Điều khoản mẫu chung của dịch vụ đám mây nước ngoài hoặc tên quốc gia đặt máy chủ chưa tự trả lời câu này. Nếu hợp đồng không nêu, chọn Không; chưa chắc cách hiểu chọn Chưa rõ.",
    "group": "C"},
-  {"when": 51,
+  {"when": 53,
    "title":
    "Đơn vị đã cung cấp thông tin về người hoặc bộ phận bảo vệ dữ liệu cá nhân liên quan đến hợp đồng đám mây chưa?",
    "step": 5,
@@ -1720,7 +1708,7 @@
    "help":
    "Kiểm tra hợp đồng, phụ lục, mục đầu mối liên hệ trong trang quản trị tài khoản hoặc email trao đổi có thể đối chiếu.",
    "group": "C"},
-  {"when": 51,
+  {"when": 53,
    "title":
    "Tình trạng thực hiện thủ tục hành chính về bảo vệ dữ liệu cá nhân gắn với hợp đồng đám mây này ra sao?",
    "step": 5,
@@ -1748,7 +1736,7 @@
    "help":
    "Chọn Có nếu đơn vị dùng AI tóm tắt hồ sơ, trả lời khách, chấm điểm, chạy API AI trên dữ liệu thật hoặc dán dữ liệu khách thật vào AI. Chỉ dùng AI để viết mã nguồn hoặc thử nghiệm bằng dữ liệu giả thì chọn Không.",
    "group": "A"},
-  {"when": 53,
+  {"when": 55,
    "title":
    "Đơn vị đã đánh giá rủi ro khi dùng AI xử lý dữ liệu cá nhân để chọn biện pháp bảo vệ chưa?",
    "step": 5,
@@ -1761,7 +1749,7 @@
    "help":
    "Xét rủi ro lộ lọt hoặc ảnh hưởng trực tiếp tới cá nhân. Việc phân loại rủi ro cả hệ thống AI theo Luật Trí tuệ nhân tạo là bước riêng bên dưới.",
    "group": "A"},
-  {"when": 54,
+  {"when": 56,
    "title": "AI có tự động xử lý dữ liệu cá nhân trong hoạt động này không?",
    "step": 5,
    "scopeLabel": "Hoạt động đang xét",
@@ -1773,7 +1761,7 @@
    "help":
    "Ví dụ: tự động phân tích tin nhắn, chấm điểm hồ sơ, xếp hạng khách hàng hoặc tạo hồ sơ cá nhân hóa.",
    "group": "A"},
-  {"when": 56,
+  {"when": 58,
    "title":
    "Đơn vị đã thông báo việc AI xử lý tự động, giải thích nguyên tắc ảnh hưởng và cho phép cá nhân từ chối tham gia chưa?",
    "step": 5,
@@ -1786,7 +1774,7 @@
    "help":
    "Chỉ chọn Có khi đáp ứng đủ cả ba yếu tố: thông báo, giải thích ảnh hưởng và có lựa chọn không tham gia.",
    "group": "A"},
-  {"when": 58,
+  {"when": 60,
    "title":
    "Đơn vị đã xác định kỳ đánh giá tuân thủ bảo vệ dữ liệu cá nhân hằng năm cho hoạt động dùng AI này chưa?",
    "step": 5,
@@ -1800,7 +1788,7 @@
    "help":
    "Câu này chỉ hiện khi hoạt động đã chạy trên dữ liệu thật. Đối chiếu mốc bắt đầu hoạt động AI để biết đã đến hạn kỳ đánh giá 01 năm chưa; nếu thiếu thông tin chọn Chưa rõ.",
    "group": "A"},
-  {"when": 60,
+  {"when": 62,
    "title":
    "Đơn vị đã hoàn thành đánh giá tuân thủ hằng năm cho kỳ cần kiểm tra này chưa?",
    "step": 5,
@@ -1813,7 +1801,7 @@
    "help":
    "Mới đặt lịch hoặc giao người làm thì chưa tính là hoàn thành. Bước đánh giá rủi ro ở A02 cũng không thay thế kỳ đánh giá tuân thủ hằng năm này.",
    "group": "A"},
-  {"when": 52,
+  {"when": 54,
    "title": "Đơn vị giữ vai trò nào đối với hệ thống AI này?",
    "step": 5,
    "scopeLabel": "Hệ thống AI đang xét",
@@ -1832,7 +1820,7 @@
    "help":
    "Đối chiếu Điều 3 Luật Trí tuệ nhân tạo 134. Đóng gói sản phẩm AI mang tên thương hiệu của mình (dù gọi API bên thứ ba) vẫn là bên cung cấp; đưa hệ thống AI vào kinh doanh hoặc phục vụ công việc chuyên môn là bên triển khai.",
    "group": "A"},
-  {"when": 65,
+  {"when": 67,
    "title": "Hệ thống AI này bắt đầu đưa vào hoạt động từ thời điểm nào?",
    "step": 5,
    "scopeLabel": "Hệ thống AI đang xét",
@@ -1846,7 +1834,7 @@
    "help":
    "Tính theo mốc của chính hệ thống AI đang xét. Nếu mới nâng cấp lớn mà chưa rõ mốc phiên bản, chọn Chưa rõ.",
    "group": "A"},
-  {"when": 62,
+  {"when": 64,
    "title":
    "Bên cung cấp đã tự phân loại mức độ rủi ro của hệ thống AI trước khi đưa vào sử dụng chưa?",
    "step": 5,
@@ -1859,7 +1847,7 @@
    "help":
    "Kiểm tra tài liệu phân loại rủi ro và mốc đưa hệ thống vào sử dụng.",
    "group": "A"},
-  {"when": 67,
+  {"when": 69,
    "title": "Mức độ rủi ro do bên cung cấp tự phân loại cho hệ thống AI là gì?",
    "step": 5,
    "scopeLabel": "Hệ thống AI đang xét",
@@ -1872,7 +1860,7 @@
    "help":
    "Đây là mức đơn vị tự khai sau khi đối chiếu Điều 9 và Điều 12 NĐ 142; công cụ không tự chấm mức rủi ro thay.",
    "group": "A"},
-  {"when": 65,
+  {"when": 67,
    "title":
    "Khi đối chiếu Phụ lục Quyết định 33/2026/QĐ-TTg, hệ thống AI có khớp mô tả nào không?",
    "step": 5,
@@ -1887,7 +1875,7 @@
    "help":
    "Đối chiếu trực tiếp mục đích và cách hoạt động thực tế của hệ thống AI với danh mục chính thức, không đoán theo tên gọi.",
    "group": "A"},
-  {"when": 69,
+  {"when": 71,
    "title":
    "Bên cung cấp đã thông báo kết quả phân loại rủi ro tới Bộ Khoa học và Công nghệ trước khi đưa vào sử dụng chưa?",
    "step": 5,
@@ -1900,7 +1888,7 @@
    "help":
    "Kiểm tra xác nhận tiếp nhận từ kênh chính thức tại thời điểm thực hiện.",
    "group": "A"},
-  {"when": 64,
+  {"when": 66,
    "title":
    "Việc chỉnh sửa hoặc tích hợp thêm của đơn vị triển khai có làm phát sinh rủi ro mới hoặc cao hơn công bố ban đầu không?",
    "step": 5,
@@ -1913,7 +1901,7 @@
    "help":
    "Tính cả trường hợp thay đổi mục đích sử dụng hoặc mở rộng tính năng chính của hệ thống AI.",
    "group": "A"},
-  {"when": 71,
+  {"when": 73,
    "title":
    "Đơn vị đã phối hợp với bên cung cấp để rà soát và phân loại lại rủi ro chưa?",
    "step": 5,
@@ -1926,7 +1914,7 @@
    "help":
    "Kiểm tra tài liệu trao đổi và kết quả phân loại trước, sau khi thay đổi.",
    "group": "A"},
-  {"when": 4,
+  {"when": 3,
    "title": "Dữ liệu cá nhân của hoạt động này được lưu trữ ở đâu?",
    "step": 6,
    "scopeLabel": "Hoạt động đang xét",
@@ -1936,6 +1924,7 @@
      "code": "ABROAD"},
     {"label":
      "Đưa dữ liệu tại Việt Nam lên dịch vụ đám mây của nhà cung cấp nước ngoài (kể cả khi vùng lưu đặt tại Việt Nam)",
+     "disallowWhen": 119,
      "code": "FZONE"},
     {"label":
      "Chỉ lưu hoàn toàn trong nước, đã loại trừ cả hai trường hợp trên",
@@ -1945,7 +1934,7 @@
    "help":
    "Kiểm tra nơi đặt máy chủ thực tế của phần mềm, cơ sở dữ liệu, bản sao lưu và nhà cung cấp đám mây. Nếu chỉ biết tên phần mềm mà chưa biết máy chủ đặt ở nước nào, chọn Chưa rõ.",
    "group": "X"},
-  {"when": 4,
+  {"when": 3,
    "title":
    "Từ Việt Nam, đơn vị có chuyển dữ liệu cá nhân cho tổ chức hoặc cá nhân ở nước ngoài không?",
    "step": 6,
@@ -1958,7 +1947,7 @@
    "help":
    "Kiểm tra đối tác nước ngoài, dịch vụ gửi email xác thực, đội hỗ trợ kỹ thuật, công cụ đo lường hoặc nhà thầu phụ ở nước ngoài.",
    "group": "X"},
-  {"when": 4,
+  {"when": 3,
    "title":
    "Dữ liệu cá nhân thu thập tại Việt Nam có được đưa lên nền tảng đặt ở nước ngoài để xử lý không?",
    "step": 6,
@@ -1971,7 +1960,21 @@
    "help":
    "Ví dụ: gọi công cụ AI, phần mềm phân tích hoặc dịch vụ xử lý có máy chủ đặt ngoài Việt Nam, kể cả khi nhà cung cấp nói không lưu dữ liệu lâu dài.",
    "group": "X"},
-  {"when": 79,
+  {"when": 74,
+   "title":
+   "Nhóm dữ liệu này có được lưu trữ ngoài Việt Nam, chuyển cho bên ở nước ngoài hoặc xử lý trên nền tảng nước ngoài không?",
+   "step": 6,
+   "skipWhen": 118,
+   "scopeLabel": "Hoạt động đang xét",
+   "options":
+   [{"label": "Có", "code": "Y"},
+    {"label": "Không", "code": "N"},
+    {"label": "Chưa rõ", "code": "U"}],
+   "id": "D06",
+   "help":
+   "Chọn Có nếu nhóm dữ liệu quan trọng/cốt lõi này được lưu ngoài Việt Nam, xử lý trên nền tảng nước ngoài hoặc chuyển cho tổ chức, cá nhân nước ngoài (kể cả bên nhận nước ngoài đang đặt tại Việt Nam theo Điều 23 Luật Dữ liệu). Nếu chưa đủ thông tin để loại trừ, chọn Chưa rõ.",
+   "group": "D"},
+  {"when": 84,
    "title":
    "Toàn bộ việc chuyển dữ liệu này có chỉ để lưu trên đám mây hồ sơ người lao động của chính tổ chức không?",
    "step": 6,
@@ -1984,7 +1987,7 @@
    "help":
    "Ngoại lệ điểm b khoản 6 Điều 20 Luật 91 chỉ áp dụng cho cơ quan, tổ chức. Chỉ chọn Có nếu toàn bộ luồng chỉ lưu dữ liệu nhân viên có quan hệ lao động, tách riêng khách hàng, ứng viên, nhật ký hay xử lý bằng AI.",
    "group": "X"},
-  {"when": 84,
+  {"when": 90,
    "title":
    "Hoạt động chuyển dữ liệu ra nước ngoài này có dấu hiệu thuộc trường hợp miễn trừ khác không?",
    "step": 6,
@@ -1997,7 +2000,7 @@
    "help":
    "Đối chiếu khoản 6 Điều 20 Luật 91 và khoản 3 Điều 17 NĐ 356 (như cá nhân tự chuyển, công khai theo luật, tình huống khẩn cấp, nhân sự xuyên biên giới theo quy định). Nếu nghi ngờ thuộc diện ngoại lệ, chọn Có để chuyển sang mục xem xét riêng.",
    "group": "X"},
-  {"when": 87,
+  {"when": 93,
    "title":
    "Tình trạng hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới của đơn vị hiện ra sao?",
    "step": 6,
@@ -2014,7 +2017,7 @@
    "help":
    "Hồ sơ này áp dụng cho cả doanh nghiệp, hộ kinh doanh lẫn cá nhân và tách riêng với hồ sơ xử lý ở Bước 4. Nếu đang chuẩn bị ra mắt và chưa lập, chọn Chưa hoàn tất để nhận hướng dẫn chuẩn bị trước ngày chạy.",
    "group": "X"},
-  {"when": 92,
+  {"when": 98,
    "title":
    "Nội dung trong các hồ sơ đã gửi có thay đổi hoặc phát sinh sự kiện phải cập nhật không?",
    "step": 6,
@@ -2040,7 +2043,7 @@
    "help":
    "Tính cả website bán hàng, ứng dụng di động, phần mềm trực tuyến đang hoạt động hoặc đang chuẩn bị ra mắt cho người dùng tại Việt Nam. Chỉ mua phần mềm về dùng nội bộ chọn Không.",
    "group": "N"},
-  {"when": 94,
+  {"when": 100,
    "title":
    "Đơn vị của tôi đã có phương án ứng cứu khẩn cấp khi dịch vụ gặp sự cố an ninh mạng chưa?",
    "step": 7,
@@ -2053,7 +2056,7 @@
    "help":
    "Kiểm tra phương án xử lý thực tế, người phụ trách và kênh liên hệ báo cáo sự cố.",
    "group": "N"},
-  {"when": 94,
+  {"when": 100,
    "title":
    "Đơn vị đã cảnh báo người dùng về rủi ro và hướng dẫn cách phòng ngừa an toàn khi dùng dịch vụ chưa?",
    "step": 7,
@@ -2066,7 +2069,7 @@
    "help":
    "Kiểm tra xem đơn vị có thông báo nhắc khách đề phòng lừa đảo, bảo vệ mật khẩu và cảnh báo rủi ro an ninh mạng hay không.",
    "group": "N"},
-  {"when": 94,
+  {"when": 100,
    "title":
    "Dịch vụ đang xử lý nhóm thông tin nào của người dùng tại Việt Nam theo khoản 1 Điều 19 NĐ 333?",
    "step": 7,
@@ -2083,7 +2086,7 @@
    "help":
    "Đối chiếu danh mục thông tin người dùng như tên tài khoản, thời gian sử dụng, thẻ thanh toán, email, địa chỉ IP đăng nhập gần nhất, số điện thoại đăng ký trên toàn dịch vụ.",
    "group": "N"},
-  {"when": 96,
+  {"when": 102,
    "title":
    "Các dữ liệu thuộc danh mục nêu trên có được lưu trữ tại Việt Nam và truy xuất kịp thời khi cần không?",
    "step": 7,
@@ -2096,7 +2099,7 @@
    "help":
    "Kiểm tra trực tiếp vị trí máy chủ lưu trữ và khả năng xuất dữ liệu, không đoán theo trụ sở nhà cung cấp.",
    "group": "N"},
-  {"when": 98,
+  {"when": 104,
    "title":
    "Đơn vị đã phối hợp với lực lượng chuyên trách Bộ Công an để xác nhận các loại dữ liệu thực tế đang xử lý chưa?",
    "step": 7,
@@ -2108,7 +2111,7 @@
    "id": "N06",
    "help": "Không cần tự thu thập thêm dữ liệu mới chỉ để khớp đủ danh mục.",
    "group": "N"},
-  {"when": 94,
+  {"when": 100,
    "title":
    "Đơn vị đã cài đặt lưu ít nhất 12 tháng cho nhật ký hệ thống phục vụ xác minh, điều tra an ninh mạng chưa?",
    "step": 7,
@@ -2121,7 +2124,7 @@
    "help":
    "Chỉ áp dụng cho loại nhật ký phục vụ điều tra vi phạm an ninh mạng theo điểm b khoản 2 Điều 25 Luật An ninh mạng, không áp chung cho mọi nhật ký kỹ thuật.",
    "group": "N"},
-  {"when": 101,
+  {"when": 107,
    "title":
    "Đơn vị đã kiểm tra lịch sử lưu trữ thực tế của loại nhật ký này chưa?",
    "step": 7,
@@ -2149,7 +2152,7 @@
    "help":
    "Nếu toàn bộ website hay ứng dụng chỉ chạy trên máy chủ đám mây đặt ở nước ngoài (không đặt máy chủ hay hệ thống riêng tại Việt Nam), chọn Không. Nếu chưa rõ vị trí máy chủ, chọn Chưa rõ.",
    "group": "H"},
-  {"when": 103,
+  {"when": 109,
    "title":
    "Doanh nghiệp giữ vai trò gì đối với hệ thống thông tin đặt tại Việt Nam này?",
    "step": 7,
@@ -2164,7 +2167,7 @@
    "help":
    "Đối chiếu quyết định đầu tư, quyền quản lý và thỏa thuận vận hành. Chủ quản hệ thống khác với chủ quản dữ liệu ở Bước 2.",
    "group": "H"},
-  {"when": 105,
+  {"when": 111,
    "title":
    "Đơn vị của tôi đã bố trí người hoặc bộ phận phụ trách an ninh mạng phù hợp với cấp độ hệ thống chưa?",
    "step": 7,
@@ -2177,7 +2180,7 @@
    "help":
    "Kiểm tra phân công nhân sự phụ trách. Nếu chưa xác định cấp độ hệ thống để đối chiếu, chọn Chưa rõ.",
    "group": "H"},
-  {"when": 107,
+  {"when": 113,
    "title":
    "Việc xác định cấp độ an toàn cho hệ thống đang vận hành thuộc trường hợp nào?",
    "step": 7,
@@ -2194,7 +2197,7 @@
    "help":
    "Xem xét lịch sử đầu tư, thời điểm phê duyệt cấp độ cũ (nếu có) và thay đổi lớn của hệ thống.",
    "group": "H"},
-  {"when": 109,
+  {"when": 115,
    "title":
    "Đơn vị đã lập hồ sơ đề xuất cấp độ an toàn cho hệ thống đang vận hành chưa?",
    "step": 7,
@@ -2217,182 +2220,178 @@
    "op": "read",
    "byCode":
    {"U": "U", "OWNER": "F", "NEITHER": "F", "MANAGER": "T", "BOTH": "T"}},
-  {"q": "D02",
-   "op": "read",
-   "byCode":
-   {"UNSET": "F", "U": "U", "OTHER": "F", "IMPORTANT": "T", "CORE": "T"}},
   {"q": "P01", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
   {"q": "P03", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 5, "op": "and", "left": 4},
+  {"right": 4, "op": "and", "left": 3},
   {"q": "P02",
    "op": "read",
    "byCode": {"U": "U", "THIRD": "F", "PROC": "F", "CTRL": "T", "BOTH": "T"}},
-  {"right": 7, "op": "and", "left": 4},
+  {"right": 6, "op": "and", "left": 3},
   {"q": "P07", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 9, "op": "and", "left": 8},
+  {"right": 8, "op": "and", "left": 7},
   {"q": "P08",
    "op": "read",
    "byCode": {"U": "U", "OTHER": "F", "NONE": "F", "CONSENT": "T"}},
-  {"right": 11, "op": "and", "left": 10},
-  {"right": 6, "op": "and", "left": 12},
+  {"right": 10, "op": "and", "left": 9},
+  {"right": 5, "op": "and", "left": 11},
   {"q": "P02",
    "op": "read",
    "byCode": {"U": "U", "THIRD": "F", "PROC": "T", "CTRL": "F", "BOTH": "F"}},
-  {"right": 14, "op": "and", "left": 4},
+  {"right": 13, "op": "and", "left": 3},
   {"q": "P13",
    "op": "read",
    "byCode": {"Y": "T", "U": "U", "N": "F", "CHECK": "F"}},
-  {"right": 16, "op": "and", "left": 6},
+  {"right": 15, "op": "and", "left": 5},
   {"q": "S03",
    "op": "read",
    "byCode": {"U": "U", "ORG": "T", "INDIV": "F", "HOUSEHOLD": "F"}},
-  {"right": 18, "op": "and", "left": 4},
+  {"right": 17, "op": "and", "left": 3},
   {"q": "E01",
    "op": "read",
    "byCode": {"U": "U", "SMALL": "T", "OTHER": "F", "MICRO": "T"}},
-  {"right": 20, "op": "and", "left": 18},
+  {"right": 19, "op": "and", "left": 17},
   {"q": "S03",
    "op": "read",
    "byCode": {"U": "U", "ORG": "F", "INDIV": "F", "HOUSEHOLD": "T"}},
-  {"right": 22, "op": "or", "left": 21},
-  {"right": 23, "op": "and", "left": 4},
+  {"right": 21, "op": "or", "left": 20},
+  {"right": 22, "op": "and", "left": 3},
   {"q": "E01",
    "op": "read",
    "byCode": {"U": "U", "SMALL": "T", "OTHER": "F", "MICRO": "F"}},
-  {"right": 25, "op": "and", "left": 19},
+  {"right": 24, "op": "and", "left": 18},
   {"q": "E02", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
+  {"q": "P02",
+   "op": "read",
+   "byCode": {"U": "U", "THIRD": "F", "PROC": "T", "CTRL": "F", "BOTH": "T"}},
+  {"right": 27, "op": "and", "left": 5},
+  {"right": 28, "op": "or", "left": 26},
   {"q": "E03", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 28, "op": "or", "left": 27},
-  {"q": "E04", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
   {"right": 30, "op": "or", "left": 29},
-  {"op": "not", "arg": 31},
-  {"right": 32, "op": "and", "left": 23},
-  {"right": 33, "op": "and", "left": 26},
+  {"q": "E04", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
+  {"right": 32, "op": "or", "left": 31},
+  {"op": "not", "arg": 33},
+  {"right": 34, "op": "and", "left": 22},
+  {"right": 35, "op": "and", "left": 25},
   {"q": "S03",
    "op": "read",
    "byCode": {"U": "U", "ORG": "F", "INDIV": "T", "HOUSEHOLD": "F"}},
-  {"op": "not", "arg": 35},
-  {"right": 36, "op": "and", "left": 8},
+  {"op": "not", "arg": 37},
+  {"right": 38, "op": "and", "left": 7},
   {"q": "E01",
    "op": "read",
    "byCode": {"U": "U", "SMALL": "F", "OTHER": "F", "MICRO": "T"}},
-  {"right": 38, "op": "and", "left": 18},
-  {"right": 39, "op": "or", "left": 22},
+  {"right": 40, "op": "and", "left": 17},
+  {"right": 41, "op": "or", "left": 21},
   {"q": "E05", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 41, "op": "or", "left": 40},
-  {"right": 42, "op": "and", "left": 33},
-  {"op": "not", "arg": 43},
-  {"right": 44, "op": "and", "left": 37},
-  {"right": 36, "op": "and", "left": 4},
-  {"right": 44, "op": "and", "left": 46},
+  {"right": 43, "op": "or", "left": 42},
+  {"right": 44, "op": "and", "left": 35},
+  {"op": "not", "arg": 45},
+  {"right": 46, "op": "and", "left": 39},
+  {"right": 38, "op": "and", "left": 3},
+  {"right": 46, "op": "and", "left": 48},
   {"q": "C01", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 48, "op": "and", "left": 4},
+  {"right": 50, "op": "and", "left": 3},
   {"q": "C05", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 50, "op": "and", "left": 49},
+  {"right": 52, "op": "and", "left": 51},
   {"q": "A01", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 52, "op": "and", "left": 4},
-  {"right": 8, "op": "and", "left": 53},
+  {"right": 54, "op": "and", "left": 3},
+  {"right": 7, "op": "and", "left": 55},
   {"q": "A03", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 55, "op": "and", "left": 54},
+  {"right": 57, "op": "and", "left": 56},
   {"q": "S04",
    "op": "read",
    "byCode": {"U": "U", "PRE_BETA": "F", "LIVE": "T"}},
-  {"right": 57, "op": "and", "left": 53},
+  {"right": 59, "op": "and", "left": 55},
   {"q": "A13",
    "op": "read",
    "byCode": {"U": "U", "FIRST": "F", "DUE": "T", "CHECK": "F"}},
-  {"right": 59, "op": "and", "left": 58},
+  {"right": 61, "op": "and", "left": 60},
   {"q": "A05",
    "op": "read",
    "byCode":
    {"VENDOR": "T", "USER": "F", "U": "U", "DEPLOY": "F", "BOTH": "T"}},
-  {"right": 61, "op": "and", "left": 52},
+  {"right": 63, "op": "and", "left": 54},
   {"q": "A05",
    "op": "read",
    "byCode":
    {"VENDOR": "F", "USER": "F", "U": "U", "DEPLOY": "T", "BOTH": "T"}},
-  {"right": 63, "op": "and", "left": 52},
-  {"right": 64, "op": "or", "left": 62},
+  {"right": 65, "op": "and", "left": 54},
+  {"right": 66, "op": "or", "left": 64},
   {"q": "A07", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 66, "op": "and", "left": 62},
+  {"right": 68, "op": "and", "left": 64},
   {"q": "A08",
    "op": "read",
    "byCode": {"U": "U", "MED": "T", "LOW": "F", "HIGH": "T"}},
-  {"right": 68, "op": "and", "left": 67},
+  {"right": 70, "op": "and", "left": 69},
   {"q": "A11", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 70, "op": "and", "left": 64},
+  {"right": 72, "op": "and", "left": 66},
+  {"q": "D02",
+   "op": "read",
+   "byCode":
+   {"UNSET": "F", "U": "U", "OTHER": "F", "IMPORTANT": "T", "CORE": "T"}},
   {"q": "X01",
    "op": "read",
    "byCode": {"U": "U", "NO": "F", "FZONE": "T", "ABROAD": "T"}},
   {"q": "X02", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 73, "op": "or", "left": 72},
+  {"right": 76, "op": "or", "left": 75},
   {"q": "X03", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 75, "op": "or", "left": 74},
-  {"right": 76, "op": "and", "left": 4},
-  {"right": 49, "op": "and", "left": 77},
-  {"right": 18, "op": "and", "left": 78},
-  {"right": 18, "op": "and", "left": 49},
+  {"right": 78, "op": "or", "left": 77},
+  {"right": 79, "op": "and", "left": 3},
+  {"right": 51, "op": "and", "left": 80},
+  {"right": 17, "op": "and", "left": 81},
+  {"q": "A01", "op": "read", "byCode": {"Y": "F", "U": "U", "N": "T"}},
+  {"right": 83, "op": "and", "left": 82},
+  {"right": 17, "op": "and", "left": 51},
+  {"right": 83, "op": "and", "left": 85},
   {"q": "X04", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 81, "op": "and", "left": 80},
-  {"op": "not", "arg": 82},
-  {"right": 83, "op": "and", "left": 77},
+  {"right": 87, "op": "and", "left": 86},
+  {"op": "not", "arg": 88},
+  {"right": 89, "op": "and", "left": 80},
   {"q": "X05", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"op": "not", "arg": 85},
-  {"right": 86, "op": "and", "left": 84},
+  {"op": "not", "arg": 91},
+  {"right": 92, "op": "and", "left": 90},
   {"q": "E06",
    "op": "read",
    "byCode": {"U": "U", "SENT": "T", "OLD": "T", "MISSING": "F"}},
-  {"right": 88, "op": "and", "left": 45},
+  {"right": 94, "op": "and", "left": 47},
   {"q": "X06",
    "op": "read",
    "byCode": {"U": "U", "SENT": "T", "OLD": "T", "MISSING": "F"}},
-  {"right": 90, "op": "and", "left": 87},
-  {"right": 91, "op": "or", "left": 89},
+  {"right": 96, "op": "and", "left": 93},
+  {"right": 97, "op": "or", "left": 95},
   {"q": "N01", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 18, "op": "and", "left": 93},
+  {"right": 17, "op": "and", "left": 99},
   {"q": "N04",
    "op": "read",
    "byCode": {"U": "U", "REL": "F", "PART": "T", "NONE": "F", "ALL": "T"}},
-  {"right": 95, "op": "and", "left": 94},
+  {"right": 101, "op": "and", "left": 100},
   {"q": "N04",
    "op": "read",
    "byCode": {"U": "U", "REL": "F", "PART": "T", "NONE": "F", "ALL": "F"}},
-  {"right": 97, "op": "and", "left": 94},
+  {"right": 103, "op": "and", "left": 100},
   {"q": "N07", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 99, "op": "and", "left": 94},
-  {"right": 57, "op": "and", "left": 100},
+  {"right": 105, "op": "and", "left": 100},
+  {"right": 59, "op": "and", "left": 106},
   {"q": "H01", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 18, "op": "and", "left": 102},
+  {"right": 17, "op": "and", "left": 108},
   {"q": "H02",
    "op": "read",
    "byCode": {"U": "U", "OWNER": "T", "OTHER": "F", "OP": "F", "BOTH": "T"}},
-  {"right": 104, "op": "and", "left": 103},
+  {"right": 110, "op": "and", "left": 109},
   {"q": "H02",
    "op": "read",
    "byCode": {"U": "U", "OWNER": "F", "OTHER": "F", "OP": "T", "BOTH": "T"}},
-  {"right": 106, "op": "and", "left": 103},
+  {"right": 112, "op": "and", "left": 109},
   {"q": "H04",
    "op": "read",
    "byCode": {"U": "U", "SPECIAL": "F", "NORMAL": "T"}},
-  {"right": 108, "op": "and", "left": 107},
-  {"q": "P02",
-   "op": "read",
-   "byCode": {"U": "U", "THIRD": "F", "PROC": "T", "CTRL": "F", "BOTH": "T"}},
-  {"right": 110, "op": "and", "left": 5},
-  {"q": "E03", "op": "read", "byCode": {"Y": "F", "U": "U", "N": "T"}},
-  {"right": 112, "op": "and", "left": 111},
-  {"q": "D06", "op": "read", "byCode": {"Y": "F", "U": "U", "N": "T"}},
+  {"right": 114, "op": "and", "left": 113},
   {"q": "X01",
    "op": "read",
    "byCode": {"U": "U", "NO": "F", "FZONE": "F", "ABROAD": "T"}},
-  {"right": 75, "op": "or", "left": 115},
-  {"right": 116, "op": "and", "left": 114},
-  {"right": 52, "op": "and", "left": 81},
+  {"right": 78, "op": "or", "left": 116},
+  {"right": 117, "op": "and", "left": 3},
   {"q": "C01", "op": "read", "byCode": {"Y": "F", "U": "U", "N": "T"}},
-  {"q": "X01",
-   "op": "read",
-   "byCode": {"U": "U", "NO": "F", "FZONE": "T", "ABROAD": "F"}},
-  {"right": 120, "op": "and", "left": 119},
   {"q": "S02", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
   {"value": "F", "op": "const"},
   {"q": "D02",
@@ -2406,12 +2405,14 @@
    "op": "read",
    "byCode":
    {"UNSET": "T", "U": "U", "OTHER": "F", "IMPORTANT": "F", "CORE": "F"}},
-  {"right": 128, "op": "or", "left": 3},
+  {"right": 126, "op": "or", "left": 74},
   {"q": "D06", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 130, "op": "and", "left": 3},
+  {"right": 128, "op": "and", "left": 74},
   {"q": "P01", "op": "read", "byCode": {"Y": "F", "U": "U", "N": "T"}},
-  {"right": 132, "op": "and", "left": 131},
-  {"right": 4, "op": "and", "left": 131},
+  {"right": 130, "op": "and", "left": 129},
+  {"right": 3, "op": "and", "left": 74},
+  {"right": 128, "op": "or", "left": 117},
+  {"right": 133, "op": "and", "left": 132},
   {"q": "P04", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
   {"q": "P05", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
   {"q": "P06", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
@@ -2425,19 +2426,19 @@
   {"q": "P02",
    "op": "read",
    "byCode": {"U": "U", "THIRD": "T", "PROC": "F", "CTRL": "F", "BOTH": "F"}},
-  {"right": 143, "op": "and", "left": 4},
+  {"right": 143, "op": "and", "left": 3},
   {"q": "P13",
    "op": "read",
    "byCode": {"Y": "T", "U": "U", "N": "F", "CHECK": "T"}},
-  {"right": 145, "op": "and", "left": 6},
+  {"right": 145, "op": "and", "left": 5},
   {"q": "P13",
    "op": "read",
    "byCode": {"Y": "F", "U": "U", "N": "F", "CHECK": "T"}},
   {"q": "P14", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 27, "op": "and", "left": 4},
+  {"right": 26, "op": "and", "left": 3},
   {"q": "E07", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
   {"q": "X07", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 151, "op": "and", "left": 92},
+  {"right": 151, "op": "and", "left": 98},
   {"q": "C02", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
   {"q": "C03", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
   {"q": "C04", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
@@ -2460,23 +2461,23 @@
    "byCode": {"U": "U", "FIRST": "T", "DUE": "F", "CHECK": "T"}},
   {"right": 164, "op": "or", "left": 163},
   {"q": "A14", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 166, "op": "and", "left": 57},
+  {"right": 166, "op": "and", "left": 59},
   {"q": "A06",
    "op": "read",
    "byCode": {"U": "U", "OLD": "T", "NEW": "F", "MID": "F"}},
   {"q": "A09",
    "op": "read",
    "byCode": {"U": "U", "NO": "F", "MATCH": "T", "EXCLUSION": "T"}},
-  {"right": 169, "op": "and", "left": 65},
+  {"right": 169, "op": "and", "left": 67},
   {"right": 170, "op": "or", "left": 168},
-  {"right": 171, "op": "and", "left": 65},
+  {"right": 171, "op": "and", "left": 67},
   {"q": "A08",
    "op": "read",
    "byCode": {"U": "U", "MED": "F", "LOW": "F", "HIGH": "T"}},
   {"right": 173, "op": "or", "left": 172},
   {"q": "A10", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
   {"q": "A12", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
-  {"right": 173, "op": "and", "left": 67},
+  {"right": 173, "op": "and", "left": 69},
   {"right": 177, "op": "or", "left": 170},
   {"q": "N02", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
   {"q": "N03", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
@@ -2486,8 +2487,8 @@
    "op": "read",
    "byCode": {"Y": "F", "U": "U", "N": "F", "EARLY": "T"}},
   {"right": 183, "op": "or", "left": 163},
-  {"right": 184, "op": "and", "left": 99},
-  {"right": 57, "op": "and", "left": 99},
+  {"right": 184, "op": "and", "left": 105},
+  {"right": 59, "op": "and", "left": 105},
   {"q": "N08",
    "op": "read",
    "byCode": {"Y": "T", "U": "U", "N": "F", "EARLY": "F"}},
@@ -2495,11 +2496,11 @@
   {"q": "N04",
    "op": "read",
    "byCode": {"U": "U", "REL": "T", "PART": "F", "NONE": "T", "ALL": "F"}},
-  {"right": 189, "op": "and", "left": 94},
+  {"right": 189, "op": "and", "left": 100},
   {"q": "S03",
    "op": "read",
    "byCode": {"U": "U", "ORG": "F", "INDIV": "T", "HOUSEHOLD": "T"}},
-  {"right": 191, "op": "and", "left": 93},
+  {"right": 191, "op": "and", "left": 99},
   {"q": "H03", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
   {"q": "H05", "op": "read", "byCode": {"Y": "T", "U": "U", "N": "F"}},
   {"q": "H02",
@@ -2508,38 +2509,9 @@
   {"q": "H04",
    "op": "read",
    "byCode": {"U": "U", "SPECIAL": "T", "NORMAL": "F"}},
-  {"right": 196, "op": "and", "left": 107},
+  {"right": 196, "op": "and", "left": 113},
   {"right": 197, "op": "or", "left": 195},
-  {"right": 198, "op": "and", "left": 18},
+  {"right": 198, "op": "and", "left": 17},
   {"right": 199, "op": "or", "left": 191},
-  {"right": 200, "op": "and", "left": 102}],
- "conflicts":
- [{"when": 113,
-   "title":
-   "Mâu thuẫn khai báo dữ liệu cá nhân nhạy cảm giữa luồng và toàn đơn vị",
-   "questions": ["P02", "P03", "E03"],
-   "message":
-   "Luồng đang khai trực tiếp xử lý dữ liệu cá nhân nhạy cảm (P03=Có và P02 là trực tiếp xử lý) nhưng lại khai không trực tiếp xử lý dữ liệu nhạy cảm trên toàn doanh nghiệp hoặc hộ kinh doanh (E03=Không). Hãy kiểm tra và sửa câu phù hợp.",
-   "id": "V1"},
-  {"when": 117,
-   "title":
-   "Mâu thuẫn giữa phủ nhận chuyển dữ liệu ra nước ngoài và lưu/xử lý trên nền tảng ngoài Việt Nam",
-   "questions": ["D06", "X01", "X03"],
-   "message":
-   "Đang khai không lưu hay xử lý dữ liệu trên nền tảng ngoài Việt Nam tại D06=Không nhưng lại chọn lưu ngoài Việt Nam (X01) hoặc xử lý trên nền tảng ngoài Việt Nam (X03=Có). Hãy đối chiếu cùng một tập dữ liệu.",
-   "id": "V2"},
-  {"when": 118,
-   "title":
-   "Mâu thuẫn giữa chỉ lưu trữ dữ liệu người lao động trên cloud và xử lý bằng AI",
-   "questions": ["X04", "A01"],
-   "message":
-   "Đang khai toàn bộ hoạt động chỉ là lưu dữ liệu người lao động trên cloud (X04=Có) nhưng đồng thời có xử lý bằng AI (A01=Có). Hãy tách hoạt động chỉ lưu dữ liệu người lao động khỏi luồng xử lý bằng AI.",
-   "id": "V3"},
-  {"when": 121,
-   "title":
-   "Mâu thuẫn giữa không dùng cloud và chuyển lên cloud của nhà cung cấp ở nước ngoài",
-   "questions": ["C01", "X01"],
-   "message":
-   "Đang khai không xử lý dữ liệu trên dịch vụ điện toán đám mây (C01=Không) nhưng lại chọn chuyển giao dữ liệu lên cloud của nhà cung cấp ở nước ngoài (X01). Nếu chỉ lưu trên máy chủ riêng ngoài Việt Nam thì chọn phương án lưu ngoài Việt Nam thay vì cloud nhà cung cấp nước ngoài.",
-   "id": "V4"}],
- "asOf": "2026-12-16"}
+  {"right": 200, "op": "and", "left": 108}],
+ "asOf": "2026-12-18"}

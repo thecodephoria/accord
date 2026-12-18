@@ -35,7 +35,7 @@ function blocked(reason: string) {
 
 function checkWindow(g: GateInput) {
   if (g.integrity !== true) return blocked('INTEGRITY_MISMATCH')
-  if (g.manifestVersion !== 3 || g.schemaVersion !== 3 || g.guidanceVersion !== 2) return blocked('VERSION_MISMATCH')
+  if (g.manifestVersion !== 4 || g.schemaVersion !== 4 || g.guidanceVersion !== 2) return blocked('VERSION_MISMATCH')
   if (![g.from, g.until, g.today].every(calendar) || g.from >= g.until) return blocked('INVALID_DATE')
   if (g.today < g.from) return blocked('BEFORE_VALID_FROM')
   if (g.today >= g.until) return blocked('EXPIRED')
@@ -125,7 +125,9 @@ export const ready = verifyAssets(policyText, guidanceText).then(({ p, g, deps }
 export function allowed(now: Date, sessionAgeMinutes = 0) {
   const g = { ...manifest, integrity: !!policy, from: manifest.validFrom, until: manifest.validUntilExclusive,
     today: localTime(now).slice(0, 10), sessionAgeMinutes }
-  if (manifestPreview || (manifest.state === 'draft' && ['core', 'full'].includes(import.meta.env.MODE) && edition === import.meta.env.MODE)) {
+  const localDraftMode = manifest.state === 'draft' &&
+    (import.meta.env.MODE === 'test' || (['core', 'full'].includes(import.meta.env.MODE) && edition === import.meta.env.MODE))
+  if (manifestPreview || localDraftMode) {
     return internal && manifest.state === 'draft' && /draft/.test(manifest.release) && manifest.reviewed === false &&
       checkWindow(g).mode === 'BASE'
   }

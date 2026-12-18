@@ -9,7 +9,7 @@ type Status = 'GAP' | 'UNKNOWN' | 'REVIEW' | 'OK' | 'EXEMPT' | 'NA'
 type FlowKind = 'CONTENT' | 'ACCOUNT' | 'LOG' | 'OTHER'
 
 interface CaseExpected {
-  mode: 'REPORT' | 'CONFLICT' | 'OUT' | 'UNSURE'
+  mode: 'REPORT' | 'OUT' | 'UNSURE'
   entityKind?: string
   stage?: string
   byRule?: Record<string, Status>
@@ -133,7 +133,7 @@ async function completeSurvey(
   page: Page,
   answers: Record<string, string>,
   flow: FlowKind = 'CONTENT',
-): Promise<'REPORT' | 'CONFLICT' | 'OUT' | 'UNSURE'> {
+): Promise<'REPORT' | 'OUT' | 'UNSURE'> {
   if (flow !== 'CONTENT') {
     await page.locator(`label.flow-card:has(input[name="flow"][value="${flow}"])`).click()
   }
@@ -176,9 +176,7 @@ async function completeSurvey(
     const summaryHeading = page.locator('h1.step-title', { hasText: 'Rà soát câu trả lời' })
     if (await summaryHeading.count()) {
       const viewBtn = page.getByRole('button', { name: 'Xem kết quả rà soát' })
-      if (await viewBtn.isDisabled()) {
-        return 'CONFLICT'
-      }
+      await expect(viewBtn).toBeEnabled()
       await viewBtn.click()
       await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
       return 'REPORT'
@@ -240,8 +238,8 @@ test('static dist headers, production metadata, CSP connect-src block, and produ
 
   await expect(page.locator('.cobrand-header')).toContainText('Qoreveil')
   await expect(page.locator('.cobrand-header')).toContainText('Luật Tân Sơn')
-  await expect(page.locator('#version')).toContainText('vn-2026.12.16')
-  await expect(page.locator('header')).not.toContainText('Bản thử nội bộ')
+  await expect(page.locator('#version')).toContainText('vn-2026.12.18')
+  await expect(page.locator('header.site-header')).not.toContainText('Bản thử nội bộ')
 
   // Verify CSP connect-src 'none' blocks same-origin and cross-origin fetch()
   const cspProbe = await page.evaluate(async () => {
@@ -274,7 +272,7 @@ test('static dist headers, production metadata, CSP connect-src block, and produ
   const tmpOutDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tuanthuso-prod-'))
   let prodServer: http.Server | null = null
   try {
-    execFileSync('npx', ['vite', 'build', '--outDir', tmpOutDir], {
+    execFileSync('npx', ['vite', 'build', '--mode', 'core', '--outDir', tmpOutDir], {
       cwd: REPO_ROOT,
       stdio: 'pipe',
     })
@@ -354,10 +352,8 @@ test('core P0 flows T19, T31 (V1 conflict), T03 (OUT), T04 (UNSURE)', async ({ p
 
   await gotoHome(page)
   const t31 = getCoreCase('T31')
-  expect(await completeSurvey(page, t31.answers)).toBe('CONFLICT')
-  await expect(page.locator('.warning-card h2')).toContainText('V1')
-  await expect(page.getByRole('button', { name: 'Xem kết quả rà soát' })).toBeDisabled()
-  await expect(page.locator('#summary-disabled-note')).toBeVisible()
+  expect(await completeSurvey(page, t31.answers)).toBe('REPORT')
+  await assertReportMatchesCase(page, t31)
 
   await gotoHome(page)
   const t03 = getCoreCase('T03')
@@ -409,26 +405,25 @@ test('core P0 1.3 cases T101 (PRE_BETA) and T102 (LIVE with sanctions)', async (
   const t101 = getCoreCase('T101')
   expect(await completeSurvey(page, t101.answers, 'CONTENT')).toBe('REPORT')
   await assertReportMatchesCase(page, t101)
-  await expect(page.locator('.overview-chips')).toContainText('Đang chuẩn bị ra mắt')
+  await expect(page.locator('.res-overview .page-facts')).toContainText('Đang chuẩn bị ra mắt')
   await expect(page.locator('[data-section="attention"] .context-callout.is-caution')).toBeVisible()
 
   await gotoHome(page)
   const t102 = getCoreCase('T102')
   expect(await completeSurvey(page, t102.answers, 'CONTENT')).toBe('REPORT')
   await assertReportMatchesCase(page, t102)
-  await expect(page.locator('.overview-chips')).toContainText('Đang hoạt động')
+  await expect(page.locator('.res-overview .page-facts')).toContainText('Đang hoạt động')
 
   expect(guard.errors).toEqual([])
 })
 
-test('core P0 1.3 cases T108 (V1 conflict) and T116 (S04=U trace)', async ({ page }) => {
+test('core P0 1.4 cases T108 (V1 eliminated -> REPORT) and T116 (S04=U trace)', async ({ page }) => {
   const guard = attachErrorGuards(page)
 
   await gotoHome(page)
   const t108 = getCoreCase('T108')
-  expect(await completeSurvey(page, t108.answers)).toBe('CONFLICT')
-  await expect(page.locator('.warning-card h2')).toContainText('V1')
-  await expect(page.getByRole('button', { name: 'Xem kết quả rà soát' })).toBeDisabled()
+  expect(await completeSurvey(page, t108.answers)).toBe('REPORT')
+  await assertReportMatchesCase(page, t108)
 
   await gotoHome(page)
   const t116 = getCoreCase('T116')
@@ -507,6 +502,7 @@ test('S03, S04, and parent-branch pruning clears hidden child answers cleanly', 
     const code = id === 'C02' ? 'Y' : id === 'A13' ? 'DUE' : id === 'A14' ? 'Y' : t01.answers[id]
     await selectQuestionOption(page, id, code)
   }
+  await selectQuestionOption(page, 'A01', 'N')
   await scrollCenterAndClick(page.locator('#sheet-next-btn'))
 
   // Step 6 (X01=ABROAD, X04=Y)
@@ -662,12 +658,11 @@ test('WEB04 progress indicator (Bước X/7 · Câu k/N) and missing-answer vali
   await page.keyboard.press('Escape')
   await expect(page.locator('.q-row#D03')).not.toHaveClass(/has-open-menu/)
 
-  // Selecting D02=CORE dynamically opens D06 -> 6 questions
+  // Selecting D02=CORE records the answer; D06 moved to Step 6 -> still 5 questions
   await selectQuestionOption(page, 'D02', 'CORE')
-  await expect(page.locator('#cal-step-2-stat')).toHaveText('2/6')
-  await expect(page.locator('#D06 .q-pos-badge')).toHaveText('Câu 6/6')
+  await expect(page.locator('#cal-step-2-stat')).toHaveText('2/5')
 
-  // Clicking Continue with D03..D06 missing stays on Step 2, marks errors, updates aria-live, focuses D03 trigger
+  // Clicking Continue with D03..D05 missing stays on Step 2, marks errors, updates aria-live, focuses D03 trigger
   await page.locator('#sheet-next-btn').click()
   await expect(page.locator('h1.step-title')).toHaveText('Quản lý dữ liệu')
 
@@ -679,7 +674,7 @@ test('WEB04 progress indicator (Bước X/7 · Câu k/N) and missing-answer vali
 
   const banner = page.locator('#validation-banner')
   await expect(banner).toHaveAttribute('aria-live', 'polite')
-  await expect(banner).toContainText('Còn 4 câu chưa trả lời')
+  await expect(banner).toContainText('Còn 3 câu chưa trả lời')
 
   const activeInD03 = await page.evaluate(() => {
     const active = document.activeElement

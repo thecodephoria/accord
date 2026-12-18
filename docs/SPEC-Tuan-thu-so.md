@@ -1,11 +1,15 @@
 # SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số
 
-**Hợp đồng phiên bản 1.3 · 14/12/2026 · Tiếng Việt · Múi giờ Asia/Ho_Chi_Minh**  
-**Đồng bộ với** [PRD 1.3](PRD-Tuan-thu-so.md), [ADR-001](adr/ADR-001.md), [ADR-002](adr/ADR-002.md), danh mục `vn-2026.12.14-draft.4` và báo cáo minh họa T01 (bản 1.2; cần dựng lại cho bản 1.3 kèm ca mẫu vibe coding T101).
+**Hợp đồng phiên bản 1.4 · 18/12/2026 · Tiếng Việt · Múi giờ Asia/Ho_Chi_Minh**  
+**Đồng bộ với** [PRD 1.3](PRD-Tuan-thu-so.md), [ADR-001](adr/ADR-001.md), [ADR-002](adr/ADR-002.md), [ADR-003](adr/ADR-003.md), [ADR-004](adr/ADR-004.md) và danh mục `vn-2026.12.18` (`schemaVersion=4`, `manifestVersion=4`).
 
 > Có thể bắt đầu lập trình với bộ dữ liệu này. Trạng thái hiện tại là dự thảo. Chưa có mã sản phẩm, chứng minh Lean 4 đã chạy, đánh giá hồ sơ doanh nghiệp hoặc phê duyệt pháp lý. Chỉ cho phép bản nội bộ hiển thị dữ liệu mẫu cho đến khi đạt mục 10.
 
 ## 1. Bắt đầu từ một ca chạy được
+
+### Chuyển từ 1.3 sang 1.4 (Hợp đồng v4 theo ADR-004)
+
+Gói `vn-2026.12.18` nâng `schemaVersion=4` và `manifestVersion=4` (giữ `guidanceVersion=2`, 74 câu hỏi, 49 tiêu chí, 15 nguồn). Theo [ADR-004](adr/ADR-004.md), toàn bộ 4 luật kiểm tra mâu thuẫn hậu kiểm (`V1–V4`) và trạng thái chặn `CONFLICT` được gỡ bỏ khỏi trải nghiệm người dùng bằng 4 thay đổi cấu trúc trong Lean 4: (1) thêm `flowDirectSensitive` vào `excluded` và ẩn câu thừa `E03` qua `skipWhen`; (2) dời `D06` sang Bước 6 ngay sau `X03`, ẩn `D06` qua `skipWhen=xBorderSpecialImplied` và mở rộng `DL07` gồm `X01=ABROAD ∨ X03=Y ∨ D06=Y`; (3) đưa `A01=N` vào `when` của `X04` và vị từ `employeeOnly`; (4) thêm ràng buộc cấp lựa chọn `disallowWhen` khóa `X01=FZONE` khi `C01=N` và tự xóa lựa chọn không hợp lệ khi quay lại sửa. Định lý `L19_zero_contradictions` chứng minh mọi trạng thái sau `normalize` đều không còn mâu thuẫn nội tại.
 
 ### Chuyển từ 1.2 sang 1.3
 
@@ -15,7 +19,7 @@ Gói `vn-2026.12.14-draft.4` dùng `schemaVersion=3` (kèm `manifestVersion=3` v
 |---|---|---|
 | Giao diện báo cáo | `fixtures/report.T01.json`, `fixtures/report.T101.json` và PDF mẫu | T01 đủ 49 thẻ ở full (7 việc mở, 3 ưu tiên, 2 nhánh rà riêng, `AN07=NA`); T101 đủ 49 thẻ ở full với nhãn `PRE_BETA`, 18 việc mở và 0 liên kết chế tài. |
 | Câu hỏi | `data/catalog.json` và `data/guidance.json` | Hiển thị theo thứ tự mảng, không sắp xếp theo số ID. Có thể đi từ T69 đến T70 bằng sửa đáp án và đổi `S03`/`S04` xóa đúng nhánh ẩn. |
-| Quy tắc Lean | Mục 4–5 và Phụ lục B–D | Viết các biểu thức theo kiểu hữu hạn, chứng minh `L1–L18`, sau đó kiểm tra trực tiếp và qua bảng. |
+| Quy tắc Lean | Mục 4–5 và Phụ lục B–D | Viết các biểu thức theo kiểu hữu hạn, chứng minh `L1–L19`, sau đó kiểm tra trực tiếp và qua bảng. |
 | Nghiệp vụ | `data/legal-review.csv` và Phụ lục F | Kiểm tra văn bản gốc, phần áp dụng và diễn giải riêng từng mục, kể cả ranh giới hộ kinh doanh, cá nhân và `PRE_BETA`. |
 | Kiểm thử | `node qa/verify-preview.mjs` | Chạy trên gói đã giải nén, không cần API, mạng hay dữ liệu người dùng thật. |
 
@@ -43,7 +47,7 @@ Mốc đầu tiên là tái hiện T01 từ dữ liệu có sẵn, sau đó thay
 
 | Tệp trong gói | Vai trò và cách sử dụng |
 |---|---|
-| `data/catalog.json` | Hợp đồng để khởi tạo mô hình Lean và nội dung hiển thị cho 74 câu, 45 điều kiện dùng lại, 4 kiểm tra mâu thuẫn, 49 tiêu chí và 15 nguồn. Mảng câu hỏi xác định thứ tự. |
+| `data/catalog.json` | Hợp đồng để khởi tạo mô hình Lean và nội dung hiển thị cho 74 câu (hỗ trợ `skipWhen` và `disallowWhen` cấp lựa chọn), 47 điều kiện dùng lại, 49 tiêu chí và 15 nguồn. Mảng câu hỏi xác định thứ tự. |
 | `data/phase1.json` | Danh sách mã cho từng cấu hình, nhóm nguồn, trạng thái rà soát, 5 liên kết chế tài (gắn điều kiện `S04=LIVE`) và mốc Z. |
 | `data/guidance.json` | Bốn nhóm ví dụ luồng (gồm ngữ cảnh doanh nghiệp và vibe coding), 13 biến thể lời khuyên, hai bộ hồ sơ, 8 gợi ý vận hành (4 bản 1.2 + 4 cho vibe coding) và ghi chú vai trò cho nhóm nhỏ. Chỉ dùng để trình bày. |
 | `data/abc-34.json` và `data/abc-34.csv` | 34 dòng đối chiếu tài liệu đào tạo. Chỉ dùng để rà nội dung, không phát cùng ứng dụng. |
@@ -98,10 +102,9 @@ Một kho mã, một thư mục tĩnh để triển khai. Đề xuất Vite, Typ
 | HOME | Chọn nhóm ví dụ | Giữ `flowKind` trong RAM. Khi bỏ qua, chọn OTHER. Không ghi đáp án. Nhóm này không tính vào số câu. |
 | FORM, SUMMARY, REPORT | Muốn đánh giá luồng khác | Xác nhận xóa. Nếu đồng ý, loại toàn bộ dữ liệu và tác vụ của phiên trước rồi về HOME. Nếu hủy, giữ nguyên phiên. |
 | FORM | S01=N hoặc U | OUT hoặc UNSURE. Giải thích phạm vi, cho sửa S01. Không sinh PDF. |
-| FORM | S01=Y hoặc thay một đáp án hợp lệ (kể cả S03, S04) | Tính lại toàn bộ câu hiện, loại dữ liệu cũ không còn hợp lệ (gồm nhánh `E`, `A13–A14`, `X04`, `N02–N08`, `H02–H05` khi ẩn). Hiện cảnh báo ngay nếu S02=Y. |
+| FORM | S01=Y hoặc thay một đáp án hợp lệ (kể cả S03, S04) | Tính lại toàn bộ câu hiện (`when=T` và `skipWhen≠T`), loại dữ liệu cũ không còn hợp lệ (gồm nhánh ẩn và lựa chọn bị khóa bởi `disallowWhen` như `X01=FZONE` khi `C01=N`). Hiện cảnh báo ngay nếu S02=Y. |
 | FORM | Tiếp tục, còn câu trống ở bước | Giữ bước, báo số câu trống và tập trung vào câu đầu. Nếu đủ, sang bước hiện tiếp theo hoặc SUMMARY. |
-| SUMMARY | Có mâu thuẫn | CONFLICT. Hiện tất cả mã lỗi theo thứ tự danh mục, liên kết về các câu còn hiện. Không đánh giá. |
-| SUMMARY | Hợp lệ và bấm Xem kết quả | REPORT sau kiểm tra hiệu lực lần nữa. |
+| SUMMARY | Hợp lệ và bấm Xem kết quả | REPORT sau kiểm tra hiệu lực lần nữa (không còn trạng thái chặn `CONFLICT`; định lý `L19` đảm bảo 0 điểm chưa khớp). |
 | REPORT | Sửa | FORM. Vô hiệu hóa bản PDF và báo cáo cũ ngay. Giữ dữ liệu còn hiệu lực, cho quay lại SUMMARY sau khi kiểm tra. |
 | REPORT | Tải PDF | EXPORTING. Chống bấm lặp. Khi hoàn thành hoặc lỗi, quay lại REPORT. Lỗi không xóa đáp án. |
 | Mọi trạng thái có phiên | Xác nhận xóa hoặc đổi hoạt động | Hủy tác vụ xuất, hủy liên kết Blob, bỏ tham chiếu dữ liệu, xóa biểu mẫu và về HOME. |
@@ -172,7 +175,7 @@ interface Report {
   disclaimer: string
 }
 type Outcome = {mode:'OUT'|'UNSURE'|'BLOCKED'}
-  | {mode:'INCOMPLETE'|'CONFLICT', errors:string[]}
+  | {mode:'INCOMPLETE', errors:string[]}
   | {mode:'REPORT', report:Report}
 declare function normalize(a:Answers): {visible:string[], answers:Answers}
 declare function evaluate(a:Answers, now:Date, flow:FlowKind): Outcome
@@ -210,19 +213,19 @@ Chỉ nhận sáu dạng trên. Không `eval`, không biểu thức JavaScript, 
 
 1. Chặn sự kiện sửa câu ẩn, ID không nhận diện hoặc mã đáp án ngoài miền. Ở kiểm thử dữ liệu nhập hoàn chỉnh, từ chối khóa lạ. Với thao tác sửa nhánh hợp lệ, chấp nhận rằng trạng thái cũ có thể còn đáp án cần bỏ.
 2. Tạo bản đồ rỗng. Đưa S01 vào trước. Chỉ khi S01=Y mới duyệt phần còn lại theo thứ tự mảng. Cổng này áp dụng cả cho các câu có `when=true`.
-3. Tính `when` với bản đồ mới. Chỉ T mới hiện. Sao chép lựa chọn còn hợp lệ của câu hiện vào bản đồ. F và U đều ẩn, không sao chép. Thứ tự phụ thuộc chặt nên một lượt là đủ. Tính lại từ đầu khi sửa để tránh dùng bộ nhớ đệm cũ.
+3. Tính `when` và `skipWhen` (nếu có) với bản đồ mới. Chỉ khi `when=T` và `skipWhen≠T` câu mới hiện. Sao chép lựa chọn còn hợp lệ (không bị `disallowWhen=T` chặn) của câu hiện vào bản đồ. Nếu câu bị ẩn hoặc lựa chọn cũ bị `disallowWhen=T` vô hiệu hóa khi quay lại sửa câu trước, không sao chép. Thứ tự phụ thuộc chặt nên một lượt là đủ. Tính lại từ đầu khi sửa để tránh dùng bộ nhớ đệm cũ.
 4. Nếu quay lại nhánh đã xóa, bắt đầu từ trống. Khi thay đổi một dữ kiện nhưng giữ cùng câu con, giữ đáp án và cho người dùng kiểm tra trên SUMMARY. Đánh dấu những câu con phụ thuộc câu vừa sửa để dễ soát.
-5. Trước đánh giá, kiểm tra cổng S01, câu hiện còn trống rồi tới mâu thuẫn. Chỉ một điều kiện mâu thuẫn T mới chặn. U không phải mâu thuẫn đã xác lập. Toàn bộ lỗi được sắp theo V1, V2, V3, V4.
+5. Trước đánh giá, kiểm tra cổng S01 rồi tới câu hiện còn trống. Không còn bước chặn mâu thuẫn `CONFLICT`: mọi điểm chưa khớp cũ (`V1–V4`) đã bị triệt tiêu bằng cấu trúc `when`, `skipWhen` (`E03`, `D06`) và `disallowWhen` (`X01.FZONE`) — được chứng minh bởi định lý Lean 4 `L19_zero_contradictions`.
 6. Đánh giá tất cả tiêu chí của cấu hình từ cùng bản đồ chuẩn hóa. Không dừng ở tiêu chí đầu tiên. Sau khi gom kết quả, nếu tổng sáu nhóm khác `profiles[edition].rules.length` (44 hoặc 49) hay một mã bị lặp, dừng hiển thị và báo lỗi nội dung.
 
-| Mã | Tình huống bị chặn | Cách xử lý trên giao diện |
-|---|---|---|
-| V1 | P03=Y, P02 là BOTH hoặc PROC, trong khi E03=N | Kiểm tra lại khai báo xử lý trực tiếp dữ liệu nhạy cảm ở cấp doanh nghiệp hoặc hộ kinh doanh (khi E03 đang hiện). |
-| V2 | D06=N nhưng X01=ABROAD hoặc X03=Y | Đối chiếu cùng tập dữ liệu. Không áp V2 chỉ từ X02 vì tiêu chí người nhận của hai luật không hoàn toàn giống nhau. |
-| V3 | X04=Y và A01=Y | Tách hoạt động chỉ lưu dữ liệu người lao động khỏi xử lý bằng AI. |
-| V4 | C01=N và X01=FZONE | Xác minh lại việc dùng cloud. Nếu chỉ lưu trên máy chủ riêng ở nước ngoài thì X01=ABROAD có thể cùng đúng với C01=N. |
+| Trường hợp cũ | Cách phòng ngừa bằng thiết kế ở hợp đồng v4 (ADR-004) |
+|---|---|
+| `V1` (`P03=Y, P02∈{BOTH,PROC}` ↔ `E03=N`) | Đưa `flowDirectSensitive` vào `excluded` và ẩn êm `E03` bằng `skipWhen=flowDirectSensitive`. |
+| `V2` (`D06=N` ↔ `X01=ABROAD ∨ X03=Y`) | Dời `D06` sang Bước 6 ngay sau `X03`, ẩn êm bằng `skipWhen=xBorderSpecialImplied` và mở rộng `DL07` gồm `X01=ABROAD ∨ X03=Y ∨ D06=Y`. |
+| `V3` (`X04=Y` ↔ `A01=Y`) | Đưa `A01=N` vào `when` của `X04` và vị từ `employeeOnly` để tự ẩn `X04` khi có hoặc chưa rõ AI. |
+| `V4` (`C01=N` ↔ `X01=FZONE`) | Khóa lựa chọn `X01.FZONE` bằng `disallowWhen=(C01=N)`, hiển thị **Lựa chọn tạm khóa** kèm nút 1 chạm đổi sang *Có dùng đám mây* ở Bước 5; tự xóa `X01=FZONE` nếu quay về Bước 5 chọn `C01=N`. |
 
-Không tự đổi lựa chọn để giải quyết mâu thuẫn. Chuyển tiêu điểm về câu có liên quan. Nếu một lỗi mất sau khi sửa, đánh giá lại toàn bộ lỗi.
+Không tự ý đổi lựa chọn của người dùng một cách âm thầm; mọi thao tác đồng bộ (như đổi Bước 5 sang Có dùng đám mây từ lựa chọn tạm khóa ở Bước 6) đều do người dùng chủ động bấm xác nhận.
 
 ## 4. Hợp đồng quyết định
 
@@ -325,7 +328,7 @@ Phần triển khai tối thiểu dùng các bảng nhỏ, tránh duyệt tích 
 3. Sinh bảng quyết định 81 hàng từ chính hàm `decide` và danh sách bốn nút đầu ra của mỗi tiêu chí. Cũng sinh nút điều khiển `when` và các mâu thuẫn. Mã web chỉ đọc nút, ánh xạ mã đáp án, tra bảng và định dạng kết quả.
 4. Đóng cùng nội dung đã duyệt, URL và thông tin phiên bản. Chỉ xuất một bản để trình duyệt sử dụng. Không đưa mã Lean, bộ dữ liệu thử hay một bộ quy tắc viết tay khác vào trang.
 
-**Hợp đồng bảng dùng trên web.** Định dạng bảng mẫu là v3 (`schemaVersion=3`). Khi dựng bản thật, ghép bảng v3 với một tệp kê khai cùng phiên bản (`manifestVersion=3`) và tệp hướng dẫn (`guidance` phiên bản cấu trúc 2) theo hợp đồng bên dưới. Mọi chỉ số bắt đầu từ 0. Mã logic có thứ tự `F=0, T=1, U=2`. Bảng một chiều dùng chỉ số đầu vào, hai chiều dùng `3*left+right`. Bảng kết quả dùng `27*scope + 9*exempt + 3*review + check`. Bản ghi có `schemaVersion, release, asOf, validFrom, validUntilExclusive, state, timezone, sources, statusLabels, tables, nodes, questions, conflicts, rules`. Các vị trí chứa biểu thức trong câu hỏi, lỗi và tiêu chí trở thành chỉ số nút. Đối tượng `predicates` không cần phát hành. Thay vào đó, giữ liên kết từ nút về mã câu để giải thích.
+**Hợp đồng bảng dùng trên web.** Định dạng bảng mẫu là v4 (`schemaVersion=4`). Khi dựng bản thật, ghép bảng v4 với một tệp kê khai cùng phiên bản (`manifestVersion=4`) và tệp hướng dẫn (`guidance` phiên bản cấu trúc 2) theo hợp đồng bên dưới. Mọi chỉ số bắt đầu từ 0. Mã logic có thứ tự `F=0, T=1, U=2`. Bảng một chiều dùng chỉ số đầu vào, hai chiều dùng `3*left+right`. Bảng kết quả dùng `27*scope + 9*exempt + 3*review + check`. Bản ghi có `schemaVersion, release, asOf, validFrom, validUntilExclusive, state, timezone, sources, statusLabels, tables, nodes, questions, rules`; câu hỏi có thể mang `skipWhen`, từng lựa chọn có thể mang `disallowWhen` (không còn mảng `conflicts`). Các vị trí chứa biểu thức trong câu hỏi, điều kiện ẩn và tiêu chí trở thành chỉ số nút. Đối tượng `predicates` không cần phát hành. Thay vào đó, giữ liên kết từ nút về mã câu để giải thích.
 
 | Thành phần | Dạng dữ liệu cụ thể |
 |---|---|
@@ -336,7 +339,7 @@ Phần triển khai tối thiểu dùng các bảng nhỏ, tránh duyệt tích 
 | Nút hai đầu vào | `{"op":"and","left":2,"right":5}` hoặc `or`. Giữ thứ tự toán hạng để giải thích ổn định. |
 | Đầu ra | Mỗi câu có `when` là ID nút. Mỗi lỗi có `when`. Mỗi tiêu chí có bốn ID nút như mục 4. Các trường văn bản giữ nguyên. |
 
-**Tệp kê khai phát hành.** Sinh cùng một lần với bảng. Gồm `manifestVersion=3`, `release`, `edition`, `asOf`, `validFrom`, `validUntilExclusive`, `state`, `reviewed`, `enableZ`, `reconciledZ`, `sources`, `ruleIds`, `questionIds`, `sanctions` và hai trường `policySha256`, `guidanceSha256`. Các trường nguồn, mã, ánh xạ lấy từ mô hình đã lọc. `sources` ở đây là danh sách ID, còn bảng chứa dữ liệu nguồn theo ID. `policySha256` là SHA-256 của byte bảng cuối cùng, không tự băm chính tệp kê khai. Đối chiếu nội dung trùng giữa hai tệp trước khi chạy. Đóng bảng, tệp kê khai và guidance cùng phiên bản vào bản web. Dùng `integrity` là kết quả kiểm tra thực tế, cấm tin một cờ tự khai từ gói.
+**Tệp kê khai phát hành.** Sinh cùng một lần với bảng. Gồm `manifestVersion=4`, `release`, `edition`, `asOf`, `validFrom`, `validUntilExclusive`, `state`, `reviewed`, `enableZ`, `reconciledZ`, `sources`, `ruleIds`, `questionIds`, `sanctions` và hai trường `policySha256`, `guidanceSha256`. Các trường nguồn, mã, ánh xạ lấy từ mô hình đã lọc. `sources` ở đây là danh sách ID, còn bảng chứa dữ liệu nguồn theo ID. `policySha256` là SHA-256 của byte bảng cuối cùng, không tự băm chính tệp kê khai. Đối chiếu nội dung trùng giữa hai tệp trước khi chạy. Đóng bảng, tệp kê khai và guidance cùng phiên bản vào bản web. Dùng `integrity` là kết quả kiểm tra thực tế, cấm tin một cờ tự khai từ gói.
 
 Trình đọc phải từ chối chỉ số âm, trỏ sai miền, mã trạng thái không biết, đồ thị vòng hoặc bảng thiếu hàng. Dùng phép thử tại chỉ số 27, 28 và 29, lần lượt phải ra GAP, OK, UNKNOWN. Không dùng phép ép kiểu đúng hoặc sai của JavaScript cho chuỗi `"F"`.
 
@@ -545,7 +548,7 @@ Khi thay đổi nhà cung cấp, gửi hồ sơ chưa chắc đã giải quyết
 
 **Bốn tầng kiểm tra độc lập.** Soát điều khoản với người có chuyên môn. Chứng minh các tính chất ở mục 5. Đối chiếu kết quả trực tiếp của Lean với bảng đã tuần tự hóa, rồi với trình đọc TypeScript. Cuối cùng thao tác trên trình duyệt và đọc lại PDF. Không cho hai triển khai tự sinh kỳ vọng cho nhau khi chạy CI.
 
-Bộ mẫu full hiện có 120 tình huống (`T01–T100` kế thừa bản 1.2 gắn `S03=ORG, S04=LIVE` và `T101–T120` mở rộng cho cá nhân, hộ kinh doanh, nhóm nhỏ vibe coding và giai đoạn `PRE_BETA`), gồm 113 báo cáo, 5 mâu thuẫn (`T31–T33, T49, T108`) và 2 trường hợp dừng ở phạm vi (`T03–T04`). Với `mode=REPORT`, chuyển `findings` thành `byRule` theo mã, so tất cả trạng thái, sáu số đếm, thứ tự `firstThree` và `sanctionRefs`. Với CONFLICT, so danh sách lỗi. Tập mã câu hiện phải khớp khóa `answers` theo thứ tự danh mục. Các tình huống dùng dữ liệu giả, không chứng minh đúng về pháp lý.
+Bộ mẫu full hiện có 120 tình huống (`T01–T100` kế thừa bản 1.2 gắn `S03=ORG, S04=LIVE` và `T101–T120` mở rộng cho cá nhân, hộ kinh doanh, nhóm nhỏ vibe coding và giai đoạn `PRE_BETA`), gồm 118 báo cáo và 2 trường hợp dừng ở phạm vi (`T03–T04`). Năm ca từng bị chặn `CONFLICT` (`T31–T33, T49, T108`) nay được phòng ngừa cấu trúc và đều cho `REPORT`. Với `mode=REPORT`, chuyển `findings` thành `byRule` theo mã, so tất cả trạng thái, sáu số đếm, thứ tự `firstThree` và `sanctionRefs`. Tập mã câu hiện phải khớp khóa `answers` theo thứ tự danh mục. Các tình huống dùng dữ liệu giả, không chứng minh đúng về pháp lý.
 
 | Bài kiểm thử bổ sung | Thao tác | Kết quả bắt buộc |
 |---|---|---|
@@ -593,7 +596,7 @@ Bộ mẫu full hiện có 120 tình huống (`T01–T100` kế thừa bản 1.2
 | M2 · P0 | Viết kiểu, quy tắc core (66 câu, 44 tiêu chí), bộ đánh giá và lệnh sinh bảng bằng Lean. Chứng minh L1–L7, L9–L18 cho phần liên quan. | Các lệnh chạy sạch, không tiên đề ngoài danh sách, khớp 81 tổ hợp, 120 ca core và 20 ca phiên bản. |
 | M3 · Trang đánh giá P0 | Hoàn thành điều hướng, xóa nhánh (kể cả khi đổi S03, S04), lỗi, sửa câu, dấu vết và trạng thái. | Có thể tái hiện T01, T19, T31, T34, T42, T101, T103, T108 từ trình duyệt. Kiểm thử ngẫu nhiên đạt. |
 | M4 · PDF và riêng tư P0 | Xuất PDF (gồm nhãn chủ thể và giai đoạn), in dự phòng, kiểm tra mạng, thiết bị, đọc màn hình và nội dung dài. | Đạt FR01–FR11, FR13, FR23–FR26 phần P0 và các mục P0 của QA. Có biên bản kiểm thử và đối chiếu PDF. |
-| M5 · P1 trong Phase 1 | Thêm A, I, J cùng AI03–AI07, hoàn thành L1–L18 và lịch theo dõi Z. | So sánh cả hai cấu hình. Đạt FR01–FR26, QA01–QA18 và QA20–QA35. QA19 phải đạt trước khi kích hoạt Z. |
+| M5 · P1 trong Phase 1 | Thêm A, I, J cùng AI03–AI07, hoàn thành L1–L19 và lịch theo dõi Z. | So sánh cả hai cấu hình. Đạt FR01–FR26, QA01–QA18 và QA20–QA35. QA19 phải đạt trước khi kích hoạt Z. |
 | M6 · Phát hành | Rà nguồn hiện hành, duyệt từng tiêu chí, kiểm tra chính website và quy trình thu hồi. | Chỉ phát hành gói được duyệt, có thông báo thật và bản quay lui còn hiệu lực hoặc trang dừng an toàn. |
 
 Các lệnh sau là giao diện cần tạo cho kho triển khai. Đây không phải các lệnh đã có sẵn trong gói tài liệu.
@@ -1456,9 +1459,9 @@ Ba ưu tiên của T101 ở `full` là `AI01, AI02, AI03` (ở `core` là `AI01,
 | T28 | Chỉ có một phần danh mục, lưu trong nước, chưa phối hợp xác nhận. | AN01=GAP, AN02=GAP, AN03=OK, AN04=GAP, AN05=OK |
 | T29 | Chỉ có dữ liệu quan hệ. | AN03=NA, AN06=REVIEW |
 | T30 | Có sự cố, chưa rõ vai trò nhà cung cấp. | SC01=REVIEW, AN01=UNKNOWN |
-| T31 | Mâu thuẫn giữa luồng và toàn công ty. | mode=CONFLICT, errors=V1 |
-| T32 | Phủ nhận luồng ra nước ngoài nhưng dùng nền tảng ngoài nước. | mode=CONFLICT, errors=V2 |
-| T33 | Vừa lưu đơn thuần vừa xử lý bằng AI. | mode=CONFLICT, errors=V3 |
+| T31 | Luồng trực tiếp xử lý dữ liệu nhạy cảm; E03 bị ẩn theo cấu trúc. | mode=REPORT |
+| T32 | Dùng nền tảng ngoài nước; D06 bị ẩn theo cấu trúc. | mode=REPORT |
+| T33 | Vừa lưu đơn thuần vừa xử lý bằng AI; X04 bị ẩn theo cấu trúc. | mode=REPORT |
 | T34 | Mọi câu sau cổng phạm vi đều chưa rõ. | CN01=UNKNOWN, DL01=UNKNOWN, SC01=UNKNOWN |
 | T35 | Chưa phân loại, thiếu kiểm soát quyền và truy cập cloud. | DL01=GAP, DL05=REVIEW, DL02=GAP, CN01=GAP, CN03=GAP, CL03=GAP, CL01=GAP |
 | T36 | Không thu thập tại luồng, không trực tiếp ký với cloud. Chưa rõ quy mô. | CN04=NA, HS04=UNKNOWN, CL04=NA |
@@ -1474,7 +1477,7 @@ Ba ưu tiên của T101 ở `full` là `AI01, AI02, AI03` (ở `core` là `AI01,
 | T46 | Một điều kiện loại trừ đã chắc chắn, hai điều kiện còn lại chưa rõ. | HS01=REVIEW, HS04=GAP |
 | T47 | Một kênh chuyển chắc chắn, kênh khác chưa rõ. Mã hóa khi lưu và khi truyền khác nhau. | XB01=OK, CL01=OK, CL02=GAP, CL04=UNKNOWN |
 | T48 | Cả hai hồ sơ đều chưa hoàn tất. Không suy ra trễ hạn. | HS02=GAP, XB01=GAP, HS04=GAP, HS05=NA |
-| T49 | Không dùng cloud nhưng lại khai chuyển lên cloud của nhà cung cấp ở nước ngoài. | mode=CONFLICT, errors=V4 |
+| T49 | Không dùng cloud; lựa chọn X01=FZONE được khóa và tự xóa theo cấu trúc. | mode=REPORT |
 | T50 | Chuyển tới máy chủ riêng ngoài Việt Nam, không dùng cloud. Đây không phải mâu thuẫn. | CL01=NA, XB01=OK |
 | T51 | Đơn vị vận hành thuộc thủ tục thông thường chưa lập hồ sơ. | HT01=NA, HT02=GAP, HT03=NA |
 | T52 | Chủ quản chưa bố trí nhân sự. | HT01=GAP, HT02=NA |
@@ -1533,7 +1536,7 @@ Ba ưu tiên của T101 ở `full` là `AI01, AI02, AI03` (ở `core` là `AI01,
 | T105 | Hộ kinh doanh tích lũy đủ 100.000 chủ thể (`E04=Y`). | Mất miễn trừ Điều 38: HS02=GAP, HS04=GAP |
 | T106 | Hộ kinh doanh bán dịch vụ xử lý dữ liệu cá nhân (`E02=Y`). | HS01=REVIEW, HS02=GAP, HS04=GAP |
 | T107 | Hộ kinh doanh chưa xác nhận tình trạng dữ liệu nhạy cảm toàn đơn vị (`E03=U`). | HS02=UNKNOWN, HS04=UNKNOWN (không tự miễn) |
-| T108 | Hộ kinh doanh khai trực tiếp xử lý dữ liệu nhạy cảm (`P03=Y, P02=BOTH`) nhưng `E03=N`. | mode=CONFLICT, errors=V1 |
+| T108 | Hộ kinh doanh khai trực tiếp xử lý dữ liệu nhạy cảm; E03 bị ẩn theo cấu trúc. | mode=REPORT |
 | T109 | Nhóm nhỏ chưa lập pháp nhân chỉ dùng AI viết mã (sản phẩm không dùng AI, `A01=N`), có máy chủ đặt tại Việt Nam (`H01=Y`). | AI01–AI08=NA, XB01=NA, HS02=REVIEW, HS04=REVIEW, AN07=REVIEW, HT03=REVIEW, HT01=NA |
 | T110 | Nhóm nhỏ chưa lập pháp nhân lỡ đưa nhật ký có định danh người dùng beta thật vào công cụ AI lập trình ngoài nước (`S02=Y, A01=Y, A05=USER, X03=Y`). | SC01=REVIEW (ưu tiên 0), AI01=GAP, XB01=GAP, AI03=NA, AN07=NA |
 | T111 | Cá nhân làm sản phẩm AI thuần nội dung không nhận diện người, tự đóng gói dưới tên mình sắp mở beta (`A05=VENDOR, A08=MED, A10=N`). | Trên full: AI03=OK, AI04=GAP, AI08=NA, XB01=NA |

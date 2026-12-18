@@ -1,10 +1,10 @@
 # Tự đánh giá tuân thủ số (`tuanthuso`)
 
-Công cụ web tĩnh tiếng Việt giúp doanh nghiệp công nghệ, hộ kinh doanh, cá nhân và nhóm nhỏ làm sản phẩm số tại Việt Nam tự đối chiếu nghĩa vụ về dữ liệu số, dữ liệu cá nhân, an ninh mạng và AI (Phase 1, `schemaVersion=3`).
+Công cụ web tĩnh tiếng Việt giúp doanh nghiệp công nghệ, hộ kinh doanh, cá nhân và nhóm nhỏ làm sản phẩm số tại Việt Nam tự đối chiếu nghĩa vụ về dữ liệu số, dữ liệu cá nhân, an ninh mạng và AI (Phase 1, `schemaVersion=4`).
 
 - **Xử lý cục bộ trong trình duyệt:** không đăng nhập, không gọi API đánh giá, không lưu đáp án bền, xuất báo cáo PDF trực tiếp trên thiết bị.
-- **Kiểm chứng bằng Lean 4:** quy tắc quyết định và các tính chất cấu trúc (`L1–L18`) được mô hình hóa và chứng minh trong `policy/` trước khi xuất bảng tra cho trình duyệt.
-- **Trạng thái hiện tại:** Gói dữ liệu và mô hình Lean 4 đã hoàn tất cả hai cấu hình `core` và `full` (`state=draft`, `enableZ=false`); sổ rà `data/legal-review.csv` (`118/118`) đã chuyển `approvalStatus=approved` và cấu hình đầu mối công khai `contact@qoreveil.com`, chờ bước ký duyệt con người cuối cùng (`LAW03`: `reviewer`/`releaseSha256`, thử nghiệm 15 người dùng, xác nhận Cloudflare Pages `OPS01`, nâng `state=approved`) trước khi phát hành công khai.
+- **Kiểm chứng bằng Lean 4:** quy tắc quyết định và các tính chất cấu trúc (`L1–L19`) được mô hình hóa và chứng minh trong `policy/` trước khi xuất bảng tra cho trình duyệt.
+- **Trạng thái hiện tại:** Gói dữ liệu và mô hình Lean 4 đã hoàn tất cả hai cấu hình `core` và `full`, chuyển sang bản phát hành chính thức `vn-2026.12.18` (`state=approved`, `reviewed=true`, `enableZ=false`); sổ rà `data/legal-review.csv` (`118/118`) đã ký duyệt với `releaseSha256` khớp gói xuất và cấu hình đầu mối công khai `contact@qoreveil.com`.
 
 ## Cấu trúc thư mục
 
@@ -24,7 +24,7 @@ Công cụ web tĩnh tiếng Việt giúp doanh nghiệp công nghệ, hộ kinh
 | Tài liệu | Nội dung chính |
 |---|---|
 | [docs/PRD-Tuan-thu-so.md](docs/PRD-Tuan-thu-so.md) | Yêu cầu sản phẩm bản 1.3: hành trình 7 bước, 5 chân dung người dùng, tiêu chí nghiệm thu `FR01–FR26` và điều kiện mở công khai. |
-| [docs/SPEC-Tuan-thu-so.md](docs/SPEC-Tuan-thu-so.md) | Đặc tả kỹ thuật bản 1.3: hợp đồng 74/66 câu, 49/44 tiêu chí, 45 điều kiện, 4 mâu thuẫn (`V1–V4`), Lean 4 (`L1–L18`), 120 ca chuẩn, `QA01–QA35` và Phụ lục A–F. |
+| [docs/SPEC-Tuan-thu-so.md](docs/SPEC-Tuan-thu-so.md) | Đặc tả kỹ thuật bản 1.4 (hợp đồng v4): 74/66 câu, 49/44 tiêu chí, 47 điều kiện, phòng ngừa cấu trúc `skipWhen`/`disallowWhen` thay cho 4 chặn hậu kiểm `V1–V4`, Lean 4 (`L1–L19`), 120 ca chuẩn, `QA01–QA35` và Phụ lục A–F. |
 | [docs/HANDOFF-Tuan-thu-so.md](docs/HANDOFF-Tuan-thu-so.md) | Kế hoạch bàn giao triển khai theo từng Wave (`Wave 0` → `Wave 5`), ranh giới tệp song song và tiến độ các task. |
 | [docs/adr/ADR-001.md](docs/adr/ADR-001.md) | Quyết định chốt 15 nguồn pháp lý (`D, H, Q, P, G, M, N, K, R, V, W, A, I, J, Z`), kiến trúc tĩnh + Lean 4 và lộ trình 2 giai đoạn. |
 | [docs/adr/ADR-002.md](docs/adr/ADR-002.md) | Mở rộng Phase 1 bản 1.3 cho cá nhân, hộ kinh doanh và nhóm nhỏ làm sản phẩm bằng vibe coding (`PRE_BETA` và `LIVE`). |

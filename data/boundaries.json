@@ -1,23 +1,23 @@
 {
-  "schemaVersion": 3,
-  "release": "vn-2026.12.14-draft.4",
+  "schemaVersion": 4,
+  "release": "vn-2026.12.18",
   "timezone": "Asia/Ho_Chi_Minh",
   "cutoffZ": "2027-07-01",
   "maxReliefWindowDate": "2030-12-31",
   "maxSessionAgeMinutes": 480,
   "note": "20 tình huống biên B01–B20 kiểm tra cổng trạng thái duyệt, SHA-256, khoảng ngày [from, until), tuổi phiên 480 phút và cổng chặn nguồn Z trước/sau 01/07/2027. Dữ liệu duyệt giả trong base chỉ dùng ở kiểm thử.",
   "base": {
-    "schemaVersion": 3,
-    "manifestVersion": 3,
+    "schemaVersion": 4,
+    "manifestVersion": 4,
     "guidanceVersion": 2,
-    "release": "vn-2026.12.14",
+    "release": "vn-2026.12.18",
     "edition": "full",
     "state": "approved",
     "reviewed": true,
     "integrity": true,
-    "from": "2026-12-14",
-    "until": "2027-01-14",
-    "today": "2026-12-14",
+    "from": "2026-12-18",
+    "until": "2027-01-18",
+    "today": "2026-12-18",
     "sessionAgeMinutes": 0,
     "enableZ": false,
     "reconciledZ": false
@@ -31,8 +31,8 @@
     },
     {
       "id": "B02",
-      "description": "Gói đã duyệt hợp lệ tại ngày cuối cùng trước validUntilExclusive (2027-01-13) và tuổi phiên 479 phút.",
-      "overrides": { "today": "2027-01-13", "sessionAgeMinutes": 479 },
+      "description": "Gói đã duyệt hợp lệ tại ngày cuối cùng trước validUntilExclusive (2027-01-17) và tuổi phiên 479 phút.",
+      "overrides": { "today": "2027-01-17", "sessionAgeMinutes": 479 },
       "expected": { "mode": "BASE" }
     },
     {
@@ -67,20 +67,20 @@
     },
     {
       "id": "B08",
-      "description": "Chặn gói ghép sai phiên bản lược đồ/tệp kê khai (manifestVersion=2 thay vì 3).",
-      "overrides": { "manifestVersion": 2 },
+      "description": "Chặn gói ghép sai phiên bản lược đồ/tệp kê khai (manifestVersion=3 thay vì 4).",
+      "overrides": { "manifestVersion": 3 },
       "expected": { "mode": "BLOCKED", "reason": "VERSION_MISMATCH" }
     },
     {
       "id": "B09",
-      "description": "Chặn khi ngày Việt Nam sớm hơn validFrom (2026-12-13 < 2026-12-14).",
-      "overrides": { "today": "2026-12-13" },
+      "description": "Chặn khi ngày Việt Nam sớm hơn validFrom (2026-12-17 < 2026-12-18).",
+      "overrides": { "today": "2026-12-17" },
       "expected": { "mode": "BLOCKED", "reason": "BEFORE_VALID_FROM" }
     },
     {
       "id": "B10",
-      "description": "Chặn khi ngày Việt Nam chạm đúng mốc loại trừ validUntilExclusive (2027-01-14).",
-      "overrides": { "today": "2027-01-14" },
+      "description": "Chặn khi ngày Việt Nam chạm đúng mốc loại trừ validUntilExclusive (2027-01-18).",
+      "overrides": { "today": "2027-01-18" },
       "expected": { "mode": "BLOCKED", "reason": "EXPIRED" }
     },
     {

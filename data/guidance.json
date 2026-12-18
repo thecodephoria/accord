@@ -1,8 +1,8 @@
 {
   "guidanceVersion": 2,
-  "schemaVersion": 3,
-  "release": "vn-2026.12.16",
-  "asOf": "2026-12-16",
+  "schemaVersion": 4,
+  "release": "vn-2026.12.18",
+  "asOf": "2026-12-18",
   "disclaimer": "Báo cáo phản ánh đúng thông tin đơn vị tự khai theo các quy định pháp luật đã đối chiếu tại phiên bản ghi trên báo cáo. Công cụ không kiểm tra mã nguồn, máy chủ hay hồ sơ thực tế, và không thay thế chứng nhận hoặc tư vấn pháp lý chính thức.",
   "entityLabels": {
     "ORG": "Doanh nghiệp / Tổ chức ngoài nhà nước",

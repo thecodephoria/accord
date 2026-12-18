@@ -578,7 +578,7 @@ test('WEB04 F3/F5/F6/F7/F8/F10/F11/F12/F17/F18/F19/F20/F23 app.ts structural & b
   expect(appSrc.includes('BEFORE_VALID_FROM')).toBe(true)
   expect(appSrc.includes('syncUrgentVisibility')).toBe(true)
   expect(appSrc.includes('(currentStep ?? 1) > 1')).toBe(true)
-  expect(appSrc.includes('summary-disabled-note')).toBe(true)
+  expect(appSrc.includes('summary-disabled-note')).toBe(false)
 })
 
 test('WEB04 results renders attention urgent warning card when SC01 is REVIEW', () => {
@@ -676,4 +676,19 @@ test('Carbon motion system tokens, exit transitions, directional step fix, warm 
   chip2.dispatchEvent({ type: 'mouseenter' } as unknown as Event)
   expect(pop.hasAttribute('data-instant')).toBe(true)
   closeGlossaryPopover()
+})
+
+test('ADR-004 v4 UI: locked option styling + 1-tap cloud unlock, zero CONFLICT wall or internal V1-V4 copy', () => {
+  const appSrc = read('web/src/ui/app.ts')
+  const copySrc = read('web/src/ui/copy.ts')
+  const css = read('web/src/styles/app.css')
+
+  expect(appSrc).toContain('disallowedOptions')
+  expect(appSrc).toContain('unlockCloudAndSelect')
+  expect(appSrc).toContain('opt-unlock-btn')
+  expect(appSrc).not.toContain("mode === 'CONFLICT'")
+  expect(copySrc).not.toContain('mâu thuẫn')
+  expect(copySrc).toContain('Lựa chọn tạm khóa')
+  expect(css).toContain('.opt-card.is-locked')
+  expect(css).toContain('.opt-unlock-btn')
 })

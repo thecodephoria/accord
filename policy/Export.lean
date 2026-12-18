@@ -1,6 +1,6 @@
 /-
   Policy bundle exporter (`exportPolicy`) and case evaluator (`evalCases`)
-  for dev02 and core (SPEC Section 5 & Section 10, schemaVersion=3, manifestVersion=3).
+  for dev02 and core (SPEC Section 5 & Section 10, schemaVersion=4, manifestVersion=4).
 
   Includes a pure, zero-dependency FIPS 180-4 SHA-256 implementation over UTF-8
   bytes so `policySha256` and `guidanceSha256` are computed deterministically
@@ -135,13 +135,13 @@ end Sha256
 /-! ## DEV02 Policy Bundle Metadata & Cluster Definition -/
 
 structure BundleMeta where
-  schemaVersion : Nat := 3
-  manifestVersion : Nat := 3
+  schemaVersion : Nat := 4
+  manifestVersion : Nat := 4
   guidanceVersion : Nat := 2
-  release : String := "vn-2026.12.16"
+  release : String := "vn-2026.12.18"
   edition : String := "dev02"
-  asOf : String := "2026-12-16"
-  validFrom : String := "2026-12-16"
+  asOf : String := "2026-12-18"
+  validFrom : String := "2026-12-18"
   validUntilExclusive : String := "2027-07-01"
   state : String := "approved"
   reviewed : Bool := true
@@ -311,7 +311,7 @@ private def ensureSafeOutputDir (outDir : System.FilePath) (inputs : List System
     let _ ← ensureSafeOutputPath t inputs
   pure resolvedDir
 
-/-! ## JSON Serialization Helpers (SPEC Section 5 Policy v3 & Manifest v3) -/
+/-! ## JSON Serialization Helpers (SPEC Section 5 Policy v4 & Manifest v4) -/
 
 def sourceInfoToJson (s : SourceInfo) : Json :=
   let base : List (String × Json) :=
@@ -409,15 +409,11 @@ structure QuestionText where
   options : List (String × String)
   help : String
 
-structure ConflictText where
-  title : String
-  message : String
-
 private def loadValidatedCatalogTexts
     (catalogPath : System.FilePath)
     (bundleMeta : BundleMeta)
     (criteria : List Criterion) :
-    IO (List (FactId × QuestionText) × List (ConflictId × ConflictText)) := do
+    IO (List (FactId × QuestionText)) := do
   let raw ← IO.FS.readFile catalogPath
   let j ← IO.ofExcept (Json.parse raw)
   -- Validate catalog release & schema metadata
@@ -486,24 +482,6 @@ private def loadValidatedCatalogTexts
       throw <| IO.userError
         s!"Option domain mismatch for {idStr}: catalog={actualCodes} vs Lean={expectedCodes}"
     qTexts := qTexts ++ [(qid, QuestionText.mk step group scopeLabel title opts help)]
-  -- Validate conflicts: exact count 4, exact order V1..V4, exact question lists
-  let csJson ← IO.ofExcept (getObjField? j "conflicts" >>= Json.getArr?)
-  if csJson.size != ConflictId.all.length then
-    throw <| IO.userError s!"Catalog must contain exactly {ConflictId.all.length} conflicts, got {csJson.size}"
-  let mut cTexts : List (ConflictId × ConflictText) := []
-  for (cj, expectedC) in csJson.toList.zip ConflictId.all do
-    let idStr ← IO.ofExcept (getStrField? cj "id")
-    if idStr != expectedC.toCode then
-      throw <| IO.userError s!"Catalog conflict order mismatch: got '{idStr}', expected '{expectedC.toCode}'"
-    let title ← IO.ofExcept (getStrField? cj "title")
-    let message ← IO.ofExcept (getStrField? cj "message")
-    let qsArr ← IO.ofExcept (getObjField? cj "questions" >>= Json.getArr?)
-    let mut cQs : List String := []
-    for qv in qsArr do
-      cQs := cQs ++ [← IO.ofExcept qv.getStr?]
-    if cQs != (conflictQuestions expectedC).map FactId.toCode then
-      throw <| IO.userError s!"Conflict '{idStr}' questions mismatch against Lean conflictQuestions"
-    cTexts := cTexts ++ [(expectedC, ConflictText.mk title message)]
   -- Validate every modeled Criterion's text/cites/priority match catalog.json
   let rulesArr ← IO.ofExcept (getObjField? j "rules" >>= Json.getArr?)
   let mut catRulesById : List (String × Json) := []
@@ -532,7 +510,7 @@ private def loadValidatedCatalogTexts
        rAction != c.action || rEv != c.evidence || rComp != c.completion ||
        rPrio != c.priority || rNote != c.note || rCites != leanCites then
       throw <| IO.userError s!"Modeled criterion '{c.id.toCode}' diverges from catalog.json"
-  return (qTexts, cTexts)
+  return qTexts
 
 private def loadValidatedGuidance
     (guidancePath : System.FilePath)
@@ -561,20 +539,30 @@ def buildPolicyAndManifest
     (criteria : List Criterion)
     (sanctions : List SanctionGuide)
     (qTexts : List (FactId × QuestionText))
-    (cTexts : List (ConflictId × ConflictText))
     (guidanceSha256 : String) :
     IO (String × String) := do
   -- Validate uniqueness and non-pending sources before compiling
   if sources.contains .Z then
     throw <| IO.userError "Pending source Z cannot be exported in active policy sources"
   let qExprs := questions.map questionWhen
-  let cExprs := ConflictId.all.map conflictWhen
+  let skipPairs : List (FactId × Expr) := questions.filterMap fun q =>
+    (questionSkipWhen q).map fun e => (q, e)
+  let skipExprs := skipPairs.map Prod.snd
+  let disallowPairs : List ((FactId × String) × Expr) := questions.flatMap fun q =>
+    (Choice.all q).filterMap fun c =>
+      (optionDisallowWhen q c).map fun e => ((q, Choice.toCode q c), e)
+  let disallowExprs := disallowPairs.map Prod.snd
   let rExprs := criteria.flatMap fun c => [c.scope, c.exempt, c.review, c.check]
-  let allExprs := qExprs ++ cExprs ++ rExprs
+  let allExprs := qExprs ++ skipExprs ++ disallowExprs ++ rExprs
   let (compiledNodes, roots) := compileBatch allExprs
   let rootsArr := roots.toArray
   let qCount := questions.length
-  let cCount := ConflictId.all.length
+  let skipCount := skipPairs.length
+  let disallowCount := disallowPairs.length
+  let skipNodeMap : List (FactId × Nat) :=
+    (skipPairs.zip (roots.drop qCount)).map fun (qe, n) => (qe.1, n)
+  let disallowNodeMap : List ((FactId × String) × Nat) :=
+    (disallowPairs.zip (roots.drop (qCount + skipCount))).map fun (qe, n) => (qe.1, n)
   let mut qJsons : Array Json := #[]
   for idx in [0:qCount] do
     let qid := questions[idx]!
@@ -582,32 +570,25 @@ def buildPolicyAndManifest
     let some qt := qTexts.lookup qid
       | throw <| IO.userError s!"Missing Vietnamese text for question {qid.toCode}"
     let optsJson := Json.arr <| (qt.options.map fun (code, label) =>
-      Json.mkObj [("code", Json.str code), ("label", Json.str label)]).toArray
-    qJsons := qJsons.push <| Json.mkObj
+      let baseOpt := [("code", Json.str code), ("label", Json.str label)]
+      let optFields := match disallowNodeMap.lookup (qid, code) with
+        | none => baseOpt
+        | some disId => baseOpt ++ [("disallowWhen", Json.num disId)]
+      Json.mkObj optFields).toArray
+    let baseQFields :=
       [ ("id", Json.str qid.toCode)
       , ("step", Json.num qt.step)
       , ("group", Json.str qt.group)
       , ("scopeLabel", Json.str qt.scopeLabel)
       , ("title", Json.str qt.title)
       , ("when", Json.num whenId)
-      , ("options", optsJson)
-      , ("help", Json.str qt.help)
       ]
-  let mut cJsons : Array Json := #[]
-  for idx in [0:cCount] do
-    let cid := ConflictId.all[idx]!
-    let whenId := rootsArr[qCount + idx]!
-    let some ct := cTexts.lookup cid
-      | throw <| IO.userError s!"Missing Vietnamese text for conflict {cid.toCode}"
-    cJsons := cJsons.push <| Json.mkObj
-      [ ("id", Json.str cid.toCode)
-      , ("title", Json.str ct.title)
-      , ("when", Json.num whenId)
-      , ("message", Json.str ct.message)
-      , ("questions", Json.arr <| ((conflictQuestions cid).map (fun q => Json.str q.toCode)).toArray)
-      ]
+    let qFields := match skipNodeMap.lookup qid with
+      | none => baseQFields ++ [("options", optsJson), ("help", Json.str qt.help)]
+      | some skipId => baseQFields ++ [("skipWhen", Json.num skipId), ("options", optsJson), ("help", Json.str qt.help)]
+    qJsons := qJsons.push <| Json.mkObj qFields
   let mut rJsons : Array Json := #[]
-  let rBase := qCount + cCount
+  let rBase := qCount + skipCount + disallowCount
   for (c, idx) in criteria.zipIdx do
     let base := rBase + 4 * idx
     rJsons := rJsons.push <| criterionToJson c
@@ -626,7 +607,6 @@ def buildPolicyAndManifest
     , ("tables", tablesToJson)
     , ("nodes", Json.arr (compiledNodes.map nodeToJson))
     , ("questions", Json.arr qJsons)
-    , ("conflicts", Json.arr cJsons)
     , ("rules", Json.arr rJsons)
     ]
   let policyStr := policyJson.pretty ++ "\n"
@@ -695,11 +675,11 @@ def exportPolicyMain (args : List String) : IO UInt32 := do
   let guidP := opts.guidancePath.getD "data/guidance.json"
   let (bundle, sources, questions, criteria, sanctions) ← profileData prof
   let safeOut ← ensureSafeOutputDir out [catP, guidP]
-  let (qTexts, cTexts) ← loadValidatedCatalogTexts catP bundle criteria
+  let qTexts ← loadValidatedCatalogTexts catP bundle criteria
   let (guidanceBytes, guidanceSha) ← loadValidatedGuidance guidP bundle
   let (policyStr, manifestStr) ←
     buildPolicyAndManifest bundle sources questions criteria sanctions
-      qTexts cTexts guidanceSha
+      qTexts guidanceSha
   IO.FS.createDirAll safeOut
   let policyFile := safeOut / "policy.json"
   let guidanceFile := safeOut / "guidance.json"
@@ -760,9 +740,6 @@ private def evaluateCase
     let missing := visible.filter fun q => (env q).isNone
     if !missing.isEmpty then
       return (visible, "INCOMPLETE", missing.map FactId.toCode, entityKindStr env, stageStr env, [], [], [], [])
-    let conflicts := detectConflicts env
-    if !conflicts.isEmpty then
-      return (visible, "CONFLICT", conflicts.map ConflictId.toCode, entityKindStr env, stageStr env, [], [], [], [])
     let allExprs := criteria.flatMap fun c => [c.scope, c.exempt, c.review, c.check]
     let (nodes, roots) := compileBatch allExprs
     let vals := evalNodes env nodes
@@ -783,8 +760,8 @@ private def verifyDecision81File (path : System.FilePath) : IO Unit := do
   let raw ← IO.FS.readFile path
   let j ← IO.ofExcept (Json.parse raw)
   let sv ← IO.ofExcept (getNatField? j "schemaVersion")
-  if sv != 3 then
-    throw <| IO.userError s!"decision-81 schemaVersion={sv}, expected 3"
+  if sv != 4 then
+    throw <| IO.userError s!"decision-81 schemaVersion={sv}, expected 4"
   let formula ← IO.ofExcept (getStrField? j "indexFormula")
   if formula != "27*scope + 9*exempt + 3*review + check" then
     throw <| IO.userError s!"decision-81 indexFormula mismatch: {formula}"
@@ -884,7 +861,7 @@ private def caseOutputToJson
       , ("firstThree", Json.arr <| (firstThree.map (fun r => Json.str r.toCode)).toArray)
       , ("sanctionRefs", Json.arr <| (sRefs.map (fun r => Json.str r.toCode)).toArray)
       ]
-  else if mode == "CONFLICT" || mode == "INCOMPLETE" then
+  else if mode == "INCOMPLETE" then
     Json.mkObj
       [ ("id", Json.str caseId)
       , ("mode", Json.str mode)
@@ -960,13 +937,6 @@ def evalCasesMain (args : List String) : IO UInt32 := do
         let actual := caseOutputToJson caseId mode ek st errs byRule counts firstThree sRefs
         if actual != expJson.setObjVal! "id" (Json.str caseId) then
           throw <| IO.userError s!"Case {caseId} differs from {prof} expectation: {actual.compress}"
-      else if mode == "CONFLICT" then
-        let expErrsArr ← IO.ofExcept (getObjField? expJson "errors" >>= Json.getArr?)
-        let mut expErrs : List String := []
-        for ej in expErrsArr do
-          expErrs := expErrs ++ [← IO.ofExcept ej.getStr?]
-        if errs != expErrs then
-          throw <| IO.userError s!"Case {caseId}: conflicts={errs} != expected={expErrs}"
       else if mode == "REPORT" then
         let expEk ← IO.ofExcept (getStrField? expJson "entityKind")
         let expSt ← IO.ofExcept (getStrField? expJson "stage")

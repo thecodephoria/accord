@@ -70,7 +70,9 @@ test('QA02/05/15/22–25/31–32 · returning to a branch never restores its old
     [75, 'A13', ['FIRST', 'CHECK', 'U'], ['A14']],
     [82, 'P13', ['CHECK'], ['P14']],
     [88, 'N07', ['N', 'U'], ['N08']],
-    [1, 'S03', ['HOUSEHOLD', 'INDIV'], ['E01', 'E06', 'E07', 'X04', 'N02', 'N07', 'N08', 'H02', 'H05']],
+    [1, 'S03', ['HOUSEHOLD', 'INDIV'], ['E01', 'E06', 'E07', 'N02', 'N07', 'N08', 'H02', 'H05']],
+    [19, 'S03', ['HOUSEHOLD', 'INDIV'], ['X04']],
+    [19, 'A01', ['Y', 'U'], ['X04']],
     [75, 'S04', ['PRE_BETA', 'U'], ['A13', 'A14']],
     [88, 'S04', ['PRE_BETA', 'U'], ['N08']],
   ] as const) {

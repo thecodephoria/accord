@@ -118,7 +118,7 @@ test('transparency alias opens merged About & Transparency page with technical v
   expect(fullText).toContain(`${reviewSummary.totalRows}/${reviewSummary.totalRows}`)
   expect(fullText).toContain('Công ty TNHH Luật Tân Sơn')
   expect(fullText).toContain('L1–L3')
-  expect(fullText).toContain('L16–L18')
+  expect(fullText).toContain('L16–L19')
 })
 
 test('transparency page obeys strict CSP, pure-DOM, and no-hash invariants', () => {

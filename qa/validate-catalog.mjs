@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Semantic & JSON Schema 2020-12 validator for data/catalog.json (schemaVersion=3).
+ * Semantic & JSON Schema 2020-12 validator for data/catalog.json (schemaVersion=4).
  * Implements all structural and semantic checks in SPEC §3, §4, §8 and QA06.
  *
  * Usage:
@@ -48,7 +48,6 @@ export const APPROVED_SUPPLEMENTARY_URLS = new Set([
 ])
 
 const CRITERIA_ONLY_DISALLOWED_SOURCES = new Set(['V', 'W', 'Z'])
-const EXPECTED_CONFLICT_ORDER = ['V1', 'V2', 'V3', 'V4']
 const MAX_RELIEF_WINDOW_DATE = '2030-12-31'
 
 /**
@@ -575,68 +574,69 @@ export function validateCatalogText(rawText) {
     return out
   }
 
-  // 6. Validate question `when` expressions & enforce strict forward-DAG order
+  // 6. Validate question `when`, optional `skipWhen`, and optional option `disallowWhen` & enforce strict forward-DAG order
   const questionWhenDeps = new Map()
-  questions.forEach((q, idx) => {
-    if (!q || typeof q !== 'object') return
-    const qPath = `$.questions[${idx}]`
-    const pRefs = new Set()
-    const qRefs = new Set()
-    validateExpr(q.when, `${qPath}.when`, pRefs, qRefs)
-    const allDeps = expandDeps(pRefs, qRefs)
-    questionWhenDeps.set(q.id, allDeps)
+  const influencedQuestions = new Set()
+  function checkForwardDeps(allDeps, qId, idx, exprPath) {
     for (const depQ of allDeps) {
       const depIdx = questionIndex.get(depQ)
       if (depIdx === undefined) continue
       if (depIdx === idx) {
         addError(
           'WHEN_SELF_DEP',
-          `${qPath}.when`,
-          `Question '${q.id}' (index ${idx}) cannot depend on itself in 'when'`,
+          exprPath,
+          `Question '${qId}' (index ${idx}) cannot depend on itself in '${exprPath}'`,
         )
       } else if (depIdx > idx) {
         addError(
           'WHEN_FORWARD_DEP',
-          `${qPath}.when`,
-          `Question '${q.id}' (index ${idx}) depends on later question '${depQ}' (index ${depIdx})`,
+          exprPath,
+          `Question '${qId}' (index ${idx}) depends on later question '${depQ}' (index ${depIdx})`,
         )
       }
     }
-  })
-
-  // 7. Validate conflicts V1–V4 & collect referenced questions
-  const conflicts = Array.isArray(parsed.conflicts) ? parsed.conflicts : []
-  const seenConflictIds = new Set()
-  const influencedQuestions = new Set()
-
-  conflicts.forEach((c, idx) => {
-    if (!c || typeof c !== 'object') return
-    const cPath = `$.conflicts[${idx}]`
-    if (typeof c.id === 'string') {
-      if (seenConflictIds.has(c.id)) {
-        addError('DUPLICATE_ID', `${cPath}.id`, `Duplicate conflict ID '${c.id}'`)
-      } else {
-        seenConflictIds.add(c.id)
-      }
-      if (idx < EXPECTED_CONFLICT_ORDER.length && c.id !== EXPECTED_CONFLICT_ORDER[idx]) {
-        addError(
-          'CONFLICT_ORDER',
-          `${cPath}.id`,
-          `Conflict at index ${idx} must be '${EXPECTED_CONFLICT_ORDER[idx]}', got '${c.id}'`,
-        )
-      }
-    }
+  }
+  questions.forEach((q, idx) => {
+    if (!q || typeof q !== 'object') return
+    const qPath = `$.questions[${idx}]`
     const pRefs = new Set()
     const qRefs = new Set()
-    validateExpr(c.when, `${cPath}.when`, pRefs, qRefs)
-    for (const qId of expandDeps(pRefs, qRefs)) influencedQuestions.add(qId)
-    if (Array.isArray(c.questions)) {
-      c.questions.forEach((qId, qIdx) => {
-        if (!questionIndex.has(qId)) {
-          addError('UNKNOWN_QUESTION_REF', `${cPath}.questions[${qIdx}]`, `Conflict '${c.id}' lists nonexistent question '${qId}'`)
+    validateExpr(q.when, `${qPath}.when`, pRefs, qRefs)
+    const allDeps = new Set(expandDeps(pRefs, qRefs))
+    checkForwardDeps(allDeps, q.id, idx, `${qPath}.when`)
+
+    if (q.skipWhen !== undefined) {
+      const spRefs = new Set()
+      const sqRefs = new Set()
+      validateExpr(q.skipWhen, `${qPath}.skipWhen`, spRefs, sqRefs)
+      const skipDeps = expandDeps(spRefs, sqRefs)
+      checkForwardDeps(skipDeps, q.id, idx, `${qPath}.skipWhen`)
+      for (const d of skipDeps) {
+        allDeps.add(d)
+        influencedQuestions.add(d)
+      }
+    }
+
+    if (Array.isArray(q.options)) {
+      q.options.forEach((opt, optIdx) => {
+        if (!opt || typeof opt !== 'object' || opt.disallowWhen === undefined) return
+        const optPath = `${qPath}.options[${optIdx}].disallowWhen`
+        if (opt.code === 'U') {
+          addError('DISALLOW_U_OPTION', optPath, `Option 'U' on question '${q.id}' must never have disallowWhen`)
+        }
+        const dpRefs = new Set()
+        const dqRefs = new Set()
+        validateExpr(opt.disallowWhen, optPath, dpRefs, dqRefs)
+        const disDeps = expandDeps(dpRefs, dqRefs)
+        checkForwardDeps(disDeps, q.id, idx, optPath)
+        for (const d of disDeps) {
+          allDeps.add(d)
+          influencedQuestions.add(d)
         }
       })
     }
+
+    questionWhenDeps.set(q.id, allDeps)
   })
 
   // 8. Validate rules, unique IDs, cites, expressions, and collect referenced questions
@@ -693,7 +693,7 @@ export function validateCatalogText(rawText) {
     }
   }
 
-  // 10. Every rule must be triggerable by at least one valid, visible, conflict-free assignment (SPEC §3)
+  // 10. Every rule must be triggerable by at least one valid, visible assignment (SPEC §3 v4)
   const canCheckTriggerable =
     exprSyntaxValid &&
     !hasRefCycle &&
@@ -708,7 +708,6 @@ export function validateCatalogText(rawText) {
 
   if (canCheckTriggerable && questions.length > 0 && rules.length > 0) {
     const questionById = new Map(questions.map((q) => [q.id, q]))
-    const conflictExprs = conflicts.map((c) => c.when)
 
     function closureInOrder(initialQIds) {
       const visited = new Set()
@@ -731,16 +730,8 @@ export function validateCatalogText(rawText) {
       let steps = 0
       const MAX_STEPS = 50000
 
-      function conflictTriggered() {
-        for (const cExpr of conflictExprs) {
-          if (evalExpr(cExpr, env, predicatesObj) === 'T') return true
-        }
-        return false
-      }
-
       function search(k) {
         if (++steps > MAX_STEPS) return true // shortcut: avoid false positive if a future rule has huge fan-in; upgrade to SAT solver if needed
-        if (conflictTriggered()) return false
         const scopeVal = evalExpr(rule.scope, env, predicatesObj)
         if (scopeVal === 'F') return false
         if (scopeVal === 'T') return true
@@ -748,12 +739,16 @@ export function validateCatalogText(rawText) {
 
         const q = questionById.get(vars[k])
         const w = evalExpr(q.when, env, predicatesObj)
-        if (w !== 'T') {
+        const skipped = q.skipWhen !== undefined && evalExpr(q.skipWhen, env, predicatesObj) === 'T'
+        if (w !== 'T' || skipped) {
           return search(k + 1)
         }
 
-        // Try concrete options first, then 'U'
-        const codes = q.options.map((o) => o.code).filter((c) => c !== 'U')
+        // Try allowed concrete options first, then 'U'
+        const allowedOpts = q.options.filter(
+          (o) => o.disallowWhen === undefined || evalExpr(o.disallowWhen, env, predicatesObj) !== 'T',
+        )
+        const codes = allowedOpts.map((o) => o.code).filter((c) => c !== 'U')
         codes.push('U')
         for (const code of codes) {
           env[q.id] = code
@@ -771,7 +766,7 @@ export function validateCatalogText(rawText) {
         addError(
           'UNTRIGGERABLE_RULE',
           `$.rules[${idx}].scope`,
-          `Rule '${r.id}' cannot be activated (scope=T) by any valid conflict-free assignment`,
+          `Rule '${r.id}' cannot be activated (scope=T) by any valid assignment`,
         )
       }
     })
@@ -781,8 +776,8 @@ export function validateCatalogText(rawText) {
 }
 
 /**
- * Build a minimal but schema-complete v3 synthetic catalog (15 sources, 45 predicates,
- * 74 questions, 4 conflicts, 49 rules) for automated self-testing of QA06 error classes.
+ * Build a minimal but schema-complete v4 synthetic catalog (15 sources, 47 predicates,
+ * 74 questions, 0 conflicts, 49 rules) for automated self-testing of QA06 error classes.
  */
 function buildSyntheticValidCatalog() {
   const sources = {}
@@ -808,12 +803,12 @@ function buildSyntheticValidCatalog() {
 
   const questionIds = [
     'S01', 'S02', 'S03', 'S04',
-    'D01', 'D02', 'D03', 'D04', 'D05', 'D06',
+    'D01', 'D02', 'D03', 'D04', 'D05',
     'P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08', 'P09', 'P10', 'P11', 'P12', 'P13', 'P14',
     'E01', 'E02', 'E03', 'E04', 'E05', 'E06', 'E07',
     'C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09',
     'A01', 'A02', 'A03', 'A04', 'A13', 'A14', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11', 'A12',
-    'X01', 'X02', 'X03', 'X04', 'X05', 'X06', 'X07',
+    'X01', 'X02', 'X03', 'D06', 'X04', 'X05', 'X06', 'X07',
     'N01', 'N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08',
     'H01', 'H02', 'H03', 'H04', 'H05',
   ]
@@ -830,17 +825,10 @@ function buildSyntheticValidCatalog() {
   }))
 
   const predicates = { p01: ['in', 'S02', 'Y'] }
-  for (let i = 2; i <= 45; i++) {
+  for (let i = 2; i <= 47; i++) {
     const pad = String(i).padStart(2, '0')
     predicates[`p${pad}`] = ['in', questionIds[i], 'Y']
   }
-
-  const conflicts = EXPECTED_CONFLICT_ORDER.map((id, idx) => ({
-    id,
-    when: ['all', ['in', questionIds[idx + 2], 'Y'], ['in', questionIds[idx + 2], 'N']],
-    message: `Mâu thuẫn ${id}`,
-    questions: [questionIds[idx + 2]],
-  }))
 
   const ruleIds = [
     'SC01',
@@ -875,25 +863,24 @@ function buildSyntheticValidCatalog() {
   })
 
   return {
-    schemaVersion: 3,
-    release: 'vn-2026.12.14-draft.4',
-    asOf: '2026-12-14',
-    validFrom: '2026-12-14',
-    validUntilExclusive: '2027-01-14',
+    schemaVersion: 4,
+    release: 'vn-2026.12.18-draft.1',
+    asOf: '2026-12-18',
+    validFrom: '2026-12-18',
+    validUntilExclusive: '2027-07-01',
     state: 'draft',
     timezone: 'Asia/Ho_Chi_Minh',
     statusLabels: {
-      GAP: 'Cần thực hiện',
-      UNKNOWN: 'Chưa đủ thông tin',
-      REVIEW: 'Cần rà soát riêng',
-      OK: 'Đã thực hiện theo tự khai',
-      EXEMPT: 'Có ngoại lệ theo tự khai',
-      NA: 'Không kích hoạt tiêu chí',
+      GAP: 'Cần làm',
+      UNKNOWN: 'Thiếu thông tin',
+      REVIEW: 'Cần xem xét riêng',
+      OK: 'Đã có (theo tự khai)',
+      EXEMPT: 'Được miễn (theo tự khai)',
+      NA: 'Không áp dụng',
     },
     sources,
     predicates,
     questions,
-    conflicts,
     rules,
   }
 }
@@ -938,7 +925,7 @@ function runSelfTest() {
 
   // 4. QA06 negative cases
   // Duplicate JSON key
-  const dupText = JSON.stringify(base).replace('"schemaVersion":3', '"schemaVersion":3,"schemaVersion":3')
+  const dupText = JSON.stringify(base).replace('"schemaVersion":4', '"schemaVersion":4,"schemaVersion":4')
   expectFailCode('duplicate JSON key', dupText, 'DUPLICATE_JSON_KEY')
 
   // Duplicate question ID
@@ -1002,12 +989,22 @@ function runSelfTest() {
   deadRule.rules[1].scope = ['all', ['in', 'S03', 'Y'], ['not', ['in', 'S03', 'Y']]]
   expectFailCode('untriggerable rule', JSON.stringify(deadRule), 'UNTRIGGERABLE_RULE')
 
+  // Disallow U option is rejected
+  const badDisU = clone()
+  badDisU.questions[5].options[2].disallowWhen = ['in', 'S02', 'Y']
+  expectFailCode('disallowWhen on U option', JSON.stringify(badDisU), 'DISALLOW_U_OPTION')
+
+  // Forward dependency in skipWhen
+  const fwdSkip = clone()
+  fwdSkip.questions[2].skipWhen = ['in', fwdSkip.questions[10].id, 'Y']
+  expectFailCode('skipWhen forward dependency', JSON.stringify(fwdSkip), 'WHEN_FORWARD_DEP')
+
   // Relief window past 2030-12-31
   const badWindow = clone()
   badWindow.validUntilExclusive = '2031-01-01'
   expectFailCode('validUntilExclusive > 2030-12-31', JSON.stringify(badWindow), 'RELIEF_WINDOW_EXCEEDED')
 
-  console.log('validate-catalog self-test passed (decision-81, abc-34, schema v3, and 14 QA06 checks).')
+  console.log('validate-catalog self-test passed (decision-81, abc-34, schema v4, and 16 QA06 checks).')
 }
 
 function main() {
@@ -1033,7 +1030,7 @@ function main() {
     process.exit(1)
   }
 
-  console.log(`OK: Catalog validated cleanly against schema v3 and all SPEC §3 semantic rules (${targetPath}).`)
+  console.log(`OK: Catalog validated cleanly against schema v4 and all SPEC §3 semantic rules (${targetPath}).`)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

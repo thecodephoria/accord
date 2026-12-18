@@ -215,7 +215,7 @@ function refDecide(scope, exempt, review, check) {
 
 // ---------- Gate Checker (SPEC §8, B01-B20) ----------
 function evaluateGate(cfg) {
-  if (cfg.schemaVersion !== 3 || cfg.manifestVersion !== 3 || cfg.guidanceVersion !== 2) {
+  if (cfg.schemaVersion !== 4 || cfg.manifestVersion !== 4 || cfg.guidanceVersion !== 2) {
     return { mode: 'BLOCKED', reason: 'VERSION_MISMATCH' }
   }
   if (cfg.state === 'withdrawn') return { mode: 'BLOCKED', reason: 'WITHDRAWN' }
@@ -431,12 +431,18 @@ function normalizeGraph(rawAnswers, edition) {
   if (rawAnswers.S01 !== undefined) out.S01 = rawAnswers.S01
   if (out.S01 !== 'Y') return { visible, answers: out }
 
-  // Single pass using graph evaluation (strict forward DAG: evaluating only q.when subgraph)
+  // Single pass using graph evaluation (strict forward DAG: when, skipWhen, option disallowWhen)
   for (const q of policy.questions) {
     if (q.id === 'S01' || !allowedQ.has(q.id)) continue
-    if (evalNode(q.when, out, null) === 'T') {
+    const shown = evalNode(q.when, out, null) === 'T' &&
+      (q.skipWhen === undefined || evalNode(q.skipWhen, out, null) !== 'T')
+    if (shown) {
       visible.push(q.id)
-      if (rawAnswers[q.id] !== undefined) out[q.id] = rawAnswers[q.id]
+      if (rawAnswers[q.id] !== undefined) {
+        const opt = q.options.find((o) => o.code === rawAnswers[q.id])
+        const disallowed = opt?.disallowWhen !== undefined && evalNode(opt.disallowWhen, out, null) === 'T'
+        if (!disallowed) out[q.id] = rawAnswers[q.id]
+      }
     }
   }
   return { visible, answers: out }
@@ -451,9 +457,15 @@ function normalizeAst(rawAnswers, edition) {
 
   for (const q of catalog.questions) {
     if (q.id === 'S01' || !allowedQ.has(q.id)) continue
-    if (evalAst(q.when, out) === 'T') {
+    const shown = evalAst(q.when, out) === 'T' &&
+      (q.skipWhen === undefined || evalAst(q.skipWhen, out) !== 'T')
+    if (shown) {
       visible.push(q.id)
-      if (rawAnswers[q.id] !== undefined) out[q.id] = rawAnswers[q.id]
+      if (rawAnswers[q.id] !== undefined) {
+        const opt = q.options.find((o) => o.code === rawAnswers[q.id])
+        const disallowed = opt?.disallowWhen !== undefined && evalAst(opt.disallowWhen, out) === 'T'
+        if (!disallowed) out[q.id] = rawAnswers[q.id]
+      }
     }
   }
   return { visible, answers: out }
@@ -477,10 +489,6 @@ function evaluateBoth(rawAnswers, edition, includeGuidance = true) {
   if (missingVis.length > 0) return { mode: 'INCOMPLETE', errors: missingVis, visible, answers }
 
   const vals = evalGraph(answers)
-  const gConflicts = policy.conflicts.filter((c) => vals[c.when] === 'T').map((c) => c.id)
-  const aConflicts = catalog.conflicts.filter((c) => evalAst(c.when, answers) === 'T').map((c) => c.id)
-  assert.deepEqual(gConflicts, aConflicts, `Conflict mismatch (${edition})`)
-  if (gConflicts.length > 0) return { mode: 'CONFLICT', errors: gConflicts, visible, answers }
 
   const allowedRules = new Set(phase1.profiles[edition].rules)
   const visibleSet = new Set(visible)
@@ -599,8 +607,8 @@ function evaluateBoth(rawAnswers, edition, includeGuidance = true) {
 // ---------- 1. Structural & Semantic Checks ----------
 function verifyStaticArtifacts() {
   // Catalog basics
-  assert.equal(catalog.schemaVersion, 3)
-  assert.equal(catalog.release, 'vn-2026.12.14-draft.4')
+  assert.equal(catalog.schemaVersion, 4)
+  assert.equal(catalog.release, 'vn-2026.12.18')
   assert.equal(catalog.timezone, 'Asia/Ho_Chi_Minh')
   assert.ok(isValidCalendarDate(catalog.asOf) && isValidCalendarDate(catalog.validFrom) && isValidCalendarDate(catalog.validUntilExclusive))
   assert.ok(catalog.validFrom < catalog.validUntilExclusive && catalog.validUntilExclusive <= MAX_RELIEF_WINDOW_DATE)
@@ -608,10 +616,9 @@ function verifyStaticArtifacts() {
   for (const [sid, url] of Object.entries(APPROVED_SOURCE_URLS)) {
     assert.equal(catalog.sources[sid]?.url, url, `Source ${sid} URL mismatch`)
   }
-  assert.equal(Object.keys(catalog.predicates).length, 45)
+  assert.equal(Object.keys(catalog.predicates).length, 47)
   assert.equal(catalog.questions.length, 74)
-  assert.equal(catalog.conflicts.length, 4)
-  assert.deepEqual(catalog.conflicts.map((c) => c.id), ['V1', 'V2', 'V3', 'V4'])
+  assert.equal(catalog.conflicts, undefined)
   assert.equal(catalog.rules.length, 49)
   assert.equal(catalog.questions[0].id, 'S01')
   assert.equal(catalog.questions[0].when, true)
@@ -681,14 +688,27 @@ function verifyStaticArtifacts() {
     return qs
   }
 
+  const influenced = new Set()
   catalog.questions.forEach((q, idx) => {
     for (const dep of expandQ(q.when)) {
       assert.ok(questionIndex.get(dep) < idx, `Forward/self dep: ${q.id} depends on ${dep}`)
     }
+    if (q.skipWhen !== undefined) {
+      for (const dep of expandQ(q.skipWhen)) {
+        assert.ok(questionIndex.get(dep) < idx, `Forward/self skipWhen dep: ${q.id} depends on ${dep}`)
+        influenced.add(dep)
+      }
+    }
+    for (const opt of q.options) {
+      if (opt.disallowWhen !== undefined) {
+        assert.notEqual(opt.code, 'U', `Option U on ${q.id} cannot have disallowWhen`)
+        for (const dep of expandQ(opt.disallowWhen)) {
+          assert.ok(questionIndex.get(dep) < idx, `Forward/self disallowWhen dep: ${q.id}.${opt.code} depends on ${dep}`)
+          influenced.add(dep)
+        }
+      }
+    }
   })
-
-  const influenced = new Set()
-  for (const c of catalog.conflicts) for (const q of expandQ(c.when)) influenced.add(q)
   for (const r of catalog.rules) {
     for (const col of ['scope', 'exempt', 'review', 'check']) {
       for (const q of expandQ(r[col])) influenced.add(q)
@@ -772,7 +792,7 @@ function verifyStaticArtifacts() {
     assert.ok(guidance.operationalTips.some((t) => t.id === id), `Missing vibe-coding tip ${id}`)
   }
   for (const tip of guidance.operationalTips) {
-    assert.equal(tip.label, 'Gợi ý vận hành')
+    assert.ok(['Gợi ý thực hành', 'Gợi ý cho nhóm công nghệ'].includes(tip.label))
     assert.ok(!/\bABC\b/.test(tip.body) && !/\bABC\b/.test(tip.title), `Tip ${tip.id} must not reference ABC`)
     for (const rId of tip.appliesTo) assert.ok(ruleById.has(rId), `Tip ${tip.id} unknown rule ${rId}`)
   }
@@ -834,7 +854,7 @@ function verifyTablesAndGraph() {
   })
 
   // Verify manifest & SHA-256
-  assert.equal(manifest.manifestVersion, 3)
+  assert.equal(manifest.manifestVersion, 4)
   assert.equal(manifest.release, policy.release)
   assert.equal(manifest.asOf, policy.asOf)
   assert.equal(manifest.validFrom, policy.validFrom)
@@ -855,7 +875,7 @@ function verify120Cases() {
   assert.equal(casesFull.cases.length, 120)
   assert.equal(casesCore.cases.length, 120)
 
-  const modeCounts = { REPORT: 0, CONFLICT: 0, OUT: 0, UNSURE: 0 }
+  const modeCounts = { REPORT: 0, INCOMPLETE: 0, OUT: 0, UNSURE: 0 }
   const coveredRules = new Set()
   const hitVariants = new Set()
 
@@ -874,17 +894,19 @@ function verify120Cases() {
     assert.deepEqual(rfNoGuid.firstThree, rf.firstThree)
     assert.deepEqual(rfNoGuid.sanctionRefs, rf.sanctionRefs)
 
-    // Visible keys must match answers keys in exact catalog order (SPEC §9)
-    assert.deepEqual(Object.keys(cf.answers), rf.visible, `${cf.id} full answers keys != visible`)
-    assert.deepEqual(Object.keys(cc.answers), rc.visible, `${cc.id} core answers keys != visible`)
+    // Visible keys must match answers keys in exact catalog order when REPORT/OUT/UNSURE (SPEC §9)
+    if (rf.mode !== 'INCOMPLETE') {
+      assert.deepEqual(Object.keys(cf.answers), rf.visible, `${cf.id} full answers keys != visible`)
+      assert.deepEqual(Object.keys(cc.answers), rc.visible, `${cc.id} core answers keys != visible`)
+    }
 
     modeCounts[rf.mode]++
     assert.equal(rf.mode, cf.expected.mode, `${cf.id} full mode mismatch`)
     assert.equal(rc.mode, cc.expected.mode, `${cc.id} core mode mismatch`)
 
-    if (rf.mode === 'CONFLICT') {
-      assert.deepEqual(rf.errors, cf.expected.errors, `${cf.id} full conflict mismatch`)
-      assert.deepEqual(rc.errors, cc.expected.errors, `${cc.id} core conflict mismatch`)
+    if (rf.mode === 'INCOMPLETE') {
+      assert.deepEqual(rf.errors, cf.expected.errors, `${cf.id} full incomplete mismatch`)
+      assert.deepEqual(rc.errors, cc.expected.errors, `${cc.id} core incomplete mismatch`)
     } else if (rf.mode === 'REPORT') {
       assert.equal(rf.entityKind, cf.expected.entityKind)
       assert.equal(rf.stage, cf.expected.stage)
@@ -922,7 +944,7 @@ function verify120Cases() {
     }
   }
 
-  assert.deepEqual(modeCounts, { REPORT: 113, CONFLICT: 5, OUT: 1, UNSURE: 1 })
+  assert.deepEqual(modeCounts, { REPORT: 118, INCOMPLETE: 0, OUT: 1, UNSURE: 1 })
   assert.equal(coveredRules.size, 49, 'Every rule must have >= 1 active result outside NA/UNKNOWN')
   assert.equal(hitVariants.size, 13, 'All 13 guidance variants should trigger across the 120 cases')
 }
@@ -1084,23 +1106,21 @@ function runRandomSuite(seed, runs) {
     const raw = { S01: 'Y' }
     for (const q of catalog.questions) {
       if (q.id === 'S01') continue
-      if (evalAst(q.when, raw) === 'T') {
-        const idx = Math.floor(rng() * q.options.length)
-        raw[q.id] = q.options[idx].code
+      const shown = evalAst(q.when, raw) === 'T' &&
+        (q.skipWhen === undefined || evalAst(q.skipWhen, raw) !== 'T')
+      if (shown) {
+        const allowedOpts = q.options.filter(
+          (o) => o.disallowWhen === undefined || evalAst(o.disallowWhen, raw) !== 'T',
+        )
+        const idx = Math.floor(rng() * allowedOpts.length)
+        raw[q.id] = allowedOpts[idx].code
       }
     }
 
     const rf = evaluateBoth(raw, 'full', true)
     const rc = evaluateBoth(raw, 'core', true)
     assert.equal(rc.mode, rf.mode, `Random #${i}: core/full mode mismatch`)
-
-    if (rf.mode === 'CONFLICT') {
-      conflicts++
-      assert.deepEqual(rc.errors, rf.errors, `Random #${i}: core/full conflict mismatch`)
-      continue
-    }
-
-    assert.equal(rf.mode, 'REPORT')
+    assert.equal(rf.mode, 'REPORT', `Random #${i}: expected REPORT (0 conflicts in v4), got ${rf.mode}`)
     reports++
 
     // L8: 44 shared rules identical between full and core
@@ -1202,7 +1222,7 @@ function main() {
   verifyReportsAndMutations()
 
   console.log(
-    `OK: Preview verification passed (catalog v3, phase1 core/full, 118-row CSV join, guidance v2 with 13 non-overlapping variants, 81-row table, manifest SHA-256, 120 full + 120 core cases, 20 boundaries B01-B20, T01/T101 reports & QA03/QA31/QA32).`,
+    `OK: Preview verification passed (catalog v4, phase1 core/full, 118-row CSV join, guidance v2 with 13 non-overlapping variants, 81-row table, manifest SHA-256, 120 full + 120 core cases, 20 boundaries B01-B20, T01/T101 reports & QA03/QA31/QA32).`,
   )
 
   if (doRandom) {

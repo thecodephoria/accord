@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 3,
-  "release": "vn-2026.12.14-draft.4",
+  "schemaVersion": 4,
+  "release": "vn-2026.12.18",
   "edition": "core",
   "asOf": "2026-12-14",
   "summary": {
@@ -53,7 +53,6 @@
         "X01": "NO",
         "X02": "Y",
         "X03": "Y",
-        "X04": "N",
         "X05": "N",
         "X06": "MISSING",
         "X07": "N",
@@ -94,6 +93,22 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 4,
+          "UNKNOWN": 1,
+          "REVIEW": 1,
+          "OK": 21,
+          "EXEMPT": 0,
+          "NA": 17
+        },
+        "firstThree": [
+          "AI01",
+          "XB01",
+          "CL01"
+        ],
+        "sanctionRefs": [
+          "XB01"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -139,23 +154,7 @@
           "HT01": "OK",
           "HT02": "OK",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 4,
-          "UNKNOWN": 1,
-          "REVIEW": 1,
-          "OK": 21,
-          "EXEMPT": 0,
-          "NA": 17
-        },
-        "firstThree": [
-          "AI01",
-          "XB01",
-          "CL01"
-        ],
-        "sanctionRefs": [
-          "XB01"
-        ]
+        }
       }
     },
     {
@@ -204,6 +203,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 35
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -249,17 +258,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 35
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -325,6 +324,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 4,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 4,
+          "EXEMPT": 0,
+          "NA": 36
+        },
+        "firstThree": [
+          "AN03",
+          "AN05",
+          "DL03"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -370,21 +383,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 4,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 4,
-          "EXEMPT": 0,
-          "NA": 36
-        },
-        "firstThree": [
-          "AN03",
-          "AN05",
-          "DL03"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -415,6 +414,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 23,
+          "REVIEW": 0,
+          "OK": 2,
+          "EXEMPT": 0,
+          "NA": 19
+        },
+        "firstThree": [
+          "CL01",
+          "CL02",
+          "CL03"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -460,21 +473,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 23,
-          "REVIEW": 0,
-          "OK": 2,
-          "EXEMPT": 0,
-          "NA": 19
-        },
-        "firstThree": [
-          "CL01",
-          "CL02",
-          "CL03"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -517,6 +516,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 2,
+          "OK": 4,
+          "EXEMPT": 0,
+          "NA": 37
+        },
+        "firstThree": [
+          "CN08",
+          "HS01",
+          "HS03"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -562,21 +575,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 2,
-          "OK": 4,
-          "EXEMPT": 0,
-          "NA": 37
-        },
-        "firstThree": [
-          "CN08",
-          "HS01",
-          "HS03"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -616,6 +615,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 4,
+          "EXEMPT": 0,
+          "NA": 39
+        },
+        "firstThree": [
+          "CN09"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -661,19 +672,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 4,
-          "EXEMPT": 0,
-          "NA": 39
-        },
-        "firstThree": [
-          "CN09"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -718,6 +717,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 6,
+          "EXEMPT": 0,
+          "NA": 37
+        },
+        "firstThree": [
+          "CN04"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -763,19 +774,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 6,
-          "EXEMPT": 0,
-          "NA": 37
-        },
-        "firstThree": [
-          "CN04"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -820,6 +819,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 6,
+          "EXEMPT": 0,
+          "NA": 37
+        },
+        "firstThree": [
+          "CN04"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -865,19 +876,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 6,
-          "EXEMPT": 0,
-          "NA": 37
-        },
-        "firstThree": [
-          "CN04"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -933,6 +932,23 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 4,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "CN02",
+          "CN05",
+          "CN07"
+        ],
+        "sanctionRefs": [
+          "CN05",
+          "CN06"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -978,24 +994,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 4,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [
-          "CN02",
-          "CN05",
-          "CN07"
-        ],
-        "sanctionRefs": [
-          "CN05",
-          "CN06"
-        ]
+        }
       }
     },
     {
@@ -1048,6 +1047,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 7,
+          "EXEMPT": 2,
+          "NA": 34
+        },
+        "firstThree": [
+          "XB01"
+        ],
+        "sanctionRefs": [
+          "XB01"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -1093,21 +1106,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 7,
-          "EXEMPT": 2,
-          "NA": 34
-        },
-        "firstThree": [
-          "XB01"
-        ],
-        "sanctionRefs": [
-          "XB01"
-        ]
+        }
       }
     },
     {
@@ -1158,6 +1157,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 8,
+          "EXEMPT": 0,
+          "NA": 35
+        },
+        "firstThree": [
+          "HS02"
+        ],
+        "sanctionRefs": [
+          "HS02"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -1203,21 +1216,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 8,
-          "EXEMPT": 0,
-          "NA": 35
-        },
-        "firstThree": [
-          "HS02"
-        ],
-        "sanctionRefs": [
-          "HS02"
-        ]
+        }
       }
     },
     {
@@ -1266,6 +1265,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 8,
+          "EXEMPT": 0,
+          "NA": 35
+        },
+        "firstThree": [
+          "HS04"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -1311,19 +1322,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 8,
-          "EXEMPT": 0,
-          "NA": 35
-        },
-        "firstThree": [
-          "HS04"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -1372,6 +1371,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "HS01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -1417,19 +1428,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "HS01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -1476,6 +1475,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 3,
+          "REVIEW": 0,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "HS02",
+          "HS05",
+          "HS04"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -1521,21 +1534,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 3,
-          "REVIEW": 0,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "HS02",
-          "HS05",
-          "HS04"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -1581,6 +1580,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 7,
+          "EXEMPT": 2,
+          "NA": 35
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -1626,17 +1635,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 7,
-          "EXEMPT": 2,
-          "NA": 35
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -1686,6 +1685,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "HS05"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -1731,19 +1742,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "HS05"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -1800,6 +1799,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 15,
+          "EXEMPT": 1,
+          "NA": 27
+        },
+        "firstThree": [
+          "CL02"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -1845,19 +1856,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 15,
-          "EXEMPT": 1,
-          "NA": 27
-        },
-        "firstThree": [
-          "CL02"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -1914,6 +1913,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 17,
+          "EXEMPT": 0,
+          "NA": 27
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -1959,17 +1968,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 17,
-          "EXEMPT": 0,
-          "NA": 27
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -2016,6 +2015,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "XB01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -2061,19 +2072,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "XB01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -2119,6 +2118,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 1,
+          "REVIEW": 0,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "XB01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -2164,19 +2175,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 1,
-          "REVIEW": 0,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "XB01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -2224,6 +2223,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 10,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -2269,17 +2278,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 10,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -2326,6 +2325,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 1,
+          "REVIEW": 0,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "XB01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -2371,19 +2382,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 1,
-          "REVIEW": 0,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "XB01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -2435,6 +2434,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 32
+        },
+        "firstThree": [
+          "AI02"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -2480,19 +2491,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 32
-        },
-        "firstThree": [
-          "AI02"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -2506,9 +2505,9 @@
         "D01": "OWNER",
         "D02": "CORE",
         "D03": "Y",
-        "D06": "Y",
         "P01": "N",
         "A01": "Y",
+        "D06": "Y",
         "N01": "N",
         "H01": "N"
       },
@@ -2524,6 +2523,19 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 2,
+          "OK": 2,
+          "EXEMPT": 0,
+          "NA": 40
+        },
+        "firstThree": [
+          "DL05",
+          "DL06"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -2569,20 +2581,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 2,
-          "OK": 2,
-          "EXEMPT": 0,
-          "NA": 40
-        },
-        "firstThree": [
-          "DL05",
-          "DL06"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -2596,7 +2595,6 @@
         "D01": "OWNER",
         "D02": "IMPORTANT",
         "D03": "Y",
-        "D06": "Y",
         "P01": "Y",
         "P02": "BOTH",
         "P03": "N",
@@ -2636,6 +2634,22 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 2,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 32
+        },
+        "firstThree": [
+          "XB01",
+          "DL05",
+          "DL07"
+        ],
+        "sanctionRefs": [
+          "XB01"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -2681,23 +2695,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 2,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 32
-        },
-        "firstThree": [
-          "XB01",
-          "DL05",
-          "DL07"
-        ],
-        "sanctionRefs": [
-          "XB01"
-        ]
+        }
       }
     },
     {
@@ -2754,6 +2752,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 3,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 30
+        },
+        "firstThree": [
+          "AN01",
+          "AN02",
+          "AN04"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -2799,21 +2811,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 3,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 30
-        },
-        "firstThree": [
-          "AN01",
-          "AN02",
-          "AN04"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -2865,6 +2863,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 12,
+          "EXEMPT": 0,
+          "NA": 31
+        },
+        "firstThree": [
+          "AN06"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -2910,19 +2920,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 12,
-          "EXEMPT": 0,
-          "NA": 31
-        },
-        "firstThree": [
-          "AN06"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -2969,6 +2967,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 6,
+          "REVIEW": 1,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 28
+        },
+        "firstThree": [
+          "SC01",
+          "AN01",
+          "AN03"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "REVIEW",
           "DL01": "OK",
@@ -3014,21 +3026,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 6,
-          "REVIEW": 1,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 28
-        },
-        "firstThree": [
-          "SC01",
-          "AN01",
-          "AN03"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -3056,9 +3054,7 @@
         "P13": "N",
         "E01": "SMALL",
         "E02": "N",
-        "E03": "N",
         "E04": "N",
-        "E05": "N",
         "E06": "SENT",
         "E07": "Y",
         "C01": "N",
@@ -3071,16 +3067,68 @@
         "H01": "N"
       },
       "assertions": {
-        "mode": "CONFLICT",
-        "errors": [
-          "V1"
-        ]
+        "mode": "REPORT"
       },
       "expected": {
-        "mode": "CONFLICT",
-        "errors": [
-          "V1"
-        ]
+        "mode": "REPORT",
+        "entityKind": "ORG",
+        "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
+        "byRule": {
+          "SC01": "NA",
+          "DL01": "OK",
+          "DL02": "OK",
+          "DL03": "NA",
+          "DL04": "NA",
+          "DL05": "NA",
+          "DL06": "NA",
+          "DL07": "NA",
+          "CN01": "OK",
+          "CN02": "OK",
+          "CN03": "OK",
+          "CN04": "OK",
+          "CN05": "OK",
+          "CN06": "OK",
+          "CN07": "OK",
+          "CN08": "NA",
+          "CN09": "NA",
+          "CN10": "NA",
+          "HS01": "NA",
+          "HS02": "OK",
+          "HS03": "NA",
+          "HS04": "OK",
+          "HS05": "NA",
+          "CL01": "NA",
+          "CL02": "NA",
+          "CL03": "NA",
+          "CL04": "NA",
+          "CL05": "NA",
+          "CL06": "NA",
+          "CL07": "NA",
+          "AI01": "NA",
+          "AI02": "NA",
+          "AI08": "NA",
+          "XB01": "NA",
+          "AN01": "NA",
+          "AN02": "NA",
+          "AN03": "NA",
+          "AN04": "NA",
+          "AN05": "NA",
+          "AN06": "NA",
+          "AN07": "NA",
+          "HT01": "NA",
+          "HT02": "NA",
+          "HT03": "NA"
+        }
       }
     },
     {
@@ -3094,7 +3142,6 @@
         "D01": "OWNER",
         "D02": "IMPORTANT",
         "D03": "Y",
-        "D06": "N",
         "P01": "Y",
         "P02": "BOTH",
         "P03": "N",
@@ -3120,16 +3167,71 @@
         "H01": "N"
       },
       "assertions": {
-        "mode": "CONFLICT",
-        "errors": [
-          "V2"
-        ]
+        "mode": "REPORT"
       },
       "expected": {
-        "mode": "CONFLICT",
-        "errors": [
-          "V2"
-        ]
+        "mode": "REPORT",
+        "entityKind": "ORG",
+        "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 2,
+          "OK": 10,
+          "EXEMPT": 0,
+          "NA": 32
+        },
+        "firstThree": [
+          "DL05",
+          "DL07"
+        ],
+        "sanctionRefs": [],
+        "byRule": {
+          "SC01": "NA",
+          "DL01": "OK",
+          "DL02": "OK",
+          "DL03": "NA",
+          "DL04": "NA",
+          "DL05": "REVIEW",
+          "DL06": "NA",
+          "DL07": "REVIEW",
+          "CN01": "OK",
+          "CN02": "NA",
+          "CN03": "OK",
+          "CN04": "OK",
+          "CN05": "OK",
+          "CN06": "OK",
+          "CN07": "NA",
+          "CN08": "NA",
+          "CN09": "NA",
+          "CN10": "NA",
+          "HS01": "NA",
+          "HS02": "OK",
+          "HS03": "NA",
+          "HS04": "OK",
+          "HS05": "NA",
+          "CL01": "NA",
+          "CL02": "NA",
+          "CL03": "NA",
+          "CL04": "NA",
+          "CL05": "NA",
+          "CL06": "NA",
+          "CL07": "NA",
+          "AI01": "NA",
+          "AI02": "NA",
+          "AI08": "NA",
+          "XB01": "OK",
+          "AN01": "NA",
+          "AN02": "NA",
+          "AN03": "NA",
+          "AN04": "NA",
+          "AN05": "NA",
+          "AN06": "NA",
+          "AN07": "NA",
+          "HT01": "NA",
+          "HT02": "NA",
+          "HT03": "NA"
+        }
       }
     },
     {
@@ -3173,22 +3275,75 @@
         "X01": "ABROAD",
         "X02": "N",
         "X03": "N",
-        "X04": "Y",
+        "X05": "N",
+        "X06": "SENT",
         "X07": "N",
         "N01": "N",
         "H01": "N"
       },
       "assertions": {
-        "mode": "CONFLICT",
-        "errors": [
-          "V3"
-        ]
+        "mode": "REPORT"
       },
       "expected": {
-        "mode": "CONFLICT",
-        "errors": [
-          "V3"
-        ]
+        "mode": "REPORT",
+        "entityKind": "ORG",
+        "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 19,
+          "EXEMPT": 0,
+          "NA": 25
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
+        "byRule": {
+          "SC01": "NA",
+          "DL01": "OK",
+          "DL02": "OK",
+          "DL03": "NA",
+          "DL04": "NA",
+          "DL05": "NA",
+          "DL06": "NA",
+          "DL07": "NA",
+          "CN01": "OK",
+          "CN02": "NA",
+          "CN03": "OK",
+          "CN04": "OK",
+          "CN05": "OK",
+          "CN06": "OK",
+          "CN07": "NA",
+          "CN08": "NA",
+          "CN09": "NA",
+          "CN10": "NA",
+          "HS01": "NA",
+          "HS02": "OK",
+          "HS03": "NA",
+          "HS04": "OK",
+          "HS05": "NA",
+          "CL01": "OK",
+          "CL02": "OK",
+          "CL03": "OK",
+          "CL04": "OK",
+          "CL05": "OK",
+          "CL06": "OK",
+          "CL07": "OK",
+          "AI01": "OK",
+          "AI02": "NA",
+          "AI08": "OK",
+          "XB01": "OK",
+          "AN01": "NA",
+          "AN02": "NA",
+          "AN03": "NA",
+          "AN04": "NA",
+          "AN05": "NA",
+          "AN06": "NA",
+          "AN07": "NA",
+          "HT01": "NA",
+          "HT02": "NA",
+          "HT03": "NA"
+        }
       }
     },
     {
@@ -3219,6 +3374,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 43,
+          "REVIEW": 0,
+          "OK": 0,
+          "EXEMPT": 0,
+          "NA": 1
+        },
+        "firstThree": [
+          "SC01",
+          "AI01",
+          "AI02"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "UNKNOWN",
           "DL01": "UNKNOWN",
@@ -3264,21 +3433,7 @@
           "HT01": "UNKNOWN",
           "HT02": "UNKNOWN",
           "HT03": "UNKNOWN"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 43,
-          "REVIEW": 0,
-          "OK": 0,
-          "EXEMPT": 0,
-          "NA": 1
-        },
-        "firstThree": [
-          "SC01",
-          "AI01",
-          "AI02"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -3343,6 +3498,22 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 6,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 12,
+          "EXEMPT": 0,
+          "NA": 25
+        },
+        "firstThree": [
+          "CL01",
+          "CL03",
+          "CN01"
+        ],
+        "sanctionRefs": [
+          "DL01"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "GAP",
@@ -3388,23 +3559,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 6,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 12,
-          "EXEMPT": 0,
-          "NA": 25
-        },
-        "firstThree": [
-          "CL01",
-          "CL03",
-          "CN01"
-        ],
-        "sanctionRefs": [
-          "DL01"
-        ]
+        }
       }
     },
     {
@@ -3450,6 +3605,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 3,
+          "REVIEW": 0,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "HS02",
+          "HS05",
+          "HS04"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -3495,21 +3664,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 3,
-          "REVIEW": 0,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "HS02",
-          "HS05",
-          "HS04"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -3564,6 +3719,19 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 2,
+          "REVIEW": 0,
+          "OK": 12,
+          "EXEMPT": 0,
+          "NA": 30
+        },
+        "firstThree": [
+          "AN03",
+          "AN05"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -3609,20 +3777,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 2,
-          "REVIEW": 0,
-          "OK": 12,
-          "EXEMPT": 0,
-          "NA": 30
-        },
-        "firstThree": [
-          "AN03",
-          "AN05"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -3664,6 +3819,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 4,
+          "EXEMPT": 2,
+          "NA": 38
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -3709,17 +3874,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 4,
-          "EXEMPT": 2,
-          "NA": 38
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -3768,6 +3923,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 8,
+          "EXEMPT": 3,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -3813,17 +3978,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 8,
-          "EXEMPT": 3,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -3874,6 +4029,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 13,
+          "REVIEW": 0,
+          "OK": 10,
+          "EXEMPT": 0,
+          "NA": 20
+        },
+        "firstThree": [
+          "AI01",
+          "AI02",
+          "CN04"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -3919,21 +4088,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 13,
-          "REVIEW": 0,
-          "OK": 10,
-          "EXEMPT": 0,
-          "NA": 20
-        },
-        "firstThree": [
-          "AI01",
-          "AI02",
-          "CN04"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -3987,6 +4142,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 13,
+          "EXEMPT": 0,
+          "NA": 31
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -4032,17 +4197,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 13,
-          "EXEMPT": 0,
-          "NA": 31
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -4073,6 +4228,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 0,
+          "EXEMPT": 0,
+          "NA": 44
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "NA",
@@ -4118,17 +4283,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 0,
-          "EXEMPT": 0,
-          "NA": 44
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -4184,6 +4339,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 4,
+          "REVIEW": 0,
+          "OK": 14,
+          "EXEMPT": 0,
+          "NA": 26
+        },
+        "firstThree": [
+          "HS02",
+          "HS05",
+          "XB01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -4229,21 +4398,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 4,
-          "REVIEW": 0,
-          "OK": 14,
-          "EXEMPT": 0,
-          "NA": 26
-        },
-        "firstThree": [
-          "HS02",
-          "HS05",
-          "XB01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -4290,6 +4445,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 1,
+          "REVIEW": 3,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "SC01",
+          "HS03",
+          "CN08"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "REVIEW",
           "DL01": "OK",
@@ -4335,21 +4504,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 1,
-          "REVIEW": 3,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [
-          "SC01",
-          "HS03",
-          "CN08"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -4363,9 +4518,9 @@
         "D01": "OWNER",
         "D02": "IMPORTANT",
         "D03": "Y",
-        "D06": "Y",
         "P01": "U",
         "A01": "N",
+        "D06": "Y",
         "N01": "N",
         "H01": "N"
       },
@@ -4381,6 +4536,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 25,
+          "REVIEW": 1,
+          "OK": 2,
+          "EXEMPT": 0,
+          "NA": 16
+        },
+        "firstThree": [
+          "DL05",
+          "CL01",
+          "CL02"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -4426,21 +4595,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 25,
-          "REVIEW": 1,
-          "OK": 2,
-          "EXEMPT": 0,
-          "NA": 16
-        },
-        "firstThree": [
-          "DL05",
-          "CL01",
-          "CL02"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -4489,6 +4644,19 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 8,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "HS01",
+          "HS04"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -4534,20 +4702,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 8,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "HS01",
-          "HS04"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -4607,6 +4762,19 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 1,
+          "REVIEW": 0,
+          "OK": 15,
+          "EXEMPT": 0,
+          "NA": 27
+        },
+        "firstThree": [
+          "CL02",
+          "CL04"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -4652,20 +4820,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 1,
-          "REVIEW": 0,
-          "OK": 15,
-          "EXEMPT": 0,
-          "NA": 27
-        },
-        "firstThree": [
-          "CL02",
-          "CL04"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -4719,6 +4874,23 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 3,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "HS02",
+          "XB01",
+          "HS04"
+        ],
+        "sanctionRefs": [
+          "HS02",
+          "XB01"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -4764,24 +4936,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 3,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "HS02",
-          "XB01",
-          "HS04"
-        ],
-        "sanctionRefs": [
-          "HS02",
-          "XB01"
-        ]
+        }
       }
     },
     {
@@ -4793,7 +4948,7 @@
         "S03": "ORG",
         "S04": "LIVE",
         "D01": "OWNER",
-        "D02": "OTHER",
+        "D02": "IMPORTANT",
         "D03": "Y",
         "P01": "Y",
         "P02": "BOTH",
@@ -4810,26 +4965,80 @@
         "E07": "Y",
         "C01": "N",
         "A01": "N",
-        "X01": "FZONE",
+        "X01": "NO",
         "X02": "N",
         "X03": "N",
-        "X05": "N",
-        "X06": "SENT",
+        "D06": "Y",
         "X07": "N",
         "N01": "N",
         "H01": "N"
       },
       "assertions": {
-        "mode": "CONFLICT",
-        "errors": [
-          "V4"
-        ]
+        "mode": "REPORT"
       },
       "expected": {
-        "mode": "CONFLICT",
-        "errors": [
-          "V4"
-        ]
+        "mode": "REPORT",
+        "entityKind": "ORG",
+        "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 2,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "DL05",
+          "DL07"
+        ],
+        "sanctionRefs": [],
+        "byRule": {
+          "SC01": "NA",
+          "DL01": "OK",
+          "DL02": "OK",
+          "DL03": "NA",
+          "DL04": "NA",
+          "DL05": "REVIEW",
+          "DL06": "NA",
+          "DL07": "REVIEW",
+          "CN01": "OK",
+          "CN02": "NA",
+          "CN03": "OK",
+          "CN04": "OK",
+          "CN05": "OK",
+          "CN06": "OK",
+          "CN07": "NA",
+          "CN08": "NA",
+          "CN09": "NA",
+          "CN10": "NA",
+          "HS01": "NA",
+          "HS02": "OK",
+          "HS03": "NA",
+          "HS04": "OK",
+          "HS05": "NA",
+          "CL01": "NA",
+          "CL02": "NA",
+          "CL03": "NA",
+          "CL04": "NA",
+          "CL05": "NA",
+          "CL06": "NA",
+          "CL07": "NA",
+          "AI01": "NA",
+          "AI02": "NA",
+          "AI08": "NA",
+          "XB01": "NA",
+          "AN01": "NA",
+          "AN02": "NA",
+          "AN03": "NA",
+          "AN04": "NA",
+          "AN05": "NA",
+          "AN06": "NA",
+          "AN07": "NA",
+          "HT01": "NA",
+          "HT02": "NA",
+          "HT03": "NA"
+        }
       }
     },
     {
@@ -4878,6 +5087,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 10,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -4923,17 +5142,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 10,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -4984,6 +5193,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "HT02"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -5029,19 +5250,7 @@
           "HT01": "NA",
           "HT02": "GAP",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "HT02"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -5090,6 +5299,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "HT01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -5135,19 +5356,7 @@
           "HT01": "GAP",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "HT01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -5196,6 +5405,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "HT03"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -5241,19 +5462,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "REVIEW"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "HT03"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -5301,6 +5510,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 3,
+          "REVIEW": 0,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 32
+        },
+        "firstThree": [
+          "HT02",
+          "HT03",
+          "HT01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -5346,21 +5569,7 @@
           "HT01": "UNKNOWN",
           "HT02": "UNKNOWN",
           "HT03": "UNKNOWN"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 3,
-          "REVIEW": 0,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 32
-        },
-        "firstThree": [
-          "HT02",
-          "HT03",
-          "HT01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -5407,6 +5616,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "HT03"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -5452,19 +5673,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "REVIEW"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "HT03"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -5511,6 +5720,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -5556,17 +5775,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -5613,6 +5822,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -5658,17 +5877,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -5715,6 +5924,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -5760,17 +5979,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -5817,6 +6026,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -5862,17 +6081,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -5919,6 +6128,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -5964,17 +6183,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -6021,6 +6230,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -6066,17 +6285,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -6123,6 +6332,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -6168,17 +6387,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -6228,6 +6437,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 10,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "AI01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -6273,19 +6494,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 10,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [
-          "AI01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -6332,6 +6541,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -6377,17 +6596,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -6434,6 +6643,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -6479,17 +6698,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -6536,6 +6745,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -6581,17 +6800,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -6638,6 +6847,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -6683,17 +6902,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -6740,6 +6949,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -6785,17 +7004,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -6852,6 +7061,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 15,
+          "EXEMPT": 0,
+          "NA": 28
+        },
+        "firstThree": [
+          "CL05"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -6897,19 +7118,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 15,
-          "EXEMPT": 0,
-          "NA": 28
-        },
-        "firstThree": [
-          "CL05"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -6965,6 +7174,19 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 1,
+          "REVIEW": 0,
+          "OK": 14,
+          "EXEMPT": 0,
+          "NA": 28
+        },
+        "firstThree": [
+          "CL06",
+          "CL05"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -7010,20 +7232,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 1,
-          "REVIEW": 0,
-          "OK": 14,
-          "EXEMPT": 0,
-          "NA": 28
-        },
-        "firstThree": [
-          "CL06",
-          "CL05"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -7079,6 +7288,19 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 2,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 14,
+          "EXEMPT": 0,
+          "NA": 28
+        },
+        "firstThree": [
+          "CL04",
+          "CL07"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -7124,20 +7346,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 2,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 14,
-          "EXEMPT": 0,
-          "NA": 28
-        },
-        "firstThree": [
-          "CL04",
-          "CL07"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -7192,6 +7401,19 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 1,
+          "REVIEW": 1,
+          "OK": 14,
+          "EXEMPT": 0,
+          "NA": 28
+        },
+        "firstThree": [
+          "CL07",
+          "CL06"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -7237,20 +7459,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 1,
-          "REVIEW": 1,
-          "OK": 14,
-          "EXEMPT": 0,
-          "NA": 28
-        },
-        "firstThree": [
-          "CL07",
-          "CL06"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -7304,6 +7513,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 32
+        },
+        "firstThree": [
+          "CL01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -7349,19 +7570,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 32
-        },
-        "firstThree": [
-          "CL01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -7414,6 +7623,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 4,
+          "REVIEW": 0,
+          "OK": 12,
+          "EXEMPT": 0,
+          "NA": 28
+        },
+        "firstThree": [
+          "CL04",
+          "CL05",
+          "CL06"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -7459,21 +7682,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 4,
-          "REVIEW": 0,
-          "OK": 12,
-          "EXEMPT": 0,
-          "NA": 28
-        },
-        "firstThree": [
-          "CL04",
-          "CL05",
-          "CL06"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -7526,6 +7735,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 32
+        },
+        "firstThree": [
+          "AI08"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -7571,19 +7792,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 32
-        },
-        "firstThree": [
-          "AI08"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -7634,6 +7843,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 10,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "AI01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -7679,19 +7900,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 10,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [
-          "AI01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -7740,6 +7949,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 10,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "AI08"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -7785,19 +8006,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 10,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [
-          "AI08"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -7846,6 +8055,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 10,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "AI08"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -7891,19 +8112,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 10,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [
-          "AI08"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -7952,6 +8161,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 1,
+          "REVIEW": 0,
+          "OK": 10,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "AI08"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -7997,19 +8218,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 1,
-          "REVIEW": 0,
-          "OK": 10,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [
-          "AI08"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -8061,6 +8270,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 1,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 32
+        },
+        "firstThree": [
+          "AI08"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -8106,19 +8327,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 1,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 32
-        },
-        "firstThree": [
-          "AI08"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -8148,6 +8357,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 2,
+          "EXEMPT": 0,
+          "NA": 42
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -8193,17 +8412,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 2,
-          "EXEMPT": 0,
-          "NA": 42
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -8254,6 +8463,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 12,
+          "EXEMPT": 0,
+          "NA": 32
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -8299,17 +8518,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 12,
-          "EXEMPT": 0,
-          "NA": 32
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -8362,6 +8571,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 12,
+          "EXEMPT": 0,
+          "NA": 31
+        },
+        "firstThree": [
+          "CN10"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -8407,19 +8628,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 12,
-          "EXEMPT": 0,
-          "NA": 31
-        },
-        "firstThree": [
-          "CN10"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -8478,6 +8687,19 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 1,
+          "REVIEW": 1,
+          "OK": 18,
+          "EXEMPT": 0,
+          "NA": 24
+        },
+        "firstThree": [
+          "CN10",
+          "XB01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -8523,20 +8745,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 1,
-          "REVIEW": 1,
-          "OK": 18,
-          "EXEMPT": 0,
-          "NA": 24
-        },
-        "firstThree": [
-          "CN10",
-          "XB01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -8585,6 +8794,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 1,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 32
+        },
+        "firstThree": [
+          "CN10"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -8630,19 +8851,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 1,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 32
-        },
-        "firstThree": [
-          "CN10"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -8692,6 +8901,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 1,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 32
+        },
+        "firstThree": [
+          "CN10"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -8737,19 +8958,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 1,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 32
-        },
-        "firstThree": [
-          "CN10"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -8809,6 +9018,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 17,
+          "EXEMPT": 1,
+          "NA": 25
+        },
+        "firstThree": [
+          "CL01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -8854,19 +9075,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 17,
-          "EXEMPT": 1,
-          "NA": 25
-        },
-        "firstThree": [
-          "CL01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -8918,6 +9127,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 12,
+          "EXEMPT": 0,
+          "NA": 31
+        },
+        "firstThree": [
+          "AN05"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -8963,19 +9184,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 12,
-          "EXEMPT": 0,
-          "NA": 31
-        },
-        "firstThree": [
-          "AN05"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -9027,6 +9236,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 12,
+          "EXEMPT": 0,
+          "NA": 31
+        },
+        "firstThree": [
+          "AN05"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -9072,19 +9293,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 12,
-          "EXEMPT": 0,
-          "NA": 31
-        },
-        "firstThree": [
-          "AN05"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -9136,6 +9345,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 1,
+          "REVIEW": 0,
+          "OK": 12,
+          "EXEMPT": 0,
+          "NA": 31
+        },
+        "firstThree": [
+          "AN05"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -9181,19 +9402,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 1,
-          "REVIEW": 0,
-          "OK": 12,
-          "EXEMPT": 0,
-          "NA": 31
-        },
-        "firstThree": [
-          "AN05"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -9245,6 +9454,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 13,
+          "EXEMPT": 0,
+          "NA": 31
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -9290,17 +9509,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 13,
-          "EXEMPT": 0,
-          "NA": 31
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -9351,6 +9560,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 12,
+          "EXEMPT": 0,
+          "NA": 31
+        },
+        "firstThree": [
+          "AN05"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -9396,19 +9617,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 12,
-          "EXEMPT": 0,
-          "NA": 31
-        },
-        "firstThree": [
-          "AN05"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -9439,6 +9648,16 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 2,
+          "EXEMPT": 0,
+          "NA": 42
+        },
+        "firstThree": [],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -9484,17 +9703,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 2,
-          "EXEMPT": 0,
-          "NA": 42
-        },
-        "firstThree": [],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -9545,6 +9754,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "XB01"
+        ],
+        "sanctionRefs": [
+          "XB01"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -9590,21 +9813,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "XB01"
-        ],
-        "sanctionRefs": [
-          "XB01"
-        ]
+        }
       }
     },
     {
@@ -9635,6 +9844,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 26,
+          "REVIEW": 0,
+          "OK": 2,
+          "EXEMPT": 0,
+          "NA": 16
+        },
+        "firstThree": [
+          "AI01",
+          "AI02",
+          "CL01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -9680,21 +9903,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 26,
-          "REVIEW": 0,
-          "OK": 2,
-          "EXEMPT": 0,
-          "NA": 16
-        },
-        "firstThree": [
-          "AI01",
-          "AI02",
-          "CL01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -9752,6 +9961,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 16,
+          "EXEMPT": 0,
+          "NA": 27
+        },
+        "firstThree": [
+          "XB01"
+        ],
+        "sanctionRefs": [
+          "XB01"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -9797,21 +10020,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 16,
-          "EXEMPT": 0,
-          "NA": 27
-        },
-        "firstThree": [
-          "XB01"
-        ],
-        "sanctionRefs": [
-          "XB01"
-        ]
+        }
       }
     },
     {
@@ -9865,6 +10074,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 32
+        },
+        "firstThree": [
+          "HS02"
+        ],
+        "sanctionRefs": [
+          "HS02"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -9910,21 +10133,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 32
-        },
-        "firstThree": [
-          "HS02"
-        ],
-        "sanctionRefs": [
-          "HS02"
-        ]
+        }
       }
     },
     {
@@ -9984,6 +10193,18 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 18,
+          "EXEMPT": 1,
+          "NA": 24
+        },
+        "firstThree": [
+          "CN10"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -10029,19 +10250,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 18,
-          "EXEMPT": 1,
-          "NA": 24
-        },
-        "firstThree": [
-          "CN10"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -10085,7 +10294,6 @@
         "X01": "ABROAD",
         "X02": "N",
         "X03": "N",
-        "X04": "N",
         "X05": "N",
         "X06": "SENT",
         "X07": "Y",
@@ -10106,6 +10314,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 2,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 17,
+          "EXEMPT": 0,
+          "NA": 24
+        },
+        "firstThree": [
+          "HS05",
+          "AI08",
+          "CL05"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -10151,21 +10373,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 2,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 17,
-          "EXEMPT": 0,
-          "NA": 24
-        },
-        "firstThree": [
-          "HS05",
-          "AI08",
-          "CL05"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -10225,6 +10433,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 2,
+          "UNKNOWN": 1,
+          "REVIEW": 0,
+          "OK": 13,
+          "EXEMPT": 2,
+          "NA": 26
+        },
+        "firstThree": [
+          "AI08",
+          "CL06",
+          "CL07"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -10270,21 +10492,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 2,
-          "UNKNOWN": 1,
-          "REVIEW": 0,
-          "OK": 13,
-          "EXEMPT": 2,
-          "NA": 26
-        },
-        "firstThree": [
-          "AI08",
-          "CL06",
-          "CL07"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -10350,6 +10558,20 @@
         "mode": "REPORT",
         "entityKind": "INDIV",
         "stage": "PRE_BETA",
+        "counts": {
+          "GAP": 11,
+          "UNKNOWN": 0,
+          "REVIEW": 6,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 20
+        },
+        "firstThree": [
+          "AI01",
+          "AI02",
+          "CL01"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "GAP",
@@ -10395,21 +10617,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 11,
-          "UNKNOWN": 0,
-          "REVIEW": 6,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 20
-        },
-        "firstThree": [
-          "AI01",
-          "AI02",
-          "CL01"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -10481,6 +10689,25 @@
         "mode": "REPORT",
         "entityKind": "INDIV",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 11,
+          "UNKNOWN": 0,
+          "REVIEW": 6,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 20
+        },
+        "firstThree": [
+          "AI01",
+          "AI02",
+          "CL01"
+        ],
+        "sanctionRefs": [
+          "CN05",
+          "CN06",
+          "XB01",
+          "DL01"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "GAP",
@@ -10526,26 +10753,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 11,
-          "UNKNOWN": 0,
-          "REVIEW": 6,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 20
-        },
-        "firstThree": [
-          "AI01",
-          "AI02",
-          "CL01"
-        ],
-        "sanctionRefs": [
-          "CN05",
-          "CN06",
-          "XB01",
-          "DL01"
-        ]
+        }
       }
     },
     {
@@ -10609,6 +10817,22 @@
         "mode": "REPORT",
         "entityKind": "HOUSEHOLD",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 2,
+          "OK": 15,
+          "EXEMPT": 2,
+          "NA": 24
+        },
+        "firstThree": [
+          "XB01",
+          "AI08",
+          "AN07"
+        ],
+        "sanctionRefs": [
+          "XB01"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -10654,23 +10878,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 2,
-          "OK": 15,
-          "EXEMPT": 2,
-          "NA": 24
-        },
-        "firstThree": [
-          "XB01",
-          "AI08",
-          "AN07"
-        ],
-        "sanctionRefs": [
-          "XB01"
-        ]
+        }
       }
     },
     {
@@ -10697,7 +10905,6 @@
         "P11": "N",
         "P13": "N",
         "E02": "N",
-        "E03": "Y",
         "E04": "N",
         "E06": "MISSING",
         "E07": "N",
@@ -10736,6 +10943,22 @@
         "mode": "REPORT",
         "entityKind": "HOUSEHOLD",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 4,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 15,
+          "EXEMPT": 0,
+          "NA": 24
+        },
+        "firstThree": [
+          "CN02",
+          "CN07",
+          "HS02"
+        ],
+        "sanctionRefs": [
+          "HS02"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -10781,23 +11004,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 4,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 15,
-          "EXEMPT": 0,
-          "NA": 24
-        },
-        "firstThree": [
-          "CN02",
-          "CN07",
-          "HS02"
-        ],
-        "sanctionRefs": [
-          "HS02"
-        ]
+        }
       }
     },
     {
@@ -10849,6 +11056,22 @@
         "mode": "REPORT",
         "entityKind": "HOUSEHOLD",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 2,
+          "UNKNOWN": 0,
+          "REVIEW": 2,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "HS02",
+          "HT03",
+          "HS04"
+        ],
+        "sanctionRefs": [
+          "HS02"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -10894,23 +11117,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "REVIEW"
-        },
-        "counts": {
-          "GAP": 2,
-          "UNKNOWN": 0,
-          "REVIEW": 2,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [
-          "HS02",
-          "HT03",
-          "HS04"
-        ],
-        "sanctionRefs": [
-          "HS02"
-        ]
+        }
       }
     },
     {
@@ -10958,6 +11165,22 @@
         "mode": "REPORT",
         "entityKind": "HOUSEHOLD",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 2,
+          "UNKNOWN": 0,
+          "REVIEW": 2,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "HS02",
+          "HS01",
+          "HS04"
+        ],
+        "sanctionRefs": [
+          "HS02"
+        ],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -11003,23 +11226,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 2,
-          "UNKNOWN": 0,
-          "REVIEW": 2,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [
-          "HS02",
-          "HS01",
-          "HS04"
-        ],
-        "sanctionRefs": [
-          "HS02"
-        ]
+        }
       }
     },
     {
@@ -11064,6 +11271,20 @@
         "mode": "REPORT",
         "entityKind": "HOUSEHOLD",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 3,
+          "REVIEW": 1,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "HS02",
+          "HS05",
+          "AN07"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -11109,21 +11330,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 3,
-          "REVIEW": 1,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [
-          "HS02",
-          "HS05",
-          "AN07"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -11150,8 +11357,9 @@
         "P11": "Y",
         "P13": "N",
         "E02": "N",
-        "E03": "N",
         "E04": "N",
+        "E06": "MISSING",
+        "E07": "N",
         "C01": "N",
         "A01": "N",
         "X01": "NO",
@@ -11161,16 +11369,73 @@
         "H01": "N"
       },
       "assertions": {
-        "mode": "CONFLICT",
-        "errors": [
-          "V1"
-        ]
+        "mode": "REPORT"
       },
       "expected": {
-        "mode": "CONFLICT",
-        "errors": [
-          "V1"
-        ]
+        "mode": "REPORT",
+        "entityKind": "HOUSEHOLD",
+        "stage": "LIVE",
+        "counts": {
+          "GAP": 2,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "HS02",
+          "HS04"
+        ],
+        "sanctionRefs": [
+          "HS02"
+        ],
+        "byRule": {
+          "SC01": "NA",
+          "DL01": "OK",
+          "DL02": "OK",
+          "DL03": "NA",
+          "DL04": "NA",
+          "DL05": "NA",
+          "DL06": "NA",
+          "DL07": "NA",
+          "CN01": "OK",
+          "CN02": "OK",
+          "CN03": "OK",
+          "CN04": "OK",
+          "CN05": "OK",
+          "CN06": "OK",
+          "CN07": "OK",
+          "CN08": "NA",
+          "CN09": "NA",
+          "CN10": "NA",
+          "HS01": "NA",
+          "HS02": "GAP",
+          "HS03": "NA",
+          "HS04": "GAP",
+          "HS05": "NA",
+          "CL01": "NA",
+          "CL02": "NA",
+          "CL03": "NA",
+          "CL04": "NA",
+          "CL05": "NA",
+          "CL06": "NA",
+          "CL07": "NA",
+          "AI01": "NA",
+          "AI02": "NA",
+          "AI08": "NA",
+          "XB01": "NA",
+          "AN01": "NA",
+          "AN02": "NA",
+          "AN03": "NA",
+          "AN04": "NA",
+          "AN05": "NA",
+          "AN06": "NA",
+          "AN07": "NA",
+          "HT01": "NA",
+          "HT02": "NA",
+          "HT03": "NA"
+        }
       }
     },
     {
@@ -11220,6 +11485,20 @@
         "mode": "REPORT",
         "entityKind": "INDIV",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 4,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "HS02",
+          "HT03",
+          "AN07"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -11265,21 +11544,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "REVIEW"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 4,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [
-          "HS02",
-          "HT03",
-          "AN07"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -11329,6 +11594,22 @@
         "mode": "REPORT",
         "entityKind": "INDIV",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 2,
+          "UNKNOWN": 0,
+          "REVIEW": 4,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 31
+        },
+        "firstThree": [
+          "SC01",
+          "AI01",
+          "XB01"
+        ],
+        "sanctionRefs": [
+          "XB01"
+        ],
         "byRule": {
           "SC01": "REVIEW",
           "DL01": "OK",
@@ -11374,23 +11655,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 2,
-          "UNKNOWN": 0,
-          "REVIEW": 4,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 31
-        },
-        "firstThree": [
-          "SC01",
-          "AI01",
-          "XB01"
-        ],
-        "sanctionRefs": [
-          "XB01"
-        ]
+        }
       }
     },
     {
@@ -11421,6 +11686,18 @@
         "mode": "REPORT",
         "entityKind": "INDIV",
         "stage": "PRE_BETA",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 2,
+          "EXEMPT": 0,
+          "NA": 41
+        },
+        "firstThree": [
+          "AN07"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -11466,19 +11743,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 2,
-          "EXEMPT": 0,
-          "NA": 41
-        },
-        "firstThree": [
-          "AN07"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -11521,6 +11786,19 @@
         "mode": "REPORT",
         "entityKind": "INDIV",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 2,
+          "OK": 9,
+          "EXEMPT": 0,
+          "NA": 33
+        },
+        "firstThree": [
+          "HS02",
+          "HS04"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -11566,20 +11844,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 2,
-          "OK": 9,
-          "EXEMPT": 0,
-          "NA": 33
-        },
-        "firstThree": [
-          "HS02",
-          "HS04"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -11638,6 +11903,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "PRE_BETA",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 0,
+          "REVIEW": 2,
+          "OK": 11,
+          "EXEMPT": 2,
+          "NA": 28
+        },
+        "firstThree": [
+          "XB01",
+          "AN05",
+          "AI08"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -11683,21 +11962,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 0,
-          "REVIEW": 2,
-          "OK": 11,
-          "EXEMPT": 2,
-          "NA": 28
-        },
-        "firstThree": [
-          "XB01",
-          "AN05",
-          "AI08"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -11749,6 +12014,19 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "PRE_BETA",
+        "counts": {
+          "GAP": 2,
+          "UNKNOWN": 0,
+          "REVIEW": 0,
+          "OK": 11,
+          "EXEMPT": 0,
+          "NA": 31
+        },
+        "firstThree": [
+          "AN05",
+          "HS02"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -11794,20 +12072,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 2,
-          "UNKNOWN": 0,
-          "REVIEW": 0,
-          "OK": 11,
-          "EXEMPT": 0,
-          "NA": 31
-        },
-        "firstThree": [
-          "AN05",
-          "HS02"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -11863,6 +12128,20 @@
         "mode": "REPORT",
         "entityKind": "UNKNOWN",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 14,
+          "REVIEW": 0,
+          "OK": 14,
+          "EXEMPT": 0,
+          "NA": 16
+        },
+        "firstThree": [
+          "AN01",
+          "AN03",
+          "AN05"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -11908,21 +12187,7 @@
           "HT01": "UNKNOWN",
           "HT02": "UNKNOWN",
           "HT03": "UNKNOWN"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 14,
-          "REVIEW": 0,
-          "OK": 14,
-          "EXEMPT": 0,
-          "NA": 16
-        },
-        "firstThree": [
-          "AN01",
-          "AN03",
-          "AN05"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -11980,6 +12245,20 @@
         "mode": "REPORT",
         "entityKind": "ORG",
         "stage": "UNKNOWN",
+        "counts": {
+          "GAP": 1,
+          "UNKNOWN": 2,
+          "REVIEW": 0,
+          "OK": 13,
+          "EXEMPT": 0,
+          "NA": 28
+        },
+        "firstThree": [
+          "XB01",
+          "AN05",
+          "AI08"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -12025,21 +12304,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 1,
-          "UNKNOWN": 2,
-          "REVIEW": 0,
-          "OK": 13,
-          "EXEMPT": 0,
-          "NA": 28
-        },
-        "firstThree": [
-          "XB01",
-          "AN05",
-          "AI08"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -12085,6 +12350,20 @@
         "mode": "REPORT",
         "entityKind": "INDIV",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 4,
+          "OK": 8,
+          "EXEMPT": 0,
+          "NA": 32
+        },
+        "firstThree": [
+          "HS02",
+          "HS05",
+          "AN07"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -12130,21 +12409,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 4,
-          "OK": 8,
-          "EXEMPT": 0,
-          "NA": 32
-        },
-        "firstThree": [
-          "HS02",
-          "HS05",
-          "AN07"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -12189,6 +12454,20 @@
         "mode": "REPORT",
         "entityKind": "INDIV",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 3,
+          "OK": 7,
+          "EXEMPT": 0,
+          "NA": 34
+        },
+        "firstThree": [
+          "HS02",
+          "AN07",
+          "HS04"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -12234,21 +12513,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 3,
-          "OK": 7,
-          "EXEMPT": 0,
-          "NA": 34
-        },
-        "firstThree": [
-          "HS02",
-          "AN07",
-          "HS04"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -12301,6 +12566,19 @@
         "mode": "REPORT",
         "entityKind": "HOUSEHOLD",
         "stage": "LIVE",
+        "counts": {
+          "GAP": 0,
+          "UNKNOWN": 0,
+          "REVIEW": 2,
+          "OK": 14,
+          "EXEMPT": 2,
+          "NA": 26
+        },
+        "firstThree": [
+          "XB01",
+          "AN07"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -12346,20 +12624,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 0,
-          "UNKNOWN": 0,
-          "REVIEW": 2,
-          "OK": 14,
-          "EXEMPT": 2,
-          "NA": 26
-        },
-        "firstThree": [
-          "XB01",
-          "AN07"
-        ],
-        "sanctionRefs": []
+        }
       }
     },
     {
@@ -12417,6 +12682,20 @@
         "mode": "REPORT",
         "entityKind": "HOUSEHOLD",
         "stage": "PRE_BETA",
+        "counts": {
+          "GAP": 2,
+          "UNKNOWN": 0,
+          "REVIEW": 1,
+          "OK": 13,
+          "EXEMPT": 2,
+          "NA": 26
+        },
+        "firstThree": [
+          "CL03",
+          "XB01",
+          "AN07"
+        ],
+        "sanctionRefs": [],
         "byRule": {
           "SC01": "NA",
           "DL01": "OK",
@@ -12462,21 +12741,7 @@
           "HT01": "NA",
           "HT02": "NA",
           "HT03": "NA"
-        },
-        "counts": {
-          "GAP": 2,
-          "UNKNOWN": 0,
-          "REVIEW": 1,
-          "OK": 13,
-          "EXEMPT": 2,
-          "NA": 26
-        },
-        "firstThree": [
-          "CL03",
-          "XB01",
-          "AN07"
-        ],
-        "sanctionRefs": []
+        }
       }
     }
   ]

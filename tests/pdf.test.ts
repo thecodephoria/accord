@@ -194,11 +194,11 @@ test('exportControls giữ nguyên hợp đồng WEB06, preview cấu trúc PDF 
     let printed = false
     const card = exportControls(sample as Report, () => true, () => { printed = true }) as unknown as NodeStub
     expect(card.textContent).toContain('Lưu báo cáo kết quả')
-    expect(card.textContent).toContain('tu-ra-soat-2026-12-16.pdf')
+    expect(card.textContent).toContain('tu-ra-soat-2026-12-18.pdf')
     expect(card.textContent).toContain('Xem trước nội dung tệp PDF')
     expect(card.textContent).toContain('Tải báo cáo PDF A4')
     expect(card.textContent).toContain('Tải bản văn bản (.md)')
-    expect(card.textContent).toContain('tu-ra-soat-2026-12-16.md')
+    expect(card.textContent).toContain('tu-ra-soat-2026-12-18.md')
     expect(card.textContent).toContain('In báo cáo')
     expect(card.textContent).toContain('Xóa phiên trên web không xóa tệp đã lưu')
     const walk = (n: NodeStub, out: NodeStub[] = []): NodeStub[] => {

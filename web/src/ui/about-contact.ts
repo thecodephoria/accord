@@ -37,9 +37,9 @@ const THEOREM_GROUPS: { range: string; title: string; summary: string }[] = [
     summary: 'Tách riêng 4 mục hợp đồng đám mây CL04–CL07 và nhật ký 12 tháng AN05; thay đổi câu chữ gợi ý không làm lệch kết luận pháp lý (L15).',
   },
   {
-    range: 'L16–L18',
-    title: 'Tương thích ngược và phân tách chủ thể',
-    summary: 'Bảo toàn kết quả cho doanh nghiệp đang hoạt động (L16); giữ đúng ranh giới hộ kinh doanh, cá nhân (L17) và giai đoạn chuẩn bị ra mắt (L18).',
+    range: 'L16–L19',
+    title: 'Tương thích ngược, phân tách chủ thể và chống mâu thuẫn',
+    summary: 'Bảo toàn kết quả cho doanh nghiệp đang hoạt động (L16); giữ đúng ranh giới hộ kinh doanh, cá nhân (L17), giai đoạn chuẩn bị ra mắt (L18) và loại bỏ mọi mâu thuẫn nội tại sau chuẩn hóa (L19).',
   },
 ]
 
@@ -120,7 +120,7 @@ async function copyEmailText(text: string): Promise<boolean> {
 }
 
 export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: boolean } = {}): HTMLElement {
-  const release = policy?.release ?? 'vn-2026.12.16'
+  const release = policy?.release ?? 'vn-2026.12.18'
   const asOfVn = formatVnDate(policy?.asOf)
   const validFromVn = formatVnDate(policy?.validFrom)
   const validUntilVn = formatVnDate(policy?.validUntilExclusive)
@@ -135,7 +135,7 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
     facts: [
       { label: 'Bản phát hành', value: [factStrong(release), ` · mốc luật ${asOfVn}`] },
       { label: 'Phê duyệt', value: [factStrong(`${reviewSummary.totalRows}/${reviewSummary.totalRows} dòng`), ` sổ rà · ${CONTACT_CONFIG.partners.tanSonName}`] },
-      { label: 'Kiểm chứng', value: [factStrong('18 định lý Lean 4'), ` · khóa nguồn ${scheduleZ.sourceId} trước ${zCutoffVn}`] },
+      { label: 'Kiểm chứng', value: [factStrong('19 định lý Lean 4'), ` · khóa nguồn ${scheduleZ.sourceId} trước ${zCutoffVn}`] },
     ],
   })
 
@@ -263,7 +263,7 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
 }
 
 export function renderContactPage(_ctx: AboutContactContext): { element: HTMLElement; cleanup: () => void } {
-  const release = policy?.release ?? 'vn-2026.12.16'
+  const release = policy?.release ?? 'vn-2026.12.18'
   let selectedTopic: TopicId = UI_COPY.contactPage.topics[0].id
   let copyResetTimer: number | undefined
   let addrResetTimer: number | undefined

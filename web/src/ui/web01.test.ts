@@ -11,7 +11,7 @@ import rawGuidance from '../../../data/guidance.json?raw'
 import { allowed, gate, policy, ready, verifyAssets } from '../gate'
 import { lookup, validateGraph } from '../lookup'
 import { evaluate } from '../report'
-import { change, normalize } from '../session'
+import { change, changeMany, disallowedOptions, normalize, question } from '../session'
 import type { Answers, Tri } from '../types'
 
 const now = new Date(sample.generatedAt)
@@ -112,4 +112,54 @@ test('QA03 removes the reference and keeps independent statuses', () => {
   expect(f).toMatchObject({ status: 'UNKNOWN', trace: { missing: ['X06'] } })
   expect(f).not.toHaveProperty('reference')
   expect(result.report.findings.find(f => f.id === 'HS05')?.status).toBe('NA')
+})
+
+test('v4 ADR-004: eliminates V1-V4 by construction (skipWhen, disallowWhen, D06 at step 6)', () => {
+  // V1: direct sensitive flow skips E03 and closes Art. 38 relief even if raw input supplies E03=N
+  const v1Raw: Answers = { ...original, E01: 'SMALL', P02: 'BOTH', P03: 'Y', P05: 'Y', P11: 'Y', P13: 'N', E03: 'N', E04: 'N' }
+  const v1Norm = normalize(v1Raw)
+  expect(v1Norm.visible).not.toContain('E03')
+  expect(v1Norm.answers.E03).toBeUndefined()
+  expect(v1Norm.visible).not.toContain('E05')
+
+  // V2: D06 lives at Step 6 after X03; skipped when X01=ABROAD or X03=Y, shown when X01=NO & X03=N
+  expect(question('D06').step).toBe(6)
+  const v2Skipped = normalize({ ...original, D02: 'IMPORTANT', P01: 'Y', X01: 'NO', X03: 'Y', D06: 'N' })
+  expect(v2Skipped.visible).not.toContain('D06')
+  expect(v2Skipped.answers.D06).toBeUndefined()
+  const v2SkippedEval = evaluate(v2Skipped.answers, now, 'CONTENT')
+  if (v2SkippedEval.mode !== 'REPORT') throw new Error(v2SkippedEval.mode)
+  expect(v2SkippedEval.report.findings.find(r => r.id === 'DL07')?.status).toBe('REVIEW')
+
+  const v2Nationality = normalize({ ...original, D02: 'IMPORTANT', P01: 'Y', X01: 'NO', X02: 'N', X03: 'N', D06: 'Y' })
+  expect(v2Nationality.visible).toContain('D06')
+  expect(v2Nationality.visible.indexOf('D06')).toBeGreaterThan(v2Nationality.visible.indexOf('X03'))
+  const v2NatEval = evaluate(v2Nationality.answers, now, 'CONTENT')
+  if (v2NatEval.mode !== 'REPORT') throw new Error(v2NatEval.mode)
+  expect(v2NatEval.report.findings.find(r => r.id === 'DL07')?.status).toBe('REVIEW')
+  expect(v2NatEval.report.findings.find(r => r.id === 'XB01')?.status).toBe('NA')
+
+  // V3: A01=Y hides X04 and disables employeeOnly exemption even if raw input supplies X04=Y
+  const v3Norm = normalize({ ...original, C01: 'Y', A01: 'Y', X01: 'ABROAD', X04: 'Y' })
+  expect(v3Norm.visible).not.toContain('X04')
+  expect(v3Norm.answers.X04).toBeUndefined()
+
+  // V4: C01=N locks X01.FZONE, clears X01 on back-edit, and 1-tap changeMany restores cloud + FZONE
+  const noCloud = normalize({ ...original, C01: 'N', X01: 'FZONE' })
+  expect(disallowedOptions(noCloud.answers, 'X01').has('FZONE')).toBe(true)
+  expect(noCloud.visible).toContain('X01')
+  expect(noCloud.answers.X01).toBeUndefined()
+  expect(evaluate({ ...original, C01: 'N', X01: 'FZONE' }, now, 'CONTENT')).toEqual({ mode: 'INCOMPLETE', errors: ['X01'] })
+
+  const withCloudFzone = normalize({ ...original, C01: 'Y', X01: 'FZONE' })
+  expect(withCloudFzone.answers.X01).toBe('FZONE')
+  const backEdit = change(withCloudFzone, 'C01', 'N')
+  expect(backEdit.cleared).toEqual(['X01'])
+  expect(backEdit.next.answers.X01).toBeUndefined()
+
+  const unlocked = changeMany(noCloud, { C01: 'Y', X01: 'FZONE' })
+  expect(unlocked.next.answers.C01).toBe('Y')
+  expect(unlocked.next.answers.X01).toBe('FZONE')
+  expect(unlocked.next.visible).toContain('C02')
+  expect(unlocked.next.answers.C02).toBeUndefined()
 })

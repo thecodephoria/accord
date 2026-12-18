@@ -1,7 +1,7 @@
 {
-  "release": "vn-2026.12.16",
-  "asOf": "2026-12-16",
-  "generatedAt": "2026-12-16T10:00:00+07:00",
+  "release": "vn-2026.12.18",
+  "asOf": "2026-12-18",
+  "generatedAt": "2026-12-18T10:00:00+07:00",
   "profile": [
     "Tư cách chủ thể: Doanh nghiệp / Tổ chức ngoài nhà nước",
     "Giai đoạn sản phẩm: Đang hoạt động",
@@ -1522,15 +1522,15 @@
         ],
         "decisive": [
           "P01",
+          "A01",
           "X02",
           "X03",
-          "X04",
           "X05",
           "X06"
         ],
         "missing": []
       },
-      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (P01: Có; X02: Có; X03: Có; X04: Không; X05: Không; X06: Chưa hoàn tất việc lập, lưu sẵn hoặc gửi).",
+      "why": "Tiêu chí được kích hoạt và khai báo cho thấy còn thiếu yêu cầu cần thực hiện (P01: Có; A01: Có; X02: Có; X03: Có; X05: Không; X06: Chưa hoàn tất việc lập, lưu sẵn hoặc gửi).",
       "cites": [
         {
           "source": "P",

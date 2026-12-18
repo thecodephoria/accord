@@ -1,8 +1,8 @@
 {
-  "schemaVersion": 3,
-  "release": "vn-2026.12.16",
-  "asOf": "2026-12-16",
-  "validFrom": "2026-12-16",
+  "schemaVersion": 4,
+  "release": "vn-2026.12.18",
+  "asOf": "2026-12-18",
+  "validFrom": "2026-12-18",
   "validUntilExclusive": "2027-07-01",
   "state": "approved",
   "timezone": "Asia/Ho_Chi_Minh",
@@ -324,12 +324,49 @@
         "isHousehold"
       ]
     ],
+    "flowDirectSensitive": [
+      "all",
+      [
+        "ref",
+        "sensitive"
+      ],
+      [
+        "in",
+        "P02",
+        "BOTH",
+        "PROC"
+      ]
+    ],
+    "xBorderSpecialImplied": [
+      "all",
+      [
+        "ref",
+        "personal"
+      ],
+      [
+        "any",
+        [
+          "in",
+          "X01",
+          "ABROAD"
+        ],
+        [
+          "in",
+          "X03",
+          "Y"
+        ]
+      ]
+    ],
     "excluded": [
       "any",
       [
         "in",
         "E02",
         "Y"
+      ],
+      [
+        "ref",
+        "flowDirectSensitive"
       ],
       [
         "in",
@@ -462,6 +499,11 @@
       [
         "ref",
         "isOrg"
+      ],
+      [
+        "in",
+        "A01",
+        "N"
       ],
       [
         "in",
@@ -1000,32 +1042,6 @@
       "help": "Cần có kênh tiếp nhận rõ ràng và bước kiểm tra nghĩa vụ phải lưu giữ theo luật thuế, kế toán trước khi xóa."
     },
     {
-      "id": "D06",
-      "step": 2,
-      "group": "D",
-      "scopeLabel": "Hoạt động đang xét",
-      "title": "Nhóm dữ liệu này có được lưu trữ ngoài Việt Nam, chuyển cho bên ở nước ngoài hoặc xử lý trên nền tảng nước ngoài không?",
-      "when": [
-        "ref",
-        "specialData"
-      ],
-      "options": [
-        {
-          "code": "Y",
-          "label": "Có"
-        },
-        {
-          "code": "N",
-          "label": "Không"
-        },
-        {
-          "code": "U",
-          "label": "Chưa rõ"
-        }
-      ],
-      "help": "Chọn Có nếu có ít nhất một trong ba trường hợp trên. Nếu chưa đủ thông tin để loại trừ cả ba, chọn Chưa rõ."
-    },
-    {
       "id": "P01",
       "step": 3,
       "group": "P",
@@ -1488,6 +1504,10 @@
           "ref",
           "smallGroup"
         ]
+      ],
+      "skipWhen": [
+        "ref",
+        "flowDirectSensitive"
       ],
       "options": [
         {
@@ -2333,7 +2353,12 @@
         },
         {
           "code": "FZONE",
-          "label": "Đưa dữ liệu tại Việt Nam lên dịch vụ đám mây của nhà cung cấp nước ngoài (kể cả khi vùng lưu đặt tại Việt Nam)"
+          "label": "Đưa dữ liệu tại Việt Nam lên dịch vụ đám mây của nhà cung cấp nước ngoài (kể cả khi vùng lưu đặt tại Việt Nam)",
+          "disallowWhen": [
+            "in",
+            "C01",
+            "N"
+          ]
         },
         {
           "code": "NO",
@@ -2399,6 +2424,36 @@
       "help": "Ví dụ: gọi công cụ AI, phần mềm phân tích hoặc dịch vụ xử lý có máy chủ đặt ngoài Việt Nam, kể cả khi nhà cung cấp nói không lưu dữ liệu lâu dài."
     },
     {
+      "id": "D06",
+      "step": 6,
+      "group": "D",
+      "scopeLabel": "Hoạt động đang xét",
+      "title": "Nhóm dữ liệu này có được lưu trữ ngoài Việt Nam, chuyển cho bên ở nước ngoài hoặc xử lý trên nền tảng nước ngoài không?",
+      "when": [
+        "ref",
+        "specialData"
+      ],
+      "skipWhen": [
+        "ref",
+        "xBorderSpecialImplied"
+      ],
+      "options": [
+        {
+          "code": "Y",
+          "label": "Có"
+        },
+        {
+          "code": "N",
+          "label": "Không"
+        },
+        {
+          "code": "U",
+          "label": "Chưa rõ"
+        }
+      ],
+      "help": "Chọn Có nếu nhóm dữ liệu quan trọng/cốt lõi này được lưu ngoài Việt Nam, xử lý trên nền tảng nước ngoài hoặc chuyển cho tổ chức, cá nhân nước ngoài (kể cả bên nhận nước ngoài đang đặt tại Việt Nam theo Điều 23 Luật Dữ liệu). Nếu chưa đủ thông tin để loại trừ, chọn Chưa rõ."
+    },
+    {
       "id": "X04",
       "step": 6,
       "group": "X",
@@ -2417,6 +2472,11 @@
         [
           "ref",
           "isOrg"
+        ],
+        [
+          "in",
+          "A01",
+          "N"
         ]
       ],
       "options": [
@@ -2920,112 +2980,6 @@
       "help": "Câu này chỉ kiểm tra bước lập hồ sơ. Thẩm quyền duyệt, nộp hồ sơ và biện pháp bảo vệ từng cấp độ cần đối chiếu riêng."
     }
   ],
-  "conflicts": [
-    {
-      "id": "V1",
-      "title": "Mâu thuẫn khai báo dữ liệu cá nhân nhạy cảm giữa luồng và toàn đơn vị",
-      "when": [
-        "all",
-        [
-          "in",
-          "P03",
-          "Y"
-        ],
-        [
-          "in",
-          "P02",
-          "BOTH",
-          "PROC"
-        ],
-        [
-          "in",
-          "E03",
-          "N"
-        ]
-      ],
-      "message": "Luồng đang khai trực tiếp xử lý dữ liệu cá nhân nhạy cảm (P03=Có và P02 là trực tiếp xử lý) nhưng lại khai không trực tiếp xử lý dữ liệu nhạy cảm trên toàn doanh nghiệp hoặc hộ kinh doanh (E03=Không). Hãy kiểm tra và sửa câu phù hợp.",
-      "questions": [
-        "P02",
-        "P03",
-        "E03"
-      ]
-    },
-    {
-      "id": "V2",
-      "title": "Mâu thuẫn giữa phủ nhận chuyển dữ liệu ra nước ngoài và lưu/xử lý trên nền tảng ngoài Việt Nam",
-      "when": [
-        "all",
-        [
-          "in",
-          "D06",
-          "N"
-        ],
-        [
-          "any",
-          [
-            "in",
-            "X01",
-            "ABROAD"
-          ],
-          [
-            "in",
-            "X03",
-            "Y"
-          ]
-        ]
-      ],
-      "message": "Đang khai không lưu hay xử lý dữ liệu trên nền tảng ngoài Việt Nam tại D06=Không nhưng lại chọn lưu ngoài Việt Nam (X01) hoặc xử lý trên nền tảng ngoài Việt Nam (X03=Có). Hãy đối chiếu cùng một tập dữ liệu.",
-      "questions": [
-        "D06",
-        "X01",
-        "X03"
-      ]
-    },
-    {
-      "id": "V3",
-      "title": "Mâu thuẫn giữa chỉ lưu trữ dữ liệu người lao động trên cloud và xử lý bằng AI",
-      "when": [
-        "all",
-        [
-          "in",
-          "X04",
-          "Y"
-        ],
-        [
-          "in",
-          "A01",
-          "Y"
-        ]
-      ],
-      "message": "Đang khai toàn bộ hoạt động chỉ là lưu dữ liệu người lao động trên cloud (X04=Có) nhưng đồng thời có xử lý bằng AI (A01=Có). Hãy tách hoạt động chỉ lưu dữ liệu người lao động khỏi luồng xử lý bằng AI.",
-      "questions": [
-        "X04",
-        "A01"
-      ]
-    },
-    {
-      "id": "V4",
-      "title": "Mâu thuẫn giữa không dùng cloud và chuyển lên cloud của nhà cung cấp ở nước ngoài",
-      "when": [
-        "all",
-        [
-          "in",
-          "C01",
-          "N"
-        ],
-        [
-          "in",
-          "X01",
-          "FZONE"
-        ]
-      ],
-      "message": "Đang khai không xử lý dữ liệu trên dịch vụ điện toán đám mây (C01=Không) nhưng lại chọn chuyển giao dữ liệu lên cloud của nhà cung cấp ở nước ngoài (X01). Nếu chỉ lưu trên máy chủ riêng ngoài Việt Nam thì chọn phương án lưu ngoài Việt Nam thay vì cloud nhà cung cấp nước ngoài.",
-      "questions": [
-        "C01",
-        "X01"
-      ]
-    }
-  ],
   "rules": [
     {
       "id": "SC01",
@@ -3282,13 +3236,26 @@
           "specialData"
         ],
         [
-          "in",
-          "D06",
-          "Y"
-        ],
-        [
           "ref",
           "personal"
+        ],
+        [
+          "any",
+          [
+            "in",
+            "X01",
+            "ABROAD"
+          ],
+          [
+            "in",
+            "X03",
+            "Y"
+          ],
+          [
+            "in",
+            "D06",
+            "Y"
+          ]
         ]
       ],
       "exempt": false,

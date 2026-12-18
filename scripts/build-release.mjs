@@ -196,7 +196,7 @@ export function validateContactConfig(contactConfigPath) {
 }
 
 function validatePolicyGraph(policy, manifest) {
-  const { tables, nodes, questions, conflicts, rules, sources } = policy
+  const { tables, nodes, questions, rules, sources } = policy
   if (!tables || !Array.isArray(tables.not) || tables.not.length !== 3) fail('Invalid policy.tables.not')
   if (!Array.isArray(tables.and) || tables.and.length !== 9) fail('Invalid policy.tables.and')
   if (!Array.isArray(tables.or) || tables.or.length !== 9) fail('Invalid policy.tables.or')
@@ -254,14 +254,20 @@ function validatePolicyGraph(policy, manifest) {
     for (const dep of getInputs(q.when)) {
       if (!seenQ.has(dep)) fail(`Question ${q.id} depends on future/unknown question ${dep}`)
     }
+    if (q.skipWhen !== undefined) {
+      for (const dep of getInputs(q.skipWhen)) {
+        if (!seenQ.has(dep)) fail(`Question ${q.id}.skipWhen depends on future/unknown question ${dep}`)
+      }
+    }
+    for (const o of q.options) {
+      if (o.disallowWhen !== undefined) {
+        if (o.code === 'U') fail(`Question ${q.id} option U must not have disallowWhen`)
+        for (const dep of getInputs(o.disallowWhen)) {
+          if (!seenQ.has(dep)) fail(`Question ${q.id}.${o.code}.disallowWhen depends on future/unknown question ${dep}`)
+        }
+      }
+    }
     seenQ.add(q.id)
-  }
-
-  if (!Array.isArray(conflicts) || conflicts.map((c) => c.id).join(',') !== 'V1,V2,V3,V4') {
-    fail('Invalid policy.conflicts (expected V1,V2,V3,V4)')
-  }
-  for (const c of conflicts) {
-    getInputs(c.when)
   }
 
   if (!sources || typeof sources !== 'object') fail('Invalid policy.sources')
@@ -454,13 +460,13 @@ export function validateReleaseInputs({
     fail(`Manifest edition '${manifest.edition}' does not match requested profile '${profile}'`)
   }
   if (
-    manifest.manifestVersion !== 3 ||
-    manifest.schemaVersion !== 3 ||
+    manifest.manifestVersion !== 4 ||
+    manifest.schemaVersion !== 4 ||
     manifest.guidanceVersion !== 2 ||
-    policy.schemaVersion !== 3 ||
+    policy.schemaVersion !== 4 ||
     guidance.guidanceVersion !== 2
   ) {
-    fail('Version mismatch: expected manifestVersion=3, schemaVersion=3, guidanceVersion=2')
+    fail('Version mismatch: expected manifestVersion=4, schemaVersion=4, guidanceVersion=2')
   }
 
   // 3. Strict approval & non-draft gates

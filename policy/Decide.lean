@@ -1,8 +1,8 @@
 /-
   Pure Kleene 3-valued evaluator, 81-row decision function, acyclic predicate
-  environment (45 SPEC Appendix B predicates), DAG table-graph compiler with
+  environment (47 named predicates), DAG table-graph compiler with
   deduplication + dead-node pruning + 0-based renumbering, and single-pass
-  question normalization / conflict detection (SPEC Sections 3–5).
+  question normalization (`when`, `skipWhen`, `optionDisallowWhen`) (SPEC Sections 3–5).
 -/
 import Model
 
@@ -124,7 +124,7 @@ structure PredEnv where
   hRankBound : ∀ p, rank p ≤ maxRank
   hAcyclic : ∀ p, refsBelow rank (rank p) (defOf p) = true
 
-/-- Canonical 45 named predicates matching SPEC Appendix B and `data/catalog.json`. -/
+/-- Canonical 47 named predicates matching SPEC Appendix B and `data/catalog.json` v4. -/
 def catalogPredDef : PredId → Expr
   | .isOrg => Expr.is .S03 .org
   | .isHousehold => Expr.is .S03 .household
@@ -142,7 +142,9 @@ def catalogPredDef : PredId → Expr
   | .collects => .all [.ref .controller, Expr.is .P07 .y]
   | .consent => .all [.ref .collects, Expr.is .P08 .consent]
   | .smallGroup => .any [.all [.ref .isOrg, Expr.inMany .E01 .micro [.small]], .ref .isHousehold]
-  | .excluded => .any [Expr.is .E02 .y, Expr.is .E03 .y, Expr.is .E04 .y]
+  | .flowDirectSensitive => .all [.ref .sensitive, Expr.inMany .P02 .both [.proc]]
+  | .xBorderSpecialImplied => .all [.ref .personal, .any [Expr.is .X01 .abroad, Expr.is .X03 .y]]
+  | .excluded => .any [Expr.is .E02 .y, .ref .flowDirectSensitive, Expr.is .E03 .y, Expr.is .E04 .y]
   | .eligible => .all [.ref .smallGroup, .not (.ref .excluded)]
   | .relief =>
       .all [.ref .eligible,
@@ -153,7 +155,7 @@ def catalogPredDef : PredId → Expr
   | .xBorder =>
       .all [.ref .personal,
         .any [Expr.inMany .X01 .abroad [.fzone], Expr.is .X02 .y, Expr.is .X03 .y]]
-  | .employeeOnly => .all [.ref .cloud, .ref .isOrg, Expr.is .X04 .y]
+  | .employeeOnly => .all [.ref .cloud, .ref .isOrg, Expr.is .A01 .n, Expr.is .X04 .y]
   | .otherException => Expr.is .X05 .y
   | .anyFile =>
       .any
@@ -220,7 +222,7 @@ def evalBounded (preds : PredEnv) (env : Env) : Nat → Expr → Tri
 def evalWith (preds : PredEnv) (env : Env) (e : Expr) : Tri :=
   evalBounded preds env (preds.maxRank + 1) e
 
-/-- Evaluates an expression under the canonical 45 SPEC Appendix B predicates. -/
+/-- Evaluates an expression under the canonical 47 SPEC predicates. -/
 def eval (env : Env) (e : Expr) : Tri :=
   evalWith catalogPredEnv env e
 
@@ -514,7 +516,7 @@ def compileWith (preds : PredEnv) (expr : Expr) : TableGraph :=
   let (root, b) := compileBounded preds (preds.maxRank + 1) expr {}
   pruneGraph { nodes := b.nodes, root := root }
 
-/-- Compiles an expression under the canonical 45 SPEC Appendix B predicates. -/
+/-- Compiles an expression under the canonical 47 SPEC predicates. -/
 def compile (expr : Expr) : TableGraph :=
   compileWith catalogPredEnv expr
 
@@ -533,7 +535,7 @@ def compileBatchWith (preds : PredEnv) (exprs : List Expr) : Array Node × List 
 def compileBatch (exprs : List Expr) : Array Node × List Nat :=
   compileBatchWith catalogPredEnv exprs
 
-/-! ## 74 Question `when` Expressions, 4 Conflict Rules (V1–V4), and Single-Pass Normalization -/
+/-! ## 74 Question `when` / `skipWhen` / `optionDisallowWhen` Expressions and Single-Pass Normalization -/
 
 /-- Visibility condition (`when`) for every question in SPEC Appendix C / `data/catalog.json`. -/
 def questionWhen : FactId → Expr
@@ -594,7 +596,7 @@ def questionWhen : FactId → Expr
   | .X01 => .ref .personal
   | .X02 => .ref .personal
   | .X03 => .ref .personal
-  | .X04 => .all [.ref .xBorder, .ref .cloud, .ref .isOrg]
+  | .X04 => .all [.ref .xBorder, .ref .cloud, .ref .isOrg, Expr.is .A01 .n]
   | .X05 => .all [.ref .xBorder, .not (.ref .employeeOnly)]
   | .X06 => .all [.ref .xBorder, .not (.ref .employeeOnly), .not (.ref .otherException)]
   | .X07 => .ref .anyFile
@@ -617,20 +619,58 @@ theorem questionWhen_forward_dag (q : FactId) :
     (exprFacts (questionWhen q)).all (fun dep => Decidable.decide (dep.index < q.index)) = true := by
   cases q <;> decide
 
-/-- Contradiction checks V1–V4 per SPEC Section 3. -/
-def conflictWhen : ConflictId → Expr
-  | .V1 => .all [Expr.is .P03 .y, Expr.inMany .P02 .both [.proc], Expr.is .E03 .n]
-  | .V2 => .all [Expr.is .D06 .n, .any [Expr.is .X01 .abroad, Expr.is .X03 .y]]
-  | .V3 => .all [Expr.is .X04 .y, Expr.is .A01 .y]
-  | .V4 => .all [Expr.is .C01 .n, Expr.is .X01 .fzone]
+/-- Optional skip condition (`skipWhen`) hiding redundant questions already implied by earlier answers. -/
+def questionSkipWhen : FactId → Option Expr
+  | .E03 => some (.ref .flowDirectSensitive)
+  | .D06 => some (.ref .xBorderSpecialImplied)
+  | _ => none
 
-def conflictQuestions : ConflictId → List FactId
-  | .V1 => [.P02, .P03, .E03]
-  | .V2 => [.D06, .X01, .X03]
-  | .V3 => [.X04, .A01]
-  | .V4 => [.C01, .X01]
+/-- Verified strict forward-DAG invariant for `questionSkipWhen`. -/
+theorem questionSkipWhen_forward_dag (q : FactId) :
+    (match questionSkipWhen q with
+     | none => true
+     | some e => (exprFacts e).all (fun dep => Decidable.decide (dep.index < q.index))) = true := by
+  cases q <;> decide
 
-/-- Single-pass normalization per SPEC Section 3: drops hidden branches whenever `S01 ≠ Y` or `when ≠ T`. -/
+/-- Per-option disallow condition (`disallowWhen`), preventing contradictory selections at the source.
+    `U` is never disallowed. -/
+def optionDisallowWhen : (q : FactId) → Choice q → Option Expr
+  | .X01, .known .fzone => some (Expr.is .C01 .n)
+  | _, _ => none
+
+def optionDisallowed (env : Env) (q : FactId) (c : Choice q) : Bool :=
+  match optionDisallowWhen q c with
+  | none => false
+  | some e => eval env e == .t
+
+theorem optionDisallowWhen_u_none (q : FactId) :
+    optionDisallowWhen q .u = none := by
+  cases q <;> rfl
+
+theorem optionDisallowWhen_forward_dag (q : FactId) (c : Choice q) :
+    (match optionDisallowWhen q c with
+     | none => true
+     | some e => (exprFacts e).all (fun dep => Decidable.decide (dep.index < q.index))) = true := by
+  cases q with
+  | X01 =>
+    cases c with
+    | u => decide
+    | known v => cases v <;> decide
+  | _ =>
+    cases c <;> rfl
+
+def questionShouldShow (env : Env) (q : FactId) : Bool :=
+  eval env (questionWhen q) == .t &&
+    match questionSkipWhen q with
+    | none => true
+    | some s => eval env s != .t
+
+def sanitizeChoice (env : Env) (q : FactId) : Option (Choice q) → Option (Choice q)
+  | none => none
+  | some c => if optionDisallowed env q c then none else some c
+
+/-- Single-pass normalization per SPEC Section 3 & v4: drops hidden branches (`S01 ≠ Y`, `when ≠ T`,
+    or `skipWhen = T`) and clears choices disallowed by earlier answers. -/
 def normalize (questions : List FactId) (raw : Env) : List FactId × Env :=
   let env0 : Env := Env.empty.set .S01 (raw .S01)
   match raw .S01 with
@@ -639,17 +679,13 @@ def normalize (questions : List FactId) (raw : Env) : List FactId × Env :=
       questions.foldl
         (fun (vis, cur) q =>
           if q == .S01 then (vis, cur)
-          else if eval cur (questionWhen q) == .t then
-            (q :: vis, cur.set q (raw q))
+          else if questionShouldShow cur q then
+            (q :: vis, cur.set q (sanitizeChoice cur q (raw q)))
           else
             (vis, cur))
         ([.S01], env0)
     (visRev.reverse, finalEnv)
   | _ => ([.S01], env0)
-
-/-- Detects triggered contradictions in canonical order `V1, V2, V3, V4` (only `T` blocks; `U` does not). -/
-def detectConflicts (env : Env) : List ConflictId :=
-  ConflictId.all.filter fun cid => eval env (conflictWhen cid) == .t
 
 /-- Computes active sanction reference rule IDs in canonical order, checking both
     each guide's `requireStage` and `requireStatus` against the normalized environment. -/

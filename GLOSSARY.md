@@ -72,3 +72,14 @@ _Avoid_: Có ngoại lệ theo tự khai
 **Không áp dụng**:
 Tiêu chí chưa phát sinh trong hoạt động đang xét (`NA`).
 _Avoid_: Không kích hoạt tiêu chí
+
+## Trải nghiệm khảo sát và tính nhất quán
+
+**Điểm chưa khớp**:
+Tình huống hai lựa chọn ở các bước khác nhau phủ định trực tiếp lẫn nhau; công cụ phòng ngừa ngay từ cấu trúc câu hỏi và khóa phương án không phù hợp thay vì chặn ở cuối bài.
+_Avoid_: Mâu thuẫn, lỗi khai báo, xung đột dữ kiện
+
+**Lựa chọn tạm khóa**:
+Phương án tạm thời không khả dụng vì trái với câu trả lời ở bước trước, luôn đi kèm giải thích ngắn và nút đổi lại câu trước ngay tại chỗ.
+_Avoid_: Lựa chọn bị vô hiệu hóa, disabled option
+

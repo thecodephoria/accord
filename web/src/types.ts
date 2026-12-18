@@ -54,7 +54,7 @@ export interface Report {
   disclaimer: string
 }
 export type Outcome = {mode:'OUT'|'UNSURE'|'BLOCKED'}
-  | {mode:'INCOMPLETE'|'CONFLICT', errors:string[]}
+  | {mode:'INCOMPLETE', errors:string[]}
   | {mode:'REPORT', report:Report}
 export declare function normalize(a:Answers): {visible:string[], answers:Answers}
 export declare function evaluate(a:Answers, now:Date, flow:FlowKind): Outcome
