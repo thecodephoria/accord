@@ -334,14 +334,33 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     }
   }
 
+  function drawBrandMark(x: number, at: number, size: number) {
+    const s = size / 24
+    const opts = { x, y: height - at, scale: s }
+    page.drawSvgPath('M12 2.42L20.25 7.18L16.5 9.35L12 6.75L7.5 9.35L3.75 7.18Z', {
+      ...opts,
+      color: C.accent,
+    })
+    page.drawSvgPath('M3.75 9.49L11 13.68V21.58L7.68 19.67V15.59L3.75 13.32Z', {
+      ...opts,
+      color: C.ink,
+    })
+    page.drawSvgPath('M20.25 9.49L13 13.68V21.58L16.32 19.67V15.59L20.25 13.32Z', {
+      ...opts,
+      color: C.ink,
+    })
+  }
+
   function next(section: string) {
     page = doc.addPage(PageSizes.A4)
     y = top
     const brand = 'TUÂN THỦ SỐ'
-    draw(brand, margin, 44, 8.5, bold, C.accent)
+    drawBrandMark(margin, 43.2, 9.5)
+    const brandX = margin + 12.5
+    draw(brand, brandX, 44, 8.5, bold, C.accent)
     const bw = bold.widthOfTextAtSize(brand, 8.5)
-    draw('/', margin + bw + 8, 44, 8.5, font, C.border)
-    draw(section, margin + bw + 18, 44, 8.5, font, C.muted)
+    draw('/', brandX + bw + 8, 44, 8.5, font, C.border)
+    draw(section, brandX + bw + 18, 44, 8.5, font, C.muted)
     const meta = `Qoreveil × Luật Tân Sơn  ·  ${report.release}`
     draw(meta, width - margin - font.widthOfTextAtSize(meta, 8.5), 44, 8.5, font, C.muted)
     rule(60, C.hairline, margin, span, 0.6)
@@ -369,7 +388,8 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
   page.drawRectangle({ x: 0, y: height - 4, width, height: 4, color: C.headerRule })
   rule(heroH, C.hairline, 0, width, 0.75)
   y = 44
-  caps('Tuân thủ số  ·  Qoreveil × Luật Tân Sơn', margin, y, 8.5, C.accent)
+  drawBrandMark(margin, y - 0.5, 10)
+  caps('Tuân thủ số  ·  Qoreveil × Luật Tân Sơn', margin + 13, y, 8.5, C.accent)
   const tag = `${report.release}  ·  ${edition}`
   draw(tag, width - margin - font.widthOfTextAtSize(tag, 8.5), y, 8.5, font, C.muted)
   y += 22

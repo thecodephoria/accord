@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
+  <title>Tuân thủ số</title>
+  <rect width="24" height="24" rx="2" fill="#FFFFFF"/>
+  <path fill="#0A58E5" d="M12 3.95L18.93 7.95L15.78 9.77L12 7.59L8.22 9.77L5.07 7.95Z"/>
+  <path fill="#0F172A" d="M5.07 9.89L11.16 13.41V20.05L8.37 18.44V15.02L5.07 13.11ZM18.93 9.89L12.84 13.41V20.05L15.63 18.44V15.02L18.93 13.11Z"/>
+</svg>

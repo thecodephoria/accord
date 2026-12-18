@@ -282,6 +282,19 @@ a {
   flex: 0 0 auto;
 }
 
+.brand-mark-accent {
+  fill: var(--accent);
+  transition: fill var(--dur-fast-02) var(--ease-productive-standard);
+}
+
+.brand-btn:hover .brand-mark-accent {
+  fill: var(--accent-hover);
+}
+
+.brand-mark-ink {
+  fill: var(--ink);
+}
+
 .brand-name {
   font-size: 1rem;
   font-weight: 700;
