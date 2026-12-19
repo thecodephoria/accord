@@ -1,5 +1,5 @@
 import { policy } from '../gate'
-import { el, elClass, sourceLink, svgIcon } from './dom'
+import { el, elClass, prefersReducedMotion, sourceLink, svgIcon } from './dom'
 
 export interface GlossaryEntry {
   id: string
@@ -237,13 +237,16 @@ function positionPopover(trigger: HTMLElement, pop: HTMLElement) {
 
   const headerClearance = 76
   let top = anchorBottom + 10
+  let placedAbove = false
   if (top + popHeight > vh - gutter && anchorTop - popHeight - 10 >= headerClearance) {
     top = anchorTop - popHeight - 10
+    placedAbove = true
   }
   if (top + popHeight > vh - gutter) {
     top = Math.max(headerClearance, vh - gutter - popHeight)
   }
 
+  pop.classList.toggle('is-above', placedAbove)
   pop.style.left = `${Math.round(left)}px`
   pop.style.top = `${Math.round(top)}px`
 }
@@ -312,9 +315,13 @@ function ensurePopover(): HTMLElement {
 }
 
 let lastClosedAt = 0
+let popGen = 0
+let clearPopTimer: number | undefined
 
 export function closeGlossaryPopover() {
   clearTimers()
+  if (typeof window !== 'undefined') window.clearTimeout(clearPopTimer)
+  clearPopTimer = undefined
   if (activeTrigger) {
     activeTrigger.setAttribute('aria-expanded', 'false')
     activeTrigger.removeAttribute('aria-describedby')
@@ -325,7 +332,15 @@ export function closeGlossaryPopover() {
     if (!popoverEl.hidden) lastClosedAt = Date.now()
     popoverEl.removeAttribute('data-instant')
     popoverEl.hidden = true
-    popoverEl.replaceChildren()
+    const token = ++popGen
+    const pop = popoverEl
+    if (prefersReducedMotion() || typeof window === 'undefined') {
+      pop.replaceChildren()
+    } else {
+      clearPopTimer = window.setTimeout(() => {
+        if (popGen === token && pop.hidden) pop.replaceChildren()
+      }, 150)
+    }
   }
 }
 
@@ -338,6 +353,9 @@ function scheduleClose() {
 
 function openPopover(trigger: HTMLButtonElement, entry: GlossaryEntry, pin: boolean, moveFocus = false, instant = false) {
   clearTimers()
+  if (typeof window !== 'undefined') window.clearTimeout(clearPopTimer)
+  clearPopTimer = undefined
+  popGen++
   const pop = ensurePopover()
   if (instant) pop.setAttribute('data-instant', '')
   else pop.removeAttribute('data-instant')

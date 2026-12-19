@@ -240,23 +240,39 @@ export function animateCount(el: HTMLElement, target: number, durationMs = 600):
 
 let revealObserver: IntersectionObserver | null = null
 export function observeReveal(root: ParentNode): void {
-  if (prefersReducedMotion()) {
-    root.querySelectorAll<HTMLElement>('.reveal').forEach(el => el.classList.add('is-revealed'))
+  const nodes = Array.from(root.querySelectorAll<HTMLElement>('.reveal'))
+  if (!nodes.length) return
+  if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined' || typeof window === 'undefined') {
+    for (const node of nodes) {
+      node.classList.remove('is-reveal-pending')
+      node.classList.add('is-revealed')
+    }
     return
   }
-  if (typeof IntersectionObserver === 'undefined') {
-    root.querySelectorAll<HTMLElement>('.reveal').forEach(el => el.classList.add('is-revealed'))
-    return
-  }
+  const vh = window.innerHeight || document.documentElement?.clientHeight || 800
   revealObserver ??= new IntersectionObserver(entries => {
     for (const e of entries) {
       if (e.isIntersecting) {
-        ;(e.target as HTMLElement).classList.add('is-revealed')
-        revealObserver?.unobserve(e.target)
+        const target = e.target as HTMLElement
+        target.classList.remove('is-reveal-pending')
+        target.classList.add('is-revealed')
+        revealObserver?.unobserve(target)
       }
     }
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 })
-  root.querySelectorAll('.reveal').forEach(el => revealObserver!.observe(el))
+  }, { rootMargin: '0px 0px 32px 0px', threshold: 0.04 })
+
+  for (const node of nodes) {
+    if (node.classList.contains('is-revealed')) continue
+    const rect = typeof node.getBoundingClientRect === 'function' ? node.getBoundingClientRect() : null
+    // Only stage elements genuinely below the initial fold so above-the-fold content never flickers or jumps.
+    if (!rect || rect.height === 0 || rect.top <= vh * 0.96) {
+      node.classList.remove('is-reveal-pending')
+      node.classList.add('is-revealed')
+    } else {
+      node.classList.add('is-reveal-pending')
+      revealObserver.observe(node)
+    }
+  }
 }
 
 export function tagReveal(root: ParentNode): void {

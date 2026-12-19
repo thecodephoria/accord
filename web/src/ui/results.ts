@@ -269,7 +269,7 @@ export function results(
     const hasText = Boolean(next.trim())
     searchClearBtn.hidden = !hasText
     searchKbd.hidden = hasText
-    renderFilteredList()
+    renderFilteredList(undefined, true)
   }
 
   searchInput.addEventListener('input', () => {
@@ -325,10 +325,16 @@ export function results(
     topicMenuOpen = next
     topicMenu.hidden = !next
     if (next) {
-      const spaceBelow = window.innerHeight - topicTrigger.getBoundingClientRect().bottom
-      topicMenu.classList.toggle('is-upward', spaceBelow < 340)
+      const rect = topicTrigger.getBoundingClientRect()
+      const spaceBelow = window.innerHeight - rect.bottom
+      const spaceAbove = rect.top
+      const upward = spaceBelow < 260 && spaceAbove > spaceBelow
+      topicMenu.classList.toggle('is-upward', upward)
+      const avail = (upward ? spaceAbove : spaceBelow) - 18
+      topicMenu.style.maxHeight = `${Math.max(180, Math.min(360, Math.floor(avail)))}px`
     } else {
       topicMenu.classList.remove('is-upward')
+      topicMenu.style.maxHeight = ''
     }
     topicTrigger.classList.toggle('is-open', next)
     topicTrigger.setAttribute('aria-expanded', String(next))
@@ -525,6 +531,8 @@ export function results(
     topicTrigger.classList.toggle('has-value', Boolean(activeTopic))
   }
 
+  let syncDutyTabIndicator = (_snap = false) => {}
+
   function syncFilterIndicators() {
     const isActionableActive = activeFilter === 'ACTIONABLE' || activeFilter === 'GAP' || activeFilter === 'REVIEW' || activeFilter === 'UNKNOWN'
     for (const btn of countButtons) {
@@ -542,6 +550,7 @@ export function results(
       chip.btn.classList.toggle('is-active', isActive)
       chip.btn.setAttribute('aria-pressed', String(isActive))
     }
+    syncDutyTabIndicator()
     subFilterBar.hidden = !(isActionableActive && (populatedActionableKinds >= 2 || activeFilter !== 'ACTIONABLE'))
     for (const sub of subFilterButtons) {
       const isActive = activeFilter === sub.id
@@ -554,8 +563,15 @@ export function results(
 
   let toggleExpandBtn: HTMLButtonElement | null = null
 
-  function renderFilteredList(openRuleId?: string) {
+  function renderFilteredList(openRuleId?: string, instant = false) {
     syncFilterIndicators()
+    cardsContainer.classList.toggle('is-instant-filter', instant)
+    if (!instant && !prefersReducedMotion()) {
+      cardsContainer.classList.remove('is-list-settling')
+      raf(() => cardsContainer.classList.add('is-list-settling'))
+    } else {
+      cardsContainer.classList.remove('is-list-settling')
+    }
     const shown = ordered.filter(matchesFilter)
     if (toggleExpandBtn) toggleExpandBtn.disabled = shown.length === 0
     const trimmedQuery = searchQuery.trim()
@@ -622,7 +638,8 @@ export function results(
     }
     if (!target) return
     target.open = true
-    target.classList.add('is-highlighted')
+    target.classList.remove('is-highlighted')
+    raf(() => target?.classList.add('is-highlighted'))
     target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
     const summaryEl = target.querySelector('summary')
     summaryEl?.focus({ preventScroll: true })
@@ -908,9 +925,11 @@ export function results(
     { id: 'ALL', label: UI_COPY.results.filterAll, count: findings.length },
   ]
 
-  const chipBar = elClass('div', 'duty-tab-rail')
+  const chipBar = elClass('div', 'duty-tab-rail has-indicator')
   chipBar.setAttribute('role', 'group')
   chipBar.setAttribute('aria-label', UI_COPY.results.filterStatusLabel)
+  const dutyTabIndicator = elClass('span', 'duty-tab-indicator')
+  dutyTabIndicator.setAttribute('aria-hidden', 'true')
 
   for (const spec of chipSpecs) {
     const isDisabled = spec.count === 0 && spec.id !== 'ALL'
@@ -932,6 +951,40 @@ export function results(
     chipButtons.push({ id: spec.id, btn })
     chipBar.append(btn)
   }
+  chipBar.append(dutyTabIndicator)
+
+  let dutyIndicatorMounted = false
+  syncDutyTabIndicator = (snap = false) => {
+    if (typeof window !== 'undefined' && window.innerWidth <= 640) {
+      dutyTabIndicator.classList.remove('is-visible')
+      return
+    }
+    const activeChip = chipButtons.find(c => c.btn.classList.contains('is-active'))?.btn
+    const w = activeChip ? (activeChip.offsetWidth ?? 0) : 0
+    if (!activeChip || w <= 0) {
+      dutyTabIndicator.classList.remove('is-visible')
+      return
+    }
+    const shouldSnap = snap || !dutyIndicatorMounted || prefersReducedMotion()
+    if (shouldSnap) dutyTabIndicator.classList.add('is-snapping')
+    dutyTabIndicator.style.transform = `translateX(${activeChip.offsetLeft ?? 0}px) scaleX(${w})`
+    dutyTabIndicator.classList.add('is-visible')
+    if (shouldSnap) {
+      dutyIndicatorMounted = true
+      raf(() => dutyTabIndicator.classList.remove('is-snapping'))
+    }
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => {
+      if (!chipBar.isConnected) {
+        ro.disconnect()
+        return
+      }
+      syncDutyTabIndicator(true)
+    })
+    ro.observe(chipBar)
+  }
 
   chipBar.addEventListener('keydown', e => {
     const tabs = chipButtons.map(c => c.btn).filter(b => !b.disabled)
@@ -951,17 +1004,22 @@ export function results(
   })
 
   const toggleExpandLabel = el('span', UI_COPY.results.expandAllBtn)
-  const toggleExpandIcon = elClass('span', 'toggle-expand-icon', svgIcon('expand', 'icon icon-xs'))
+  const toggleExpandIcon = elClass(
+    'span',
+    'toggle-expand-icon',
+    svgIcon('expand', 'icon icon-xs toggle-ic-expand'),
+    svgIcon('collapse', 'icon icon-xs toggle-ic-collapse'),
+  )
   toggleExpandBtn = elClass('button', 'btn-toggle-expand', toggleExpandIcon, toggleExpandLabel) as HTMLButtonElement
   toggleExpandBtn.type = 'button'
   toggleExpandBtn.onclick = () => {
     allExpanded = !allExpanded
+    toggleExpandBtn?.classList.toggle('is-expanded', allExpanded)
     toggleExpandLabel.textContent = allExpanded ? UI_COPY.results.collapseAllBtn : UI_COPY.results.expandAllBtn
-    toggleExpandIcon.replaceChildren(svgIcon(allExpanded ? 'collapse' : 'expand', 'icon icon-xs'))
     for (const d of cardsContainer.querySelectorAll<HTMLDetailsElement>('details.rule-card')) d.open = allExpanded
   }
 
-  renderFilteredList()
+  renderFilteredList(undefined, true)
 
   const toolbar = elClass(
     'div',
@@ -1000,6 +1058,7 @@ export function results(
   shell.append(dutiesSection)
 
   raf(() => {
+    syncDutyTabIndicator(true)
     tagReveal(shell)
     observeReveal(shell)
     runCountUp()

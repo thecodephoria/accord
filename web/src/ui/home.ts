@@ -1,7 +1,7 @@
 import { guidance } from '../gate'
 import type { FlowKind } from '../types'
 import { UI_COPY } from './copy'
-import { el, elClass, radio, svgIcon, type IconName } from './dom'
+import { el, elClass, prefersReducedMotion, radio, raf, svgIcon, type IconName } from './dom'
 import { pageHero } from './pages/shared'
 
 export type InfoPageId = 'about' | 'scope' | 'privacy' | 'contact' | 'transparency'
@@ -42,11 +42,15 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
   const selectedNote = elClass('p', 'selected-flow', el('span', UI_COPY.home.selectedPrefix), ' ', selectedName)
   selectedNote.setAttribute('aria-live', 'polite')
 
-  function syncFlowSelection() {
+  function syncFlowSelection(animateReadout = false) {
     for (const item of flowCards) {
       item.card.classList.toggle('is-selected', item.id === selectedFlow)
     }
     selectedName.textContent = flows.find(f => f.id === selectedFlow)?.label ?? ''
+    if (animateReadout && !prefersReducedMotion()) {
+      selectedName.classList.toggle('is-swapping', false)
+      raf(() => selectedName.classList.toggle('is-swapping', true))
+    }
   }
 
   for (const item of flows) {
@@ -54,7 +58,7 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
     const checked = id === selectedFlow
     const input = radio('flow', id, checked, () => {
       selectedFlow = id
-      syncFlowSelection()
+      syncFlowSelection(true)
     })
 
     const radioDot = elClass('span', 'radio-dot')

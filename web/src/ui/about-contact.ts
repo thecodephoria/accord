@@ -296,14 +296,17 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
   }
   mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), '', release, edition)
 
-  const copyLabel = el('span', UI_COPY.contactPage.copyBtn)
+  const copyLabelIdle = elClass('span', 'swap-label-idle', UI_COPY.contactPage.copyBtn)
+  const copyLabelDone = elClass('span', 'swap-label-done', UI_COPY.contactPage.copiedBtn)
+  copyLabelDone.setAttribute('aria-hidden', 'true')
+  const copyLabelStack = elClass('span', 'swap-label-stack', copyLabelIdle, copyLabelDone)
   const copyIconStack = elClass(
     'span',
     'ac-copy-icon-stack',
     svgIcon('copy', 'icon ac-ic-copy'),
     svgIcon('check', 'icon ac-ic-check'),
   )
-  const copyBtn = el('button', copyIconStack, copyLabel)
+  const copyBtn = el('button', copyIconStack, copyLabelStack)
   copyBtn.type = 'button'
   copyBtn.className = 'btn ac-copy-btn'
 
@@ -358,13 +361,15 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
     const { copyText } = buildMailtoPayload(topicLabelFor(selectedTopic), noteInput.value, release, edition)
     const ok = await copyEmailText(copyText)
     if (ok) {
-      copyLabel.textContent = UI_COPY.contactPage.copiedBtn
       copyBtn.classList.toggle('is-copied', true)
+      copyLabelIdle.setAttribute('aria-hidden', 'true')
+      copyLabelDone.removeAttribute?.('aria-hidden')
       copyStatus.textContent = UI_COPY.contactPage.copiedStatus(CONTACT_CONFIG.email)
       if (typeof window !== 'undefined') {
         copyResetTimer = window.setTimeout(() => {
-          copyLabel.textContent = UI_COPY.contactPage.copyBtn
           copyBtn.classList.toggle('is-copied', false)
+          copyLabelIdle.removeAttribute?.('aria-hidden')
+          copyLabelDone.setAttribute('aria-hidden', 'true')
         }, 3000)
       }
     } else {
@@ -376,7 +381,20 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
   directEmailLink.className = 'ac-email-link'
   directEmailLink.href = `mailto:${CONTACT_CONFIG.email}`
 
-  const directCopyBtn = el('button', UI_COPY.contactPage.directCopyBtn) as HTMLButtonElement
+  const directIconStack = elClass(
+    'span',
+    'ac-copy-icon-stack ac-mini-icon-stack',
+    svgIcon('copy', 'icon icon-xs ac-ic-copy'),
+    svgIcon('check', 'icon icon-xs ac-ic-check'),
+  )
+  const directLabelIdle = elClass('span', 'swap-label-idle', UI_COPY.contactPage.directCopyBtn)
+  const directLabelDone = elClass('span', 'swap-label-done', UI_COPY.contactPage.directCopiedBtn)
+  directLabelDone.setAttribute('aria-hidden', 'true')
+  const directCopyBtn = el(
+    'button',
+    directIconStack,
+    elClass('span', 'swap-label-stack', directLabelIdle, directLabelDone),
+  ) as HTMLButtonElement
   directCopyBtn.type = 'button'
   directCopyBtn.className = 'ac-mini-copy'
   directCopyBtn.setAttribute('aria-label', `Sao chép địa chỉ email ${CONTACT_CONFIG.email}`)
@@ -384,13 +402,15 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
     if (typeof window !== 'undefined') window.clearTimeout(addrResetTimer)
     const ok = await copyEmailText(CONTACT_CONFIG.email)
     if (ok) {
-      directCopyBtn.textContent = UI_COPY.contactPage.directCopiedBtn
       directCopyBtn.classList.toggle('is-done', true)
+      directLabelIdle.setAttribute('aria-hidden', 'true')
+      directLabelDone.removeAttribute?.('aria-hidden')
       copyStatus.textContent = `Đã sao chép địa chỉ email ${CONTACT_CONFIG.email}.`
       if (typeof window !== 'undefined') {
         addrResetTimer = window.setTimeout(() => {
-          directCopyBtn.textContent = UI_COPY.contactPage.directCopyBtn
           directCopyBtn.classList.toggle('is-done', false)
+          directLabelIdle.removeAttribute?.('aria-hidden')
+          directLabelDone.setAttribute('aria-hidden', 'true')
         }, 2500)
       }
     } else {
@@ -466,11 +486,13 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
       window.clearTimeout(addrResetTimer)
     }
     noteInput.value = ''
-    copyLabel.textContent = UI_COPY.contactPage.copyBtn
     copyBtn.classList.toggle('is-copied', false)
+    copyLabelIdle.removeAttribute?.('aria-hidden')
+    copyLabelDone.setAttribute('aria-hidden', 'true')
     copyStatus.textContent = ''
-    directCopyBtn.textContent = UI_COPY.contactPage.directCopyBtn
     directCopyBtn.classList.toggle('is-done', false)
+    directLabelIdle.removeAttribute?.('aria-hidden')
+    directLabelDone.setAttribute('aria-hidden', 'true')
     syncMailto()
   }
 
