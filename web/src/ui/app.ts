@@ -123,8 +123,15 @@ function syncNavIndicator() {
     navIndicator.classList.remove('is-visible')
     return
   }
-  navIndicator.style.transform = `translateX(${activeBtn.offsetLeft}px) scaleX(${activeBtn.offsetWidth})`
-  navIndicator.classList.add('is-visible')
+  const wasVisible = navIndicator.classList.contains('is-visible')
+  if (!wasVisible || prefersReducedMotion()) {
+    navIndicator.classList.add('is-snapping')
+    navIndicator.style.transform = `translateX(${activeBtn.offsetLeft}px) scaleX(${activeBtn.offsetWidth})`
+    navIndicator.classList.add('is-visible')
+    raf(() => navIndicator?.classList.remove('is-snapping'))
+  } else {
+    navIndicator.style.transform = `translateX(${activeBtn.offsetLeft}px) scaleX(${activeBtn.offsetWidth})`
+  }
 }
 
 let lastHeaderH = 0
@@ -231,8 +238,18 @@ function renderNotice(ephemeral = '') {
     ephemeral,
     expiryWarned ? UI_COPY.sessionBar.expiryWarn : '',
   ].filter(Boolean)
-  if (parts.length) notice.textContent = parts.join(' ')
-  else notice.replaceChildren()
+  const nextText = parts.join(' ')
+  if (nextText) {
+    const changed = notice.textContent !== nextText
+    notice.textContent = nextText
+    if (changed && !prefersReducedMotion()) {
+      notice.classList.remove('is-entering')
+      raf(() => notice.classList.add('is-entering'))
+    }
+  } else {
+    notice.classList.remove('is-entering')
+    notice.replaceChildren()
+  }
 }
 
 /**
@@ -434,7 +451,7 @@ function startSurveyFromHome(flow: FlowKind) {
       }, 'btn-sm btn-danger reset-confirm-ok')
       const bar = elClass(
         'div',
-        'reset-confirm-bar',
+        'reset-confirm-bar is-entering',
         elClass('span', 'reset-confirm-text', 'Đang có phiên khảo sát tạm dừng. Bắt đầu lượt mới sẽ xóa tiến độ hiện tại.'),
         elClass('div', 'reset-confirm-actions', resumeBtn, overwriteBtn),
       )
@@ -477,10 +494,10 @@ function openHome() {
   tagReveal(homeView)
   withViewTransition(() => {
     main.replaceChildren(homeView)
+    window.scrollTo(0, 0)
   })
   raf(() => observeReveal(homeView))
   main.focus({ preventScroll: true })
-  window.scrollTo(0, 0)
 }
 
 function openInfoPage(pageId: InfoPageId) {
@@ -535,10 +552,10 @@ function openInfoPage(pageId: InfoPageId) {
   tagReveal(pageEl)
   withViewTransition(() => {
     main.replaceChildren(pageEl)
+    window.scrollTo(0, 0)
   })
   raf(() => observeReveal(pageEl))
   main.focus({ preventScroll: true })
-  window.scrollTo(0, 0)
 }
 
 function begin() {
@@ -642,7 +659,7 @@ function survey(flow: FlowKind) {
     }, 'btn-sm btn-danger reset-confirm-ok')
     const bar = elClass(
       'div',
-      'reset-confirm-bar',
+      'reset-confirm-bar is-entering',
       elClass('span', 'reset-confirm-text', UI_COPY.survey.resetConfirmText),
       elClass('div', 'reset-confirm-actions', cancelBtn, confirmBtn),
     )
@@ -718,9 +735,13 @@ function survey(flow: FlowKind) {
     syncUrgentVisibility(viewKind, step)
     renderNotice()
     if (!keepPosition) {
-      if (enterDirection === 'next') body.classList.add('is-view-enter-next')
-      else if (enterDirection === 'prev') body.classList.add('is-view-enter-prev')
-      else body.classList.add('is-view-enter')
+      const sheetTarget = viewKind === 'FORM' && enterDirection !== 'none'
+        ? body.querySelector<HTMLElement>('.survey-sheet')
+        : null
+      const animTarget = sheetTarget ?? body
+      if (enterDirection === 'next') animTarget.classList.add('is-view-enter-next')
+      else if (enterDirection === 'prev') animTarget.classList.add('is-view-enter-prev')
+      else animTarget.classList.add('is-view-enter')
       enterDirection = 'none'
     }
     const footerClass = viewKind === 'FORM' ? 'actions end form-end' : 'actions end'
@@ -998,6 +1019,7 @@ function survey(flow: FlowKind) {
     if (jumpBtn) {
       const visibleIds = renderedStepIds()
       const visibleMissing = visibleIds.filter(id => !state.answers[id])
+      jumpBtn.classList.toggle('is-ready', visibleMissing.length === 0)
       if (visibleMissing.length) {
         const missingPos = visibleIds.indexOf(visibleMissing[0]) + 1
         jumpBtn.textContent = UI_COPY.survey.jumpMissing(missingPos)
@@ -1086,7 +1108,13 @@ function survey(flow: FlowKind) {
       trigger.dataset.tone = tone
       trigger.classList.add('is-selected')
       const valSpan = trigger.querySelector<HTMLElement>('.cloze-trigger-val')
-      if (valSpan) valSpan.textContent = clozeSpec.labels[code] ?? code
+      if (valSpan) {
+        valSpan.textContent = clozeSpec.labels[code] ?? code
+        if (!prefersReducedMotion()) {
+          trigger.classList.remove('is-just-picked')
+          raf(() => trigger.classList.add('is-just-picked'))
+        }
+      }
       row.querySelectorAll<HTMLInputElement>(`input[name="${id}"]`).forEach(input => {
         input.checked = input.value === code
       })
@@ -1216,6 +1244,13 @@ function survey(flow: FlowKind) {
 
       if (sameStepShape && syncQuestionSelectionInPlace(id, code)) {
         syncLiveStatus()
+        if (!prefersReducedMotion()) {
+          const tickDot = main.querySelector<HTMLElement>(`#cal-q-rail [data-tick="${id}"] .cal-q-dot`)
+          if (tickDot) {
+            tickDot.classList.remove('is-just-answered')
+            raf(() => tickDot.classList.add('is-just-answered'))
+          }
+        }
         const nextRow = document.getElementById(id)
         if (nextRow && prevRowTop !== null) {
           const delta = nextRow.getBoundingClientRect().top - prevRowTop
@@ -1249,19 +1284,29 @@ function survey(flow: FlowKind) {
   }
 
   function syncSegThumb(segGroup: HTMLElement) {
+    const opts = Array.from(segGroup.querySelectorAll<HTMLElement>('.seg-opt'))
+    const idx = opts.findIndex(o => o.classList.contains('is-selected'))
     let thumb = segGroup.querySelector<HTMLElement>('.seg-thumb')
+    if (idx < 0 || !opts.length) {
+      segGroup.classList.remove('has-thumb')
+      thumb?.remove()
+      return
+    }
+    const tone = (opts[idx].dataset.tone as string) || 'neutral'
+    const xTransform = `translateX(${idx * 100}%)`
     if (!thumb) {
       thumb = elClass('span', 'seg-thumb')
       thumb.setAttribute('aria-hidden', 'true')
-      segGroup.prepend(thumb)
-    }
-    const opts = Array.from(segGroup.querySelectorAll<HTMLElement>('.seg-opt'))
-    const idx = opts.findIndex(o => o.classList.contains('is-selected'))
-    if (idx >= 0 && opts.length) {
-      thumb.style.transform = `translateX(${idx * 100}%)`
-      const tone = (opts[idx].dataset.tone as string) || 'neutral'
       thumb.dataset.tone = tone
+      thumb.style.transform = xTransform
+      if (prefersReducedMotion()) thumb.style.transition = 'none'
+      segGroup.classList.add('has-thumb')
+      segGroup.prepend(thumb)
+      return
     }
+    segGroup.classList.add('has-thumb')
+    thumb.dataset.tone = tone
+    thumb.style.transform = xTransform
     if (prefersReducedMotion()) thumb.style.transition = 'none'
   }
 
@@ -1336,13 +1381,9 @@ function survey(flow: FlowKind) {
       const checkEl = elClass('span', 'cloze-opt-check', svgIcon('check', 'icon icon-xs'))
       checkEl.setAttribute('aria-hidden', 'true')
 
-      const itemKey = elClass('span', 'key-hint cloze-key-hint', String(optNodes.length + 1))
-      itemKey.setAttribute('aria-hidden', 'true')
-
       const item = elClass(
         'button',
         checked ? 'cloze-opt is-selected' : 'cloze-opt',
-        itemKey,
         elClass('span', 'cloze-opt-label', optLabel),
         checkEl,
       ) as HTMLButtonElement
@@ -1454,19 +1495,16 @@ function survey(flow: FlowKind) {
       group.append(renderClozeControl(id, q, currentCode))
     } else if (shortMode) {
       const seg = elClass('div', 'seg-group')
-      q.options.forEach(({ code, label: optLabel }, optIdx) => {
+      q.options.forEach(({ code, label: optLabel }) => {
         const checked = currentCode === code
         const locked = lockedCodes.has(code)
         const tone = getOptionTone(id, code)
         const input = radio(id, code, checked, () => answer(id, code))
         if (locked) input.disabled = true
-        const keyBadge = elClass('span', 'key-hint', String(optIdx + 1))
-        keyBadge.setAttribute('aria-hidden', 'true')
         const lbl = elClass(
           'label',
           [checked ? 'seg-opt is-selected' : 'seg-opt', locked ? 'is-locked' : ''].filter(Boolean).join(' '),
           input,
-          keyBadge,
           elClass('span', 'seg-label', optLabel),
         )
         lbl.dataset.tone = tone
@@ -1478,7 +1516,7 @@ function survey(flow: FlowKind) {
     } else {
       const hasOddUnsure = q.options.length % 2 === 1 && q.options.some(o => o.code === 'U')
       const grid = elClass('div', hasOddUnsure ? 'opt-grid has-unsure-row' : 'opt-grid')
-      q.options.forEach(({ code, label: optLabel }, optIdx) => {
+      q.options.forEach(({ code, label: optLabel }) => {
         const checked = currentCode === code
         const locked = lockedCodes.has(code)
         const tone = getOptionTone(id, code)
@@ -1511,15 +1549,12 @@ function survey(flow: FlowKind) {
           lockedCard.setAttribute('aria-disabled', 'true')
           grid.append(lockedCard)
         } else {
-          const keyBadge = elClass('span', 'key-hint opt-key-hint', String(optIdx + 1))
-          keyBadge.setAttribute('aria-hidden', 'true')
           const card = elClass(
             'label',
             cardCls,
             radio(id, code, checked, () => answer(id, code)),
             dot,
             elClass('span', 'opt-text', optLabel),
-            keyBadge,
           )
           card.dataset.tone = tone
           grid.append(card)
