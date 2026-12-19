@@ -8,6 +8,7 @@ import {
   Header,
   HeadingLevel,
   InternalHyperlink,
+  LineRuleType,
   Packer,
   PageNumber,
   Paragraph,
@@ -20,12 +21,27 @@ import {
   VerticalAlign,
   WidthType,
 } from 'docx'
+import sansRegularUrl from './assets/fonts/IBMPlexSans-Regular.ttf?inline'
+import sansBoldUrl from './assets/fonts/IBMPlexSans-Bold.ttf?inline'
+import serifMediumUrl from './assets/fonts/IBMPlexSerif-Medium.ttf?inline'
 import { policy, ready } from './gate'
 import { buildReportDoc, STATUS_ORDER } from './report-doc'
 import type { Finding, Report, Status } from './types'
 
 const FONT_SANS = 'IBM Plex Sans'
 const FONT_SERIF = 'IBM Plex Serif'
+
+const decodedFonts = new Map<string, Uint8Array>()
+function decodeDataUrl(url: string): Uint8Array {
+  const cached = decodedFonts.get(url)
+  if (cached) return cached
+  const b64 = url.slice(url.indexOf(',') + 1)
+  const bin = atob(b64)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  decodedFonts.set(url, bytes)
+  return bytes
+}
 const COLORS = {
   ink: '0F172A',
   ink2: '334155',
@@ -83,7 +99,7 @@ function run(
 
 function p(
   children: (TextRun | InternalHyperlink | ExternalHyperlink | Bookmark)[] | string,
-  opts: { heading?: (typeof HeadingLevel)[keyof typeof HeadingLevel]; style?: string; spacingBefore?: number; spacingAfter?: number; shading?: string; alignment?: (typeof AlignmentType)[keyof typeof AlignmentType]; keepNext?: boolean; indentLeft?: number } = {},
+  opts: { heading?: (typeof HeadingLevel)[keyof typeof HeadingLevel]; style?: string; spacingBefore?: number; spacingAfter?: number; line?: number; shading?: string; alignment?: (typeof AlignmentType)[keyof typeof AlignmentType]; keepNext?: boolean; indentLeft?: number } = {},
 ): Paragraph {
   const kids = typeof children === 'string' ? [run(children)] : children
   return new Paragraph({
@@ -92,7 +108,7 @@ function p(
     style: opts.style,
     alignment: opts.alignment,
     keepNext: opts.keepNext,
-    spacing: { before: opts.spacingBefore, after: opts.spacingAfter },
+    spacing: { before: opts.spacingBefore, after: opts.spacingAfter, line: opts.line ?? 326, lineRule: LineRuleType.AT_LEAST },
     indent: opts.indentLeft ? { left: opts.indentLeft } : undefined,
     shading: opts.shading ? { type: ShadingType.CLEAR, fill: opts.shading, color: 'auto' } : undefined,
   })
@@ -106,7 +122,7 @@ function cell(
     children,
     width: { size: opts.width, type: WidthType.DXA },
     shading: opts.fill ? { type: ShadingType.CLEAR, fill: opts.fill, color: 'auto' } : undefined,
-    margins: { top: 70, bottom: 70, left: 110, right: 110 },
+    margins: { top: 110, bottom: 110, left: 110, right: 110 },
     verticalAlign: VerticalAlign.TOP,
   })
 }
@@ -131,9 +147,10 @@ function cellText(
   text: string,
   opts: { bold?: boolean; size?: number; color?: string; italics?: boolean } = {},
 ): Paragraph {
+  const line = (opts.size ?? 21) >= 19 ? 280 : 270
   return new Paragraph({
     children: [run(text, opts)],
-    spacing: { before: 0, after: 0, line: 260 },
+    spacing: { before: 0, after: 0, line, lineRule: LineRuleType.AT_LEAST },
   })
 }
 
@@ -164,7 +181,7 @@ function heading3(text: string, color: string = COLORS.accentStrong): Paragraph 
 function body(text: string, opts: { color?: string; size?: number; bold?: boolean; italics?: boolean; before?: number; after?: number; indentLeft?: number } = {}): Paragraph {
   return new Paragraph({
     children: [run(text, { color: opts.color ?? COLORS.ink2, size: opts.size ?? 21, bold: opts.bold, italics: opts.italics })],
-    spacing: { before: opts.before ?? 0, after: opts.after ?? 100 },
+    spacing: { before: opts.before ?? 0, after: opts.after ?? 140, line: 326, lineRule: LineRuleType.AT_LEAST },
     indent: opts.indentLeft ? { left: opts.indentLeft, hanging: 180 } : undefined,
   })
 }
@@ -194,7 +211,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
   children.push(new Paragraph({
     heading: HeadingLevel.TITLE,
     children: [run(`Tuân thủ số · ${d.flowLabel}`, { font: FONT_SERIF, size: 46, color: COLORS.ink })],
-    spacing: { before: 0, after: 100 },
+    spacing: { before: 0, after: 120, line: 600, lineRule: LineRuleType.AT_LEAST },
   }))
   children.push(p(
     [
@@ -209,24 +226,28 @@ export async function makeDocx(report: Report): Promise<Blob> {
   const profileRows: TableRow[] = [
     new TableRow({
       tableHeader: true,
+      cantSplit: true,
       children: [
         cell([cellText('THÔNG SỐ ĐÁNH GIÁ', { bold: true, size: 17, color: COLORS.muted })], { width: 2800, fill: COLORS.soft }),
         cell([cellText('GIÁ TRỊ', { bold: true, size: 17, color: COLORS.muted })], { width: CONTENT_W - 2800, fill: COLORS.soft }),
       ],
     }),
     new TableRow({
+      cantSplit: true,
       children: [
         cell([cellText('Tư cách chủ thể', { bold: true, size: 19 })], { width: 2800 }),
         cell([cellText(d.entityLabel, { size: 19, color: COLORS.ink2 })], { width: CONTENT_W - 2800 }),
       ],
     }),
     new TableRow({
+      cantSplit: true,
       children: [
         cell([cellText('Giai đoạn sản phẩm', { bold: true, size: 19 })], { width: 2800 }),
         cell([cellText(d.stageLabel, { size: 19, color: COLORS.ink2 })], { width: CONTENT_W - 2800 }),
       ],
     }),
     ...d.profileItems.map(item => new TableRow({
+      cantSplit: true,
       children: [
         cell([cellText(item.key || 'Phạm vi', { bold: true, size: 19 })], { width: 2800 }),
         cell([cellText(item.value, { size: 19, color: COLORS.ink2 })], { width: CONTENT_W - 2800 }),
@@ -244,7 +265,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
         statusRun('GAP', `KHẨN · SC01 · ${d.incident.title}`, 20),
       ],
       shading: { type: ShadingType.CLEAR, fill: TONE.GAP.bg, color: 'auto' },
-      spacing: { before: 60, after: 40 },
+      spacing: { before: 60, after: 40, line: 326, lineRule: LineRuleType.AT_LEAST },
       keepNext: true,
     }))
     children.push(body(d.incident.action, { color: COLORS.ink, after: 140 }))
@@ -252,13 +273,14 @@ export async function makeDocx(report: Report): Promise<Blob> {
 
   children.push(new Paragraph({
     children: [run(d.diagnosis, { size: 24, bold: true, color: COLORS.ink })],
-    spacing: { before: 80, after: 160 },
+    spacing: { before: 80, after: 160, line: 340, lineRule: LineRuleType.AT_LEAST },
   }))
 
   children.push(heading3('Sáu trạng thái'))
   const countsRows: TableRow[] = [
     new TableRow({
       tableHeader: true,
+      cantSplit: true,
       children: [
         cell([cellText('TRẠNG THÁI', { bold: true, size: 17, color: COLORS.muted })], { width: 5600, fill: COLORS.soft }),
         cell([cellText('MÃ', { bold: true, size: 17, color: COLORS.muted })], { width: 1600, fill: COLORS.soft }),
@@ -268,6 +290,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
     ...STATUS_ORDER.map(status => {
       const t = TONE[status]
       return new TableRow({
+        cantSplit: true,
         children: [
           cell([cellText(`${t.symbol} ${d.labels[status]}`, { bold: true, size: 19, color: t.ink })], { width: 5600, fill: t.bg }),
           cell([cellText(status, { bold: true, size: 19, color: t.ink })], { width: 1600 }),
@@ -283,7 +306,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
     children.push(new Paragraph({
       children: [run(d.preBetaNote, { size: 19, bold: true, color: TONE.REVIEW.ink })],
       shading: { type: ShadingType.CLEAR, fill: TONE.REVIEW.bg, color: 'auto' },
-      spacing: { before: 180, after: 100 },
+      spacing: { before: 180, after: 140, line: 326, lineRule: LineRuleType.AT_LEAST },
     }))
   }
   children.push(heading3('Phạm vi chưa xét'))
@@ -295,7 +318,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
   children.push(heading1('Việc nên ưu tiên'))
   children.push(new Paragraph({
     children: [run(d.priorityHeading, { font: FONT_SERIF, size: 28, color: COLORS.ink })],
-    spacing: { before: 40, after: 60 },
+    spacing: { before: 40, after: 60, line: 364, lineRule: LineRuleType.AT_LEAST },
   }))
   if (d.priorities.length) {
     children.push(body('Thứ tự gợi ý của công cụ, không ấn định thời hạn pháp luật.', { size: 18, color: COLORS.muted, after: 100 }))
@@ -303,6 +326,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
     const prioRows: TableRow[] = [
       new TableRow({
         tableHeader: true,
+        cantSplit: true,
         children: ['#', 'MÃ', 'TIÊU CHÍ', 'TRẠNG THÁI', 'HƯỚNG XỬ LÝ', 'CHỦ TRÌ', 'MINH CHỨNG'].map((label, i) =>
           cell([cellText(label, { bold: true, size: 17, color: COLORS.muted })], { width: widths[i], fill: COLORS.soft }),
         ),
@@ -310,17 +334,18 @@ export async function makeDocx(report: Report): Promise<Blob> {
       ...d.priorities.map(item => {
         const f = item.finding
         return new TableRow({
+          cantSplit: true,
           children: [
-            cell([cellText(item.num, { bold: true, size: 20, color: COLORS.accent })], { width: widths[0] }),
+            cell([cellText(item.num, { bold: true, size: 18, color: COLORS.accent })], { width: widths[0] }),
             cell([new Paragraph({
               children: [new InternalHyperlink({
                 anchor: bookmarkId(f.id),
                 children: [run(f.id, { bold: true, size: 18, color: COLORS.accentStrong, underline: true })],
               })],
-              spacing: { after: 0, line: 260 },
+              spacing: { after: 0, line: 270, lineRule: LineRuleType.AT_LEAST },
             })], { width: widths[1] }),
             cell([cellText(f.title, { bold: true, size: 18 })], { width: widths[2] }),
-            cell([new Paragraph({ children: [statusRun(f.status, d.labels[f.status], 18)], spacing: { after: 0, line: 260 } })], { width: widths[3] }),
+            cell([new Paragraph({ children: [statusRun(f.status, d.labels[f.status], 18)], spacing: { after: 0, line: 270, lineRule: LineRuleType.AT_LEAST } })], { width: widths[3] }),
             cell([cellText(item.action, { size: 18, color: COLORS.ink2 })], { width: widths[4] }),
             cell([cellText(f.owner, { size: 18, color: COLORS.ink2 })], { width: widths[5] }),
             cell([cellText(f.evidence, { size: 18, color: COLORS.ink2 })], { width: widths[6] }),
@@ -332,7 +357,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
   } else if (counts.NA === findings.length) {
     children.push(body('Kiểm tra lại câu trả lời phạm vi hoặc thử một hoạt động cụ thể khác.', { color: COLORS.ink2 }))
   } else {
-    children.push(body('Không có việc ưu tiên nào trong lượt đánh giá này.', { italics: true, color: COLORS.muted }))
+    children.push(body('Không có việc ưu tiên nào trong lượt đánh giá này.', { color: COLORS.muted }))
   }
 
   // ---- H1 Bản đồ vấn đề -------------------------------------------------
@@ -347,11 +372,13 @@ export async function makeDocx(report: Report): Promise<Blob> {
     const mapRows: TableRow[] = [
       new TableRow({
         tableHeader: true,
+        cantSplit: true,
         children: ['LĨNH VỰC', 'TIÊU CHÍ ĐANG MỞ', 'TÓM TẮT'].map((label, i) =>
           cell([cellText(label, { bold: true, size: 17, color: COLORS.muted })], { width: widths[i], fill: COLORS.soft }),
         ),
       }),
       ...d.domainGroups.map(group => new TableRow({
+        cantSplit: true,
         children: [
           cell([cellText(group.label, { bold: true, size: 19 })], { width: widths[0] }),
           cell([new Paragraph({
@@ -365,7 +392,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
               }))
               return items
             }),
-            spacing: { after: 0, line: 260 },
+            spacing: { after: 0, line: 270, lineRule: LineRuleType.AT_LEAST },
           })], { width: widths[1] }),
           cell([cellText(group.summary, { size: 18, color: COLORS.ink2 })], { width: widths[2] }),
         ],
@@ -381,7 +408,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
           run(`${q.id} · ${q.title}`, { bold: true, size: 20, color: TONE.UNKNOWN.ink }),
           run(` (ảnh hưởng: ${q.affectedIds.join(', ')})`, { size: 18, color: TONE.UNKNOWN.ink }),
         ],
-        spacing: { before: 60, after: 20 },
+        spacing: { before: 60, after: 20, line: 326, lineRule: LineRuleType.AT_LEAST },
       }))
       children.push(body(q.help, { color: COLORS.ink2, indentLeft: 260 }))
     }
@@ -390,13 +417,13 @@ export async function makeDocx(report: Report): Promise<Blob> {
     children.push(new Paragraph({
       children: [run(d.roleNote.title, { bold: true, size: 20, color: COLORS.accentStrong })],
       shading: { type: ShadingType.CLEAR, fill: COLORS.soft, color: 'auto' },
-      spacing: { before: 120, after: 40 },
+      spacing: { before: 120, after: 40, line: 326, lineRule: LineRuleType.AT_LEAST },
       keepNext: true,
     }))
     children.push(new Paragraph({
       children: [run(d.roleNote.body, { size: 20, color: COLORS.ink2 })],
       shading: { type: ShadingType.CLEAR, fill: COLORS.soft, color: 'auto' },
-      spacing: { after: 120 },
+      spacing: { after: 140, line: 326, lineRule: LineRuleType.AT_LEAST },
     }))
   }
 
@@ -418,21 +445,21 @@ export async function makeDocx(report: Report): Promise<Blob> {
     }))
     const defWidths = [2300, CONTENT_W - 2300]
     const defRows: TableRow[] = [
-      new TableRow({ children: [
+      new TableRow({ cantSplit: true, children: [
         cell([cellText('Chuyên đề', { bold: true, size: 18, color: COLORS.subtle })], { width: defWidths[0], fill: COLORS.soft }),
         cell([cellText(item.topicLabel, { size: 19, color: COLORS.ink2 })], { width: defWidths[1] }),
       ] }),
-      new TableRow({ children: [
+      new TableRow({ cantSplit: true, children: [
         cell([cellText('Chủ trì', { bold: true, size: 18, color: COLORS.subtle })], { width: defWidths[0], fill: COLORS.soft }),
         cell([cellText(f.owner, { size: 19, color: COLORS.ink2 })], { width: defWidths[1] }),
       ] }),
-      new TableRow({ children: [
+      new TableRow({ cantSplit: true, children: [
         cell([cellText('Minh chứng', { bold: true, size: 18, color: COLORS.subtle })], { width: defWidths[0], fill: COLORS.soft }),
         cell([cellText(f.evidence, { size: 19, color: COLORS.ink2 })], { width: defWidths[1] }),
       ] }),
-      new TableRow({ children: [
+      new TableRow({ cantSplit: true, children: [
         cell([cellText('Trạng thái', { bold: true, size: 18, color: COLORS.subtle })], { width: defWidths[0], fill: COLORS.soft }),
-        cell([new Paragraph({ children: [statusRun(f.status, d.labels[f.status], 19)], spacing: { after: 0, line: 260 } })], { width: defWidths[1], fill: t.bg }),
+        cell([new Paragraph({ children: [statusRun(f.status, d.labels[f.status], 19)], spacing: { after: 0, line: 280, lineRule: LineRuleType.AT_LEAST } })], { width: defWidths[1], fill: t.bg }),
       ] }),
     ]
     children.push(table(defRows, defWidths))
@@ -453,14 +480,14 @@ export async function makeDocx(report: Report): Promise<Blob> {
         left: border(COLORS.accentBorder, 4),
         right: border(COLORS.accentBorder, 4),
       },
-      spacing: { before: 20, after: 120 },
+      spacing: { before: 20, after: 140, line: 326, lineRule: LineRuleType.AT_LEAST },
     }))
 
     children.push(heading3('Căn cứ pháp lý'))
     if (f.cites.length) {
       children.push(new Paragraph({
         children: citeRuns(f, 19),
-        spacing: { after: 100 },
+        spacing: { after: 140, line: 326, lineRule: LineRuleType.AT_LEAST },
       }))
     }
 
@@ -478,7 +505,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
           left: border(TONE.REVIEW.line, 4),
           right: border(TONE.REVIEW.line, 4),
         },
-        spacing: { before: 20, after: 120 },
+        spacing: { before: 20, after: 140, line: 326, lineRule: LineRuleType.AT_LEAST },
       }))
     }
 
@@ -488,7 +515,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
       children.push(body(`${item.dossier.lead} ${item.dossier.trigger}`, { size: 20, color: COLORS.ink2 }))
       children.push(new Paragraph({
         children: [run('Thành phần', { bold: true, size: 19, color: COLORS.subtle })],
-        spacing: { before: 60, after: 40 },
+        spacing: { before: 60, after: 40, line: 326, lineRule: LineRuleType.AT_LEAST },
         keepNext: true,
       }))
       for (const att of item.dossier.attachments) {
@@ -515,6 +542,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
     const remRows: TableRow[] = [
       new TableRow({
         tableHeader: true,
+        cantSplit: true,
         children: ['MÃ', 'TIÊU CHÍ', 'TRẠNG THÁI', 'MINH CHỨNG & CĂN CỨ'].map((label, i) =>
           cell([cellText(label, { bold: true, size: 17, color: COLORS.muted })], { width: widths[i], fill: COLORS.soft }),
         ),
@@ -526,10 +554,11 @@ export async function makeDocx(report: Report): Promise<Blob> {
         if (item.dossierLine) details.push(cellText(`Hồ sơ: ${item.dossierLine}`, { size: 17, color: COLORS.ink2 }))
         details.push(cellText(`Căn cứ: ${item.cites}`, { size: 17, color: COLORS.muted }))
         return new TableRow({
+          cantSplit: true,
           children: [
             cell([cellText(f.id, { bold: true, size: 18, color: TONE[f.status].ink })], { width: widths[0] }),
             cell([cellText(f.title, { bold: true, size: 18 })], { width: widths[1] }),
-            cell([new Paragraph({ children: [statusRun(f.status, d.labels[f.status], 17)], spacing: { after: 0, line: 260 } })], { width: widths[2] }),
+            cell([new Paragraph({ children: [statusRun(f.status, d.labels[f.status], 17)], spacing: { after: 0, line: 270, lineRule: LineRuleType.AT_LEAST } })], { width: widths[2] }),
             cell(details.length ? details : [cellText('', { size: 17 })], { width: widths[3] }),
           ],
         })
@@ -547,11 +576,13 @@ export async function makeDocx(report: Report): Promise<Blob> {
     const tipRows: TableRow[] = [
       new TableRow({
         tableHeader: true,
+        cantSplit: true,
         children: ['#', 'KHUYẾN NGHỊ', 'TIÊU CHÍ LIÊN QUAN', 'NỘI DUNG'].map((label, i) =>
           cell([cellText(label, { bold: true, size: 17, color: COLORS.muted })], { width: widths[i], fill: COLORS.soft }),
         ),
       }),
       ...d.tips.map(tip => new TableRow({
+        cantSplit: true,
         children: [
           cell([cellText(tip.num, { bold: true, size: 19, color: COLORS.accent })], { width: widths[0] }),
           cell([cellText(tip.title, { bold: true, size: 18 })], { width: widths[1] }),
@@ -572,11 +603,13 @@ export async function makeDocx(report: Report): Promise<Blob> {
     const srcRows: TableRow[] = [
       new TableRow({
         tableHeader: true,
+        cantSplit: true,
         children: ['MÃ', 'TÊN VĂN BẢN', 'LIÊN KẾT NGOÀI'].map((label, i) =>
           cell([cellText(label, { bold: true, size: 17, color: COLORS.muted })], { width: widths[i], fill: COLORS.soft }),
         ),
       }),
       ...d.sources.map(src => new TableRow({
+        cantSplit: true,
         children: [
           cell([cellText(src.id, { bold: true, size: 18, color: COLORS.accent })], { width: widths[0] }),
           cell([cellText(src.title, { bold: true, size: 18 })], { width: widths[1] }),
@@ -592,7 +625,7 @@ export async function makeDocx(report: Report): Promise<Blob> {
                 language: { value: 'vi-VN' },
               })],
             })],
-            spacing: { after: 0, line: 260 },
+            spacing: { after: 0, line: 270, lineRule: LineRuleType.AT_LEAST },
           })], { width: widths[2] }),
         ],
       })),
@@ -690,6 +723,17 @@ export async function makeDocx(report: Report): Promise<Blob> {
     description: 'Báo cáo được tạo trên máy người dùng từ thông tin tự khai.',
     keywords: 'tuân thủ số, tự rà soát',
     revision: 1,
+    fonts: [
+      {
+        name: FONT_SANS,
+        data: decodeDataUrl(sansRegularUrl) as unknown as Buffer,
+        bold: decodeDataUrl(sansBoldUrl) as unknown as Buffer,
+      },
+      {
+        name: FONT_SERIF,
+        data: decodeDataUrl(serifMediumUrl) as unknown as Buffer,
+      },
+    ],
     styles: {
       default: {
         document: {
@@ -700,24 +744,24 @@ export async function makeDocx(report: Report): Promise<Blob> {
             language: { value: 'vi-VN' },
           },
           paragraph: {
-            spacing: { after: 100, line: 276 },
+            spacing: { after: 140, line: 326, lineRule: LineRuleType.AT_LEAST },
           },
         },
         title: {
           run: { font: FONT_SERIF, size: 46, color: COLORS.ink },
-          paragraph: { spacing: { after: 100 } },
+          paragraph: { spacing: { after: 120, line: 600, lineRule: LineRuleType.AT_LEAST } },
         },
         heading1: {
           run: { font: FONT_SERIF, size: 36, color: COLORS.ink },
-          paragraph: { spacing: { before: 320, after: 140 }, outlineLevel: 0, keepNext: true },
+          paragraph: { spacing: { before: 320, after: 140, line: 468, lineRule: LineRuleType.AT_LEAST }, outlineLevel: 0, keepNext: true },
         },
         heading2: {
           run: { font: FONT_SERIF, size: 28, color: COLORS.accent },
-          paragraph: { spacing: { before: 240, after: 100 }, outlineLevel: 1, keepNext: true },
+          paragraph: { spacing: { before: 240, after: 100, line: 364, lineRule: LineRuleType.AT_LEAST }, outlineLevel: 1, keepNext: true },
         },
         heading3: {
           run: { font: FONT_SANS, size: 22, bold: true, color: COLORS.accentStrong },
-          paragraph: { spacing: { before: 180, after: 60 }, outlineLevel: 2, keepNext: true },
+          paragraph: { spacing: { before: 180, after: 60, line: 286, lineRule: LineRuleType.AT_LEAST }, outlineLevel: 2, keepNext: true },
         },
         hyperlink: {
           run: { color: COLORS.accentStrong, underline: { type: UnderlineType.SINGLE } },

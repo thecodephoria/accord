@@ -521,13 +521,13 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     opts: { size?: number; lead?: number; face?: PDFFont; color?: RGB; labelColor?: RGB; nextLead?: number } = {},
   ) {
     const size = opts.size ?? 10
-    const lead = opts.lead ?? 14.5
+    const lead = opts.lead ?? 15.5
     const face = opts.face ?? font
     const color = opts.color ?? C.ink2
     const lines = wrap(text, size, span, face)
     drawLabel(label, Math.max(lead, opts.nextLead ?? 0), opts.labelColor ?? C.accentStrong)
     flowLines(lines, size, lead, face, color)
-    y += 6
+    y += 11
   }
 
   function drawBoxed(label: string, body: StyledLine[], bg: RGB, border: RGB, labelColor: RGB = C.accentStrong) {
@@ -598,7 +598,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       return 20 + lines.length * 16.5 + 6
     }
     const lines = wrap(item.finding.title, 18, span - 94, serif)
-    return 22 + lines.length * 21.5 + 4
+    return 22 + lines.length * 23.5 + 4
   }
 
   function drawFindingHeader(item: OpenItem, continued: boolean) {
@@ -638,7 +638,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     let cy = headerTop + 22
     for (const line of titleLines) {
       draw(line, mainX, cy, 18, serif, C.ink)
-      cy += 21.5
+      cy += 23.5
     }
     const used = cy - headerTop + 4
     y = headerTop + used
@@ -658,12 +658,12 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     for (const row of rows) {
       const labelLines = wrap(row.label.toLocaleUpperCase('vi-VN'), 8.5, labelW, semi, false)
       const valueLines = wrap(row.value, 9.5, valueW, font)
-      const rowH = Math.max(labelLines.length * 11.5, valueLines.length * 13.2) + 10
+      const rowH = Math.max(labelLines.length * 11.5, valueLines.length * 14) + 10
       if (y + rowH > bottom) breakPage()
       const rTop = y
       rule(rTop, C.hairline)
       labelLines.forEach((line, i) => draw(line, mainX, rTop + 7 + i * 11.5, 8.5, semi, C.subtle))
-      valueLines.forEach((line, i) => draw(line, mainX + labelW + gap, rTop + 6 + i * 13.2, 9.5, font, C.ink2))
+      valueLines.forEach((line, i) => draw(line, mainX + labelW + gap, rTop + 6 + i * 14, 9.5, font, C.ink2))
       y = rTop + rowH
       creditArea(f.id, rowH)
     }
@@ -680,10 +680,10 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     const colW = (span - colGap) / 2
     const entries = cites.map(c => ({
       source: c.source,
-      lines: wrap(c.pin, 8.5, colW - 19, font),
+      lines: wrap(c.pin, 9, colW - 19, font),
     }))
     const rowHeight = (a?: (typeof entries)[number], b?: (typeof entries)[number]) =>
-      Math.max((a?.lines.length ?? 0) * 11.5, (b?.lines.length ?? 0) * 11.5, 13) + 6
+      Math.max((a?.lines.length ?? 0) * 13.3, (b?.lines.length ?? 0) * 13.3, 14) + 6
     const rows: ((typeof entries)[number] | undefined)[][] = []
     for (let i = 0; i < entries.length; i += 2) rows.push([entries[i], entries[i + 1]])
 
@@ -702,7 +702,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
         surface(x, rTop + 0.5, 13, 13, C.white, C.lineStrong, 2)
         const sw = measure(semi, entry.source, 8.5)
         draw(entry.source, x + (13 - sw) / 2, rTop + 2.2, 8.5, semi, C.accentStrong)
-        entry.lines.forEach((line, li) => draw(line, x + 18, rTop + li * 11.5, 8.5, font, C.ink2))
+        entry.lines.forEach((line, li) => draw(line, x + 18, rTop + li * 13.3, 9, font, C.ink2))
       })
       y = rTop + rh
       creditArea(f.id, rh)
@@ -721,13 +721,13 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     const rightX = mainX + leftW + gap
     const rightW = span - leftW - gap
     const kindLines = wrap(dossier.kind, 10, leftW, semi)
-    const triggerLines = wrap(`${dossier.lead} ${dossier.trigger}`, 8.5, leftW - 16, font)
-    const triggerBoxH = triggerLines.length * 11.5 + 12
-    const leftH = kindLines.length * 13.5 + 6 + triggerBoxH
+    const triggerLines = wrap(`${dossier.lead} ${dossier.trigger}`, 9, leftW - 16, font)
+    const triggerBoxH = triggerLines.length * 13.3 + 12
+    const leftH = kindLines.length * 14.8 + 6 + triggerBoxH
     const attachments = dossier.attachments.map(att => wrap(att, 9, rightW - 12, font))
-    const rightH = 15 + attachments.reduce((sum, lines) => sum + lines.length * 12 + 4, 0)
-    const pinsLines = wrap(`Căn cứ hồ sơ: ${dossier.pins}`, 8.5, span, font)
-    const pinsH = pinsLines.length * 11.5
+    const rightH = 15 + attachments.reduce((sum, lines) => sum + lines.length * 13.3 + 4, 0)
+    const pinsLines = wrap(`Căn cứ hồ sơ: ${dossier.pins}`, 9, span, font)
+    const pinsH = pinsLines.length * 13.3
     const totalH = Math.max(leftH, rightH) + 8 + pinsH
 
     if (15 + totalH <= usableH) {
@@ -735,20 +735,20 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       drawLabel('Hồ sơ cần chuẩn bị', 0)
       const topY = y
       let ly = topY
-      kindLines.forEach((line, i) => draw(line, mainX, ly + i * 13.5, 10, semi, C.ink))
-      ly += kindLines.length * 13.5 + 6
+      kindLines.forEach((line, i) => draw(line, mainX, ly + i * 14.8, 10, semi, C.ink))
+      ly += kindLines.length * 14.8 + 6
       surface(mainX, ly, leftW, triggerBoxH, C.soft, C.hairline, 2)
-      triggerLines.forEach((line, i) => draw(line, mainX + 8, ly + 6 + i * 11.5, 8.5, font, C.muted))
+      triggerLines.forEach((line, i) => draw(line, mainX + 8, ly + 6 + i * 13.3, 9, font, C.muted))
       let ry = topY
       caps('Thành phần', rightX, ry, 8.5, C.subtle, semi)
       ry += 15
       attachments.forEach(lines => {
         checkbox(rightX, ry + 2.5, 6)
-        lines.forEach((line, i) => draw(line, rightX + 12, ry + i * 12, 9, font, C.ink2))
-        ry += lines.length * 12 + 4
+        lines.forEach((line, i) => draw(line, rightX + 12, ry + i * 13.3, 9, font, C.ink2))
+        ry += lines.length * 13.3 + 4
       })
       let by = topY + Math.max(leftH, rightH) + 8
-      pinsLines.forEach((line, i) => draw(line, mainX, by + i * 11.5, 8.5, font, C.muted))
+      pinsLines.forEach((line, i) => draw(line, mainX, by + i * 13.3, 9, font, C.muted))
       by += pinsH
       y = by + 14
       creditArea(f.id, y - topY + 15)
@@ -757,20 +757,20 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
 
     // Very long dossiers flow full-width instead of clipping.
     drawLabel('Hồ sơ cần chuẩn bị', 13)
-    flowLines(kindLines, 10, 13.5, semi, C.ink)
+    flowLines(kindLines, 10, 14.8, semi, C.ink)
     y += 4
-    drawLabelPara('Mốc & điều kiện', `${dossier.lead} ${dossier.trigger}`, { size: 8.5, lead: 11.5, color: C.muted })
+    drawLabelPara('Mốc & điều kiện', `${dossier.lead} ${dossier.trigger}`, { size: 9, lead: 13.3, color: C.muted })
     caps('Thành phần', mainX, y, 8.5, C.subtle, semi)
     y += 15
     creditActive(15)
     for (const lines of attachments) {
-      if (y + 12 > bottom) breakPage()
+      if (y + 13.3 > bottom) breakPage()
       checkbox(mainX, y + 2, 6)
-      flowLines(lines, 9, 12, font, C.ink2, mainX + 12)
+      flowLines(lines, 9, 13.3, font, C.ink2, mainX + 12)
       y += 4
     }
     y += 4
-    flowLines(pinsLines, 8.5, 11.5, font, C.muted)
+    flowLines(pinsLines, 9, 13.3, font, C.muted)
     y += 14
   }
 
@@ -995,8 +995,8 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
   y += 22
 
   const coverTitle = wrap(d.flowLabel, 23, span, serif)
-  coverTitle.forEach((line, i) => draw(line, mainX, y + i * 26.5, 23, serif, C.ink))
-  y += coverTitle.length * 26.5 + 8
+  coverTitle.forEach((line, i) => draw(line, mainX, y + i * 29, 23, serif, C.ink))
+  y += coverTitle.length * 29 + 8
 
   const entityW = measure(semi, d.entityLabel, 9.5)
   const stageW = measure(font, d.stageLabel, 9.5)
@@ -1017,7 +1017,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
   rule(y, C.hairline)
   y += 9
   const metaText = `Mốc quy định: ${report.asOf}   ·   Phạm vi: ${findings.length} tiêu chí   ·   Bản: ${d.editionLabel}   ·   Mã: ${report.release}`
-  flowLines(wrap(metaText, 8.5, span, font), 8.5, 12, font, C.muted)
+  flowLines(wrap(metaText, 9, span, font), 9, 13.3, font, C.muted)
   y += 8
   rule(y, C.hairline)
   y += 24
@@ -1039,12 +1039,12 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     for (const row of profileRows) {
       const labelLines = wrap(row.key.toLocaleUpperCase('vi-VN'), 8.5, labelW, semi, false)
       const valueLines = wrap(row.value, 9.5, valueW, font)
-      const rowH = Math.max(labelLines.length * 11.5, valueLines.length * 13.2) + 10
+      const rowH = Math.max(labelLines.length * 11.5, valueLines.length * 14) + 10
       if (y + rowH > bottom) breakPage()
       const rTop = y
       rule(rTop, C.hairline)
       labelLines.forEach((line, i) => draw(line, mainX, rTop + 7 + i * 11.5, 8.5, semi, C.subtle))
-      valueLines.forEach((line, i) => draw(line, mainX + labelW + gap, rTop + 6 + i * 13.2, 9.5, font, C.ink2))
+      valueLines.forEach((line, i) => draw(line, mainX + labelW + gap, rTop + 6 + i * 14, 9.5, font, C.ink2))
       y = rTop + rowH
     }
     rule(y, C.hairline)
@@ -1054,13 +1054,13 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
   // SC01 emergency strip
   if (d.incident) {
     const scLines = wrap(d.incident.action, 9.5, span - 24, font)
-    const scH = 24 + scLines.length * 13 + 8
+    const scH = 24 + scLines.length * 14 + 8
     if (y + scH + 16 > bottom) breakPage()
     surface(mainX, y, span, scH, TONE.GAP.bg, TONE.GAP.line, 2)
     const scTop = y
     drawStatusIcon('GAP', mainX + 10, scTop + 8, 9.5, TONE.GAP.ink)
     caps(`Khẩn · SC01 · ${d.incident.title}`, mainX + 24, scTop + 9, 8.5, TONE.GAP.ink, bold)
-    scLines.forEach((line, i) => draw(line, mainX + 12, scTop + 24 + i * 13, 9.5, font, C.ink))
+    scLines.forEach((line, i) => draw(line, mainX + 12, scTop + 24 + i * 14, 9.5, font, C.ink))
     y = scTop + scH + 16
   }
 
@@ -1094,19 +1094,20 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
   y += 12
   if (d.preBetaNote) {
     const noteLines = wrap(d.preBetaNote, 9.5, span, semi)
-    flowLines(noteLines, 9.5, 13.2, semi, TONE.REVIEW.ink)
+    flowLines(noteLines, 9.5, 14, semi, TONE.REVIEW.ink)
     y += 8
   }
+  if (y + 15 + (d.excludedItems.length ? 13.3 : 0) > bottom) breakPage()
   caps('Phạm vi chưa xét', mainX, y, 8.5, C.subtle, semi)
   y += 15
   for (const item of d.excludedItems) {
     const lines = wrap(`• ${item}`, 9, span - 8, font)
-    flowLines(lines, 9, 12.5, font, C.ink2, mainX + 6)
+    flowLines(lines, 9, 13.3, font, C.ink2, mainX + 6)
   }
   y += 8
   caps('Miễn trừ trách nhiệm', mainX, y, 8.5, C.subtle, semi)
   y += 15
-  flowLines(wrap(report.disclaimer, 9, span, font), 9, 12.5, font, C.ink2)
+  flowLines(wrap(report.disclaimer, 9, span, font), 9, 13.3, font, C.ink2)
 
   // =========================================================================
   // SECTION 02 — VIỆC NÊN ƯU TIÊN
@@ -1115,9 +1116,9 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
   drawSectionStart('priorities')
   {
     const headingLines = wrap(d.priorityHeading, 18, span, serif)
-    headingLines.forEach((line, i) => draw(line, mainX, y + i * 21.5, 18, serif, C.ink))
-    y += headingLines.length * 21.5 + 6
-    flowLines(wrap('Thứ tự gợi ý của công cụ, không ấn định thời hạn pháp luật.', 8.5, span, font), 8.5, 12, font, C.muted)
+    headingLines.forEach((line, i) => draw(line, mainX, y + i * 23.5, 18, serif, C.ink))
+    y += headingLines.length * 23.5 + 6
+    flowLines(wrap('Thứ tự gợi ý của công cụ, không ấn định thời hạn pháp luật.', 9, span, font), 9, 13.3, font, C.muted)
     y += 14
 
     if (d.priorities.length) {
@@ -1129,8 +1130,8 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
         const pw = pillWidth(f.status)
         const titleLines = wrap(f.title, 12.5, contentW - pw - 8, serif)
         const actionLines = wrap(item.action, 10, contentW, font)
-        const metaLines = wrap(`Chủ trì: ${f.owner}  ·  Minh chứng: ${f.evidence}`, 8.5, contentW, font)
-        const contentH = titleLines.length * 16.5 + 5 + actionLines.length * 14.5 + 5 + metaLines.length * 11.8
+        const metaLines = wrap(`Chủ trì: ${f.owner}  ·  Minh chứng: ${f.evidence}`, 9, contentW, font)
+        const contentH = titleLines.length * 16.5 + 5 + actionLines.length * 15.5 + 5 + metaLines.length * 13.3
         const itemH = 12 + contentH + 12
         if (itemH <= usableH && y + itemH > bottom) breakPage()
         const itemTop = y
@@ -1143,9 +1144,9 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
           y = itemTop + 44
           flowLines(titleLines, 12.5, 16.5, serif, C.ink, contentX)
           y += 5
-          flowLines(actionLines, 10, 14.5, font, C.ink2, contentX)
+          flowLines(actionLines, 10, 15.5, font, C.ink2, contentX)
           y += 5
-          flowLines(metaLines, 8.5, 11.8, font, C.muted, contentX)
+          flowLines(metaLines, 9, 13.3, font, C.muted, contentX)
           y += 12
           continue
         }
@@ -1166,17 +1167,17 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
         cy += 5
         actionLines.forEach(line => {
           draw(line, contentX, cy, 10, font, C.ink2)
-          cy += 14.5
+          cy += 15.5
         })
         cy += 5
         metaLines.forEach(line => {
-          draw(line, contentX, cy, 8.5, font, C.muted)
-          cy += 11.8
+          draw(line, contentX, cy, 9, font, C.muted)
+          cy += 13.3
         })
         y = itemTop + itemH
       }
     } else if (counts.NA === findings.length) {
-      flowLines(wrap('Kiểm tra lại câu trả lời phạm vi hoặc thử một hoạt động cụ thể khác.', 10, span, font), 10, 14.5, font, C.ink2)
+      flowLines(wrap('Kiểm tra lại câu trả lời phạm vi hoặc thử một hoạt động cụ thể khác.', 10, span, font), 10, 15.5, font, C.ink2)
     }
     y += 10
   }
@@ -1188,12 +1189,12 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
   drawSectionStart('map')
   {
     const head = wrap('Vấn đề hệ thống & hướng xử lý', 16, span, serif)
-    head.forEach((line, i) => draw(line, mainX, y + i * 19, 16, serif, C.ink))
-    y += head.length * 19 + 5
+    head.forEach((line, i) => draw(line, mainX, y + i * 21, 16, serif, C.ink))
+    y += head.length * 21 + 5
     const sub = d.open.length
       ? `${d.open.length} tiêu chí đang mở thuộc ${d.domainGroups.length} nhóm lĩnh vực  ·  Sắp xếp theo thứ tự ưu tiên.`
       : 'Không có tiêu chí nào đang mở trong lượt đánh giá này.'
-    flowLines(wrap(sub, 9.5, span, font), 9.5, 13, font, C.muted)
+    flowLines(wrap(sub, 9.5, span, font), 9.5, 14, font, C.muted)
     y += 16
 
     if (d.domainGroups.length) {
@@ -1215,7 +1216,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       drawMapHead()
       for (const group of d.domainGroups) {
         const domainLines = wrap(group.label, 9.5, domainW, semi)
-        const sumLines = wrap(group.summary, 8.5, summaryW, font)
+        const sumLines = wrap(group.summary, 9, summaryW, font)
         const codeRows: { f: (typeof group.findings)[number]; w: number }[][] = [[]]
         let usedW = 0
         for (const f of group.findings) {
@@ -1228,16 +1229,16 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
             usedW = usedW > 0 ? usedW + 8 + w : w
           }
         }
-        const rowH = Math.max(codeRows.length * 13 + 10, sumLines.length * 11.5 + 10, domainLines.length * 12.5 + 10, 24)
+        const rowH = Math.max(codeRows.length * 13.5 + 10, sumLines.length * 13.3 + 10, domainLines.length * 14 + 10, 24)
         if (y + rowH > bottom) {
           breakPage()
           drawMapHead()
         }
         const rTop = y
-        domainLines.forEach((line, i) => draw(line, mainX + 6, rTop + 8 + i * 12.5, 9.5, semi, C.ink))
+        domainLines.forEach((line, i) => draw(line, mainX + 6, rTop + 8 + i * 14, 9.5, semi, C.ink))
         codeRows.forEach((cRow, rIdx) => {
           let cx = codesX
-          const cy = rTop + 8 + rIdx * 13
+          const cy = rTop + 8 + rIdx * 13.5
           for (const item of cRow) {
             const color = TONE[item.f.status].ink
             draw(item.f.id, cx, cy, 9, semi, color)
@@ -1249,7 +1250,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
             cx += item.w + 8
           }
         })
-        sumLines.forEach((line, i) => draw(line, summaryX, rTop + 8 + i * 11.5, 8.5, font, C.muted))
+        sumLines.forEach((line, i) => draw(line, summaryX, rTop + 8 + i * 13.3, 9, font, C.muted))
         y = rTop + rowH
         rule(y, C.hairline)
       }
@@ -1261,11 +1262,11 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       const innerW = span - 28
       const entries = d.unknownQuestions.map(q => ({
         head: wrap(`${q.id}  ·  ${q.title}`, 9.5, innerW, semi),
-        meta: wrap(`Ảnh hưởng: ${q.affectedIds.join(', ')}`, 8.5, innerW, semi),
+        meta: wrap(`Ảnh hưởng: ${q.affectedIds.join(', ')}`, 9, innerW, semi),
         help: wrap(q.help, 9.5, innerW, font),
       }))
       const entryH = (e: (typeof entries)[number]) =>
-        e.head.length * 13.5 + e.meta.length * 11.5 + e.help.length * 13 + 2
+        e.head.length * 14 + e.meta.length * 13.3 + e.help.length * 14 + 2
       let idx = 0
       while (idx < entries.length) {
         if (y + 58 > bottom) breakPage()
@@ -1293,15 +1294,15 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
           }
           entry.head.forEach(line => {
             draw(line, mainX + 10, ey, 9.5, semi, C.ink)
-            ey += 13.5
+            ey += 14
           })
           entry.meta.forEach(line => {
-            draw(line, mainX + 10, ey, 8.5, semi, t.ink)
-            ey += 11.5
+            draw(line, mainX + 10, ey, 9, semi, t.ink)
+            ey += 13.3
           })
           entry.help.forEach(line => {
             draw(line, mainX + 10, ey, 9.5, font, C.ink2)
-            ey += 13
+            ey += 14
           })
           ey += 2
         })
@@ -1312,18 +1313,18 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     if (d.roleNote) {
       const rTitleLines = wrap(d.roleNote.title, 10, span - 24, semi)
       const rBodyLines = wrap(d.roleNote.body, 9.5, span - 24, font)
-      const rH = 10 + rTitleLines.length * 14 + rBodyLines.length * 13.5 + 8
+      const rH = 10 + rTitleLines.length * 14.8 + rBodyLines.length * 14 + 8
       if (y + rH > bottom) breakPage()
       const rTop = y
       surface(mainX, rTop, span, rH, C.soft, C.lineStrong, 2)
       let ry = rTop + 10
       rTitleLines.forEach(line => {
         draw(line, mainX + 12, ry, 10, semi, C.accentStrong)
-        ry += 14
+        ry += 14.8
       })
       rBodyLines.forEach(line => {
         draw(line, mainX + 12, ry, 9.5, font, C.ink2)
-        ry += 13.5
+        ry += 14
       })
       y = rTop + rH + 16
     }
@@ -1340,7 +1341,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     y += 24
 
     if (!d.open.length) {
-      flowLines(wrap('Không có tiêu chí nào đang mở trong lượt đánh giá này.', 10, span, font), 10, 14.5, font, C.ink2)
+      flowLines(wrap('Không có tiêu chí nào đang mở trong lượt đánh giá này.', 10, span, font), 10, 15.5, font, C.ink2)
     }
 
     for (const item of d.open) {
@@ -1365,12 +1366,12 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       drawDefinitions(item)
 
       // Vì sao
-      drawLabelPara('Vì sao', f.why, { size: 10, lead: 14.5, color: C.ink2 })
+      drawLabelPara('Vì sao', f.why, { size: 10, lead: 15.5, color: C.ink2 })
 
       // Hướng xử lý / Việc cần xác minh
       drawLabelPara(item.actionHeading, item.action, {
         size: 10,
-        lead: 14.5,
+        lead: 15.5,
         color: C.ink,
         labelColor: f.status === 'GAP' ? C.accentStrong : TONE[f.status].ink,
       })
@@ -1378,7 +1379,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       // Hoàn thành khi — tinted guide box
       drawBoxed(
         'Hoàn thành khi',
-        styledLines(f.completion, 10, 14.5, font, C.ink, span - 20),
+        styledLines(f.completion, 10, 15.5, font, C.ink, span - 20),
         C.accentSoft,
         C.accentBorder,
         C.accentStrong,
@@ -1394,14 +1395,14 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
           ...wrap(`${ref.source} ${ref.pin}`, 9.5, span - 20, semi).map(text => ({
             text,
             size: 9.5,
-            lead: 13.5,
+            lead: 14,
             face: semi,
             color: TONE.REVIEW.ink,
           })),
           ...wrap(ref.guide, 10, span - 20, font).map(text => ({
             text,
             size: 10,
-            lead: 14.2,
+            lead: 15.5,
             face: font,
             color: C.ink,
           })),
@@ -1414,7 +1415,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
 
       // Lưu ý
       if (f.note) {
-        drawLabelPara('Lưu ý', f.note, { size: 9.5, lead: 13.5, color: C.muted, labelColor: C.muted })
+        drawLabelPara('Lưu ý', f.note, { size: 9.5, lead: 14, color: C.muted, labelColor: C.muted })
       }
 
       y += 12
@@ -1433,7 +1434,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       draw('Các tiêu chí còn lại', mainX, y, 15, serif, C.ink)
       y += 20
       if (d.remainingSummary) {
-        flowLines(wrap(`${d.remainingSummary}.`, 8.5, span, font), 8.5, 12, font, C.muted)
+        flowLines(wrap(`${d.remainingSummary}.`, 9, span, font), 9, 13.3, font, C.muted)
         y += 8
       }
       const colCodeW = 36
@@ -1452,16 +1453,16 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
         const f = item.finding
         const t = TONE[f.status]
         const titleLines = wrap(f.title, 10, colMainW, semi)
-        const evLines = item.keepEvidence ? wrap(`Giữ minh chứng: ${item.keepEvidence}`, 8.5, colMainW, font) : []
-        const dosLines = item.dossierLine ? wrap(`Hồ sơ: ${item.dossierLine}`, 8.5, colMainW, font) : []
-        const citeLines = wrap(`Căn cứ: ${item.cites}`, 8.5, colMainW, font)
+        const evLines = item.keepEvidence ? wrap(`Giữ minh chứng: ${item.keepEvidence}`, 9, colMainW, font) : []
+        const dosLines = item.dossierLine ? wrap(`Hồ sơ: ${item.dossierLine}`, 9, colMainW, font) : []
+        const citeLines = wrap(`Căn cứ: ${item.cites}`, 9, colMainW, font)
         const rowH =
           9 +
-          titleLines.length * 13.5 +
-          (evLines.length ? 2 + evLines.length * 11 : 0) +
-          (dosLines.length ? 2 + dosLines.length * 11 : 0) +
+          titleLines.length * 14.8 +
+          (evLines.length ? 2 + evLines.length * 13.3 : 0) +
+          (dosLines.length ? 2 + dosLines.length * 13.3 : 0) +
           2 +
-          citeLines.length * 11 +
+          citeLines.length * 13.3 +
           7
         if (y + rowH > bottom) {
           breakPage()
@@ -1473,26 +1474,26 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
         let cy = rTop
         titleLines.forEach(line => {
           draw(line, colMainX, cy, 10, semi, C.ink)
-          cy += 13.5
+          cy += 14.8
         })
         if (evLines.length) {
           cy += 2
           evLines.forEach(line => {
-            draw(line, colMainX, cy, 8.5, font, C.ink2)
-            cy += 11
+            draw(line, colMainX, cy, 9, font, C.ink2)
+            cy += 13.3
           })
         }
         if (dosLines.length) {
           cy += 2
           dosLines.forEach(line => {
-            draw(line, colMainX, cy, 8.5, font, C.ink2)
-            cy += 11
+            draw(line, colMainX, cy, 9, font, C.ink2)
+            cy += 13.3
           })
         }
         cy += 2
         citeLines.forEach(line => {
-          draw(line, colMainX, cy, 8.5, font, C.muted)
-          cy += 11
+          draw(line, colMainX, cy, 9, font, C.muted)
+          cy += 13.3
         })
         y = rTop + rowH - 5
         rule(y, C.hairline)
@@ -1505,9 +1506,9 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       draw('Gợi ý vận hành', mainX, y, 15, serif, C.ink)
       y += 20
       flowLines(
-        wrap('Khuyến nghị thực hành gắn với các mục đang mở, không phát sinh yêu cầu pháp lý mới.', 8.5, span, font),
-        8.5,
-        12,
+        wrap('Khuyến nghị thực hành gắn với các mục đang mở, không phát sinh yêu cầu pháp lý mới.', 9, span, font),
+        9,
+        13.3,
         font,
         C.muted,
       )
@@ -1525,7 +1526,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       for (const tip of d.tips) {
         const titleLines = wrap(`${tip.title}  ·  ${tip.ids.join(', ')}`, 10, bodyW, semi)
         const bodyLines = wrap(tip.body, 10, bodyW, font)
-        const rowH = titleLines.length * 14 + 3 + bodyLines.length * 14.2 + 10
+        const rowH = titleLines.length * 14.8 + 3 + bodyLines.length * 15.5 + 10
         if (y + rowH > bottom) {
           breakPage()
           drawTipHeader()
@@ -1535,12 +1536,12 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
         let cy = rTop
         titleLines.forEach(line => {
           draw(line, bodyX, cy, 10, semi, C.ink)
-          cy += 14
+          cy += 14.8
         })
         cy += 3
         bodyLines.forEach(line => {
           draw(line, bodyX, cy, 10, font, C.ink2)
-          cy += 14.2
+          cy += 15.5
         })
         y = rTop + rowH - 5
         rule(y, C.hairline)
@@ -1553,9 +1554,9 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       draw('Văn bản đối chiếu', mainX, y, 15, serif, C.ink)
       y += 20
       flowLines(
-        wrap('Danh mục văn bản áp dụng cho cấu hình và giai đoạn này  ·  Nhấn đường dẫn để mở trang ngoài.', 8.5, span, font),
-        8.5,
-        12,
+        wrap('Danh mục văn bản áp dụng cho cấu hình và giai đoạn này  ·  Nhấn đường dẫn để mở trang ngoài.', 9, span, font),
+        9,
+        13.3,
         font,
         C.muted,
       )
@@ -1572,8 +1573,8 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
       drawSrcHeader()
       for (const src of d.sources) {
         const titleLines = wrap(src.title, 10, bodyW, semi)
-        const urlLines = wrap(src.url, 8.5, bodyW, font, false)
-        const rowH = titleLines.length * 14 + 2 + urlLines.length * 11.8 + 10
+        const urlLines = wrap(src.url, 9, bodyW, font, false)
+        const rowH = titleLines.length * 14.8 + 2 + urlLines.length * 13.3 + 10
         if (y + rowH > bottom) {
           breakPage()
           drawSrcHeader()
@@ -1583,12 +1584,12 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
         let cy = rTop
         titleLines.forEach(line => {
           draw(line, bodyX, cy, 10, semi, C.ink)
-          cy += 14
+          cy += 14.8
         })
         cy += 2
         const linkTop = cy
-        urlLines.forEach((line, i) => draw(line, bodyX, cy + i * 11.8, 8.5, font, C.accent))
-        addUriLink(page, rectFromTop(bodyX, linkTop - 1, bodyW, urlLines.length * 11.8 + 1), src.url)
+        urlLines.forEach((line, i) => draw(line, bodyX, cy + i * 13.3, 9, font, C.accent))
+        addUriLink(page, rectFromTop(bodyX, linkTop - 1, bodyW, urlLines.length * 13.3 + 1), src.url)
         y = rTop + rowH - 5
         rule(y, C.hairline)
         y += 8
@@ -1602,7 +1603,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     y += 12
     caps('Miễn trừ trách nhiệm', mainX, y, 8.5, C.subtle, semi)
     y += 15
-    flowLines(wrap(report.disclaimer, 9, span, font), 9, 12.5, font, C.ink2)
+    flowLines(wrap(report.disclaimer, 9, span, font), 9, 13.3, font, C.ink2)
   }
 
   // ---- resolve pending internal links, rail/footer, outlines --------------

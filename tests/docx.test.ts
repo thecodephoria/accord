@@ -46,14 +46,15 @@ async function docxParts(report: Report) {
   const coreXml = zipText(zip, 'docProps/core.xml')
   const footerXml = zipText(zip, 'word/footer1.xml')
   const headerXml = zipText(zip, 'word/header1.xml')
-  return { bytes, documentXml, stylesXml, relsXml, coreXml, footerXml, headerXml }
+  const fontTableXml = zipText(zip, 'word/fontTable.xml')
+  return { zip, bytes, documentXml, stylesXml, relsXml, coreXml, footerXml, headerXml, fontTableXml }
 }
 
 test('DOCX là ZIP hợp lệ, A4 lề >= 15 mm, ngôn ngữ vi-VN và Heading 1/2/3 đúng outline level', async () => {
   expect(await ready).toBe(true)
   const report = sample as unknown as Report
   const before = structuredClone(report)
-  const { documentXml, stylesXml } = await docxParts(report)
+  const { zip, documentXml, stylesXml, fontTableXml } = await docxParts(report)
   expect(report).toEqual(before)
 
   const pgSz = documentXml.match(/<w:pgSz\b([^>]*)\/>/)?.[1] ?? ''
@@ -68,7 +69,28 @@ test('DOCX là ZIP hợp lệ, A4 lề >= 15 mm, ngôn ngữ vi-VN và Heading 1
   expect(stylesXml).toContain('w:lang w:val="vi-VN"')
   expect(stylesXml).toContain('IBM Plex Sans')
   expect(stylesXml).toContain('IBM Plex Serif')
+  expect(stylesXml).toContain('w:lineRule="atLeast"')
+  expect(stylesXml).toContain('w:line="326"')
+  expect(stylesXml).toContain('w:after="140"')
   expect(documentXml).toContain('w:lang w:val="vi-VN"')
+  expect(documentXml).toContain('w:lineRule="atLeast"')
+  expect(documentXml).toContain('w:top w:type="dxa" w:w="110"')
+  expect(documentXml).toContain('w:bottom w:type="dxa" w:w="110"')
+  expect(documentXml).toContain('w:line="270"')
+  expect(documentXml).toContain('w:line="280"')
+  expect(documentXml).toContain('<w:cantSplit/>')
+  expect(documentXml).not.toContain('<w:i/>')
+
+  expect(fontTableXml).toContain('w:name="IBM Plex Sans"')
+  expect(fontTableXml).toContain('w:name="IBM Plex Serif"')
+  expect(fontTableXml).toContain('<w:embedRegular')
+  expect(fontTableXml).toContain('<w:embedBold')
+  expect(fontTableXml).not.toContain('SemiBold')
+  for (const fontPath of ['word/fonts/font1.odttf', 'word/fonts/font2.odttf', 'word/fonts/font3.odttf']) {
+    const entry = zip.get(fontPath)
+    expect(entry, fontPath).toBeDefined()
+    expect(entry!.byteLength, fontPath).toBeGreaterThan(10_000)
+  }
 
   for (const [name, level] of [['Heading1', '0'], ['Heading2', '1'], ['Heading3', '2']] as const) {
     const styleMatch = stylesXml.match(new RegExp(`<w:style\\b[^>]*w:styleId="${name}"[\\s\\S]*?</w:style>`))
