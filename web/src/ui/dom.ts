@@ -129,15 +129,13 @@ export function svgIcon(name: IconName, className = 'icon'): SVGSVGElement {
 }
 
 export function coBrandLockup(variant: 'header' | 'footer' | 'showcase' = 'showcase'): HTMLElement {
+  const left = elClass('span', 'cobrand-left', UI_COPY.brand.partnerLeft)
+  left.dataset.partner = 'left'
   const x = elClass('span', 'cobrand-x', '×')
   x.setAttribute('aria-hidden', 'true')
-  const wrap = elClass(
-    'span',
-    `cobrand cobrand-${variant}`,
-    elClass('span', 'cobrand-left', UI_COPY.brand.partnerLeft),
-    x,
-    elClass('span', 'cobrand-right', UI_COPY.brand.partnerRight),
-  )
+  const right = elClass('span', 'cobrand-right', UI_COPY.brand.partnerRight)
+  right.dataset.partner = 'right'
+  const wrap = elClass('span', `cobrand cobrand-${variant}`, left, x, right)
   wrap.setAttribute('aria-label', UI_COPY.brand.partnerAria)
   return wrap
 }

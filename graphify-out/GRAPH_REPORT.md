@@ -1,22 +1,23 @@
 # Graph Report - tuanthuso  (2026-12-19)
 
 ## Corpus Check
-- 91 files · ~331,243 words
+- 91 files · ~331,488 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 55 file(s) not represented in the graph (top: .woff2 18, .lean 15, (none) 10)
 - WARNING: 55 of 197 files seen (28%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1113 nodes · 2613 edges · 60 communities (57 shown, 3 thin omitted)
+- 1114 nodes · 2622 edges · 61 communities (58 shown, 3 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 50 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bbe68834`
+- Built from commit: `595c29a4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
+- transparency.test.ts
 - gate.ts
 - PRD · Website tự đánh giá tuân thủ số cho sản phẩm công nghệ tại Việt Nam
 - SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số
@@ -85,8 +86,8 @@
 6. `makePdf()` - 37 edges
 7. `svgIcon()` - 36 edges
 8. `form()` - 32 edges
-9. `evaluate()` - 24 edges
-10. `question()` - 23 edges
+9. `raf()` - 26 edges
+10. `evaluate()` - 24 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Hợp đồng xuất báo cáo` --references--> `Report`  [INFERRED]
@@ -103,7 +104,11 @@
 ## Import Cycles
 - None detected.
 
-## Communities (60 total, 3 thin omitted)
+## Communities (61 total, 3 thin omitted)
+
+### Community 0 - "transparency.test.ts"
+Cohesion: 0.22
+Nodes (5): FakeElement, findAll(), installFakeDom(), makeFakeElement(), repoRoot
 
 ### Community 1 - "gate.ts"
 Cohesion: 0.17
@@ -123,7 +128,7 @@ Nodes (39): dependencies, docx@9.18.0, pdf-lib@1.17.1, @pdf-lib/fontkit@1.1.1, d
 
 ### Community 5 - "el"
 Cohesion: 0.06
-Nodes (74): `WEB05` · Xây dựng bộ 5 trang Thông tin, Giới thiệu dự án (Lean 4), Minh bạch & Liên hệ (`mailto:`), edition, guidance, AboutContactContext, buildMailtoHref(), buildMailtoPayload(), codeSpan(), copyEmailText() (+66 more)
+Nodes (93): `WEB05` · Xây dựng bộ 5 trang Thông tin, Giới thiệu dự án (Lean 4), Minh bạch & Liên hệ (`mailto:`), edition, guidance, dossierLabel(), AboutContactContext, buildMailtoHref(), buildMailtoPayload(), codeSpan() (+85 more)
 
 ### Community 6 - "Phụ lục C · Nội dung câu hỏi và điều kiện hiện"
 Cohesion: 0.20
@@ -242,8 +247,8 @@ Cohesion: 0.12
 Nodes (28): ensureProfileBundle(), loadBundleRuntime(), allowed(), freeze(), localTime(), attachGuidance(), Content, Guidance (+20 more)
 
 ### Community 38 - "app.ts"
-Cohesion: 0.07
-Nodes (107): dependencies, dossierLabel(), question(), startClock(), ActiveSession, age(), begin(), blocked() (+99 more)
+Cohesion: 0.08
+Nodes (84): dependencies, question(), startClock(), ActiveSession, age(), begin(), blocked(), boot (+76 more)
 
 ### Community 39 - "web04.test.ts"
 Cohesion: 0.10
@@ -341,17 +346,17 @@ Nodes (5): FakeElement, findAll(), installFakeDom(), makeFakeElement(), repoRoot
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` connect `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` to `Phụ lục C · Nội dung câu hỏi và điều kiện hiện`, `Phụ lục D · Ma trận quy tắc và hành động`, `6. Giải thích, xếp việc và PDF`, `1. Bắt đầu từ một ca chạy được`, `3. Kiểu dữ liệu, nhánh và kiểm tra hợp lệ`, `5. Kiểm chứng bằng Lean 4`, `SPEC-Tuan-thu-so.md`, `7. Quyền riêng tư, an toàn và khả năng tiếp cận`, `8. Pháp lý, phiên bản và quản trị thay đổi`, `Phụ lục E · Ca chuẩn và trạng thái kiểm tra`, `2. Ranh giới mô-đun và trạng thái`?**
-  _High betweenness centrality (0.061) - this node is a cross-community bridge._
+- **Why does `makePdf()` connect `makePdf` to `report-doc.ts`, `4. Chi tiết bàn giao từng Task (17 Thẻ giao việc)`, `parity.test.ts`, `pdf.test.ts`, `docx.ts`?**
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `survey()` (e.g. with `begin()` and `edit()`) actually correct?**
   _`survey()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `ADR-0001`, `RFC-8259` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `PRD · Website tự đánh giá tuân thủ số cho sản phẩm công nghệ tại Việt Nam` be split into smaller, more focused modules?**
   _Cohesion score 0.10526315789473684 - nodes in this community are weakly interconnected._
-- **Why does `Report` connect `parity.test.ts` to `report-doc.ts`, `report.ts`, `app.ts`, `el`, `4. Chi tiết bàn giao từng Task (17 Thẻ giao việc)`, `pdf.test.ts`, `docx.ts`, `6. Giải thích, xếp việc và PDF`, `web01.test.ts`, `full-regression.test.ts`?**
-  _High betweenness centrality (0.056) - this node is a cross-community bridge._
+- **Why does `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` connect `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` to `Phụ lục C · Nội dung câu hỏi và điều kiện hiện`, `Phụ lục D · Ma trận quy tắc và hành động`, `6. Giải thích, xếp việc và PDF`, `1. Bắt đầu từ một ca chạy được`, `3. Kiểu dữ liệu, nhánh và kiểm tra hợp lệ`, `5. Kiểm chứng bằng Lean 4`, `SPEC-Tuan-thu-so.md`, `7. Quyền riêng tư, an toàn và khả năng tiếp cận`, `8. Pháp lý, phiên bản và quản trị thay đổi`, `Phụ lục E · Ca chuẩn và trạng thái kiểm tra`, `2. Ranh giới mô-đun và trạng thái`?**
+  _High betweenness centrality (0.068) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.06153846153846154 - nodes in this community are weakly interconnected._
-- **Why does `makePdf()` connect `makePdf` to `report-doc.ts`, `4. Chi tiết bàn giao từng Task (17 Thẻ giao việc)`, `parity.test.ts`, `pdf.test.ts`, `docx.ts`?**
-  _High betweenness centrality (0.039) - this node is a cross-community bridge._
+- **Why does `Report` connect `parity.test.ts` to `report-doc.ts`, `report.ts`, `app.ts`, `el`, `4. Chi tiết bàn giao từng Task (17 Thẻ giao việc)`, `pdf.test.ts`, `docx.ts`, `6. Giải thích, xếp việc và PDF`, `web01.test.ts`, `full-regression.test.ts`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._

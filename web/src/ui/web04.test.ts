@@ -789,3 +789,39 @@ test('ADR-004 v4 UI: locked option styling + 1-tap cloud unlock, zero CONFLICT w
   expect(css).toContain('.opt-card.is-locked')
   expect(css).toContain('.opt-unlock-btn')
 })
+
+test('Co-brand lockup micro-craft, isometric mark facets, and step/export feedback invariants hold', () => {
+  const html = read('web/index.html')
+  expect(html).toContain('brand-mark-left')
+  expect(html).toContain('brand-mark-right')
+  expect(html).toContain('data-partner="left"')
+  expect(html).toContain('data-partner="right"')
+
+  const domSrc = read('web/src/ui/dom.ts')
+  expect(domSrc).toContain("left.dataset.partner = 'left'")
+  expect(domSrc).toContain("right.dataset.partner = 'right'")
+
+  const css = read('web/src/styles/app.css')
+  for (const selector of [
+    '.cobrand:has(.cobrand-left:hover)',
+    '.cobrand:has(.cobrand-right:hover)',
+    '.cobrand:has(.cobrand-x:hover)',
+    '.brand-cluster:has(.cobrand-header .cobrand-left:hover)',
+    '.brand-cluster:has(.cobrand-header .cobrand-right:hover)',
+    '.about-partner-panel:has(.info-dl-row:nth-child(1):hover)',
+    '.about-partner-panel:has(.info-dl-row:nth-child(2):hover)',
+    '.cal-step-row.is-just-completed',
+    '.export-btn-primary.is-exported',
+    '.export-btn-sec.is-exported',
+  ]) {
+    expect(css.includes(selector), `app.css missing ${selector}`).toBe(true)
+  }
+
+  // Reduced-motion block must suppress new cobrand and isometric hover transforms
+  const reducedIdx = css.indexOf('@media (prefers-reduced-motion: reduce)')
+  expect(reducedIdx).toBeGreaterThan(-1)
+  const reducedCss = css.slice(reducedIdx)
+  expect(reducedCss).toContain('.cobrand:has(.cobrand-left:hover) .cobrand-x')
+  expect(reducedCss).toContain('.brand-cluster:has(.cobrand-header .cobrand-left:hover) .brand-mark-accent')
+  expect(reducedCss).toContain('.cal-step-row.is-just-completed .cal-step-stat')
+})

@@ -220,10 +220,11 @@ a {
 }
 
 /* ============================================================================
-   CO-BRAND LOCKUP (PURE EDITORIAL SERIF — ZERO CIRCLE-PLUS ICON)
+   CO-BRAND LOCKUP (PURE EDITORIAL SERIF + TACTILE DUAL-PARTNER MICRO-CRAFT)
    ============================================================================ */
 
 .cobrand {
+  position: relative;
   display: inline-flex;
   align-items: baseline;
   gap: 0.36em;
@@ -234,20 +235,71 @@ a {
   white-space: nowrap;
 }
 
+.cobrand-left,
+.cobrand-right {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: var(--r-xs);
+  cursor: default;
+  transition:
+    color var(--dur-moderate-01) var(--ease-out),
+    opacity var(--dur-moderate-01) var(--ease-out),
+    background-color var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-moderate-01) var(--ease-out);
+}
+
+.cobrand-left::after,
+.cobrand-right::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 1px;
+  opacity: 0;
+  transform: scaleX(0);
+  pointer-events: none;
+  transition:
+    transform var(--dur-moderate-02) var(--ease-glide),
+    opacity var(--dur-fast-02) var(--ease-out);
+}
+
 .cobrand-left {
   font-weight: 600;
+}
+
+.cobrand-left::after {
+  background: var(--accent);
+  transform-origin: right center;
 }
 
 .cobrand-right {
   font-weight: 500;
 }
 
+.cobrand-right::after {
+  background: var(--ink);
+  transform-origin: left center;
+}
+
 .cobrand-x {
+  display: inline-block;
   font-family: var(--font-sans);
   font-weight: 400;
   color: var(--accent);
   font-size: 0.92em;
+  line-height: 1;
   margin-inline: 0.04em;
+  transform-origin: 50% 52%;
+  cursor: default;
+  transition:
+    transform var(--dur-moderate-02) var(--ease-glide),
+    color var(--dur-moderate-01) var(--ease-out),
+    opacity var(--dur-moderate-01) var(--ease-out);
 }
 
 .cobrand-header {
@@ -263,6 +315,98 @@ a {
 .cobrand-showcase {
   font-size: clamp(1.35rem, 2.2vw, 1.75rem);
   color: var(--ink);
+  gap: 0.42em;
+}
+
+.cobrand-showcase .cobrand-left,
+.cobrand-showcase .cobrand-right {
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border-radius: var(--r-sm);
+}
+
+.cobrand-showcase .cobrand-left::after,
+.cobrand-showcase .cobrand-right::after {
+  left: 8px;
+  right: 8px;
+  bottom: 2px;
+  height: 2px;
+}
+
+/* Individual partner focus: ink lift + outward hairline from × + sibling soften + 90deg dial turn */
+@media (hover: hover) and (pointer: fine) {
+  .cobrand:has(.cobrand-left:hover) .cobrand-left,
+  .about-partner-panel:has(.info-dl-row:nth-child(1):hover) .cobrand-showcase .cobrand-left {
+    color: var(--accent-strong);
+    transform: translateX(-1.5px);
+  }
+  .cobrand:has(.cobrand-left:hover) .cobrand-left::after,
+  .about-partner-panel:has(.info-dl-row:nth-child(1):hover) .cobrand-showcase .cobrand-left::after {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  .cobrand:has(.cobrand-left:hover) .cobrand-right,
+  .about-partner-panel:has(.info-dl-row:nth-child(1):hover) .cobrand-showcase .cobrand-right {
+    opacity: 0.42;
+  }
+  .cobrand:has(.cobrand-left:hover) .cobrand-x,
+  .about-partner-panel:has(.info-dl-row:nth-child(1):hover) .cobrand-showcase .cobrand-x {
+    color: var(--accent-hover);
+    transform: rotate(-90deg) scale(1.12);
+  }
+
+  .cobrand:has(.cobrand-right:hover) .cobrand-right,
+  .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-right,
+  .footer-col-brand:has(.footer-ext-link:hover) .cobrand-footer .cobrand-right {
+    color: var(--ink);
+    transform: translateX(1.5px);
+  }
+  .cobrand:has(.cobrand-right:hover) .cobrand-right::after,
+  .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-right::after,
+  .footer-col-brand:has(.footer-ext-link:hover) .cobrand-footer .cobrand-right::after {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  .cobrand:has(.cobrand-right:hover) .cobrand-left,
+  .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-left,
+  .footer-col-brand:has(.footer-ext-link:hover) .cobrand-footer .cobrand-left {
+    opacity: 0.42;
+  }
+  .cobrand:has(.cobrand-right:hover) .cobrand-x,
+  .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-x,
+  .footer-col-brand:has(.footer-ext-link:hover) .cobrand-footer .cobrand-x {
+    color: var(--ink);
+    transform: rotate(90deg) scale(1.12);
+  }
+
+  /* Hovering the × axis celebrates the joint collaboration */
+  .cobrand:has(.cobrand-x:hover) .cobrand-x {
+    color: var(--accent-hover);
+    transform: rotate(180deg) scale(1.15);
+  }
+  .cobrand:has(.cobrand-x:hover) .cobrand-left {
+    color: var(--accent-strong);
+    transform: translateX(1px);
+  }
+  .cobrand:has(.cobrand-x:hover) .cobrand-right {
+    color: var(--ink);
+    transform: translateX(-1px);
+  }
+  .cobrand:has(.cobrand-x:hover) .cobrand-left::after,
+  .cobrand:has(.cobrand-x:hover) .cobrand-right::after {
+    transform: scaleX(1);
+    opacity: 0.55;
+  }
+
+  /* Subtle editorial surface plate on large Showcase lockup */
+  .cobrand-showcase:has(.cobrand-left:hover) .cobrand-left,
+  .about-partner-panel:has(.info-dl-row:nth-child(1):hover) .cobrand-showcase .cobrand-left {
+    background-color: var(--accent-soft);
+  }
+  .cobrand-showcase:has(.cobrand-right:hover) .cobrand-right,
+  .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-right {
+    background-color: #EEF2F7;
+  }
 }
 
 /* ============================================================================
@@ -308,26 +452,42 @@ a {
 .brand-mark {
   display: block;
   flex: 0 0 auto;
+  overflow: visible;
 }
 
 .brand-mark-accent {
   fill: var(--accent);
   transition:
     fill var(--dur-fast-02) var(--ease-out),
-    transform var(--dur-moderate-01) var(--ease-out);
-}
-
-.brand-btn:hover .brand-mark-accent {
-  fill: var(--accent-hover);
-  transform: translateY(-0.75px);
-}
-
-.brand-btn:active .brand-mark-accent {
-  transform: translateY(0);
+    opacity var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-moderate-02) var(--ease-glide);
 }
 
 .brand-mark-ink {
   fill: var(--ink);
+  transition:
+    fill var(--dur-fast-02) var(--ease-out),
+    opacity var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-moderate-02) var(--ease-glide);
+}
+
+.brand-btn:hover .brand-mark-accent {
+  fill: var(--accent-hover);
+  transform: translateY(-1.1px);
+}
+
+.brand-btn:hover .brand-mark-left {
+  transform: translate(-0.55px, 0.35px);
+}
+
+.brand-btn:hover .brand-mark-right {
+  transform: translate(0.55px, 0.35px);
+}
+
+.brand-btn:active .brand-mark-accent,
+.brand-btn:active .brand-mark-left,
+.brand-btn:active .brand-mark-right {
+  transform: translate(0, 0);
 }
 
 .brand-name {
@@ -335,6 +495,11 @@ a {
   font-weight: 700;
   letter-spacing: -0.015em;
   white-space: nowrap;
+  transition: color var(--dur-fast-02) var(--ease-out);
+}
+
+.brand-btn:hover .brand-name {
+  color: var(--accent-strong);
 }
 
 .brand-sep {
@@ -342,6 +507,41 @@ a {
   height: 18px;
   background: var(--line-strong);
   flex: 0 0 auto;
+  transition:
+    background-color var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-moderate-02) var(--ease-glide);
+}
+
+/* Synchronized isometric mark + divider response when hovering header brand or partner */
+@media (hover: hover) and (pointer: fine) {
+  .brand-cluster:has(.brand-btn:hover) .brand-sep {
+    background: var(--accent-border);
+    transform: scaleY(1.1);
+  }
+  .brand-cluster:has(.brand-btn:hover) .cobrand-x {
+    transform: scale(1.08);
+  }
+  .brand-cluster:has(.cobrand-header .cobrand-left:hover) .brand-sep {
+    background: var(--accent);
+    transform: scaleY(1.14);
+  }
+  .brand-cluster:has(.cobrand-header .cobrand-left:hover) .brand-mark-accent {
+    fill: var(--accent-hover);
+    transform: translateY(-1.1px);
+  }
+  .brand-cluster:has(.cobrand-header .cobrand-right:hover) .brand-sep {
+    background: var(--ink);
+    transform: scaleY(1.14);
+  }
+  .brand-cluster:has(.cobrand-header .cobrand-right:hover) .brand-mark-accent {
+    opacity: 0.72;
+  }
+  .brand-cluster:has(.cobrand-header .cobrand-right:hover) .brand-mark-left {
+    transform: translate(-0.45px, -0.35px);
+  }
+  .brand-cluster:has(.cobrand-header .cobrand-right:hover) .brand-mark-right {
+    transform: translate(0.45px, -0.35px);
+  }
 }
 
 .site-nav {
@@ -363,12 +563,20 @@ a {
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
-  transition: color var(--dur-moderate-01) var(--ease-productive), background-color var(--dur-moderate-01) var(--ease-productive);
+  transition:
+    color var(--dur-moderate-01) var(--ease-out),
+    background-color var(--dur-moderate-01) var(--ease-out),
+    opacity var(--dur-fast-02) var(--ease-out),
+    transform var(--dur-fast-01) var(--ease-out);
 }
 
 .site-nav button:hover {
   color: var(--ink);
   background: var(--surface-soft);
+}
+
+.site-nav button:active {
+  transform: scale(0.975);
 }
 
 .site-nav button[aria-current="page"] {
@@ -385,6 +593,36 @@ a {
   background: var(--accent);
   transform-origin: left center;
   animation: hairlineIn var(--dur-moderate-02) var(--ease-productive-entrance) backwards;
+}
+
+/* Restrained desktop topbar hover micro-interaction (~50% cobrand) */
+@media (hover: hover) and (pointer: fine) {
+  .site-nav:has(button:hover) button:not(:hover) {
+    opacity: 0.6;
+  }
+  .site-nav:has(button:hover) button[aria-current="page"]:not(:hover) {
+    opacity: 0.85;
+  }
+  .site-nav button::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line-dark);
+    transform: scaleX(0);
+    transform-origin: center;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform var(--dur-moderate-01) var(--ease-out),
+      opacity var(--dur-fast-02) var(--ease-out);
+  }
+  .site-nav button:not([aria-current="page"]):hover::before {
+    transform: scaleX(1);
+    opacity: 1;
+  }
 }
 
 .mobile-menu-btn {
@@ -540,6 +778,9 @@ a {
 .btn:hover:not(:disabled) {
   background: var(--surface-hover);
   border-color: var(--ink);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 3px 8px -3px rgba(15, 23, 42, 0.08);
 }
 
 .btn:disabled {
@@ -552,31 +793,37 @@ a {
   background: var(--accent);
   border-color: var(--accent);
   color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .btn-primary:hover:not(:disabled),
 .btn.primary:hover:not(:disabled) {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
-  box-shadow: var(--shadow-primary-hover);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    var(--shadow-primary-hover);
 }
 
 .btn:active:not(:disabled),
 .btn-primary:active:not(:disabled),
 .btn.primary:active:not(:disabled) {
-  transform: scale(0.975);
+  transform: translateY(0) scale(0.975);
 }
 
 .btn-primary:active:not(:disabled),
 .btn.primary:active:not(:disabled) {
-  box-shadow: 0 1px 2px rgba(10, 88, 229, 0.2);
+  box-shadow:
+    inset 0 1px 2px rgba(7, 68, 184, 0.35),
+    0 1px 2px rgba(10, 88, 229, 0.2);
 }
 
 /* Directional cue: trailing arrow nudges toward the destination */
 .btn-primary > span + .icon,
 .btn.primary > span + .icon { transition: transform var(--dur-moderate-01) var(--ease-out); }
 .btn-primary:hover:not(:disabled) > span + .icon,
-.btn.primary:hover:not(:disabled) > span + .icon { transform: translateX(3px); }
+.btn.primary:hover:not(:disabled) > span + .icon { transform: translateX(3.5px); }
 
 .btn-sm {
   min-height: 34px;
@@ -1218,13 +1465,31 @@ details[open] > summary .chevron {
   100% { transform: scale(1); }
 }
 
-/* --- Export success one-shot entrance --- */
+/* --- Step completion & ready one-shot echoes (zero loops) --- */
+@keyframes stepCompleteEcho {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16); color: var(--st-ok-ink); }
+  100% { transform: scale(1); }
+}
+@keyframes readySettle {
+  0% { transform: scale(0.975); }
+  100% { transform: scale(1); }
+}
+
+/* --- Export success one-shot entrance (Jakub blur-to-sharp materialize) --- */
 @keyframes exportSuccessIn {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(4px); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes exportCheckPop {
+  0% { opacity: 0; transform: scale(0.84); filter: blur(2px); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0); }
 }
 .export-status.is-success {
   animation: exportSuccessIn var(--dur-moderate-02) var(--ease-out) backwards;
+}
+.export-status.is-success .export-status-check {
+  animation: exportCheckPop var(--dur-moderate-02) var(--ease-out) backwards;
 }
 .export-status-check {
   flex: 0 0 auto;
@@ -1552,6 +1817,12 @@ details[open] > summary .chevron {
 .fact-icon {
   color: var(--accent-strong);
   flex-shrink: 0;
+  transition: transform var(--dur-moderate-01) var(--ease-out), color var(--dur-moderate-01) var(--ease-out);
+}
+
+.page-fact-row:hover .fact-icon {
+  transform: translateY(-1px) scale(1.08);
+  color: var(--accent);
 }
 
 .page-fact-row dd {
@@ -1656,24 +1927,33 @@ details[open] > summary .chevron {
     transform var(--dur-moderate-01) var(--ease-out);
 }
 
-/* Home selector cards get refined light-mode elevation; utility options stay composed (-1px) */
+/* Home selector cards get refined light-mode elevation; utility options stay composed */
 .flow-card:hover {
-  transform: translateY(-1.5px);
+  transform: translateY(-2px);
   box-shadow: var(--shadow-card-hover);
+}
+
+.flow-card:hover .flow-card-icon {
+  color: var(--accent);
+  transform: translateY(-1.5px) scale(1.06);
+}
+
+.flow-card:hover .radio-dot {
+  border-color: var(--accent-border);
 }
 
 .opt-card:hover,
 .ac-pill:hover {
-  transform: translateY(-1px);
+  transform: translateY(-1.5px);
   box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.04),
-    0 3px 10px -4px rgba(15, 23, 42, 0.08);
+    0 0 0 1px rgba(15, 23, 42, 0.05),
+    0 4px 12px -5px rgba(15, 23, 42, 0.10);
 }
 
 .flow-card:active,
 .opt-card:active,
 .ac-pill:active {
-  transform: scale(0.99);
+  transform: translateY(0) scale(0.988);
 }
 
 .flow-card:has(input:focus-visible) {
@@ -1682,8 +1962,11 @@ details[open] > summary .chevron {
 }
 
 .flow-card.is-selected {
-  background: var(--accent-soft);
+  background: linear-gradient(145deg, var(--accent-soft) 0%, #F4F9FF 100%);
   border-color: var(--accent-border);
+  box-shadow:
+    0 1px 2px rgba(10, 88, 229, 0.07),
+    0 6px 18px -10px rgba(10, 88, 229, 0.22);
 }
 
 .flow-card.is-selected::before,
@@ -1840,6 +2123,8 @@ details[open] > summary .chevron {
 }
 
 .journey-item {
+  position: relative;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
@@ -1847,6 +2132,34 @@ details[open] > summary .chevron {
   display: grid;
   gap: 6px;
   align-content: start;
+  transition:
+    border-color var(--dur-moderate-01) var(--ease-out),
+    box-shadow var(--dur-moderate-02) var(--ease-out),
+    transform var(--dur-moderate-01) var(--ease-out);
+}
+
+.journey-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-moderate-02) var(--ease-glide);
+  pointer-events: none;
+}
+
+.journey-item:hover {
+  border-color: var(--accent-border);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.journey-item:hover::before {
+  transform: scaleX(1);
 }
 
 .journey-head {
@@ -1862,6 +2175,12 @@ details[open] > summary .chevron {
   height: 18px;
   color: var(--accent-strong);
   flex-shrink: 0;
+  transition: transform var(--dur-moderate-01) var(--ease-out), color var(--dur-moderate-01) var(--ease-out);
+}
+
+.journey-item:hover .journey-icon {
+  color: var(--accent);
+  transform: translateY(-1.5px) scale(1.07);
 }
 
 .journey-num {
@@ -1956,12 +2275,26 @@ details[open] > summary .chevron {
 }
 
 .ruler-bar-fill {
+  position: relative;
   height: 100%;
   width: 100%;
   border-radius: inherit;
   background: var(--accent);
   transform-origin: left center;
-  transition: transform var(--dur-moderate-02) var(--ease-productive), background-color var(--dur-moderate-01) var(--ease-productive);
+  transition:
+    transform var(--dur-moderate-02) var(--ease-glide),
+    background-color var(--dur-moderate-02) var(--ease-out);
+}
+
+.ruler-bar-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42));
+  pointer-events: none;
 }
 
 .ruler-bar-fill.is-complete {
@@ -1990,7 +2323,8 @@ details[open] > summary .chevron {
   transition:
     background-color var(--dur-moderate-01) var(--ease-out),
     border-left-color var(--dur-moderate-01) var(--ease-out),
-    color var(--dur-moderate-01) var(--ease-out);
+    color var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-fast-01) var(--ease-out);
 }
 
 .cal-step-row.is-skipped,
@@ -2005,7 +2339,16 @@ details[open] > summary .chevron {
 
 .cal-step-row.is-clickable:hover {
   background: var(--surface);
+  border-left-color: var(--line-strong);
   color: var(--ink);
+}
+
+.cal-step-row.is-clickable:hover .cal-step-name {
+  transform: translateX(2px);
+}
+
+.cal-step-row.is-clickable:active {
+  transform: scale(0.985);
 }
 
 .cal-step-row.is-current {
@@ -2019,11 +2362,20 @@ details[open] > summary .chevron {
   color: var(--st-ok-ink);
 }
 
+.cal-step-row.is-just-completed {
+  border-left-color: var(--st-ok-ink);
+}
+
+.cal-step-row.is-just-completed .cal-step-stat {
+  animation: stepCompleteEcho 280ms var(--ease-out);
+}
+
 .cal-step-num {
   font-size: 0.75rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--subtle);
+  transition: color var(--dur-moderate-01) var(--ease-out);
 }
 
 .cal-step-row.is-current .cal-step-num {
@@ -2038,12 +2390,15 @@ details[open] > summary .chevron {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: transform var(--dur-fast-02) var(--ease-out);
 }
 
 .cal-step-stat {
+  display: inline-block;
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+  transition: color var(--dur-moderate-01) var(--ease-out);
 }
 
 /* Inline Current-Step Question Jump List */
@@ -2082,12 +2437,21 @@ details[open] > summary .chevron {
   font-size: 0.8rem;
   line-height: 1.35;
   color: var(--muted);
-  transition: background-color var(--dur-fast-02) var(--ease-productive), color var(--dur-fast-02) var(--ease-productive);
+  transition:
+    background-color var(--dur-fast-02) var(--ease-out),
+    color var(--dur-fast-02) var(--ease-out),
+    transform var(--dur-fast-02) var(--ease-out);
 }
 
 .cal-q-btn:hover {
   background: var(--surface);
   color: var(--ink);
+  transform: translateX(2px);
+}
+
+.cal-q-btn:hover .cal-q-dot,
+.cal-q-btn.is-active .cal-q-dot {
+  transform: scale(1.28);
 }
 
 .cal-q-btn.is-active {
@@ -2180,6 +2544,7 @@ details[open] > summary .chevron {
     background-color var(--dur-moderate-01) var(--ease-out),
     border-color var(--dur-moderate-01) var(--ease-out),
     color var(--dur-moderate-01) var(--ease-out),
+    box-shadow var(--dur-moderate-01) var(--ease-out),
     transform var(--dur-fast-01) var(--ease-out);
 }
 
@@ -2187,6 +2552,11 @@ details[open] > summary .chevron {
   background: var(--accent-soft);
   border-color: var(--accent-border);
   color: var(--accent-strong);
+  box-shadow: 0 2px 8px -4px rgba(10, 88, 229, 0.24);
+}
+
+.cal-jump-missing.is-just-ready {
+  animation: readySettle var(--dur-moderate-01) var(--ease-out);
 }
 
 .cal-jump-missing:hover {
@@ -2199,6 +2569,7 @@ details[open] > summary .chevron {
   background: var(--accent);
   border-color: var(--accent);
   color: #FFFFFF;
+  box-shadow: var(--shadow-primary-hover);
 }
 
 .cal-jump-missing:active {
@@ -2587,8 +2958,13 @@ details[open] > summary .chevron {
 }
 
 .cloze-trigger:hover {
-  filter: brightness(0.97);
   border-bottom-color: var(--tone-ink, var(--ink));
+  box-shadow: 0 2px 8px -3px rgba(15, 23, 42, 0.14);
+}
+
+.cloze-trigger:hover:not(.is-open) .cloze-chevron {
+  opacity: 1;
+  transform: translateY(1px);
 }
 
 .cloze-trigger[data-tone="empty"]:hover {
@@ -2596,7 +2972,7 @@ details[open] > summary .chevron {
   border-bottom-style: solid;
   border-bottom-color: var(--accent);
   color: var(--accent-strong);
-  filter: none;
+  box-shadow: 0 2px 8px -3px rgba(10, 88, 229, 0.18);
 }
 
 .cloze-trigger.is-open {
@@ -2665,7 +3041,14 @@ details[open] > summary .chevron {
   color: var(--ink-2);
   border: 0;
   background: transparent;
-  transition: background-color var(--dur-fast-02) var(--ease-productive), color var(--dur-fast-02) var(--ease-productive);
+  transition:
+    background-color var(--dur-fast-02) var(--ease-out),
+    color var(--dur-fast-02) var(--ease-out),
+    transform var(--dur-fast-01) var(--ease-out);
+}
+
+.cloze-opt-label {
+  transition: transform var(--dur-fast-02) var(--ease-out);
 }
 
 .cloze-opt:hover,
@@ -2673,6 +3056,14 @@ details[open] > summary .chevron {
   background: var(--tone-bg, var(--surface-soft));
   color: var(--tone-ink, var(--ink));
   outline: none;
+}
+
+.cloze-opt:hover .cloze-opt-label {
+  transform: translateX(2px);
+}
+
+.cloze-opt:active {
+  transform: scale(0.985);
 }
 
 .cloze-opt.is-selected {
@@ -2684,16 +3075,19 @@ details[open] > summary .chevron {
 .cloze-opt-check {
   margin-left: auto;
   opacity: 0;
-  transform: scale(0.8);
+  transform: scale(0.84);
+  filter: blur(2px);
   display: inline-flex;
   transition:
-    opacity var(--dur-fast-02) var(--ease-out),
-    transform var(--dur-fast-02) var(--ease-out);
+    opacity var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-moderate-01) var(--ease-out),
+    filter var(--dur-moderate-01) var(--ease-out);
 }
 
 .cloze-opt.is-selected .cloze-opt-check {
   opacity: 1;
   transform: scale(1);
+  filter: blur(0);
 }
 
 /* 2. 3-Option Full-Width Segmented Control (Refined, Dot-Free) */
@@ -2738,6 +3132,15 @@ details[open] > summary .chevron {
 .seg-opt:hover {
   background: var(--surface);
   color: var(--ink);
+}
+
+.seg-label {
+  display: inline-block;
+  transition: transform var(--dur-fast-01) var(--ease-out);
+}
+
+.seg-opt:active:not(.is-locked) .seg-label {
+  transform: scale(0.96);
 }
 
 .seg-opt:has(input:focus-visible) {
@@ -2807,6 +3210,10 @@ details[open] > summary .chevron {
   border-color: var(--line-dark);
 }
 
+.opt-card:hover:not(.is-locked) .radio-dot {
+  border-color: var(--trace-color);
+}
+
 .opt-card:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -2815,7 +3222,9 @@ details[open] > summary .chevron {
 .opt-card.is-selected {
   background: var(--tone-bg, var(--accent-soft));
   border-color: var(--trace-color);
-  box-shadow: inset 0 0 0 1px var(--trace-color);
+  box-shadow:
+    inset 0 0 0 1px var(--trace-color),
+    0 3px 10px -5px color-mix(in srgb, var(--trace-color) 28%, transparent);
 }
 
 .opt-grid.has-unsure-row .opt-card.is-unsure-row {
@@ -2873,13 +3282,20 @@ details[open] > summary .chevron {
   border-radius: var(--r-sm);
   cursor: pointer;
   transition:
-    background-color var(--dur-fast-02) var(--ease-productive),
-    color var(--dur-fast-02) var(--ease-productive);
+    background-color var(--dur-fast-02) var(--ease-out),
+    color var(--dur-fast-02) var(--ease-out),
+    box-shadow var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-fast-01) var(--ease-out);
 }
 
 .opt-unlock-btn:hover {
   background: var(--accent-soft);
   color: var(--accent-hover, var(--accent));
+  box-shadow: 0 2px 8px -4px rgba(10, 88, 229, 0.25);
+}
+
+.opt-unlock-btn:active {
+  transform: scale(0.97);
 }
 
 .opt-unlock-btn:focus-visible {
@@ -2966,6 +3382,7 @@ details[open] > summary .chevron {
 .q-help-icon {
   color: var(--accent-strong);
   flex-shrink: 0;
+  transition: transform var(--dur-moderate-01) var(--ease-out), color var(--dur-moderate-01) var(--ease-out);
 }
 
 .q-help summary {
@@ -2978,6 +3395,7 @@ details[open] > summary .chevron {
   cursor: pointer;
   list-style: none;
   padding: 2px 0;
+  transition: color var(--dur-fast-02) var(--ease-out);
 }
 
 .q-help summary::-webkit-details-marker {
@@ -2988,10 +3406,14 @@ details[open] > summary .chevron {
   color: var(--ink);
 }
 
+.q-help summary:hover .q-help-icon {
+  color: var(--accent);
+  transform: scale(1.08);
+}
+
 .q-help .chevron {
   width: 15px;
   height: 15px;
-  transition: transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .q-help[open] .chevron {
@@ -3406,11 +3828,19 @@ details[open] > summary .chevron {
 }
 
 .count-card:not(:disabled):hover {
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.09);
+}
+
+.count-card:not(:disabled):hover .status-icon {
+  transform: translateY(-0.75px) scale(1.1);
+}
+
+.count-card:not(:disabled):hover .count-card-val {
+  transform: translateY(-1px);
 }
 
 .count-card:not(:disabled):active .count-card-foot {
-  transform: scale(0.98);
+  transform: scale(0.975);
 }
 
 .count-card-foot {
@@ -3447,6 +3877,7 @@ details[open] > summary .chevron {
   height: 15px;
   flex: 0 0 15px;
   margin-top: 2px;
+  transition: transform var(--dur-moderate-01) var(--ease-out);
 }
 
 .count-card-label {
@@ -3468,11 +3899,13 @@ details[open] > summary .chevron {
 }
 
 .count-card-val {
+  display: inline-block;
   font-size: 1.95rem;
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
+  transition: transform var(--dur-moderate-01) var(--ease-out);
 }
 
 .count-card-cue {
@@ -3682,6 +4115,22 @@ details[open] > summary .chevron {
   gap: 8px;
 }
 
+.export-btn-primary > .icon {
+  transition: transform var(--dur-moderate-01) var(--ease-out);
+}
+
+.export-btn-primary:hover:not(:disabled) > .icon {
+  transform: translateY(1.5px);
+}
+
+.export-btn-primary.is-exported {
+  background: var(--st-ok-ink);
+  border-color: var(--st-ok-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 4px 14px -5px rgba(21, 115, 71, 0.42);
+}
+
 .export-secondary-group {
   display: inline-flex;
   align-items: stretch;
@@ -3689,6 +4138,11 @@ details[open] > summary .chevron {
   border-radius: var(--r-sm);
   overflow: hidden;
   background: var(--surface);
+  transition: border-color var(--dur-moderate-01) var(--ease-out);
+}
+
+.export-secondary-group:hover {
+  border-color: var(--line-dark);
 }
 
 .export-btn-sec {
@@ -3704,6 +4158,10 @@ details[open] > summary .chevron {
   font-weight: 500;
 }
 
+.export-btn-sec > .icon {
+  transition: transform var(--dur-moderate-01) var(--ease-out), color var(--dur-moderate-01) var(--ease-out);
+}
+
 .export-btn-sec:last-child {
   border-right: 0;
 }
@@ -3711,6 +4169,21 @@ details[open] > summary .chevron {
 .export-btn-sec:hover:not(:disabled) {
   background: var(--surface-soft);
   color: var(--ink);
+  box-shadow: none;
+}
+
+.export-btn-sec:hover:not(:disabled) > .icon {
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.export-btn-sec.is-exported {
+  background: var(--st-ok-bg);
+  color: var(--st-ok-ink);
+}
+
+.export-btn-sec.is-exported > .icon {
+  color: var(--st-ok-ink);
 }
 
 .export-meta-block {
@@ -3777,7 +4250,6 @@ details[open] > summary .chevron {
   width: 14px;
   height: 14px;
   color: var(--subtle);
-  transition: transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .export-preview-box[open] .chevron {
@@ -3892,6 +4364,18 @@ details[open] > summary .chevron {
   gap: 8px;
   justify-items: start;
   align-content: start;
+  transition:
+    border-color var(--dur-moderate-01) var(--ease-out),
+    box-shadow var(--dur-moderate-02) var(--ease-out),
+    transform var(--dur-moderate-01) var(--ease-out);
+}
+
+.unknown-card:hover {
+  border-color: var(--st-unknown-ink);
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 0 0 1px rgba(109, 40, 217, 0.08),
+    0 6px 16px -8px rgba(109, 40, 217, 0.16);
 }
 
 .unknown-more-btn {
@@ -4073,6 +4557,20 @@ details[open] > summary .chevron {
   grid-row: span 5;
   grid-template-rows: subgrid;
   row-gap: 0;
+  transition:
+    border-color var(--dur-moderate-01) var(--ease-out),
+    box-shadow var(--dur-moderate-02) var(--ease-out),
+    transform var(--dur-moderate-01) var(--ease-out);
+}
+
+.priority-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.priority-card:hover .priority-rank {
+  color: var(--accent);
 }
 
 .priority-top {
@@ -4279,6 +4777,19 @@ details[open] > summary .chevron {
   background: var(--surface-soft);
 }
 
+.duty-tab-label,
+.duty-tab-count {
+  transition:
+    transform var(--dur-fast-01) var(--ease-out),
+    background-color var(--dur-moderate-01) var(--ease-out),
+    color var(--dur-moderate-01) var(--ease-out);
+}
+
+.duty-tab:active:not(:disabled) .duty-tab-label,
+.duty-tab:active:not(:disabled) .duty-tab-count {
+  transform: scale(0.96);
+}
+
 .duty-tab.is-active {
   color: var(--accent);
   font-weight: 600;
@@ -4449,7 +4960,12 @@ details[open] > summary .chevron {
   height: 14px;
   margin-left: 4px;
   color: var(--muted);
-  transition: transform var(--dur-moderate-01) var(--ease-productive);
+  transition: transform var(--dur-moderate-02) var(--ease-glide), color var(--dur-moderate-01) var(--ease-out);
+}
+
+.ed-select-trigger:hover:not(.is-open) .ed-select-chev {
+  color: var(--ink);
+  transform: translateY(1px);
 }
 
 .ed-select-trigger.is-open .ed-select-chev {
@@ -4499,12 +5015,27 @@ details[open] > summary .chevron {
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--dur-fast-02) var(--ease-productive), color var(--dur-fast-02) var(--ease-productive);
+  transition:
+    background-color var(--dur-fast-02) var(--ease-out),
+    color var(--dur-fast-02) var(--ease-out),
+    transform var(--dur-fast-01) var(--ease-out);
+}
+
+.ed-select-opt > span:first-child {
+  transition: transform var(--dur-fast-02) var(--ease-out);
 }
 
 .ed-select-opt:hover {
   background: var(--surface-soft);
   color: var(--ink);
+}
+
+.ed-select-opt:hover > span:first-child {
+  transform: translateX(2px);
+}
+
+.ed-select-opt:active {
+  transform: scale(0.985);
 }
 
 .ed-select-opt.is-selected {
@@ -4870,7 +5401,13 @@ details[open] > summary .chevron {
   border: 1px solid var(--line);
   border-top: 0;
   scroll-margin-top: calc(var(--header-h, 60px) + 16px);
-  transition: background-color var(--dur-moderate-01) var(--ease-productive);
+  transition:
+    background-color var(--dur-moderate-01) var(--ease-out),
+    box-shadow var(--dur-moderate-01) var(--ease-out);
+}
+
+.rule-card[open] {
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .rule-card:first-child {
@@ -4898,6 +5435,7 @@ details[open] > summary .chevron {
   padding: 16px 20px;
   cursor: pointer;
   list-style: none;
+  transition: background-color var(--dur-fast-02) var(--ease-out), box-shadow var(--dur-moderate-01) var(--ease-out);
 }
 
 .rule-summary::-webkit-details-marker {
@@ -4906,6 +5444,19 @@ details[open] > summary .chevron {
 
 .rule-summary:hover {
   background: var(--surface-soft);
+  box-shadow: inset 2px 0 0 var(--line-dark);
+}
+
+.rule-card[open] > .rule-summary:hover {
+  box-shadow: none;
+}
+
+.rule-summary:hover .rule-title {
+  color: var(--accent-strong);
+}
+
+.rule-summary:hover .chevron {
+  color: var(--ink);
 }
 
 /* Fixed-Width Status Badge Column -> 0px Title Rail Spread */
@@ -4933,6 +5484,7 @@ details[open] > summary .chevron {
   font-weight: 600;
   line-height: 1.4;
   color: var(--ink);
+  transition: color var(--dur-fast-02) var(--ease-out);
 }
 
 .rule-preview {
@@ -4957,7 +5509,6 @@ details[open] > summary .chevron {
   width: 16px;
   height: 16px;
   color: var(--muted);
-  transition: transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .rule-card[open] > .rule-summary .chevron {
@@ -5367,6 +5918,16 @@ details[open] > summary .chevron {
   display: grid;
   gap: 8px;
   align-content: start;
+  transition:
+    border-color var(--dur-moderate-01) var(--ease-out),
+    box-shadow var(--dur-moderate-02) var(--ease-out),
+    transform var(--dur-moderate-01) var(--ease-out);
+}
+
+.info-pillar-card:hover {
+  border-color: var(--accent-border);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .info-pillar-head {
@@ -5381,15 +5942,28 @@ details[open] > summary .chevron {
   margin-top: 2px;
   color: var(--accent-strong);
   flex-shrink: 0;
+  transition: transform var(--dur-moderate-01) var(--ease-out), color var(--dur-moderate-01) var(--ease-out);
+}
+
+.info-pillar-card:hover .pillar-icon {
+  color: var(--accent);
+  transform: translateY(-1.5px) scale(1.07);
 }
 
 .ac-pill-icon {
   color: var(--muted);
   flex-shrink: 0;
+  transition: color var(--dur-moderate-01) var(--ease-out), transform var(--dur-moderate-01) var(--ease-out);
+}
+
+.ac-pill:hover .ac-pill-icon {
+  color: var(--ink);
+  transform: scale(1.06);
 }
 
 .ac-pill.is-selected .ac-pill-icon {
   color: var(--accent-strong);
+  transform: scale(1.08);
 }
 
 .info-pillar-card h2,
@@ -5537,6 +6111,15 @@ details[open] > summary .chevron {
   gap: 10px;
   align-content: start;
   justify-items: start;
+  transition:
+    border-color var(--dur-moderate-01) var(--ease-out),
+    box-shadow var(--dur-moderate-02) var(--ease-out),
+    transform var(--dur-moderate-01) var(--ease-out);
+}
+
+.status-guide-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .status-guide-card.GAP { --guide-bd: var(--st-gap-bd); }
@@ -5557,8 +6140,32 @@ details[open] > summary .chevron {
 /* About Showcase & Collapsible Technical Verification Drawer */
 .about-cobrand-showcase {
   display: grid;
+  justify-items: start;
   gap: 6px;
   padding-bottom: 14px;
+}
+
+.about-partner-panel .info-dl-row {
+  padding-left: 12px;
+  margin-left: -12px;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--r-xs) var(--r-xs) 0;
+  transition:
+    background-color var(--dur-moderate-01) var(--ease-out),
+    border-left-color var(--dur-moderate-01) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-partner-panel:has(.cobrand-left:hover) .info-dl-row:nth-child(1),
+  .about-partner-panel .info-dl-row:nth-child(1):hover {
+    background: var(--accent-soft);
+    border-left-color: var(--accent);
+  }
+  .about-partner-panel:has(.cobrand-right:hover) .info-dl-row:nth-child(2),
+  .about-partner-panel .info-dl-row:nth-child(2):hover {
+    background: var(--surface-soft);
+    border-left-color: var(--ink);
+  }
 }
 
 .about-cobrand-note {
@@ -5572,6 +6179,11 @@ details[open] > summary .chevron {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   overflow: hidden;
+  transition: border-color var(--dur-moderate-01) var(--ease-out), box-shadow var(--dur-moderate-01) var(--ease-out);
+}
+
+.tech-drawer[open] {
+  border-color: var(--line-strong);
 }
 
 .tech-drawer > summary {
@@ -5585,6 +6197,7 @@ details[open] > summary .chevron {
   color: var(--ink);
   cursor: pointer;
   list-style: none;
+  transition: background-color var(--dur-fast-02) var(--ease-out), color var(--dur-fast-02) var(--ease-out);
 }
 
 .tech-drawer > summary::-webkit-details-marker {
@@ -5593,12 +6206,12 @@ details[open] > summary .chevron {
 
 .tech-drawer > summary:hover {
   background: var(--surface-soft);
+  color: var(--accent-strong);
 }
 
 .tech-drawer > summary .chevron {
   width: 16px;
   height: 16px;
-  transition: transform var(--dur-moderate-01) var(--ease-productive);
 }
 
 .tech-drawer[open] > summary .chevron {
@@ -5685,7 +6298,12 @@ details[open] > summary .chevron {
   line-height: 1.35;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--dur-moderate-01) var(--ease-productive), border-color var(--dur-moderate-01) var(--ease-productive), color var(--dur-moderate-01) var(--ease-productive);
+  transition:
+    background-color var(--dur-moderate-01) var(--ease-out),
+    border-color var(--dur-moderate-01) var(--ease-out),
+    color var(--dur-moderate-01) var(--ease-out),
+    box-shadow var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-moderate-01) var(--ease-out);
 }
 
 .ac-pill .radio-dot {
@@ -5703,6 +6321,10 @@ details[open] > summary .chevron {
   color: var(--ink);
 }
 
+.ac-pill:hover .radio-dot {
+  border-color: var(--accent-border);
+}
+
 .ac-pill:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -5714,6 +6336,9 @@ details[open] > summary .chevron {
   border-color: var(--accent);
   color: var(--accent-strong);
   font-weight: 600;
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 3px 10px -5px rgba(10, 88, 229, 0.24);
 }
 
 .ac-textarea {
@@ -5727,7 +6352,9 @@ details[open] > summary .chevron {
   line-height: 1.6;
   color: var(--ink);
   resize: vertical;
-  transition: border-color var(--dur-moderate-01) var(--ease-productive);
+  transition:
+    border-color var(--dur-moderate-01) var(--ease-out),
+    box-shadow var(--dur-moderate-01) var(--ease-out);
 }
 
 .ac-textarea:hover {
@@ -5744,6 +6371,7 @@ details[open] > summary .chevron {
   outline-offset: -2px;
   border-color: var(--accent);
   background: var(--surface);
+  box-shadow: 0 0 0 4px rgba(10, 88, 229, 0.10);
 }
 
 .ac-guardrail {
@@ -5784,6 +6412,14 @@ details[open] > summary .chevron {
 .ac-actions .btn {
   min-height: 44px;
   padding: 0 20px;
+}
+
+.ac-mailto-btn > .icon {
+  transition: transform var(--dur-moderate-01) var(--ease-out);
+}
+
+.ac-mailto-btn:hover > .icon {
+  transform: translate(1.5px, -1.5px);
 }
 
 .ac-copy-status {
@@ -5829,6 +6465,16 @@ details[open] > summary .chevron {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
+  transition:
+    border-color var(--dur-moderate-01) var(--ease-out),
+    box-shadow var(--dur-moderate-01) var(--ease-out);
+}
+
+.ac-email-card:hover {
+  border-color: var(--line-strong);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 4px 12px -6px rgba(15, 23, 42, 0.08);
 }
 
 .ac-email-link {
@@ -5837,11 +6483,17 @@ details[open] > summary .chevron {
   color: var(--accent-strong);
   text-decoration: none;
   word-break: break-all;
+  padding-bottom: 1px;
+  background: linear-gradient(currentColor, currentColor) left 100% / 0 1.5px no-repeat;
+  transition:
+    color var(--dur-moderate-01) var(--ease-out),
+    background-size var(--dur-moderate-02) var(--ease-glide);
 }
 
-.ac-email-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.ac-email-link:hover,
+.ac-email-link:focus-visible {
+  color: var(--accent);
+  background-size: 100% 1.5px;
 }
 
 .ac-mini-copy {
@@ -5976,19 +6628,22 @@ details[open] > summary .chevron {
   font-variant-numeric: tabular-nums;
 }
 
-/* Refined hover-only link underlines in footer (zero cluttered rest underlines) */
+/* Refined hover-only link underlines in footer (optical left-to-right draw) */
 .footer-ext-link {
   color: var(--ink);
   font-weight: 500;
   text-decoration: none;
-  border-bottom: 1px solid transparent;
-  transition: color var(--dur-moderate-01) var(--ease-productive), border-color var(--dur-moderate-01) var(--ease-productive);
+  padding-bottom: 1px;
+  background: linear-gradient(var(--accent), var(--accent)) left 100% / 0 1.5px no-repeat;
+  transition:
+    color var(--dur-moderate-01) var(--ease-out),
+    background-size var(--dur-moderate-02) var(--ease-glide);
 }
 
 .footer-ext-link:hover,
 .footer-ext-link:focus-visible {
   color: var(--accent-strong);
-  border-bottom-color: var(--accent);
+  background-size: 100% 1.5px;
 }
 
 .footer-links {
@@ -6078,6 +6733,9 @@ details[open] > summary .chevron {
     display: none !important;
   }
   .nav-indicator {
+    display: none !important;
+  }
+  .site-nav button::before {
     display: none !important;
   }
   .session-bar {
@@ -6783,6 +7441,8 @@ details[open] > summary .chevron {
   .export-open-link,
   .mobile-nav-backdrop,
   .site-nav,
+  .site-nav button,
+  .site-nav button::before,
   .nav-indicator,
   .duty-tab-indicator,
   .ruler-bar-fill,
@@ -6801,7 +7461,20 @@ details[open] > summary .chevron {
   .cloze-chevron,
   .ed-select-chev,
   .cal-mobile-chevron,
+  .cloze-opt-check,
+  .export-status,
+  .export-status-check,
+  .cobrand-left,
+  .cobrand-right,
+  .cobrand-x,
+  .cobrand-left::after,
+  .cobrand-right::after,
+  .brand-mark-accent,
+  .brand-mark-ink,
+  .brand-sep,
   .link,
+  .footer-ext-link,
+  .ac-email-link,
   .footer-links button::after {
     transition-duration: 0.01ms !important;
     filter: none !important;
@@ -6813,16 +7486,76 @@ details[open] > summary .chevron {
     opacity: 1 !important;
   }
   .brand-btn:hover .brand-mark-accent,
+  .brand-btn:hover .brand-mark-left,
+  .brand-btn:hover .brand-mark-right,
   .brand-btn:active .brand-mark-accent,
+  .brand-btn:active .brand-mark-left,
+  .brand-btn:active .brand-mark-right,
+  .brand-cluster:has(.brand-btn:hover) .brand-sep,
+  .brand-cluster:has(.brand-btn:hover) .cobrand-x,
+  .brand-cluster:has(.cobrand-header .cobrand-left:hover) .brand-sep,
+  .brand-cluster:has(.cobrand-header .cobrand-left:hover) .brand-mark-accent,
+  .brand-cluster:has(.cobrand-header .cobrand-right:hover) .brand-sep,
+  .brand-cluster:has(.cobrand-header .cobrand-right:hover) .brand-mark-left,
+  .brand-cluster:has(.cobrand-header .cobrand-right:hover) .brand-mark-right,
+  .cobrand:has(.cobrand-left:hover) .cobrand-left,
+  .cobrand:has(.cobrand-left:hover) .cobrand-x,
+  .cobrand:has(.cobrand-right:hover) .cobrand-right,
+  .cobrand:has(.cobrand-right:hover) .cobrand-x,
+  .cobrand:has(.cobrand-x:hover) .cobrand-x,
+  .cobrand:has(.cobrand-x:hover) .cobrand-left,
+  .cobrand:has(.cobrand-x:hover) .cobrand-right,
+  .about-partner-panel:has(.info-dl-row:nth-child(1):hover) .cobrand-showcase .cobrand-left,
+  .about-partner-panel:has(.info-dl-row:nth-child(1):hover) .cobrand-showcase .cobrand-x,
+  .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-right,
+  .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-x,
+  .footer-col-brand:has(.footer-ext-link:hover) .cobrand-footer .cobrand-right,
+  .footer-col-brand:has(.footer-ext-link:hover) .cobrand-footer .cobrand-x,
+  .site-nav button:active,
+  .site-nav button::before,
   .session-return-btn:hover .session-return-icon,
   .session-return-btn:focus-visible .session-return-icon,
   .source-link:hover .icon,
   .info-ext-link:hover .icon,
   .scope-supp-link:hover .icon,
+  .page-fact-row:hover .fact-icon,
+  .journey-item:hover,
+  .journey-item:hover .journey-icon,
+  .priority-card:hover,
+  .unknown-card:hover,
+  .info-pillar-card:hover,
+  .info-pillar-card:hover .pillar-icon,
+  .status-guide-card:hover,
+  .cal-step-row.is-clickable:hover .cal-step-name,
+  .cal-step-row.is-clickable:active,
+  .cal-q-btn:hover,
+  .cal-q-btn:hover .cal-q-dot,
+  .cal-q-btn.is-active .cal-q-dot,
+  .cloze-trigger:hover:not(.is-open) .cloze-chevron,
+  .cloze-opt:hover .cloze-opt-label,
+  .cloze-opt:active,
+  .ed-select-trigger:hover:not(.is-open) .ed-select-chev,
+  .ed-select-opt:hover > span:first-child,
+  .ed-select-opt:active,
+  .seg-opt:active:not(.is-locked) .seg-label,
+  .q-help summary:hover .q-help-icon,
+  .opt-unlock-btn:active,
+  .count-card:not(:disabled):hover .status-icon,
+  .count-card:not(:disabled):hover .count-card-val,
   .count-card:not(:disabled):hover .count-card-cue svg,
   .count-card:not(:disabled):active .count-card-foot,
+  .duty-tab:active:not(:disabled) .duty-tab-label,
+  .duty-tab:active:not(:disabled) .duty-tab-count,
+  .export-btn-primary:hover:not(:disabled) > .icon,
+  .export-btn-sec:hover:not(:disabled) > .icon,
+  .ac-mailto-btn:hover > .icon,
+  .ac-pill:hover .ac-pill-icon,
+  .ac-pill.is-selected .ac-pill-icon,
+  .flow-card:hover .flow-card-icon,
   .flow-card.is-selected .flow-card-icon,
   .btn:hover:not(:disabled),
+  .btn-primary:hover:not(:disabled),
+  .btn.primary:hover:not(:disabled),
   .flow-card:hover,
   .opt-card:hover,
   .ac-pill:hover,
@@ -6857,9 +7590,14 @@ details[open] > summary .chevron {
     transform: none !important;
   }
   .cal-q-dot.is-just-answered,
+  .cal-step-row.is-just-completed .cal-step-stat,
+  .cal-jump-missing.is-just-ready,
   .selected-flow-name.is-swapping,
-  .cloze-trigger.is-just-picked {
+  .cloze-trigger.is-just-picked,
+  .export-status.is-success,
+  .export-status.is-success .export-status-check {
     animation: none !important;
+    filter: none !important;
   }
   .btn-spinner { animation: none !important; }
 }
