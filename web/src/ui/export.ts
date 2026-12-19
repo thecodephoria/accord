@@ -15,10 +15,13 @@ let url: string | undefined
 let docxUrl: string | undefined
 let mdUrl: string | undefined
 let expiry: number | undefined
+let exportedTimer: number | undefined
 
 export function cancelExport() {
   generation++
   window.clearTimeout(expiry)
+  window.clearTimeout(exportedTimer)
+  exportedTimer = undefined
   if (url) URL.revokeObjectURL(url)
   if (docxUrl) URL.revokeObjectURL(docxUrl)
   if (mdUrl) URL.revokeObjectURL(mdUrl)
@@ -95,6 +98,15 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     }
   }
 
+  function flashExported(btn: HTMLButtonElement) {
+    window.clearTimeout(exportedTimer)
+    for (const b of [download, downloadWord, downloadMd]) b.classList.remove('is-exported')
+    raf(() => btn.classList.add('is-exported'))
+    exportedTimer = window.setTimeout(() => {
+      btn.classList.remove('is-exported')
+    }, 1800)
+  }
+
   async function saveMarkdown() {
     if (downloadMd.disabled || !current()) return
     const token = generation
@@ -111,6 +123,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.download = mdFilename
       link.click()
       setStatus(UI_COPY.export.createdMd(mdFilename), true)
+      flashExported(downloadMd)
     } catch {
       if (generation !== token || !current()) return
       setStatus(UI_COPY.export.mdError)
@@ -139,6 +152,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.download = docxFilename
       link.click()
       setStatus(UI_COPY.export.createdDocx(docxFilename), true)
+      flashExported(downloadWord)
     } catch {
       if (generation !== token || !current()) return
       setStatus(UI_COPY.export.docxError)
@@ -177,6 +191,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.download = filename
       link.click()
       setStatus(UI_COPY.export.createdPdf, true)
+      flashExported(download)
       downloadLabel.textContent = UI_COPY.export.downloadPdf
     } catch {
       if (generation !== token || !current()) return

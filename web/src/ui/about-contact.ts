@@ -2,7 +2,7 @@ import { reviewSummary, scheduleZ } from '../../../data/phase1.json'
 import { edition, policy, sessionMaxAgeMinutes } from '../gate'
 import { CONTACT_CONFIG } from './contact-config'
 import { UI_COPY } from './copy'
-import { coBrandLockup, details, el, elClass, svgIcon } from './dom'
+import { coBrandLockup, details, el, elClass, raf, svgIcon } from './dom'
 import type { InfoPageId } from './home'
 import { factStrong, formatVnDate, pageHero } from './pages/shared'
 
@@ -289,10 +289,16 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
     el('span', UI_COPY.contactPage.guardrail),
   )
 
+  const announceCopyStatus = (msg: string) => {
+    copyStatus.textContent = msg
+    copyStatus.classList.toggle('is-entering', false)
+    raf(() => copyStatus.classList.toggle('is-entering', true))
+  }
+
   const mailtoLink = el('a', svgIcon('mail', 'icon'), el('span', UI_COPY.contactPage.emailBtn))
   mailtoLink.className = 'btn btn-primary primary ac-mailto-btn'
   mailtoLink.onclick = () => {
-    copyStatus.textContent = UI_COPY.contactPage.mailtoTriggeredStatus
+    announceCopyStatus(UI_COPY.contactPage.mailtoTriggeredStatus)
   }
   mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), '', release, edition)
 
@@ -365,6 +371,8 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
       copyLabelIdle.setAttribute('aria-hidden', 'true')
       copyLabelDone.removeAttribute?.('aria-hidden')
       copyStatus.textContent = UI_COPY.contactPage.copiedStatus(CONTACT_CONFIG.email)
+      copyStatus.classList.toggle('is-entering', false)
+      raf(() => copyStatus.classList.toggle('is-entering', true))
       if (typeof window !== 'undefined') {
         copyResetTimer = window.setTimeout(() => {
           copyBtn.classList.toggle('is-copied', false)
@@ -406,6 +414,8 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
       directLabelIdle.setAttribute('aria-hidden', 'true')
       directLabelDone.removeAttribute?.('aria-hidden')
       copyStatus.textContent = `Đã sao chép địa chỉ email ${CONTACT_CONFIG.email}.`
+      copyStatus.classList.toggle('is-entering', false)
+      raf(() => copyStatus.classList.toggle('is-entering', true))
       if (typeof window !== 'undefined') {
         addrResetTimer = window.setTimeout(() => {
           directCopyBtn.classList.toggle('is-done', false)

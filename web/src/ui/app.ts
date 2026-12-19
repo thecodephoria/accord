@@ -608,6 +608,7 @@ function survey(flow: FlowKind) {
   const invalidIds = new Set<string>()
   const revisit = new Set<string>()
   const openHelpIds = new Set<string>()
+  const completedSteps = new Set<Step>()
   let newlyAddedIds = new Set<string>()
   let activeQuestionId = 'S01'
   let lastProgressRatio = 0.05
@@ -944,8 +945,21 @@ function survey(flow: FlowKind) {
     const stepStat = workbench.querySelector<HTMLElement>(`#cal-step-${step}-stat`)
     if (stepStat) stepStat.textContent = `${answeredCount}/${totalInStep}`
 
+    const wasStepDone = completedSteps.has(step)
+    if (allDone) completedSteps.add(step)
+    else completedSteps.delete(step)
+    const justCompletedStep = !wasStepDone && allDone
+
     const currentStepRow = workbench.querySelector<HTMLElement>(`.cal-step-row[data-step="${step}"]`)
-    if (currentStepRow) currentStepRow.classList.toggle('is-done', allDone)
+    if (currentStepRow) {
+      currentStepRow.classList.toggle('is-done', allDone)
+      if (justCompletedStep && !prefersReducedMotion()) {
+        currentStepRow.classList.remove('is-just-completed')
+        raf(() => currentStepRow.classList.add('is-just-completed'))
+      } else if (!allDone) {
+        currentStepRow.classList.remove('is-just-completed')
+      }
+    }
 
     const mobStepStat = workbench.querySelector<HTMLElement>(`[data-mobile-step-stat="${step}"]`)
     if (mobStepStat) mobStepStat.textContent = `${answeredCount}/${totalInStep}`
@@ -1019,7 +1033,15 @@ function survey(flow: FlowKind) {
     if (jumpBtn) {
       const visibleIds = renderedStepIds()
       const visibleMissing = visibleIds.filter(id => !state.answers[id])
-      jumpBtn.classList.toggle('is-ready', visibleMissing.length === 0)
+      const wasReady = jumpBtn.classList.contains('is-ready')
+      const isReadyNow = visibleMissing.length === 0
+      jumpBtn.classList.toggle('is-ready', isReadyNow)
+      if ((justCompletedStep || (!wasReady && isReadyNow)) && isReadyNow && !prefersReducedMotion()) {
+        jumpBtn.classList.remove('is-just-ready')
+        raf(() => jumpBtn.classList.add('is-just-ready'))
+      } else if (!isReadyNow) {
+        jumpBtn.classList.remove('is-just-ready')
+      }
       if (visibleMissing.length) {
         const missingPos = visibleIds.indexOf(visibleMissing[0]) + 1
         jumpBtn.textContent = UI_COPY.survey.jumpMissing(missingPos)
