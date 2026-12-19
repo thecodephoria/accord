@@ -135,20 +135,32 @@ function syncNavIndicator() {
 }
 
 let lastHeaderH = 0
-function syncHeaderHeight() {
-  if (!siteHeader) return
-  const h = Math.round(siteHeader.getBoundingClientRect().height)
-  if (h > 0 && h !== lastHeaderH) {
-    lastHeaderH = h
-    document.documentElement.style.setProperty('--header-h', `${h}px`)
+let lastSessionBarH = -1
+function syncStickyMetrics() {
+  if (siteHeader) {
+    const h = Math.round(siteHeader.getBoundingClientRect().height)
+    if (h > 0 && h !== lastHeaderH) {
+      lastHeaderH = h
+      document.documentElement.style.setProperty('--header-h', `${h}px`)
+    }
+  }
+  const barH = sessionBar && !sessionBar.hidden
+    ? Math.round(sessionBar.getBoundingClientRect().height)
+    : 0
+  if (barH !== lastSessionBarH) {
+    lastSessionBarH = barH
+    document.documentElement.style.setProperty('--session-bar-h', `${barH}px`)
   }
   syncNavIndicator()
 }
-syncHeaderHeight()
-if (siteHeader && typeof ResizeObserver !== 'undefined') {
-  new ResizeObserver(syncHeaderHeight).observe(siteHeader)
+const syncHeaderHeight = syncStickyMetrics
+syncStickyMetrics()
+if (typeof ResizeObserver !== 'undefined') {
+  const stickyRo = new ResizeObserver(syncStickyMetrics)
+  if (siteHeader) stickyRo.observe(siteHeader)
+  if (sessionBar) stickyRo.observe(sessionBar)
 } else {
-  window.addEventListener('resize', syncHeaderHeight, { passive: true })
+  window.addEventListener('resize', syncStickyMetrics, { passive: true })
 }
 
 let formScrollHandler: (() => void) | null = null
@@ -298,6 +310,7 @@ function updateSessionBar() {
   } else {
     sessionBar.hidden = true
   }
+  syncStickyMetrics()
 }
 
 function clear() {
@@ -2291,6 +2304,7 @@ function survey(flow: FlowKind) {
       section.open = isLongSession
         ? ids.some(id => revisit.has(id))
         : (ids.some(id => revisit.has(id)) || stepUnknown > 0)
+      section.addEventListener('toggle', syncToggleAllLabel)
       summaryGroups.push(section)
       body.append(section)
     })

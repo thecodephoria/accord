@@ -235,7 +235,15 @@ function positionPopover(trigger: HTMLElement, pop: HTMLElement) {
   if (left + popWidth > vw - gutter) left = vw - gutter - popWidth
   if (left < gutter) left = gutter
 
-  const headerClearance = 76
+  let headerClearance = 76
+  if (typeof document.querySelector === 'function') {
+    const header = document.querySelector<HTMLElement>('.site-header')
+    const bar = document.querySelector<HTMLElement>('#session-bar')
+    const headerBottom = header && getComputedStyle(header).position === 'sticky' ? header.getBoundingClientRect().bottom : 0
+    const barBottom = bar && !bar.hidden ? bar.getBoundingClientRect().bottom : 0
+    const stickyBottom = Math.max(headerBottom, barBottom)
+    if (stickyBottom > 0) headerClearance = Math.max(76, Math.round(stickyBottom) + 12)
+  }
   let top = anchorBottom + 10
   let placedAbove = false
   if (top + popHeight > vh - gutter && anchorTop - popHeight - 10 >= headerClearance) {
@@ -246,9 +254,11 @@ function positionPopover(trigger: HTMLElement, pop: HTMLElement) {
     top = Math.max(headerClearance, vh - gutter - popHeight)
   }
 
+  const originX = Math.max(12, Math.min(popWidth - 12, Math.round(rect.left + rect.width / 2 - left)))
   pop.classList.toggle('is-above', placedAbove)
   pop.style.left = `${Math.round(left)}px`
   pop.style.top = `${Math.round(top)}px`
+  pop.style.transformOrigin = `${originX}px ${placedAbove ? '100%' : '0%'}`
 }
 
 function ensurePopover(): HTMLElement {
@@ -413,7 +423,7 @@ function wireTermTrigger(btn: HTMLButtonElement, entry: GlossaryEntry) {
 
   btn.addEventListener('mouseenter', () => {
     window.clearTimeout(closeTimer)
-    if (activeTrigger === btn && activePinned) return
+    if (activeTrigger === btn && popoverEl && !popoverEl.hidden) return
     window.clearTimeout(openTimer)
     const warm = Boolean(activeTrigger && popoverEl && !popoverEl.hidden) || (Date.now() - lastClosedAt < 300)
     if (warm) {

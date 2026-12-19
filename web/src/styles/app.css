@@ -64,6 +64,8 @@
   --r-sm: var(--radius);
   --r-md: var(--radius);
   --header-h: 60px;
+  --session-bar-h: 0px;
+  --sticky-top: var(--header-h, 60px);
   --wrap-max: 1180px;
 
   /* IBM Carbon Duration Scale (paired with unified physical curves) */
@@ -113,6 +115,7 @@ html {
   font-size: 16px;
   line-height: 1.55;
   interpolate-size: allow-keywords;
+  scroll-padding-top: calc(var(--sticky-top) + 16px);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -226,7 +229,7 @@ a {
 .cobrand {
   position: relative;
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.36em;
   font-family: var(--font-serif);
   font-weight: 500;
@@ -247,8 +250,7 @@ a {
   transition:
     color var(--dur-moderate-01) var(--ease-out),
     opacity var(--dur-moderate-01) var(--ease-out),
-    background-color var(--dur-moderate-01) var(--ease-out),
-    transform var(--dur-moderate-01) var(--ease-out);
+    background-color var(--dur-moderate-01) var(--ease-out);
 }
 
 .cobrand-left::after,
@@ -286,15 +288,21 @@ a {
   transform-origin: left center;
 }
 
+/* Square hit-box keeps rotation footprint symmetric so sweeping L->X->R never bounces */
 .cobrand-x {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.36em;
+  height: 1.36em;
   font-family: var(--font-sans);
   font-weight: 400;
   color: var(--accent);
   font-size: 0.92em;
   line-height: 1;
-  margin-inline: 0.04em;
-  transform-origin: 50% 52%;
+  padding: 0;
+  margin: -0.18em -0.26em;
+  transform-origin: 50% 50%;
   cursor: default;
   transition:
     transform var(--dur-moderate-02) var(--ease-glide),
@@ -308,6 +316,7 @@ a {
 }
 
 .cobrand-footer {
+  justify-self: start;
   font-size: 1.05rem;
   color: var(--ink);
 }
@@ -325,6 +334,12 @@ a {
   border-radius: var(--r-sm);
 }
 
+.cobrand-showcase .cobrand-x {
+  width: 1.42em;
+  height: 1.42em;
+  margin: -0.21em -0.28em;
+}
+
 .cobrand-showcase .cobrand-left::after,
 .cobrand-showcase .cobrand-right::after {
   left: 8px;
@@ -338,7 +353,6 @@ a {
   .cobrand:has(.cobrand-left:hover) .cobrand-left,
   .about-partner-panel:has(.info-dl-row:nth-child(1):hover) .cobrand-showcase .cobrand-left {
     color: var(--accent-strong);
-    transform: translateX(-1.5px);
   }
   .cobrand:has(.cobrand-left:hover) .cobrand-left::after,
   .about-partner-panel:has(.info-dl-row:nth-child(1):hover) .cobrand-showcase .cobrand-left::after {
@@ -359,7 +373,6 @@ a {
   .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-right,
   .footer-col-brand:has(.footer-ext-link:hover) .cobrand-footer .cobrand-right {
     color: var(--ink);
-    transform: translateX(1.5px);
   }
   .cobrand:has(.cobrand-right:hover) .cobrand-right::after,
   .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-right::after,
@@ -386,11 +399,9 @@ a {
   }
   .cobrand:has(.cobrand-x:hover) .cobrand-left {
     color: var(--accent-strong);
-    transform: translateX(1px);
   }
   .cobrand:has(.cobrand-x:hover) .cobrand-right {
     color: var(--ink);
-    transform: translateX(-1px);
   }
   .cobrand:has(.cobrand-x:hover) .cobrand-left::after,
   .cobrand:has(.cobrand-x:hover) .cobrand-right::after {
@@ -471,17 +482,23 @@ a {
     transform var(--dur-moderate-02) var(--ease-glide);
 }
 
-.brand-btn:hover .brand-mark-accent {
-  fill: var(--accent-hover);
-  transform: translateY(-1.1px);
-}
+@media (hover: hover) and (pointer: fine) {
+  .brand-btn:hover .brand-mark-accent {
+    fill: var(--accent-hover);
+    transform: translateY(-1.1px);
+  }
 
-.brand-btn:hover .brand-mark-left {
-  transform: translate(-0.55px, 0.35px);
-}
+  .brand-btn:hover .brand-mark-left {
+    transform: translate(-0.55px, 0.35px);
+  }
 
-.brand-btn:hover .brand-mark-right {
-  transform: translate(0.55px, 0.35px);
+  .brand-btn:hover .brand-mark-right {
+    transform: translate(0.55px, 0.35px);
+  }
+
+  .brand-btn:hover .brand-name {
+    color: var(--accent-strong);
+  }
 }
 
 .brand-btn:active .brand-mark-accent,
@@ -496,10 +513,6 @@ a {
   letter-spacing: -0.015em;
   white-space: nowrap;
   transition: color var(--dur-fast-02) var(--ease-out);
-}
-
-.brand-btn:hover .brand-name {
-  color: var(--accent-strong);
 }
 
 .brand-sep {
@@ -528,6 +541,20 @@ a {
   .brand-cluster:has(.cobrand-header .cobrand-left:hover) .brand-mark-accent {
     fill: var(--accent-hover);
     transform: translateY(-1.1px);
+  }
+  .brand-cluster:has(.cobrand-header .cobrand-x:hover) .brand-sep {
+    background: var(--accent-border);
+    transform: scaleY(1.14);
+  }
+  .brand-cluster:has(.cobrand-header .cobrand-x:hover) .brand-mark-accent {
+    fill: var(--accent-hover);
+    transform: translateY(-0.75px);
+  }
+  .brand-cluster:has(.cobrand-header .cobrand-x:hover) .brand-mark-left {
+    transform: translate(-0.35px, 0.2px);
+  }
+  .brand-cluster:has(.cobrand-header .cobrand-x:hover) .brand-mark-right {
+    transform: translate(0.35px, 0.2px);
   }
   .brand-cluster:has(.cobrand-header .cobrand-right:hover) .brand-sep {
     background: var(--ink);
@@ -716,7 +743,6 @@ a {
   z-index: 88;
   background: rgba(15, 23, 42, 0.28);
   opacity: 0;
-  transition: opacity var(--dur-moderate-01) var(--ease-productive);
 }
 
 .mobile-nav-backdrop[hidden] {
@@ -890,6 +916,10 @@ a {
    SESSION RETURN BAR, URGENT REMINDER & LIVE NOTICE
    ============================================================================ */
 
+:root:has(#session-bar:not([hidden])) {
+  --sticky-top: calc(var(--header-h, 60px) + var(--session-bar-h, 50px));
+}
+
 .session-bar {
   position: sticky;
   top: var(--header-h, 60px);
@@ -969,6 +999,16 @@ a {
 .page-shell {
   flex: 1 0 auto;
   padding-bottom: 56px;
+}
+
+#main-content,
+.page-hero,
+.page-h1,
+.info-section,
+.info-panel,
+.tech-drawer,
+.contact-sheet {
+  scroll-margin-top: calc(var(--sticky-top) + 16px);
 }
 
 main:focus {
@@ -1388,15 +1428,6 @@ details[open] > summary .chevron {
 .sheet-validation-banner.is-visible { animation: shakeX var(--dur-moderate-02) var(--ease-out); }
 .sheet-transient-error { animation: shakeX var(--dur-moderate-02) var(--ease-out); }
 
-/* --- Radio dot (crisp scale 0.85 -> 1, zero overshoot) --- */
-.radio-dot::after {
-  opacity: 0;
-  transform: scale(0.85);
-  transition:
-    transform var(--dur-fast-02) var(--ease-out),
-    opacity var(--dur-fast-02) var(--ease-out);
-}
-
 /* --- Segmented sliding thumb (GPU transform + smooth semantic tint morph) --- */
 .seg-group { position: relative; }
 .seg-opt { position: relative; z-index: 1; }
@@ -1432,20 +1463,11 @@ details[open] > summary .chevron {
   animation: listSettle var(--dur-moderate-01) var(--ease-out) both;
 }
 
-/* --- Calm one-shot highlight when jumping to a specific rule card --- */
+/* --- Calm one-shot highlight when jumping to a specific rule card (GPU-only opacity sweep) --- */
 @keyframes ruleHighlightSweep {
-  0% {
-    box-shadow: inset 0 0 0 2px var(--accent);
-    background-color: var(--accent-soft);
-  }
-  70% {
-    box-shadow: inset 0 0 0 2px rgba(10, 88, 229, 0.55);
-    background-color: var(--surface);
-  }
-  100% {
-    box-shadow: inset 0 0 0 2px transparent;
-    background-color: var(--surface);
-  }
+  0% { opacity: 1; }
+  70% { opacity: 0.45; }
+  100% { opacity: 0; }
 }
 
 /* --- Ruler dot one-shot confirmation echo on answer --- */
@@ -1465,10 +1487,10 @@ details[open] > summary .chevron {
   100% { transform: scale(1); }
 }
 
-/* --- Step completion & ready one-shot echoes (zero loops) --- */
+/* --- Step completion & ready one-shot echoes (100% GPU, zero loops) --- */
 @keyframes stepCompleteEcho {
   0% { transform: scale(1); }
-  45% { transform: scale(1.16); color: var(--st-ok-ink); }
+  45% { transform: scale(1.16); }
   100% { transform: scale(1); }
 }
 @keyframes readySettle {
@@ -1903,7 +1925,11 @@ details[open] > summary .chevron {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   cursor: pointer;
-  transition: background-color var(--dur-moderate-01) var(--ease-productive), border-color var(--dur-moderate-01) var(--ease-productive);
+  transition:
+    background-color var(--dur-moderate-01) var(--ease-out),
+    border-color var(--dur-moderate-01) var(--ease-out),
+    box-shadow var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-moderate-01) var(--ease-out);
 }
 
 .flow-card input {
@@ -1915,16 +1941,6 @@ details[open] > summary .chevron {
 .flow-card:hover {
   background: var(--surface);
   border-color: var(--line-dark);
-}
-
-.flow-card,
-.opt-card,
-.ac-pill {
-  transition:
-    background-color var(--dur-moderate-01) var(--ease-out),
-    border-color var(--dur-moderate-01) var(--ease-out),
-    box-shadow var(--dur-moderate-01) var(--ease-out),
-    transform var(--dur-moderate-01) var(--ease-out);
 }
 
 /* Home selector cards get refined light-mode elevation; utility options stay composed */
@@ -2382,7 +2398,8 @@ details[open] > summary .chevron {
   color: var(--accent-strong);
 }
 
-.cal-step-row.is-done .cal-step-num {
+.cal-step-row.is-done .cal-step-num,
+.cal-step-row.is-done .cal-step-stat {
   color: var(--st-ok-ink);
 }
 
@@ -2769,7 +2786,7 @@ details[open] > summary .chevron {
   position: relative;
   padding: 34px 0;
   border-bottom: 1px solid var(--line);
-  scroll-margin-top: calc(var(--header-h, 60px) + 16px);
+  scroll-margin-top: calc(var(--sticky-top) + 16px);
   transition: background-color var(--dur-moderate-01) var(--ease-productive);
 }
 
@@ -3543,6 +3560,11 @@ details[open] > summary .chevron {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   overflow: hidden;
+  transition: border-color var(--dur-moderate-01) var(--ease-out);
+}
+
+.summary-group[open] {
+  border-color: var(--line-strong);
 }
 
 .summary-group summary {
@@ -3553,8 +3575,21 @@ details[open] > summary .chevron {
   padding: 14px 20px;
   font-size: 0.9375rem;
   font-weight: 600;
+  color: var(--ink);
   cursor: pointer;
   list-style: none;
+  transition:
+    background-color var(--dur-fast-02) var(--ease-out),
+    color var(--dur-fast-02) var(--ease-out);
+}
+
+.summary-group summary:hover {
+  background: var(--surface-soft);
+  color: var(--accent-strong);
+}
+
+.summary-group summary:hover .chevron {
+  color: var(--ink);
 }
 
 .summary-group summary::-webkit-details-marker {
@@ -3564,7 +3599,7 @@ details[open] > summary .chevron {
 .summary-group .chevron {
   width: 16px;
   height: 16px;
-  transition: transform var(--dur-moderate-01) var(--ease-productive);
+  color: var(--muted);
 }
 
 .summary-group[open] .chevron {
@@ -3613,6 +3648,12 @@ details[open] > summary .chevron {
 .btn-unknown-filter.is-active {
   background: var(--st-unknown-ink);
   border-color: var(--st-unknown-ink);
+  color: #FFFFFF;
+}
+
+.btn-unknown-filter.is-active:hover {
+  background: #5B21B6;
+  border-color: #5B21B6;
   color: #FFFFFF;
 }
 
@@ -3690,7 +3731,7 @@ details[open] > summary .chevron {
 .res-section {
   display: grid;
   gap: 16px;
-  scroll-margin-top: calc(var(--header-h, 60px) + 16px);
+  scroll-margin-top: calc(var(--sticky-top) + 16px);
 }
 
 .res-heading {
@@ -4236,6 +4277,7 @@ details[open] > summary .chevron {
   color: var(--ink-2);
   cursor: pointer;
   list-style: none;
+  transition: color var(--dur-fast-02) var(--ease-out);
 }
 
 .export-preview-box summary:hover {
@@ -5397,10 +5439,11 @@ details[open] > summary .chevron {
 }
 
 .rule-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--line);
   border-top: 0;
-  scroll-margin-top: calc(var(--header-h, 60px) + 16px);
+  scroll-margin-top: calc(var(--sticky-top) + 16px);
   transition:
     background-color var(--dur-moderate-01) var(--ease-out),
     box-shadow var(--dur-moderate-01) var(--ease-out);
@@ -5423,7 +5466,15 @@ details[open] > summary .chevron {
   overflow: hidden;
 }
 
-.rule-card.is-highlighted {
+.rule-card.is-highlighted::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  background: rgba(10, 88, 229, 0.08);
+  pointer-events: none;
+  z-index: 2;
   animation: ruleHighlightSweep 1400ms var(--ease-out) both;
 }
 
@@ -5495,6 +5546,7 @@ details[open] > summary .chevron {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  transition: opacity var(--dur-fast-02) var(--ease-out);
 }
 
 .rule-preview.is-na-preview {
@@ -5502,7 +5554,7 @@ details[open] > summary .chevron {
 }
 
 .rule-card[open] > .rule-summary .rule-preview {
-  display: none;
+  opacity: 0.68;
 }
 
 .rule-summary .chevron {
@@ -5570,6 +5622,11 @@ details[open] > summary .chevron {
   color: var(--ink);
   cursor: pointer;
   list-style: none;
+  transition: color var(--dur-fast-02) var(--ease-out);
+}
+
+.rule-subdetails summary:hover {
+  color: var(--accent-strong);
 }
 
 .rule-subdetails summary::-webkit-details-marker {
@@ -6166,6 +6223,14 @@ details[open] > summary .chevron {
     background: var(--surface-soft);
     border-left-color: var(--ink);
   }
+  .about-partner-panel:has(.cobrand-x:hover) .info-dl-row:nth-child(1) {
+    background: var(--accent-soft);
+    border-left-color: var(--accent-border);
+  }
+  .about-partner-panel:has(.cobrand-x:hover) .info-dl-row:nth-child(2) {
+    background: var(--surface-soft);
+    border-left-color: var(--line-dark);
+  }
 }
 
 .about-cobrand-note {
@@ -6726,6 +6791,12 @@ details[open] > summary .chevron {
 }
 
 @media (max-width: 960px) {
+  :root {
+    --sticky-top: 0px;
+  }
+  :root:has(#session-bar:not([hidden])) {
+    --sticky-top: var(--session-bar-h, 64px);
+  }
   .site-header {
     position: relative;
   }
@@ -6854,11 +6925,11 @@ details[open] > summary .chevron {
     justify-content: center;
   }
   .q-row {
-    scroll-margin-top: 72px;
+    scroll-margin-top: calc(var(--sticky-top) + 16px);
   }
   .res-section,
   .rule-card {
-    scroll-margin-top: 64px;
+    scroll-margin-top: calc(var(--sticky-top) + 16px);
   }
   .page-hero {
     grid-template-columns: 1fr;
@@ -7495,6 +7566,10 @@ details[open] > summary .chevron {
   .brand-cluster:has(.brand-btn:hover) .cobrand-x,
   .brand-cluster:has(.cobrand-header .cobrand-left:hover) .brand-sep,
   .brand-cluster:has(.cobrand-header .cobrand-left:hover) .brand-mark-accent,
+  .brand-cluster:has(.cobrand-header .cobrand-x:hover) .brand-sep,
+  .brand-cluster:has(.cobrand-header .cobrand-x:hover) .brand-mark-accent,
+  .brand-cluster:has(.cobrand-header .cobrand-x:hover) .brand-mark-left,
+  .brand-cluster:has(.cobrand-header .cobrand-x:hover) .brand-mark-right,
   .brand-cluster:has(.cobrand-header .cobrand-right:hover) .brand-sep,
   .brand-cluster:has(.cobrand-header .cobrand-right:hover) .brand-mark-left,
   .brand-cluster:has(.cobrand-header .cobrand-right:hover) .brand-mark-right,
@@ -7581,8 +7656,10 @@ details[open] > summary .chevron {
     transform: none !important;
   }
   .rule-card.is-highlighted {
-    animation: none !important;
     box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .rule-card.is-highlighted::after {
+    display: none !important;
   }
   .reveal,
   .reveal.is-reveal-pending {
