@@ -14,9 +14,9 @@ Công cụ web tĩnh tiếng Việt giúp doanh nghiệp công nghệ, hộ kinh
 | `data/` | Danh mục câu hỏi/tiêu chí (`catalog.json`), cấu hình giai đoạn (`phase1.json`), hướng dẫn (`guidance.json`), 120 ca chuẩn (`cases.json`, `core-cases.json`), 20 ca biên (`boundaries.json`), sổ rà pháp lý (`legal-review.csv`) và bảng đối chiếu nội bộ (`abc-34.csv`, `abc-34.json` — không phát hành ra `dist/`). |
 | `fixtures/` | Bảng tra và kê khai xem trước (`policy.preview.json`, `manifest.preview.json`), kết quả mẫu (`report.T01.json`, `report.T101.json`) và PDF mẫu (`Bao-cao-mau.pdf`, `Bao-cao-mau-T101.pdf`). |
 | `policy/` | Mã nguồn Lean 4 (`Model.lean`, `Sources.lean`, `Law/*`, `Decide.lean`, `Profiles.lean`, `Proofs.lean`, `Export.lean`). |
-| `web/` | Ứng dụng trình duyệt TypeScript + Vite (`src/`, `public/_headers`, phông tiếng Việt nhúng; hỗ trợ `--mode core`, `--mode full` và bản xem trước `fixtures`). |
+| `web/` | Ứng dụng trình duyệt TypeScript + Vite (`src/`, `public/_headers`, phông tiếng Việt nhúng; PDF A4 "Hồ sơ tư vấn", DOCX và Markdown dựng cục bộ trong `web/src/{pdf,docx,markdown}.ts`; hỗ trợ `--mode core`, `--mode full` và bản xem trước `fixtures`). |
 | `scripts/` | Kiểm tra tiên đề Lean 4 (`check-axioms.mjs`) và đóng gói phát hành sản xuất (`build-release.mjs` xác minh chữ ký/SHA-256/hiệu lực/CSP/`≤ 2 MiB` trước khi xuất `dist/`). |
-| `qa/`, `tests/` | Kiểm tra danh mục/mẫu (`qa/validate-catalog.mjs`, `qa/verify-preview.mjs`), đối xứng Lean ↔ TS (`tests/parity.test.ts`, `tests/full-regression.test.ts`), xuất PDF/Markdown (`tests/pdf.test.ts`), E2E Playwright (`tests/browser-p0.spec.ts`) và kiểm thử đơn vị UI (`web/src/ui/*.test.ts`). |
+| `qa/`, `tests/` | Kiểm tra danh mục/mẫu (`qa/validate-catalog.mjs`, `qa/verify-preview.mjs`), đối xứng Lean ↔ TS (`tests/parity.test.ts`, `tests/full-regression.test.ts`), xuất PDF/DOCX/Markdown (`tests/pdf.test.ts`, `tests/docx.test.ts`, `tests/markdown.test.ts`), E2E Playwright (`tests/browser-p0.spec.ts`) và kiểm thử đơn vị UI (`web/src/ui/*.test.ts`). |
 | `graphify-out/` | Đồ thị tri thức dự án phục vụ tra cứu nhanh kiến trúc và liên kết tài liệu. |
 
 ## Danh mục tài liệu

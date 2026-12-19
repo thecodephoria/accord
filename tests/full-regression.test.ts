@@ -18,6 +18,7 @@ import reportT01Fixture from '../fixtures/report.T01.json'
 import reportT101Fixture from '../fixtures/report.T101.json'
 import type { Policy } from '../web/src/lookup'
 import type { Answers, Edition, FlowKind, Outcome, Report, Status, Tri } from '../web/src/types'
+import { readZip, xmlText, zipText } from './zip-helper'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..')
 const BUILD_CORE_DIR = path.join(REPO_ROOT, 'build', 'core')
@@ -580,11 +581,24 @@ async function assertCleanStorageAndUrl(page: Page, expectedBaseUrl: string): Pr
 
 function extractPdfLinks(doc: PDFDocument): string[] {
   return doc.getPages().flatMap((page) =>
-    (page.node.Annots()?.asArray() ?? []).map((ref) => {
-      const action = doc.context.lookup(ref, PDFDict).lookup(PDFName.of('A'), PDFDict)
-      return action.lookup(PDFName.of('URI'), PDFString).decodeText()
+    (page.node.Annots()?.asArray() ?? []).flatMap((ref) => {
+      const annot = doc.context.lookup(ref, PDFDict)
+      const action = annot.lookup(PDFName.of('A'), PDFDict)
+      if (!action) return []
+      if (action.lookup(PDFName.of('S'))?.toString() !== '/URI') return []
+      const uri = action.lookup(PDFName.of('URI'))
+      return uri instanceof PDFString ? [uri.decodeText()] : []
     }),
   )
+}
+
+function extractPdfGoToCount(doc: PDFDocument): number {
+  return doc.getPages().flatMap((page) =>
+    (page.node.Annots()?.asArray() ?? []).filter((ref) => {
+      const action = doc.context.lookup(ref, PDFDict).lookup(PDFName.of('A'), PDFDict)
+      return action?.lookup(PDFName.of('S'))?.toString() === '/GoTo'
+    }),
+  ).length
 }
 
 // =====================================================================
@@ -1092,6 +1106,25 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       const t101Links = extractPdfLinks(t101PdfDoc)
       expect(t101Links).toHaveLength(12)
       expect(t101Links).not.toContain('https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-330-2026-nd-cp-470339.htm')
+      expect(extractPdfGoToCount(t101PdfDoc)).toBeGreaterThan(t101PdfDoc.getPageCount() * 5)
+      expect(t101PdfDoc.catalog.has(PDFName.of('Outlines'))).toBe(true)
+
+      const [t101DocxDl] = await Promise.all([
+        fullPage.waitForEvent('download'),
+        fullPage.getByRole('button', { name: 'Tải báo cáo Word (.docx)' }).click(),
+      ])
+      expect(t101DocxDl.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx$/)
+      const t101DocxBytes = new Uint8Array(fs.readFileSync((await t101DocxDl.path())!))
+      expect(String.fromCharCode(...t101DocxBytes.subarray(0, 4))).toBe('PK\u0003\u0004')
+      const t101DocxEntries = readZip(t101DocxBytes)
+      const t101DocXml = zipText(t101DocxEntries, 'word/document.xml')
+      const t101DocText = xmlText(t101DocXml)
+      expect(t101DocText).toContain('AI01')
+      expect(t101DocText).toContain('Tổng quan')
+      expect(t101DocXml).not.toContain('Mục lục')
+      const t101Rels = zipText(t101DocxEntries, 'word/_rels/document.xml.rels')
+      expect(t101Rels).not.toContain('nghi-dinh-so-330-2026-nd-cp-470339')
+      expect(t101Rels).not.toContain('470550-1790818796')
 
       // Check 4 unified info pages on full (Scope 14+Z, Privacy, About+Tech, Contact mailto) while preserving RAM session
       for (const pageId of ['scope', 'privacy', 'about', 'contact'] as const) {
@@ -1151,7 +1184,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
     }
   }, 120_000)
 
-  test('offline survival after HOME ready on both core and full (0 network, 5 pages, edit, PDF + MD export)', async () => {
+  test('offline survival after HOME ready on both core and full (0 network, 5 pages, edit, PDF + DOCX + MD export)', async () => {
     for (const [profile, srv, expectedRules] of [
       ['core', coreSrv, 44],
       ['full', fullSrv, 49],
@@ -1205,7 +1238,22 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
           page.waitForEvent('download'),
           page.getByRole('button', { name: 'Tải bản văn bản (.md)' }).click(),
         ])
-        expect(fs.readFileSync((await mdDl.path())!, 'utf8')).toContain(`${expectedRules} nghĩa vụ`)
+        const mdText = fs.readFileSync((await mdDl.path())!, 'utf8')
+        expect(mdText).toContain(`${expectedRules} nghĩa vụ`)
+        expect(mdText).toContain('## Mục lục')
+
+        const [docxDl] = await Promise.all([
+          page.waitForEvent('download'),
+          page.getByRole('button', { name: 'Tải báo cáo Word (.docx)' }).click(),
+        ])
+        expect(docxDl.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx$/)
+        const docxBytes = new Uint8Array(fs.readFileSync((await docxDl.path())!))
+        expect(String.fromCharCode(...docxBytes.subarray(0, 4))).toBe('PK\u0003\u0004')
+        const docxEntries = readZip(docxBytes)
+        const docxText = xmlText(zipText(docxEntries, 'word/document.xml'))
+        expect(docxText).toContain(`${expectedRules} nghĩa vụ`)
+        expect(docxText).toContain('Tổng quan')
+        expect(docxText).not.toContain('Mục lục')
 
         expect(requestsAfterHome).toEqual([])
         await assertCleanStorageAndUrl(page, srv.url)

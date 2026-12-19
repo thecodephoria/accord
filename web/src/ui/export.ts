@@ -6,11 +6,13 @@ import type { Report } from '../types'
 import { UI_COPY } from './copy'
 import { details, el, elClass, raf, svgIcon } from './dom'
 
-// Load once during BOOT so a missing PDF module still leaves local printing available.
+// Load once during BOOT so a missing PDF/DOCX module still leaves local printing available.
 export const pdfReady = import('../pdf').then(module => module.makePdf, () => undefined)
+export const docxReady = import('../docx').then(module => module.makeDocx, () => undefined)
 
 let generation = 0
 let url: string | undefined
+let docxUrl: string | undefined
 let mdUrl: string | undefined
 let expiry: number | undefined
 
@@ -18,14 +20,17 @@ export function cancelExport() {
   generation++
   window.clearTimeout(expiry)
   if (url) URL.revokeObjectURL(url)
+  if (docxUrl) URL.revokeObjectURL(docxUrl)
   if (mdUrl) URL.revokeObjectURL(mdUrl)
   url = undefined
+  docxUrl = undefined
   mdUrl = undefined
 }
 
 export function exportControls(report: Report, current: () => boolean, printAll: () => void) {
   const dateStamp = report.generatedAt.slice(0, 10)
   const filename = 'tu-ra-soat-' + dateStamp + '.pdf'
+  const docxFilename = 'tu-ra-soat-' + dateStamp + '.docx'
   const mdFilename = 'tu-ra-soat-' + dateStamp + '.md'
   const openCount = openFindings(report.findings).length
   const priorityCount = report.firstThree.length
@@ -53,6 +58,10 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   download.type = 'button'
   download.onclick = save
 
+  const downloadWord = elClass('button', 'btn export-btn-sec', svgIcon('file-text', 'icon icon-sm'), el('span', UI_COPY.export.downloadDocx)) as HTMLButtonElement
+  downloadWord.type = 'button'
+  downloadWord.onclick = saveWord
+
   const downloadMd = elClass('button', 'btn export-btn-sec', svgIcon('file-text', 'icon icon-sm'), el('span', UI_COPY.export.downloadMd)) as HTMLButtonElement
   downloadMd.type = 'button'
   downloadMd.onclick = saveMarkdown
@@ -68,7 +77,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   print.type = 'button'
   print.onclick = () => { if (current()) printAll() }
 
-  const secondaryGroup = elClass('div', 'export-secondary-group', downloadMd, open, print)
+  const secondaryGroup = elClass('div', 'export-secondary-group', downloadWord, downloadMd, print, open)
   const actions = elClass('div', 'actions export-actions', download, secondaryGroup)
 
   function setBtnLoading(btn: HTMLButtonElement, loading: boolean) {
@@ -108,6 +117,34 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     } finally {
       setBtnLoading(downloadMd, false)
       if (generation === token) downloadMd.disabled = false
+    }
+  }
+
+  async function saveWord() {
+    if (downloadWord.disabled || !current()) return
+    const token = generation
+    downloadWord.disabled = true
+    setBtnLoading(downloadWord, true)
+    setStatus(UI_COPY.export.creatingDocx)
+    try {
+      const makeDocx = await docxReady
+      if (generation !== token) return
+      if (!makeDocx) throw new Error('Không tải được thư viện Word')
+      const blob = await makeDocx(report)
+      if (generation !== token || !current()) return
+      if (docxUrl) URL.revokeObjectURL(docxUrl)
+      docxUrl = URL.createObjectURL(blob)
+      const link = el('a')
+      link.href = docxUrl
+      link.download = docxFilename
+      link.click()
+      setStatus(UI_COPY.export.createdDocx(docxFilename), true)
+    } catch {
+      if (generation !== token || !current()) return
+      setStatus(UI_COPY.export.docxError)
+    } finally {
+      setBtnLoading(downloadWord, false)
+      if (generation === token) downloadWord.disabled = false
     }
   }
 
@@ -180,6 +217,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     'dl',
     'export-preview-grid',
     elClass('div', 'export-preview-row', el('dt', 'Tệp A4 tạo tại máy'), el('dd', elClass('span', 'export-mono', filename))),
+    elClass('div', 'export-preview-row', el('dt', 'Bản Word (.docx)'), el('dd', elClass('span', 'export-mono', docxFilename))),
     elClass('div', 'export-preview-row', el('dt', 'Bản văn bản (.md)'), el('dd', elClass('span', 'export-mono', mdFilename))),
     elClass('div', 'export-preview-row', el('dt', 'Hồ sơ rà soát'), el('dd', `${flowLabel} · ${entityLabel} · ${stageLabel}`)),
     elClass(

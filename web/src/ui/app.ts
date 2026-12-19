@@ -5,7 +5,7 @@ import type { FlowKind, Report, Step } from '../types'
 import { renderAboutPage, renderContactPage } from './about-contact'
 import { UI_COPY } from './copy'
 import { button, details, el, elClass, radio, scrollBehavior, svgIcon, prefersReducedMotion, observeReveal, tagReveal, raf, withViewTransition, type IconName } from './dom'
-import { cancelExport, pdfReady } from './export'
+import { cancelExport, docxReady, pdfReady } from './export'
 import { annotateText, closeGlossaryPopover } from './glossary'
 import { home, type InfoPageId } from './home'
 import { factStrong, pageHero } from './pages/shared'
@@ -2284,7 +2284,7 @@ function wireGlobalMotion() {
   onScroll()
 }
 
-const boot = Promise.all([ready, pdfReady])
+const boot = Promise.all([ready, pdfReady, docxReady])
 let departed = false
 function startPage() {
   departed = false

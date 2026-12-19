@@ -396,11 +396,12 @@ test('core P0 flows T30 (SC01 inline alert on Step 1, slim bar on Step 2+) and T
   await selectQuestionOption(page, 'S04', 'LIVE')
   await scrollCenterAndClick(page.locator('#sheet-next-btn'))
   await expect(page.locator('#urgent')).toBeVisible()
-  await expect(page.locator('#urgent')).toContainText('SC01')
+  await expect(page.locator('#urgent')).toContainText('Đang có dấu hiệu sự cố khẩn ở Bước 1.')
   await gotoHome(page)
   expect(await completeSurvey(page, t30.answers)).toBe('REPORT')
   await assertReportMatchesCase(page, t30)
-  await expect(page.locator('[data-section="attention"] .warning-card h2')).toContainText('SC01')
+  await expect(page.locator('[data-section="attention"] .warning-card h2')).toContainText('Cảnh báo sự cố khẩn cần xử lý ngay')
+  await expect(page.locator('[data-section="attention"] .warning-card .rule-ref-code')).toContainText('SC01')
 
   // T34 (43 UNKNOWN, firstThree SC01, AI01, AI02)
   await gotoHome(page)
@@ -442,8 +443,11 @@ test('core P0 1.4 cases T108 (V1 eliminated -> REPORT) and T116 (S04=U trace)', 
   const t116 = getCoreCase('T116')
   expect(await completeSurvey(page, t116.answers)).toBe('REPORT')
   await assertReportMatchesCase(page, t116)
-  const s04UnknownCard = page.locator('[data-section="attention"] .unknown-card', { hasText: 'AI08' })
-  await expect(s04UnknownCard).toContainText('AN05')
+  const s04UnknownCard = page.locator('[data-section="attention"] .unknown-card', {
+    hasText: 'Hoạt động này hiện đang ở giai đoạn nào?',
+  })
+  await expect(s04UnknownCard).toContainText('Đánh giá tuân thủ hằng năm khi AI xử lý dữ liệu cá nhân')
+  await expect(s04UnknownCard).toContainText('Nhật ký phục vụ điều tra, xử lý vi phạm')
 
   expect(guard.errors).toEqual([])
 })
@@ -685,13 +689,13 @@ test('WEB04 progress indicator (Bước X/7 · Câu k/N) and missing-answer vali
 
   const d03 = page.locator('.q-row#D03')
   await expect(d03).toHaveClass(/is-error/)
-  await expect(page.locator('#D03-err')).toHaveText('Vui lòng chọn một phương án.')
+  await expect(page.locator('#D03-err')).toHaveText('Chọn một phương án.')
   const describedBy = await d03.locator('fieldset').getAttribute('aria-describedby')
   expect(describedBy?.split(/\s+/)).toContain('D03-err')
 
   const banner = page.locator('#validation-banner')
   await expect(banner).toHaveAttribute('aria-live', 'polite')
-  await expect(banner).toContainText('Còn 3 câu chưa trả lời')
+  await expect(banner).toContainText('Còn 3 câu chưa chọn bên dưới.')
 
   const activeInD03 = await page.evaluate(() => {
     const active = document.activeElement
@@ -811,7 +815,7 @@ test('WEB05 4 unified info pages preserve URL & RAM survey, contact mailto compo
     const navXPaused = Math.round((await page.locator('.site-nav').boundingBox())!.x)
     expect(navXPaused).toBe(navXHome)
     await expect(page.locator('#session-bar')).toBeVisible()
-    await expect(page.locator('#session-bar-text')).toContainText('Đang tạm dừng khảo sát · Bước 2/7')
+    await expect(page.locator('#session-bar-text')).toContainText('Đang tạm dừng · Bước 2/7')
     await expect(page.locator('#session-return')).toHaveText('Quay lại khảo sát')
     await expect(page.locator('.info-bottom-actions')).toHaveCount(0)
     expect(page.url()).toBe(`${expectedBase}/`)
@@ -923,7 +927,8 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   // Filtered view restored after printAll
   await expect(page.locator('details.rule-card')).toHaveCount(4)
   await page.getByRole('button', { name: 'Xóa lọc' }).click()
-  await expect(page.locator('details.rule-card')).toHaveCount(44)
+  await expect(page.locator('[data-filter-chip="ACTIONABLE"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('details.rule-card')).toHaveCount(6)
 
   // Check 320px viewport has no overflow on Results page
   await page.setViewportSize({ width: 320, height: 640 })
@@ -935,8 +940,10 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   const exportCard = page.locator('.export-card')
   await expect(exportCard).toContainText('Lưu báo cáo kết quả')
   await expect(exportCard.locator('.export-filename')).toContainText(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.pdf$/)
-  await exportCard.locator('summary', { hasText: 'Xem trước nội dung tệp PDF (44 nghĩa vụ)' }).click()
+  await exportCard.locator('summary', { hasText: 'Xem trước nội dung tệp PDF, Word, Markdown (44 nghĩa vụ)' }).click()
   await expect(exportCard.locator('.export-preview-grid')).toBeVisible()
+  await expect(exportCard.locator('.export-preview-grid')).toContainText(/tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx/)
+  await expect(exportCard.locator('.export-preview-grid')).toContainText(/tu-ra-soat-\d{4}-\d{2}-\d{2}\.md/)
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -951,6 +958,27 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
 
   await expect(exportCard.locator('.export-open-link')).toBeVisible()
   await expect(exportCard.locator('.export-status')).toContainText('Đã tạo PDF A4')
+
+  const [docxDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    exportCard.getByRole('button', { name: 'Tải báo cáo Word (.docx)' }).click(),
+  ])
+  expect(docxDownload.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx$/)
+  const docxPath = await docxDownload.path()
+  expect(docxPath).toBeTruthy()
+  const docxBytes = fs.readFileSync(docxPath!)
+  expect(docxBytes.subarray(0, 4).toString('ascii')).toBe('PK\u0003\u0004')
+  expect(docxBytes.length).toBeGreaterThan(10_000)
+  await expect(exportCard.locator('.export-status')).toContainText(/Đã tạo tệp tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx/)
+
+  const [mdDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    exportCard.getByRole('button', { name: 'Tải bản văn bản (.md)' }).click(),
+  ])
+  expect(mdDownload.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.md$/)
+  const mdBytes = fs.readFileSync((await mdDownload.path())!, 'utf8')
+  expect(mdBytes).toContain('## Mục lục')
+  expect(mdBytes).toContain('44 nghĩa vụ')
 
   expect(guard.errors).toEqual([])
 })
