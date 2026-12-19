@@ -35,20 +35,50 @@ export default defineConfig(async ({ mode }) => {
       '../../fixtures/manifest.preview.json': asset('manifest'),
       '../../data/guidance.json?raw': asset('guidance') + '?raw',
     } },
-    plugins: core ? [{
-      name: 'core-profile',
-      enforce: 'pre',
-      load(id: string) {
-        if (id !== resolve(repoRoot, 'data/phase1.json')) return
-        const phase = parseJsonRejectDuplicateKeys(readFileSync(id, 'utf8')).value
-        const { sources, criteriaSources, questions, rules, disclosure } = phase.profiles.core
-        phase.profiles = { core: { sources, criteriaSources, questions, rules, disclosure } }
-        return JSON.stringify(phase)
+    plugins: [
+      {
+        name: 'perf-preload',
+        transformIndexHtml(html: string, ctx: { bundle?: Record<string, { type: string; isEntry?: boolean; fileName: string }> }) {
+          if (!ctx.bundle) return html
+          const tags: Array<{ tag: string; attrs: Record<string, string>; injectTo: 'head' }> = []
+          for (const item of Object.values(ctx.bundle)) {
+            if (item.type === 'chunk' && !item.isEntry && !html.includes(item.fileName)) {
+              tags.push({
+                tag: 'link',
+                attrs: { rel: 'modulepreload', crossorigin: '', href: '/' + item.fileName },
+                injectTo: 'head',
+              })
+            } else if (
+              item.type === 'asset' &&
+              /^assets\/ibm-plex-(sans-(vietnamese|latin)-400|serif-(vietnamese|latin)-(500|600))-.+\.woff2$/.test(item.fileName) &&
+              !html.includes(item.fileName)
+            ) {
+              tags.push({
+                tag: 'link',
+                attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: '/' + item.fileName },
+                injectTo: 'head',
+              })
+            }
+          }
+          return tags
+        },
       },
-    }] : [],
+      ...(core ? [{
+        name: 'core-profile',
+        enforce: 'pre' as const,
+        load(id: string) {
+          if (id !== resolve(repoRoot, 'data/phase1.json')) return
+          const phase = parseJsonRejectDuplicateKeys(readFileSync(id, 'utf8')).value
+          const { sources, criteriaSources, questions, rules, disclosure } = phase.profiles.core
+          phase.profiles = { core: { sources, criteriaSources, questions, rules, disclosure } }
+          return JSON.stringify(phase)
+        },
+      }] : []),
+    ],
     root: resolve(repoRoot, 'web'),
     publicDir: resolve(repoRoot, 'web/public'),
     build: {
+      target: 'es2022',
       outDir: resolve(repoRoot, 'dist'),
       emptyOutDir: true,
     },

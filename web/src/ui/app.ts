@@ -153,7 +153,6 @@ function syncStickyMetrics() {
   }
   syncNavIndicator()
 }
-const syncHeaderHeight = syncStickyMetrics
 syncStickyMetrics()
 if (typeof ResizeObserver !== 'undefined') {
   const stickyRo = new ResizeObserver(syncStickyMetrics)
@@ -166,8 +165,20 @@ if (typeof ResizeObserver !== 'undefined') {
 let formScrollHandler: (() => void) | null = null
 function setFormScrollSpy(handler: (() => void) | null) {
   if (formScrollHandler) window.removeEventListener('scroll', formScrollHandler)
-  formScrollHandler = handler
-  if (formScrollHandler) window.addEventListener('scroll', formScrollHandler, { passive: true })
+  if (handler) {
+    let scheduled = false
+    formScrollHandler = () => {
+      if (scheduled) return
+      scheduled = true
+      raf(() => {
+        scheduled = false
+        handler()
+      })
+    }
+    window.addEventListener('scroll', formScrollHandler, { passive: true })
+  } else {
+    formScrollHandler = null
+  }
 }
 
 // Track currently open custom cloze dropdown so clicking outside or Escape closes it cleanly.
@@ -308,6 +319,7 @@ function updateSessionBar() {
     if (retSpan) retSpan.textContent = currentSession.returnLabel()
     sessionBar.hidden = false
   } else {
+    if (sessionBar.hidden) return
     sessionBar.hidden = true
   }
   syncStickyMetrics()
@@ -625,6 +637,30 @@ function survey(flow: FlowKind) {
   let newlyAddedIds = new Set<string>()
   let activeQuestionId = 'S01'
   let lastProgressRatio = 0.05
+  let pendingRailTick: HTMLElement | null = null
+  let railScrollScheduled = false
+  let formRefs: {
+    workbench: HTMLElement
+    ratioBadge: HTMLElement
+    deskFill: HTMLElement
+    mobFill: HTMLElement
+    mobMeta: HTMLElement
+    jumpBtn: HTMLButtonElement
+    valBanner: HTMLElement
+    valText: HTMLElement
+    rail: HTMLElement | null
+    returnResultsBtn: HTMLButtonElement | null
+    topReturnBtn: HTMLButtonElement | null
+    stepStat: HTMLElement | null
+    currentStepRow: HTMLElement | null
+    mobStepStat: HTMLElement | null
+    mobStepRow: HTMLElement | null
+    cTab: HTMLElement | null
+    aTab: HTMLElement | null
+    phaseStat: HTMLElement | null
+    rowById: Map<string, HTMLElement>
+    tickById: Map<string, HTMLElement>
+  } | null = null
   const context = guidance.flows.find(f => f.id === flow)
   const flowLabel = context?.label ?? 'Hoạt động đang xét'
 
@@ -932,9 +968,8 @@ function survey(flow: FlowKind) {
   }
 
   function syncLiveStatus(overrideRatio?: number) {
-    if (viewKind !== 'FORM') return
-    const workbench = main.querySelector<HTMLElement>('.form-workbench')
-    if (!workbench) return
+    if (viewKind !== 'FORM' || !formRefs) return
+    const refs = formRefs
 
     const ids = stepQuestionIds(step)
     const totalInStep = ids.length
@@ -950,159 +985,144 @@ function survey(flow: FlowKind) {
     const ratio = overrideRatio ?? computedRatio
     lastProgressRatio = ratio
 
-    const ratioBadge = workbench.querySelector<HTMLElement>('#cal-ratio-badge')
-    if (ratioBadge) {
-      ratioBadge.textContent = `Bước ${stepDisplayCode()} / 7`
-    }
-
-    const stepStat = workbench.querySelector<HTMLElement>(`#cal-step-${step}-stat`)
-    if (stepStat) stepStat.textContent = `${answeredCount}/${totalInStep}`
+    refs.ratioBadge.textContent = `Bước ${stepDisplayCode()} / 7`
+    if (refs.stepStat) refs.stepStat.textContent = `${answeredCount}/${totalInStep}`
 
     const wasStepDone = completedSteps.has(step)
     if (allDone) completedSteps.add(step)
     else completedSteps.delete(step)
     const justCompletedStep = !wasStepDone && allDone
 
-    const currentStepRow = workbench.querySelector<HTMLElement>(`.cal-step-row[data-step="${step}"]`)
-    if (currentStepRow) {
-      currentStepRow.classList.toggle('is-done', allDone)
+    if (refs.currentStepRow) {
+      refs.currentStepRow.classList.toggle('is-done', allDone)
       if (justCompletedStep && !prefersReducedMotion()) {
-        currentStepRow.classList.remove('is-just-completed')
-        raf(() => currentStepRow.classList.add('is-just-completed'))
+        refs.currentStepRow.classList.remove('is-just-completed')
+        raf(() => refs.currentStepRow?.classList.add('is-just-completed'))
       } else if (!allDone) {
-        currentStepRow.classList.remove('is-just-completed')
+        refs.currentStepRow.classList.remove('is-just-completed')
       }
     }
 
-    const mobStepStat = workbench.querySelector<HTMLElement>(`[data-mobile-step-stat="${step}"]`)
-    if (mobStepStat) mobStepStat.textContent = `${answeredCount}/${totalInStep}`
+    if (refs.mobStepStat) refs.mobStepStat.textContent = `${answeredCount}/${totalInStep}`
+    if (refs.mobStepRow) refs.mobStepRow.classList.toggle('is-done', allDone)
 
-    const mobStepRow = workbench.querySelector<HTMLElement>(`.cal-mobile-step-item[data-mobile-step="${step}"]`)
-    if (mobStepRow) mobStepRow.classList.toggle('is-done', allDone)
-
-    if (step === 5) {
+    if (step === 5 && (refs.cTab || refs.aTab)) {
       const cIds = ids.filter(id => id.startsWith('C'))
       const aIds = ids.filter(id => !id.startsWith('C'))
       const cDone = cIds.filter(id => Boolean(state.answers[id])).length
       const aDone = aIds.filter(id => Boolean(state.answers[id])).length
-      const cTab = workbench.querySelector<HTMLElement>('[data-step5-phase="cloud"]')
-      const aTab = workbench.querySelector<HTMLElement>('[data-step5-phase="ai"]')
-      if (cTab) {
-        cTab.classList.toggle('is-done', cIds.length > 0 && cDone === cIds.length)
-        const st = cTab.querySelector<HTMLElement>('.step5-subtab-stat')
+      if (refs.cTab) {
+        refs.cTab.classList.toggle('is-done', cIds.length > 0 && cDone === cIds.length)
+        const st = refs.cTab.querySelector<HTMLElement>('.step5-subtab-stat')
         if (st) st.textContent = `${cDone}/${cIds.length}`
       }
-      if (aTab) {
-        aTab.classList.toggle('is-done', aIds.length > 0 && aDone === aIds.length)
-        const st = aTab.querySelector<HTMLElement>('.step5-subtab-stat')
+      if (refs.aTab) {
+        refs.aTab.classList.toggle('is-done', aIds.length > 0 && aDone === aIds.length)
+        const st = refs.aTab.querySelector<HTMLElement>('.step5-subtab-stat')
         if (st) st.textContent = `${aDone}/${aIds.length}`
       }
     }
 
-    const deskFill = workbench.querySelector<HTMLElement>('#ruler-bar-fill')
-    if (deskFill) {
-      deskFill.style.transform = `scaleX(${ratio.toFixed(3)})`
-      deskFill.classList.toggle('is-complete', allDone)
-    }
+    refs.deskFill.style.transform = `scaleX(${ratio.toFixed(3)})`
+    refs.deskFill.classList.toggle('is-complete', allDone)
 
     const phaseIds = renderedStepIds()
     const phaseTotal = phaseIds.length
     const phaseAnswered = phaseIds.filter(id => Boolean(state.answers[id])).length
     const phaseAllDone = phaseTotal > 0 && phaseAnswered === phaseTotal
 
-    const phaseStat = workbench.querySelector<HTMLElement>('.cal-q-phase-stat')
-    if (phaseStat) phaseStat.textContent = `${phaseAnswered}/${phaseTotal}`
+    if (refs.phaseStat) refs.phaseStat.textContent = `${phaseAnswered}/${phaseTotal}`
+    refs.mobMeta.textContent = `Bước ${stepDisplayCode()}/7 · ${phaseAnswered}/${phaseTotal} câu`
+    refs.mobFill.style.transform = `scaleX(${ratio.toFixed(3)})`
+    refs.mobFill.classList.toggle('is-complete', phaseAllDone)
 
-    const mobMeta = workbench.querySelector<HTMLElement>('#cal-mobile-meta')
-    if (mobMeta) mobMeta.textContent = `Bước ${stepDisplayCode()}/7 · ${phaseAnswered}/${phaseTotal} câu`
-    const mobFill = workbench.querySelector<HTMLElement>('#cal-mobile-fill')
-    if (mobFill) {
-      mobFill.style.transform = `scaleX(${ratio.toFixed(3)})`
-      mobFill.classList.toggle('is-complete', phaseAllDone)
-    }
-
-    const rail = workbench.querySelector<HTMLElement>('#cal-q-rail')
+    const rail = refs.rail
+    let activeTickToScroll: HTMLElement | null = null
     ids.forEach(id => {
       const isActive = id === activeQuestionId
-      const row = document.getElementById(id)
+      const row = refs.rowById.get(id)
       if (row) row.classList.toggle('is-active', isActive)
 
-      const tick = rail?.querySelector<HTMLElement>(`[data-tick="${id}"]`) ?? null
+      const tick = refs.tickById.get(id) ?? null
       if (tick) {
         tick.classList.toggle('is-active', isActive)
         const cls = pipToneClass(id)
         tick.classList.remove('is-missing', 'tone-positive', 'tone-gap', 'tone-danger', 'tone-caution', 'tone-unknown', 'tone-neutral')
         if (cls) tick.classList.add(cls)
-        if (isActive && rail && rail.scrollHeight > rail.clientHeight) {
-          const tickTop = tick.offsetTop - rail.offsetTop
-          const tickBottom = tickTop + tick.offsetHeight
-          if (tickTop < rail.scrollTop) rail.scrollTop = Math.max(0, tickTop - 8)
-          else if (tickBottom > rail.scrollTop + rail.clientHeight) rail.scrollTop = tickBottom - rail.clientHeight + 8
-        }
+        if (isActive && rail) activeTickToScroll = tick
       }
     })
-
-    const jumpBtn = workbench.querySelector<HTMLButtonElement>('#cal-jump-btn')
-    if (jumpBtn) {
-      const visibleIds = renderedStepIds()
-      const visibleMissing = visibleIds.filter(id => !state.answers[id])
-      const wasReady = jumpBtn.classList.contains('is-ready')
-      const isReadyNow = visibleMissing.length === 0
-      jumpBtn.classList.toggle('is-ready', isReadyNow)
-      if ((justCompletedStep || (!wasReady && isReadyNow)) && isReadyNow && !prefersReducedMotion()) {
-        jumpBtn.classList.remove('is-just-ready')
-        raf(() => jumpBtn.classList.add('is-just-ready'))
-      } else if (!isReadyNow) {
-        jumpBtn.classList.remove('is-just-ready')
-      }
-      if (visibleMissing.length) {
-        const missingPos = visibleIds.indexOf(visibleMissing[0]) + 1
-        jumpBtn.textContent = UI_COPY.survey.jumpMissing(missingPos)
-        jumpBtn.onclick = () => focusQuestion(visibleMissing[0], true)
-      } else if (returnToResults) {
-        const missingAll = state.visible.filter(id => !state.answers[id])
-        jumpBtn.textContent = missingAll.length
-          ? UI_COPY.survey.fillNewQuestionsBtn(missingAll.length)
-          : UI_COPY.survey.updateAndReturnBtn
-        jumpBtn.onclick = () => {
-          workbench.querySelector<HTMLButtonElement>('#sheet-return-results-btn')?.click()
-        }
-      } else if (isStep5Split() && step5Phase === 'cloud') {
-        jumpBtn.textContent = UI_COPY.survey.jumpNextToAi
-        jumpBtn.onclick = () => {
-          workbench.querySelector<HTMLButtonElement>('#sheet-next-btn')?.click()
-        }
-      } else {
-        jumpBtn.textContent = UI_COPY.survey.jumpReady
-        jumpBtn.onclick = () => {
-          workbench.querySelector<HTMLButtonElement>('#sheet-next-btn')?.click()
-        }
+    if (activeTickToScroll && rail) {
+      pendingRailTick = activeTickToScroll
+      if (!railScrollScheduled) {
+        railScrollScheduled = true
+        raf(() => {
+          railScrollScheduled = false
+          const tick = pendingRailTick
+          const targetRail = formRefs?.rail
+          if (!tick || !targetRail || !targetRail.isConnected) return
+          if (targetRail.scrollHeight > targetRail.clientHeight) {
+            const tickTop = tick.offsetTop - targetRail.offsetTop
+            const tickBottom = tickTop + tick.offsetHeight
+            if (tickTop < targetRail.scrollTop) targetRail.scrollTop = Math.max(0, tickTop - 8)
+            else if (tickBottom > targetRail.scrollTop + targetRail.clientHeight) targetRail.scrollTop = tickBottom - targetRail.clientHeight + 8
+          }
+        })
       }
     }
 
-    const valBanner = workbench.querySelector<HTMLElement>('#validation-banner')
-    const valText = workbench.querySelector<HTMLElement>('#validation-text')
-    if (valBanner && valText) {
-      const visibleIds = renderedStepIds()
-      const remainingInvalid = visibleIds.filter(id => invalidIds.has(id) && !state.answers[id])
-      if (remainingInvalid.length) {
-        valBanner.classList.add('is-visible')
-        valText.textContent = UI_COPY.survey.missingBanner(remainingInvalid.length)
-      } else {
-        valBanner.classList.remove('is-visible')
-        valText.textContent = ''
+    const jumpBtn = refs.jumpBtn
+    const visibleIds = phaseIds
+    const visibleMissing = visibleIds.filter(id => !state.answers[id])
+    const wasReady = jumpBtn.classList.contains('is-ready')
+    const isReadyNow = visibleMissing.length === 0
+    jumpBtn.classList.toggle('is-ready', isReadyNow)
+    if ((justCompletedStep || (!wasReady && isReadyNow)) && isReadyNow && !prefersReducedMotion()) {
+      jumpBtn.classList.remove('is-just-ready')
+      raf(() => jumpBtn.classList.add('is-just-ready'))
+    } else if (!isReadyNow) {
+      jumpBtn.classList.remove('is-just-ready')
+    }
+    if (visibleMissing.length) {
+      const missingPos = visibleIds.indexOf(visibleMissing[0]) + 1
+      jumpBtn.textContent = UI_COPY.survey.jumpMissing(missingPos)
+      jumpBtn.onclick = () => focusQuestion(visibleMissing[0], true)
+    } else if (returnToResults) {
+      const missingAll = state.visible.filter(id => !state.answers[id])
+      jumpBtn.textContent = missingAll.length
+        ? UI_COPY.survey.fillNewQuestionsBtn(missingAll.length)
+        : UI_COPY.survey.updateAndReturnBtn
+      jumpBtn.onclick = () => {
+        refs.returnResultsBtn?.click()
+      }
+    } else if (isStep5Split() && step5Phase === 'cloud') {
+      jumpBtn.textContent = UI_COPY.survey.jumpNextToAi
+      jumpBtn.onclick = () => {
+        refs.workbench.querySelector<HTMLButtonElement>('#sheet-next-btn')?.click()
+      }
+    } else {
+      jumpBtn.textContent = UI_COPY.survey.jumpReady
+      jumpBtn.onclick = () => {
+        refs.workbench.querySelector<HTMLButtonElement>('#sheet-next-btn')?.click()
       }
     }
 
-    const returnResultsBtn = workbench.querySelector<HTMLButtonElement>('#sheet-return-results-btn')
-    const topReturnBtn = workbench.querySelector<HTMLButtonElement>('#sheet-return-context-btn')
-    if (returnResultsBtn || topReturnBtn) {
+    const remainingInvalid = visibleIds.filter(id => invalidIds.has(id) && !state.answers[id])
+    if (remainingInvalid.length) {
+      refs.valBanner.classList.add('is-visible')
+      refs.valText.textContent = UI_COPY.survey.missingBanner(remainingInvalid.length)
+    } else {
+      refs.valBanner.classList.remove('is-visible')
+      refs.valText.textContent = ''
+    }
+
+    if (refs.returnResultsBtn || refs.topReturnBtn) {
       const missingAll = state.visible.filter(id => !state.answers[id])
       const labelText = missingAll.length
         ? UI_COPY.survey.fillNewQuestionsBtn(missingAll.length)
         : UI_COPY.survey.updateAndReturnBtn
-      if (returnResultsBtn) returnResultsBtn.textContent = labelText
-      if (topReturnBtn) topReturnBtn.textContent = labelText
+      if (refs.returnResultsBtn) refs.returnResultsBtn.textContent = labelText
+      if (refs.topReturnBtn) refs.topReturnBtn.textContent = labelText
     }
 
     updateSessionBar()
@@ -1246,11 +1266,11 @@ function survey(flow: FlowKind) {
   function answer(id: string, code: string) {
     if (!current()) return
     closeActiveCloze()
+    const needsAnchor = id === 'S02' || invalidIds.has(id)
     invalidIds.delete(id)
     latestReport = null
     const prevStepIds = renderedStepIds()
     const wasAllVisibleAnswered = state.visible.every(key => Boolean(state.answers[key]))
-    const prevRowTop = document.getElementById(id)?.getBoundingClientRect().top ?? null
 
     const { next, dropped, cleared, affected } = change(state, id, code)
     const added = next.visible.filter(key => !state.visible.includes(key))
@@ -1277,19 +1297,25 @@ function survey(flow: FlowKind) {
         wasAllVisibleAnswered === isAllVisibleAnsweredNow &&
         cleared.length === 0
 
+      const prevRowTop = (!sameStepShape || needsAnchor)
+        ? (document.getElementById(id)?.getBoundingClientRect().top ?? null)
+        : null
+
       if (sameStepShape && syncQuestionSelectionInPlace(id, code)) {
         syncLiveStatus()
         if (!prefersReducedMotion()) {
-          const tickDot = main.querySelector<HTMLElement>(`#cal-q-rail [data-tick="${id}"] .cal-q-dot`)
+          const tickDot = formRefs?.tickById.get(id)?.querySelector<HTMLElement>('.cal-q-dot')
           if (tickDot) {
             tickDot.classList.remove('is-just-answered')
             raf(() => tickDot.classList.add('is-just-answered'))
           }
         }
-        const nextRow = document.getElementById(id)
-        if (nextRow && prevRowTop !== null) {
-          const delta = nextRow.getBoundingClientRect().top - prevRowTop
-          if (Math.abs(delta) > 1) window.scrollBy(0, delta)
+        if (needsAnchor && prevRowTop !== null) {
+          const nextRow = document.getElementById(id)
+          if (nextRow) {
+            const delta = nextRow.getBoundingClientRect().top - prevRowTop
+            if (Math.abs(delta) > 1) window.scrollBy(0, delta)
+          }
         }
       } else {
         const wasFocusedInsideRow = Boolean(document.activeElement && document.getElementById(id)?.contains(document.activeElement))
@@ -1616,20 +1642,33 @@ function survey(flow: FlowKind) {
     }
 
     // Single full-width expandable explanation box (matching exact width of answer cards)
-    const hint = context?.focus.includes(id) && context.hints[id as keyof typeof context.hints]
-    const helpBodyNodes: HTMLElement[] = [el('p', annotateText(q.help))]
-    if (hint) {
-      helpBodyNodes.push(elClass('p', 'q-help-hint', annotateText(hint)))
+    const helpBody = elClass('div', 'q-help-body')
+    let helpPopulated = false
+    const populateHelp = () => {
+      if (helpPopulated) return
+      helpPopulated = true
+      const hint = context?.focus.includes(id) && context.hints[id as keyof typeof context.hints]
+      helpBody.append(el('p', annotateText(q.help)))
+      if (hint) {
+        helpBody.append(elClass('p', 'q-help-hint', annotateText(hint)))
+      }
     }
     const helpDetails = details(
       elClass('span', 'q-help-summary-label', svgIcon('info', 'icon icon-xs q-help-icon'), el('span', UI_COPY.survey.helpToggle)),
-      elClass('div', 'q-help-body', ...helpBodyNodes),
+      helpBody,
     )
     helpDetails.className = 'q-help'
-    helpDetails.open = openHelpIds.has(id)
+    if (openHelpIds.has(id)) {
+      populateHelp()
+      helpDetails.open = true
+    }
     helpDetails.addEventListener('toggle', () => {
-      if (helpDetails.open) openHelpIds.add(id)
-      else openHelpIds.delete(id)
+      if (helpDetails.open) {
+        populateHelp()
+        openHelpIds.add(id)
+      } else {
+        openHelpIds.delete(id)
+      }
     })
     group.append(helpDetails)
 
@@ -2160,14 +2199,54 @@ function survey(flow: FlowKind) {
     sheet.append(elClass('footer', 'sheet-footer', leftGroup, rightGroup))
 
     const workbench = elClass('section', 'form-workbench', ruler, sheet)
+    const rowById = new Map<string, HTMLElement>()
+    for (const id of visibleSheetIds) {
+      const r = sheet.querySelector<HTMLElement>(`.q-row#${CSS.escape(id)}`)
+      if (r) rowById.set(id, r)
+    }
+    const tickById = new Map<string, HTMLElement>()
+    const railEl = stepList.querySelector<HTMLElement>('#cal-q-rail')
+    if (railEl) {
+      for (const tick of railEl.querySelectorAll<HTMLElement>('[data-tick]')) {
+        const tid = tick.dataset.tick
+        if (tid) tickById.set(tid, tick)
+      }
+    }
+    formRefs = {
+      workbench,
+      ratioBadge,
+      deskFill,
+      mobFill,
+      mobMeta: mobMetaText,
+      jumpBtn,
+      valBanner,
+      valText,
+      rail: railEl,
+      returnResultsBtn: rightGroup.querySelector<HTMLButtonElement>('#sheet-return-results-btn'),
+      topReturnBtn: sheet.querySelector<HTMLButtonElement>('#sheet-return-context-btn'),
+      stepStat: stepList.querySelector<HTMLElement>(`#cal-step-${step}-stat`),
+      currentStepRow: stepList.querySelector<HTMLElement>(`.cal-step-row[data-step="${step}"]`),
+      mobStepStat: mobDrawer.querySelector<HTMLElement>(`[data-mobile-step-stat="${step}"]`),
+      mobStepRow: mobDrawer.querySelector<HTMLElement>(`.cal-mobile-step-item[data-mobile-step="${step}"]`),
+      cTab: sheet.querySelector<HTMLElement>('[data-step5-phase="cloud"]'),
+      aTab: sheet.querySelector<HTMLElement>('[data-step5-phase="ai"]'),
+      phaseStat: railEl?.querySelector<HTMLElement>('.cal-q-phase-stat') ?? null,
+      rowById,
+      tickById,
+    }
     show(workbench, keepPosition)
     newlyAddedIds.clear()
-    syncHeaderHeight()
     syncLiveStatus(lastProgressRatio)
 
-    raf(() => {
-      syncLiveStatus(targetRatio)
-    })
+    if (targetRatio !== lastProgressRatio) {
+      raf(() => {
+        if (viewKind !== 'FORM' || !formRefs) return
+        lastProgressRatio = targetRatio
+        const scale = `scaleX(${targetRatio.toFixed(3)})`
+        formRefs.deskFill.style.transform = scale
+        formRefs.mobFill.style.transform = scale
+      })
+    }
 
     setFormScrollSpy(() => {
       if (viewKind !== 'FORM') return

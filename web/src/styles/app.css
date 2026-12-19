@@ -5443,6 +5443,8 @@ details[open] > summary .chevron {
   background: var(--surface);
   border: 1px solid var(--line);
   border-top: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 76px;
   scroll-margin-top: calc(var(--sticky-top) + 16px);
   transition:
     background-color var(--dur-moderate-01) var(--ease-out),

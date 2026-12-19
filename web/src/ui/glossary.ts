@@ -195,6 +195,27 @@ const PATTERNS: TokenPattern[] = (() => {
   return list
 })()
 
+const PATTERNS_BY_CHAR = (() => {
+  const map = new Map<string, TokenPattern[]>()
+  for (const p of PATTERNS) {
+    const ch = p.lower[0]
+    let bucket = map.get(ch)
+    if (!bucket) {
+      bucket = []
+      map.set(ch, bucket)
+    }
+    bucket.push(p)
+  }
+  return map
+})()
+
+type AnnotatedSegment =
+  | { kind: 'plain'; text: string }
+  | { kind: 'term'; text: string; entry: GlossaryEntry }
+  | { kind: 'keyword'; text: string }
+
+const SEGMENT_CACHE = new Map<string, readonly AnnotatedSegment[]>()
+
 const WORD_CHAR = /[\p{L}\p{N}_]/u
 
 function isBoundary(text: string, index: number): boolean {
@@ -457,12 +478,9 @@ export function createTermChip(entry: GlossaryEntry, labelText = entry.term): HT
   return btn
 }
 
-function scanTextTokens(
-  text: string,
-  onPlain: (slice: string) => void,
-  onMatch: (slice: string, pattern: TokenPattern) => void,
-) {
-  if (!text) return
+function scanTextTokens(text: string): AnnotatedSegment[] {
+  if (!text) return []
+  const segments: AnnotatedSegment[] = []
   const lower = text.toLowerCase()
   const seenTerms = new Set<string>()
   const seenKeywords = new Set<string>()
@@ -470,14 +488,17 @@ function scanTextTokens(
   let plainStart = 0
 
   while (cursor < text.length) {
+    const candidates = PATTERNS_BY_CHAR.get(lower[cursor])
     let matched: TokenPattern | undefined
-    for (const p of PATTERNS) {
-      if (!lower.startsWith(p.lower, cursor)) continue
-      if (!isBoundary(text, cursor - 1) || !isBoundary(text, cursor + p.lower.length)) continue
-      if (p.kind === 'term' && p.entry && seenTerms.has(p.entry.id)) continue
-      if (p.kind === 'keyword' && seenKeywords.has(p.lower)) continue
-      matched = p
-      break
+    if (candidates) {
+      for (const p of candidates) {
+        if (!lower.startsWith(p.lower, cursor)) continue
+        if (!isBoundary(text, cursor - 1) || !isBoundary(text, cursor + p.lower.length)) continue
+        if (p.kind === 'term' && p.entry && seenTerms.has(p.entry.id)) continue
+        if (p.kind === 'keyword' && seenKeywords.has(p.lower)) continue
+        matched = p
+        break
+      }
     }
 
     if (!matched) {
@@ -485,46 +506,55 @@ function scanTextTokens(
       continue
     }
 
-    if (cursor > plainStart) onPlain(text.slice(plainStart, cursor))
+    if (cursor > plainStart) segments.push({ kind: 'plain', text: text.slice(plainStart, cursor) })
 
     const slice = text.slice(cursor, cursor + matched.lower.length)
-    if (matched.kind === 'term' && matched.entry) seenTerms.add(matched.entry.id)
-    else seenKeywords.add(matched.lower)
+    if (matched.kind === 'term' && matched.entry) {
+      seenTerms.add(matched.entry.id)
+      segments.push({ kind: 'term', text: slice, entry: matched.entry })
+    } else {
+      seenKeywords.add(matched.lower)
+      segments.push({ kind: 'keyword', text: slice })
+    }
 
-    onMatch(slice, matched)
     cursor += matched.lower.length
     plainStart = cursor
   }
 
-  if (plainStart < text.length) onPlain(text.slice(plainStart))
+  if (plainStart < text.length) segments.push({ kind: 'plain', text: text.slice(plainStart) })
+  return segments
+}
+
+function getAnnotatedSegments(text: string): readonly AnnotatedSegment[] {
+  if (!text) return []
+  let cached = SEGMENT_CACHE.get(text)
+  if (!cached) {
+    cached = scanTextTokens(text)
+    SEGMENT_CACHE.set(text, cached)
+  }
+  return cached
 }
 
 export function extractGlossaryEntries(text: string): GlossaryEntry[] {
   const found: GlossaryEntry[] = []
-  scanTextTokens(
-    text,
-    () => {},
-    (_slice, pattern) => {
-      if (pattern.kind === 'term' && pattern.entry) found.push(pattern.entry)
-    },
-  )
+  for (const seg of getAnnotatedSegments(text)) {
+    if (seg.kind === 'term') found.push(seg.entry)
+  }
   return found
 }
 
 export function annotateText(text: string): DocumentFragment {
   const frag = document.createDocumentFragment()
-  scanTextTokens(
-    text,
-    slice => frag.append(document.createTextNode(slice)),
-    (slice, matched) => {
-      if (matched.kind === 'term' && matched.entry) {
-        const btn = elClass('button', 'term-trigger', slice) as HTMLButtonElement
-        wireTermTrigger(btn, matched.entry)
-        frag.append(btn)
-      } else {
-        frag.append(elClass('mark', 'kw-emphasis', slice))
-      }
-    },
-  )
+  for (const seg of getAnnotatedSegments(text)) {
+    if (seg.kind === 'plain') {
+      frag.append(document.createTextNode(seg.text))
+    } else if (seg.kind === 'term') {
+      const btn = elClass('button', 'term-trigger', seg.text) as HTMLButtonElement
+      wireTermTrigger(btn, seg.entry)
+      frag.append(btn)
+    } else {
+      frag.append(elClass('mark', 'kw-emphasis', seg.text))
+    }
+  }
   return frag
 }

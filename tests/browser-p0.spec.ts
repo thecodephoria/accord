@@ -843,7 +843,8 @@ test('WEB05 4 unified info pages preserve URL & RAM survey, contact mailto compo
   expect(clipText).toContain('Kiem tra loi hien thi muc XB01')
 
   await page.locator('button.ac-mini-copy').click()
-  await expect(page.locator('button.ac-mini-copy')).toHaveText('Đã chép')
+  await expect(page.locator('button.ac-mini-copy')).toHaveClass(/is-done/)
+  await expect(page.locator('button.ac-mini-copy .swap-label-done')).toHaveText('Đã chép')
   const emailClip = await page.evaluate(() => navigator.clipboard.readText())
   expect(emailClip).toBe('contact@qoreveil.com')
 

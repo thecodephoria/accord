@@ -124,33 +124,63 @@ function roundedPath(w: number, h: number, r: number): string {
   return `M ${rr} 0 H ${w - rr} Q ${w} 0 ${w} ${rr} V ${h - rr} Q ${w} ${h} ${w - rr} ${h} H ${rr} Q 0 ${h} 0 ${h - rr} V ${rr} Q 0 0 ${rr} 0 Z`
 }
 
+const decodedFonts = new Map<string, Uint8Array>()
+function decodeDataUrl(url: string): Uint8Array {
+  const cached = decodedFonts.get(url)
+  if (cached) return cached
+  const b64 = url.slice(url.indexOf(',') + 1)
+  const bin = atob(b64)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  decodedFonts.set(url, bytes)
+  return bytes
+}
+
+const timeFormatter = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+const dateFormatter = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+})
+
+type FaceKey = 'regular' | 'semi' | 'bold' | 'serif'
+const moduleWidthCache: Record<FaceKey, Map<string, number>> = {
+  regular: new Map(),
+  semi: new Map(),
+  bold: new Map(),
+  serif: new Map(),
+}
+
 export async function makePdf(report: Report): Promise<Uint8Array> {
   if (!await ready || report.release !== policy.release) throw new Error('Không khớp phiên bản báo cáo')
   const doc = await PDFDocument.create({ updateMetadata: false })
   doc.registerFontkit(fontkit)
   const [font, semi, bold, serif] = await Promise.all([
-    doc.embedFont(sansRegular),
-    doc.embedFont(sansSemiBold),
-    doc.embedFont(sansBold),
-    doc.embedFont(serifMedium),
+    doc.embedFont(decodeDataUrl(sansRegular)),
+    doc.embedFont(decodeDataUrl(sansSemiBold)),
+    doc.embedFont(decodeDataUrl(sansBold)),
+    doc.embedFont(decodeDataUrl(serifMedium)),
+  ])
+  const faceKey = new Map<PDFFont, FaceKey>([
+    [font, 'regular'],
+    [semi, 'semi'],
+    [bold, 'bold'],
+    [serif, 'serif'],
   ])
   const d = buildReportDoc(report)
   const { findings, counts } = report
   const labels = d.labels
 
   const generated = new Date(report.generatedAt)
-  const timeLabel = new Intl.DateTimeFormat('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(generated)
-  const dateLabel = new Intl.DateTimeFormat('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(generated)
+  const timeLabel = timeFormatter.format(generated)
+  const dateLabel = dateFormatter.format(generated)
   const dottedDate = dateLabel.replaceAll('/', '.')
 
   const priorityNumById = new Map(d.priorities.map(p => [p.finding.id, p.num]))
@@ -182,21 +212,17 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
   }
 
   // ---- typography / drawing primitives ------------------------------------
-  // Fontkit layout is expensive; cache measured widths across repeated words/tokens.
-  const widthCache = new WeakMap<PDFFont, Map<string, number>>()
+  // Fontkit layout is expensive; cache unit widths at 1000pt across calls by face key.
   function measure(face: PDFFont, text: string, size: number): number {
-    let cache = widthCache.get(face)
-    if (!cache) {
-      cache = new Map()
-      widthCache.set(face, cache)
+    const fk = faceKey.get(face)
+    if (!fk) return face.widthOfTextAtSize(text, size)
+    const cache = moduleWidthCache[fk]
+    let unitWidth = cache.get(text)
+    if (unitWidth === undefined) {
+      unitWidth = face.widthOfTextAtSize(text, 1000)
+      cache.set(text, unitWidth)
     }
-    const key = `${size}|${text}`
-    let width = cache.get(key)
-    if (width === undefined) {
-      width = face.widthOfTextAtSize(text, size)
-      cache.set(key, width)
-    }
-    return width
+    return unitWidth * (size / 1000)
   }
 
   // Editorial wrap: glues citations/codes/middle-dots, wraps URLs cleanly, prevents 1-word widows.

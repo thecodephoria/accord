@@ -193,10 +193,12 @@ export function source(id: string, pin = '') {
   return el('li', sourceLink(id, pin))
 }
 
+const reducedMotionMql = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  ? window.matchMedia('(prefers-reduced-motion: reduce)')
+  : null
+
 export function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return Boolean(reducedMotionMql?.matches)
 }
 
 export function scrollBehavior(): ScrollBehavior {
@@ -259,17 +261,22 @@ export function observeReveal(root: ParentNode): void {
     }
   }, { rootMargin: '0px 0px 32px 0px', threshold: 0.04 })
 
+  const toReveal: HTMLElement[] = []
+  const toPending: HTMLElement[] = []
   for (const node of nodes) {
     if (node.classList.contains('is-revealed')) continue
     const rect = typeof node.getBoundingClientRect === 'function' ? node.getBoundingClientRect() : null
     // Only stage elements genuinely below the initial fold so above-the-fold content never flickers or jumps.
-    if (!rect || rect.height === 0 || rect.top <= vh * 0.96) {
-      node.classList.remove('is-reveal-pending')
-      node.classList.add('is-revealed')
-    } else {
-      node.classList.add('is-reveal-pending')
-      revealObserver.observe(node)
-    }
+    if (!rect || rect.height === 0 || rect.top <= vh * 0.96) toReveal.push(node)
+    else toPending.push(node)
+  }
+  for (const node of toReveal) {
+    node.classList.remove('is-reveal-pending')
+    node.classList.add('is-revealed')
+  }
+  for (const node of toPending) {
+    node.classList.add('is-reveal-pending')
+    revealObserver.observe(node)
   }
 }
 
