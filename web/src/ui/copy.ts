@@ -389,9 +389,9 @@ export const UI_COPY = {
     homeLink: 'Về trang tự rà soát',
     colReleaseHeading: 'Bản phát hành',
     releasePrefix: 'Phiên bản',
-    asOfPrefix: 'Mốc luật',
+    asOfPrefix: 'Luật',
     authorPrefix: 'Khởi xướng',
-    disclaimer: 'Công cụ phục vụ tự rà soát nội bộ, không thay thế tư vấn pháp lý chính thức.',
+    disclaimer: 'Tự rà soát nội bộ · Không thay thế tư vấn pháp lý.',
   },
 
   common: {

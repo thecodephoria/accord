@@ -263,9 +263,8 @@ test('about-contact modules, app routing, and header/footer satisfy CSP, pure-DO
   const html = read('web/index.html')
   expect(html).toContain('Qoreveil')
   expect(html).toContain('Luật Tân Sơn')
-  expect(html).toContain(CONTACT_CONFIG.partners.tanSonUrl)
-  expect(html).toContain(CONTACT_CONFIG.author.linkedinUrl)
-  expect(html).toContain('rel="noopener noreferrer"')
+  expect(html).not.toContain(CONTACT_CONFIG.partners.tanSonUrl)
+  expect(html).not.toContain(CONTACT_CONFIG.author.linkedinUrl)
   expect(html).not.toContain('Bản thử nội bộ')
   const navMatch = html.match(/<nav class="site-nav"[\s\S]*?<\/nav>/)
   for (const page of ['scope', 'privacy', 'about', 'contact']) {
