@@ -591,7 +591,7 @@ function begin() {
   const asOfVn = policy.asOf.split('-').reverse().join('/')
   const versionEl = document.querySelector('#version')
   if (versionEl) {
-    versionEl.textContent = `${UI_COPY.footer.releasePrefix} ${policy.release} · ${UI_COPY.footer.asOfPrefix} ${asOfVn}`
+    versionEl.textContent = `${policy.release} · ${UI_COPY.footer.asOfPrefix} ${asOfVn}`
   }
   const homeView = home(survey, openInfoPage)
   tagReveal(homeView)
