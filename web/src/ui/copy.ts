@@ -37,7 +37,6 @@ export const UI_COPY = {
   },
 
   home: {
-    eyebrow: 'Tự rà soát pháp lý dữ liệu',
     headline: 'Tự kiểm tra nghĩa vụ pháp lý về dữ liệu trong 10 phút.',
     subtitle: 'Rà soát dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng theo luật Việt Nam.',
     facts: [
@@ -50,6 +49,7 @@ export const UI_COPY = {
     flowGroupAria: 'Chọn một hoạt động dữ liệu để bắt đầu',
     startCta: 'Bắt đầu rà soát',
     selectedPrefix: 'Đang chọn:',
+    backToFlowsCta: 'Chọn hoạt động ở trên ↑',
     journeyAria: 'Ba bước thực hiện',
     journey: [
       {
@@ -104,7 +104,7 @@ export const UI_COPY = {
     fillNewQuestionsBtn: (count: number) => `Điền tiếp ${count} câu mới mở`,
     resultsUpdatedNotice: 'Đã cập nhật kết quả theo câu trả lời mới.',
     newQuestionsRequiredNotice: (count: number) => `Còn ${count} câu mới mở cần trả lời trước khi cập nhật kết quả.`,
-    shortcutHint: 'Phím tắt: 1–5 chọn · Alt+←/→ đổi bước',
+    shortcutHint: 'Phím tắt: ↑/↓ chọn · Alt+←/→ đổi bước',
     randomResultBtn: '[DEV] Điền mẫu ngẫu nhiên',
     restartBtn: 'Đánh giá hoạt động khác',
     resetConfirmText: 'Xóa câu trả lời hiện tại để rà soát hoạt động khác?',
@@ -155,6 +155,7 @@ export const UI_COPY = {
     unknownAffectedPrefix: 'Ảnh hưởng tới:',
     unknownFixBtn: 'Sửa câu này',
     emptyNaNote: 'Chưa phát sinh nghĩa vụ nào cho lượt này. Hãy kiểm tra lại câu trả lời hoặc thử hoạt động khác.',
+    calmOkNote: 'Không phát sinh mục Cần làm hoặc Cần xem xét riêng theo tự khai. Hãy tải báo cáo để lưu hồ sơ nội bộ và rà soát lại khi có thay đổi về dữ liệu hoặc quy trình.',
     scopeDetailsSummary: 'Hồ sơ đã xét & phạm vi chưa đánh giá',
     scopeProfileHeading: 'Thông tin hoạt động đã xét',
     scopeExcludedHeading: 'Nội dung chưa đánh giá trong công cụ này',
@@ -241,7 +242,6 @@ export const UI_COPY = {
   },
 
   scopePage: {
-    eyebrow: 'Căn cứ đối chiếu',
     title: 'Phạm vi & Pháp lý',
     lead: '14 văn bản luật đang áp dụng, 1 văn bản sắp có hiệu lực và cách đọc 6 trạng thái kết quả.',
     lawsHeading: 'Văn bản pháp luật đang đối chiếu',
@@ -286,7 +286,6 @@ export const UI_COPY = {
   },
 
   privacyPage: {
-    eyebrow: 'Cam kết kỹ thuật',
     title: 'Quyền riêng tư',
     lead: 'Câu trả lời và tệp PDF chỉ xử lý trên thiết bị của bạn, không gửi về máy chủ.',
     pillars: [
@@ -322,7 +321,6 @@ export const UI_COPY = {
   },
 
   aboutPage: {
-    eyebrow: 'Về công cụ',
     title: 'Giới thiệu & Minh bạch',
     lead: 'Công cụ cộng đồng miễn phí do Qoreveil và Công ty TNHH Luật Tân Sơn phát triển, giúp hộ kinh doanh và doanh nghiệp hiểu rõ nghĩa vụ dữ liệu.',
     partnerHeading: 'Đơn vị hợp tác & Tác giả',
@@ -352,7 +350,6 @@ export const UI_COPY = {
   },
 
   contactPage: {
-    eyebrow: 'Tiếp nhận góp ý',
     title: 'Liên hệ & Góp ý',
     lead: 'Gửi góp ý câu chữ, nội dung pháp lý hoặc báo lỗi qua ứng dụng email trên máy bạn.',
     topicHeading: 'Bạn muốn trao đổi về việc gì?',
@@ -385,12 +382,8 @@ export const UI_COPY = {
   },
 
   footer: {
-    colNavHeading: 'Thông tin',
     homeLink: 'Về trang tự rà soát',
-    colReleaseHeading: 'Bản phát hành',
-    releasePrefix: 'Phiên bản',
     asOfPrefix: 'Luật',
-    authorPrefix: 'Khởi xướng',
     disclaimer: 'Tự rà soát nội bộ · Không thay thế tư vấn pháp lý.',
   },
 

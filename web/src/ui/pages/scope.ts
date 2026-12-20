@@ -379,7 +379,7 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
   )
 
   // =========================================================================
-  // 2. 6 Vivid Status Guide Cards (Crisp 3px Colored Top Carbon Rule)
+  // 2. 6 Vivid Status Guide Cards (1px Semantic Colored Border)
   // =========================================================================
   const statusCards = elClass(
     'div',

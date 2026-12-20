@@ -209,6 +209,7 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
   const techBody = elClass(
     'div',
     'tech-drawer-body',
+    elClass('h2', 'sr-only', 'Chi tiết kiểm chứng kỹ thuật'),
     elClass(
       'dl',
       'info-dl',
@@ -289,8 +290,15 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
     el('span', UI_COPY.contactPage.guardrail),
   )
 
-  const announceCopyStatus = (msg: string) => {
-    copyStatus.textContent = msg
+  type ContactStatusTone = 'pending' | 'success' | 'warning' | 'error'
+
+  const announceCopyStatus = (msg: string, tone: ContactStatusTone = 'success') => {
+    const iconName = tone === 'success' ? 'check' : tone === 'error' ? 'alert' : 'info'
+    copyStatus.replaceChildren(svgIcon(iconName, 'icon icon-xs ac-status-icon'), el('span', msg))
+    copyStatus.classList.toggle('is-pending', tone === 'pending')
+    copyStatus.classList.toggle('is-success', tone === 'success')
+    copyStatus.classList.toggle('is-warning', tone === 'warning')
+    copyStatus.classList.toggle('is-error', tone === 'error')
     copyStatus.classList.toggle('is-entering', false)
     raf(() => copyStatus.classList.toggle('is-entering', true))
   }
@@ -298,7 +306,7 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
   const mailtoLink = el('a', svgIcon('mail', 'icon'), el('span', UI_COPY.contactPage.emailBtn))
   mailtoLink.className = 'btn btn-primary primary ac-mailto-btn'
   mailtoLink.onclick = () => {
-    announceCopyStatus(UI_COPY.contactPage.mailtoTriggeredStatus)
+    announceCopyStatus(UI_COPY.contactPage.mailtoTriggeredStatus, 'pending')
   }
   mailtoLink.href = buildMailtoHref(topicLabelFor(selectedTopic), '', release, edition)
 
@@ -370,9 +378,7 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
       copyBtn.classList.toggle('is-copied', true)
       copyLabelIdle.setAttribute('aria-hidden', 'true')
       copyLabelDone.removeAttribute?.('aria-hidden')
-      copyStatus.textContent = UI_COPY.contactPage.copiedStatus(CONTACT_CONFIG.email)
-      copyStatus.classList.toggle('is-entering', false)
-      raf(() => copyStatus.classList.toggle('is-entering', true))
+      announceCopyStatus(UI_COPY.contactPage.copiedStatus(CONTACT_CONFIG.email), 'success')
       if (typeof window !== 'undefined') {
         copyResetTimer = window.setTimeout(() => {
           copyBtn.classList.toggle('is-copied', false)
@@ -381,7 +387,7 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
         }, 3000)
       }
     } else {
-      copyStatus.textContent = UI_COPY.contactPage.copyFailStatus(CONTACT_CONFIG.email)
+      announceCopyStatus(UI_COPY.contactPage.copyFailStatus(CONTACT_CONFIG.email), 'error')
     }
   }
 
@@ -413,9 +419,7 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
       directCopyBtn.classList.toggle('is-done', true)
       directLabelIdle.setAttribute('aria-hidden', 'true')
       directLabelDone.removeAttribute?.('aria-hidden')
-      copyStatus.textContent = `Đã sao chép địa chỉ email ${CONTACT_CONFIG.email}.`
-      copyStatus.classList.toggle('is-entering', false)
-      raf(() => copyStatus.classList.toggle('is-entering', true))
+      announceCopyStatus(`Đã sao chép địa chỉ email ${CONTACT_CONFIG.email}.`, 'success')
       if (typeof window !== 'undefined') {
         addrResetTimer = window.setTimeout(() => {
           directCopyBtn.classList.toggle('is-done', false)
@@ -424,7 +428,7 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
         }, 2500)
       }
     } else {
-      copyStatus.textContent = UI_COPY.contactPage.copyFailStatus(CONTACT_CONFIG.email)
+      announceCopyStatus(UI_COPY.contactPage.copyFailStatus(CONTACT_CONFIG.email), 'error')
     }
   }
 

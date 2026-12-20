@@ -46,13 +46,22 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   status.setAttribute('role', 'status')
   status.setAttribute('aria-live', 'polite')
 
-  function setStatus(message: string, success = false) {
-    status.classList.remove('is-success')
-    if (success) {
-      status.replaceChildren(svgIcon('check', 'icon icon-xs export-status-check'), el('span', message))
+  type StatusTone = 'pending' | 'success' | 'warning' | 'error'
+
+  function setStatus(message: string, tone: StatusTone = 'pending') {
+    status.classList.remove('is-pending', 'is-success', 'is-warning', 'is-error')
+    if (tone === 'success') {
+      status.replaceChildren(svgIcon('check', 'icon icon-xs export-status-icon export-status-check'), el('span', message))
       raf(() => status.classList.add('is-success'))
+    } else if (tone === 'error') {
+      status.replaceChildren(svgIcon('alert', 'icon icon-xs export-status-icon'), el('span', message))
+      status.classList.add('is-error')
+    } else if (tone === 'warning') {
+      status.replaceChildren(svgIcon('info', 'icon icon-xs export-status-icon'), el('span', message))
+      status.classList.add('is-warning')
     } else {
-      status.textContent = message
+      status.replaceChildren(el('span', message))
+      status.classList.add('is-pending')
     }
   }
 
@@ -112,7 +121,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     const token = generation
     downloadMd.disabled = true
     setBtnLoading(downloadMd, true)
-    setStatus(UI_COPY.export.creatingMd)
+    setStatus(UI_COPY.export.creatingMd, 'pending')
     try {
       const text = await makeMarkdown(report)
       if (generation !== token || !current()) return
@@ -122,11 +131,11 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.href = mdUrl
       link.download = mdFilename
       link.click()
-      setStatus(UI_COPY.export.createdMd(mdFilename), true)
+      setStatus(UI_COPY.export.createdMd(mdFilename), 'success')
       flashExported(downloadMd)
     } catch {
       if (generation !== token || !current()) return
-      setStatus(UI_COPY.export.mdError)
+      setStatus(UI_COPY.export.mdError, 'error')
     } finally {
       setBtnLoading(downloadMd, false)
       if (generation === token) downloadMd.disabled = false
@@ -138,7 +147,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     const token = generation
     downloadWord.disabled = true
     setBtnLoading(downloadWord, true)
-    setStatus(UI_COPY.export.creatingDocx)
+    setStatus(UI_COPY.export.creatingDocx, 'pending')
     try {
       const makeDocx = await docxReady
       if (generation !== token) return
@@ -151,11 +160,11 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.href = docxUrl
       link.download = docxFilename
       link.click()
-      setStatus(UI_COPY.export.createdDocx(docxFilename), true)
+      setStatus(UI_COPY.export.createdDocx(docxFilename), 'success')
       flashExported(downloadWord)
     } catch {
       if (generation !== token || !current()) return
-      setStatus(UI_COPY.export.docxError)
+      setStatus(UI_COPY.export.docxError, 'error')
     } finally {
       setBtnLoading(downloadWord, false)
       if (generation === token) downloadWord.disabled = false
@@ -170,7 +179,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     setBtnLoading(download, true)
     open.hidden = true
     open.removeAttribute('href')
-    setStatus(UI_COPY.export.creatingPdf)
+    setStatus(UI_COPY.export.creatingPdf, 'pending')
     try {
       const makePdf = await pdfReady
       if (generation !== token) return
@@ -184,18 +193,18 @@ export function exportControls(report: Report, current: () => boolean, printAll:
         cancelExport()
         open.hidden = true
         open.removeAttribute('href')
-        setStatus(UI_COPY.export.pdfExpired)
+        setStatus(UI_COPY.export.pdfExpired, 'warning')
       }, 60_000)
       const link = el('a')
       link.href = url
       link.download = filename
       link.click()
-      setStatus(UI_COPY.export.createdPdf, true)
+      setStatus(UI_COPY.export.createdPdf, 'success')
       flashExported(download)
       downloadLabel.textContent = UI_COPY.export.downloadPdf
     } catch {
       if (generation !== token || !current()) return
-      setStatus(open.hidden ? UI_COPY.export.pdfError : UI_COPY.export.pdfPopupError)
+      setStatus(open.hidden ? UI_COPY.export.pdfError : UI_COPY.export.pdfPopupError, 'error')
       downloadLabel.textContent = UI_COPY.export.retryPdf
     } finally {
       setBtnLoading(download, false)

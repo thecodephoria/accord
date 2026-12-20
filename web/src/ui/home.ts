@@ -1,7 +1,7 @@
 import { guidance } from '../gate'
 import type { FlowKind } from '../types'
 import { UI_COPY } from './copy'
-import { el, elClass, prefersReducedMotion, radio, raf, svgIcon, type IconName } from './dom'
+import { button, el, elClass, prefersReducedMotion, raf, radio, scrollBehavior, svgIcon, type IconName } from './dom'
 import { pageHero } from './pages/shared'
 
 export type InfoPageId = 'about' | 'scope' | 'privacy' | 'contact' | 'transparency'
@@ -118,6 +118,22 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
   // =========================================================================
   // BEAT 3: Clean 3-Step Horizontal Carbon Strip
   // =========================================================================
+  const journeyFoot = elClass(
+    'div',
+    'home-journey-foot',
+    button(
+      UI_COPY.home.backToFlowsCta,
+      () => {
+        flowGrid.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
+        const checkedInput =
+          flowGrid.querySelector<HTMLInputElement>('input[type="radio"]:checked') ??
+          flowGrid.querySelector<HTMLInputElement>('input[type="radio"]')
+        checkedInput?.focus({ preventScroll: true })
+      },
+      'btn-sm home-journey-cta',
+    ),
+  )
+
   const journey = elClass(
     'section',
     'home-journey',
@@ -140,6 +156,7 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
         ),
       ),
     ),
+    journeyFoot,
   )
   journey.setAttribute('aria-label', UI_COPY.home.journeyAria)
   root.append(journey)

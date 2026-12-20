@@ -309,6 +309,7 @@ export function results(
     topicValSpan,
     svgIcon('chevron-down', 'icon ed-select-chev'),
   ) as HTMLButtonElement
+  topicTrigger.id = 'results-topic-trigger'
   topicTrigger.type = 'button'
   topicTrigger.setAttribute('aria-haspopup', 'listbox')
   topicTrigger.setAttribute('aria-expanded', 'false')
@@ -316,6 +317,7 @@ export function results(
   const topicMenu = elClass('div', 'ed-select-menu')
   topicMenu.id = 'results-topic-menu'
   topicMenu.setAttribute('role', 'listbox')
+  topicMenu.setAttribute('aria-labelledby', topicTrigger.id)
   topicMenu.hidden = true
   topicTrigger.setAttribute('aria-controls', topicMenu.id)
 
@@ -372,6 +374,8 @@ export function results(
     } else if (e.key === 'End') {
       e.preventDefault()
       opts[opts.length - 1].focus()
+    } else if (e.key === 'Tab') {
+      setTopicMenuOpen(false)
     }
   })
 
@@ -562,6 +566,23 @@ export function results(
   }
 
   let toggleExpandBtn: HTMLButtonElement | null = null
+  let toggleExpandLabel: HTMLElement | null = null
+
+  function syncExpandAllState() {
+    if (!toggleExpandBtn || !toggleExpandLabel) return
+    const cards = [...cardsContainer.querySelectorAll<HTMLDetailsElement>('details.rule-card')]
+    if (!cards.length) {
+      allExpanded = false
+      toggleExpandBtn.disabled = true
+      toggleExpandBtn.classList.remove('is-expanded')
+      toggleExpandLabel.textContent = UI_COPY.results.expandAllBtn
+      return
+    }
+    toggleExpandBtn.disabled = false
+    allExpanded = cards.every(d => d.open)
+    toggleExpandBtn.classList.toggle('is-expanded', allExpanded)
+    toggleExpandLabel.textContent = allExpanded ? UI_COPY.results.collapseAllBtn : UI_COPY.results.expandAllBtn
+  }
 
   function renderFilteredList(openRuleId?: string, instant = false) {
     syncFilterIndicators()
@@ -617,11 +638,16 @@ export function results(
           ...(actions.length ? [elClass('div', 'criteria-empty-actions', ...actions)] : []),
         ),
       )
+      syncExpandAllState()
       return
     }
-    cardsContainer.replaceChildren(
-      ...shown.map(f => renderCriterionCard(f, edit, allExpanded || openRuleId === f.id)),
-    )
+    const cards = shown.map(f => {
+      const card = renderCriterionCard(f, edit, allExpanded || openRuleId === f.id)
+      card.addEventListener('toggle', syncExpandAllState)
+      return card
+    })
+    cardsContainer.replaceChildren(...cards)
+    syncExpandAllState()
   }
 
   function jumpToRule(ruleId: string) {
@@ -737,27 +763,9 @@ export function results(
     distBar.append(seg)
   }
 
-  const exportDock = exportControls(report, current, printAll)
-  const overviewPanel = elClass(
-    'section',
-    'res-section res-overview',
-    resultsHero,
-    elClass('div', 'overview-panel', countsGrid, ...(distBar.children.length ? [distBar] : [])),
-    exportDock,
-    elClass('p', 'overview-disclaimer', report.disclaimer),
-  )
-  overviewPanel.dataset.section = 'overview'
-  shell.append(overviewPanel)
-
-  // =========================================================================
-  // 2. ATTENTION SECTION (SC01, UNKNOWN, Context Callouts, Scope Details)
-  // =========================================================================
-  const attentionItems: HTMLElement[] = []
-
   const sc01 = findings.find(f => f.id === 'SC01' && (f.status === 'REVIEW' || f.status === 'GAP'))
-  if (sc01) {
-    attentionItems.push(
-      elClass(
+  const sc01Card = sc01
+    ? elClass(
         'article',
         'warning-card',
         el('h2', UI_COPY.results.urgentCardHeading),
@@ -769,9 +777,26 @@ export function results(
           button(UI_COPY.results.urgentCardBtn, () => jumpToRule('SC01'), 'btn-sm'),
           elClass('span', 'rule-ref-code', `${UI_COPY.results.ruleCodePrefix}: ${sc01.id}`),
         ),
-      ),
-    )
-  }
+      )
+    : null
+
+  const exportDock = exportControls(report, current, printAll)
+  const overviewPanel = elClass(
+    'section',
+    'res-section res-overview',
+    resultsHero,
+    ...(sc01Card ? [sc01Card] : []),
+    elClass('div', 'overview-panel', countsGrid, ...(distBar.children.length ? [distBar] : [])),
+    exportDock,
+    elClass('p', 'overview-disclaimer', report.disclaimer),
+  )
+  overviewPanel.dataset.section = 'overview'
+  shell.append(overviewPanel)
+
+  // =========================================================================
+  // 2. ATTENTION SECTION (UNKNOWN, Context Callouts, Scope Details)
+  // =========================================================================
+  const attentionItems: HTMLElement[] = []
 
   if (counts.UNKNOWN > 0) {
     const unknownGrid = elClass('div', 'unknown-grid')
@@ -847,6 +872,8 @@ export function results(
   }
   if (counts.NA === findings.length) {
     callouts.append(elClass('div', 'context-callout is-caution', el('p', UI_COPY.results.emptyNaNote)))
+  } else if (open.length === 0) {
+    callouts.append(elClass('div', 'context-callout is-ok', el('p', UI_COPY.results.calmOkNote)))
   }
   if (callouts.childElementCount) attentionItems.push(callouts)
 
@@ -863,9 +890,7 @@ export function results(
   const hasOnlyScopeBox = attentionItems.length === 1 && attentionItems[0] === scopeDetails
   const attentionHeadingNode = hasOnlyScopeBox
     ? elClass('h2', 'sr-only', UI_COPY.results.attentionHeading)
-    : (!sc01 || attentionItems.length > 1
-        ? elClass('h2', 'res-heading has-icon', svgIcon('alert', 'icon res-heading-icon is-attention-icon'), el('span', UI_COPY.results.attentionHeading))
-        : null)
+    : elClass('h2', 'res-heading has-icon', svgIcon('alert', 'icon res-heading-icon is-attention-icon'), el('span', UI_COPY.results.attentionHeading))
 
   const attentionSection = elClass(
     'section',
@@ -1003,7 +1028,7 @@ export function results(
     }
   })
 
-  const toggleExpandLabel = el('span', UI_COPY.results.expandAllBtn)
+  toggleExpandLabel = el('span', UI_COPY.results.expandAllBtn)
   const toggleExpandIcon = elClass(
     'span',
     'toggle-expand-icon',
@@ -1015,7 +1040,7 @@ export function results(
   toggleExpandBtn.onclick = () => {
     allExpanded = !allExpanded
     toggleExpandBtn?.classList.toggle('is-expanded', allExpanded)
-    toggleExpandLabel.textContent = allExpanded ? UI_COPY.results.collapseAllBtn : UI_COPY.results.expandAllBtn
+    if (toggleExpandLabel) toggleExpandLabel.textContent = allExpanded ? UI_COPY.results.collapseAllBtn : UI_COPY.results.expandAllBtn
     for (const d of cardsContainer.querySelectorAll<HTMLDetailsElement>('details.rule-card')) d.open = allExpanded
   }
 

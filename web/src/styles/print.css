@@ -9,7 +9,8 @@
   .site-header,
   .site-footer,
   #session-bar,
-  .overview-head-row .btn,
+  .page-hero-actions,
+  .home-journey-cta,
   .export-card,
   .criteria-toolbar,
   .bulk-controls,
@@ -45,15 +46,19 @@
   #urgent:empty { display: none; }
 
   .overview-panel,
-  .overview-top,
-  .overview-chip {
+  .page-hero {
     background: #fff !important;
     color: #000 !important;
     border: 1px solid #888 !important;
   }
-  .overview-top { padding: 8pt 10pt; }
-  .overview-top h1,
-  .overview-meta { color: #000 !important; }
+  .page-hero {
+    grid-template-columns: 1fr !important;
+    gap: 6pt !important;
+    padding: 8pt 10pt;
+  }
+  .page-hero h1,
+  .page-hero .page-lead,
+  .page-fact-row dd { color: #000 !important; }
 
   .counts-grid {
     display: grid !important;

@@ -28,6 +28,7 @@ const externalPages = import.meta.glob<PagesModule>('./pages/index.ts', { eager:
 const customRenderPage = Object.values(externalPages)[0]?.renderPage
 
 const main = document.querySelector<HTMLElement>('main')!
+const pageShell = document.querySelector<HTMLElement>('.page-shell')
 const notice = document.querySelector<HTMLElement>('#notice')!
 const urgent = document.querySelector<HTMLElement>('#urgent')!
 const sessionBar = document.querySelector<HTMLElement>('#session-bar')!
@@ -74,7 +75,8 @@ function setMobileMenuOpen(open: boolean, returnFocus = false, focusFirstItem = 
     mobileNavBackdrop.hidden = !open
     mobileNavBackdrop.classList.toggle('is-open', open)
   }
-  if ('inert' in main) main.inert = open
+  if (pageShell && 'inert' in pageShell) pageShell.inert = open
+  else if ('inert' in main) main.inert = open
   if ('inert' in sessionBar) sessionBar.inert = open
   if (siteFooter && 'inert' in siteFooter) siteFooter.inert = open
   mobileMenuBtn.setAttribute('aria-expanded', String(open))
@@ -294,6 +296,10 @@ function updateNavActive(pageId: InfoPageId | null) {
     const isCurrent = normalized !== null && btn.dataset.page === normalized
     if (isCurrent) btn.setAttribute('aria-current', 'page')
     else btn.removeAttribute('aria-current')
+  }
+  if (footerHomeBtn) {
+    if (activeHomeView && normalized === null) footerHomeBtn.setAttribute('aria-current', 'page')
+    else footerHomeBtn.removeAttribute('aria-current')
   }
   syncNavIndicator()
 }
@@ -588,6 +594,7 @@ function begin() {
   if (!current()) return
   active = true
   activeHomeView = true
+  updateNavActive(null)
   const asOfVn = policy.asOf.split('-').reverse().join('/')
   const versionEl = document.querySelector('#version')
   if (versionEl) {
@@ -1395,6 +1402,7 @@ function survey(flow: FlowKind) {
     const menu = elClass('div', 'cloze-menu')
     menu.id = menuId
     menu.setAttribute('role', 'listbox')
+    menu.setAttribute('aria-labelledby', sentenceId)
     menu.hidden = true
 
     const optNodes: { code: string; node: HTMLElement }[] = []
@@ -1475,6 +1483,14 @@ function survey(flow: FlowKind) {
           input.checked = true
           closeMenu(true)
           answer(id, code)
+        } else if (e.key === 'Home') {
+          e.preventDefault()
+          optNodes[0]?.node.focus()
+        } else if (e.key === 'End') {
+          e.preventDefault()
+          optNodes[optNodes.length - 1]?.node.focus()
+        } else if (e.key === 'Tab') {
+          closeMenu(false)
         } else if (e.key === 'Escape') {
           e.preventDefault()
           closeMenu(true)
@@ -1978,9 +1994,11 @@ function survey(flow: FlowKind) {
       const makeSubTab = (phase: 'cloud' | 'ai', icon: IconName, labelText: string, done: number, total: number) => {
         const isActive = step5Phase === phase
         const isDone = total > 0 && done === total
+        const phaseIds = phase === 'cloud' ? cIds : aIds
+        const hasMissing = phaseIds.some(id => invalidIds.has(id) && !state.answers[id])
         const tab = elClass(
           'button',
-          `step5-subtab${isActive ? ' is-active' : ''}${isDone ? ' is-done' : ''}`,
+          `step5-subtab${isActive ? ' is-active' : ''}${isDone ? ' is-done' : ''}${hasMissing ? ' has-missing' : ''}`,
           svgIcon(icon, 'icon icon-xs'),
           el('span', labelText),
           elClass('span', 'step5-subtab-stat', `${done}/${total}`),
@@ -2095,6 +2113,18 @@ function survey(flow: FlowKind) {
         activeQuestionId = renderedStepIds()[0] ?? ''
         enterDirection = 'next'
         form()
+      } else if (isStep5Split() && step5Phase === 'ai' && ids.some(id => id.startsWith('C') && !state.answers[id])) {
+        const cloudMissing = ids.filter(id => id.startsWith('C') && !state.answers[id])
+        for (const id of cloudMissing) invalidIds.add(id)
+        newlyAddedIds.clear()
+        step5Phase = 'cloud'
+        activeQuestionId = cloudMissing[0]
+        enterDirection = 'prev'
+        form(true)
+        raf(() => {
+          document.getElementById('validation-banner')?.classList.add('sheet-transient-error')
+        })
+        focusQuestion(cloudMissing[0], true)
       } else if (curSteps[curIdx + 1]) {
         invalidIds.clear()
         newlyAddedIds.clear()
@@ -2163,6 +2193,7 @@ function survey(flow: FlowKind) {
       const optIdx = Number(e.key) - 1
       const clozeCtrl = targetRow.querySelector<HTMLElement>('.cloze-control')
       if (clozeCtrl) {
+        if (!targetRow.classList.contains('has-open-menu')) return
         const clozeOpt = clozeCtrl.querySelectorAll<HTMLButtonElement>('.cloze-opt')[optIdx]
         if (clozeOpt) {
           e.preventDefault()
@@ -2426,7 +2457,16 @@ function goHomePreservingSession() {
 }
 
 brandHomeBtn.onclick = goHomePreservingSession
-if (footerHomeBtn) footerHomeBtn.onclick = goHomePreservingSession
+if (footerHomeBtn) {
+  footerHomeBtn.onclick = () => {
+    setMobileMenuOpen(false)
+    if (activeHomeView) {
+      window.scrollTo({ top: 0, behavior: scrollBehavior() })
+      return
+    }
+    goHomePreservingSession()
+  }
+}
 
 function wireGlobalMotion() {
   const onScroll = () => siteHeader?.classList.toggle('is-scrolled', window.scrollY > 8)
@@ -2438,7 +2478,9 @@ const boot = Promise.all([ready, pdfReady, docxReady])
 let departed = false
 function startPage() {
   departed = false
-  void boot.then(() => { if (!departed) begin() })
+  void boot
+    .then(() => { if (!departed) begin() })
+    .catch(() => { if (!departed) blocked('UNAVAILABLE') })
 }
 startPage()
 wireGlobalMotion()

@@ -400,8 +400,8 @@ test('core P0 flows T30 (SC01 inline alert on Step 1, slim bar on Step 2+) and T
   await gotoHome(page)
   expect(await completeSurvey(page, t30.answers)).toBe('REPORT')
   await assertReportMatchesCase(page, t30)
-  await expect(page.locator('[data-section="attention"] .warning-card h2')).toContainText('Cảnh báo sự cố khẩn cần xử lý ngay')
-  await expect(page.locator('[data-section="attention"] .warning-card .rule-ref-code')).toContainText('SC01')
+  await expect(page.locator('[data-section="overview"] .warning-card h2')).toContainText('Cảnh báo sự cố khẩn cần xử lý ngay')
+  await expect(page.locator('[data-section="overview"] .warning-card .rule-ref-code')).toContainText('SC01')
 
   // T34 (43 UNKNOWN, firstThree SC01, AI01, AI02)
   await gotoHome(page)

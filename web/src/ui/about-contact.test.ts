@@ -39,8 +39,10 @@ interface FakeNode {
   oninput?: () => void
   focus: () => void
   append: (...items: (FakeNode | string)[]) => void
+  replaceChildren: (...items: (FakeNode | string)[]) => void
   setAttribute: (k: string, v: string) => void
   getAttribute: (k: string) => string | undefined
+  removeAttribute: (k: string) => void
 }
 
 function makeNode(tag?: string, text = ''): FakeNode {
@@ -75,11 +77,19 @@ function makeNode(tag?: string, text = ''): FakeNode {
         this.textContent += typeof item === 'string' ? item : item.textContent
       }
     },
+    replaceChildren(...items) {
+      this.children = []
+      this.textContent = ''
+      this.append(...items)
+    },
     setAttribute(k, v) {
       this.attrs[k] = v
     },
     getAttribute(k) {
       return this.attrs[k]
+    },
+    removeAttribute(k) {
+      delete this.attrs[k]
     },
   }
   node.classList = {
@@ -211,6 +221,12 @@ test('renderContactPage opens as standalone page with zero-data mailto composer 
 
   const directCopyBtn = findAll(root, n => n.tagName === 'BUTTON' && n.className.includes('ac-mini-copy'))[0]
   expect(directCopyBtn).toBeDefined()
+
+  const copyStatus = findAll(root, n => n.className.includes('ac-copy-status'))[0]
+  expect(copyStatus).toBeDefined()
+  mailtoLink?.onclick?.()
+  expect(copyStatus.classList.contains('is-pending')).toBe(true)
+  expect(copyStatus.classList.contains('is-success')).toBe(false)
 
   cleanup()
   expect(noteInput.value).toBe('')

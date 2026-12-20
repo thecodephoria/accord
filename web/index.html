@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Tự kiểm tra nghĩa vụ pháp lý về dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng theo luật Việt Nam trong 10 phút. Miễn phí, 100% chạy trên máy bạn.">
   <title>Tuân thủ số · Qoreveil × Luật Tân Sơn</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/src/styles/app.css">
@@ -70,7 +71,7 @@
       <div id="urgent" class="urgent-reminder" role="alert" hidden></div>
       <div id="notice" class="live-notice" aria-live="polite"></div>
       <main id="main-content" tabindex="-1">
-        <p class="boot-status">Đang chuẩn bị bảng đánh giá…</p>
+        <p class="boot-status" role="status" aria-live="polite"><span class="boot-spinner" aria-hidden="true"></span><span>Đang chuẩn bị bảng đánh giá…</span></p>
       </main>
     </div>
   </div>
@@ -79,22 +80,10 @@
     <div class="wrap">
       <div class="footer-top">
         <div class="footer-col-brand">
-          <div class="brand-cluster footer-brand-cluster">
-            <span class="brand-lockup">
-              <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path class="brand-mark-accent" fill="#0A58E5" d="M12 2.42L20.25 7.18L16.5 9.35L12 6.75L7.5 9.35L3.75 7.18Z"/>
-                <path class="brand-mark-ink brand-mark-left" fill="#0F172A" d="M3.75 9.49L11 13.68V21.58L7.68 19.67V15.59L3.75 13.32Z"/>
-                <path class="brand-mark-ink brand-mark-right" fill="#0F172A" d="M20.25 9.49L13 13.68V21.58L16.32 19.67V15.59L20.25 13.32Z"/>
-              </svg>
-              <span class="brand-name">Tuân thủ số</span>
-            </span>
-            <span class="brand-sep" aria-hidden="true"></span>
-            <span class="cobrand cobrand-footer" aria-label="Qoreveil hợp tác cùng Công ty TNHH Luật Tân Sơn">
-              <span class="cobrand-left" data-partner="left">Qoreveil</span>
-              <span class="cobrand-x" aria-hidden="true">×</span>
-              <span class="cobrand-right" data-partner="right">Luật Tân Sơn</span>
-            </span>
-          </div>
+          <p class="footer-credit" aria-label="Qoreveil hợp tác cùng Công ty TNHH Luật Tân Sơn">
+            <span class="footer-credit-brand">Qoreveil <span class="cobrand-x" aria-hidden="true">×</span> Công ty TNHH Luật Tân Sơn</span>
+            <span class="footer-credit-tax">(MST 0109413968)</span>
+          </p>
         </div>
 
         <p id="version" class="footer-version">vn-2026.12.18 · Luật 18/12/2026</p>
