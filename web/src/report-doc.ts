@@ -124,7 +124,7 @@ export function buildReportDoc(report: Report): ReportDoc {
   const labels = policy.statusLabels
   const byTopic = new Map(policy.rules.map(r => [r.id, r.topic]))
 
-  const flowLabel = guidance.flows.find(flow => flow.id === report.flowKind)?.label ?? 'Hoạt động đang xét'
+  const flowLabel = 'Toàn bộ hoạt động số của đơn vị'
   const created = new Date(report.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
   const editionLabel = edition === 'core' ? 'Cấu hình lõi (core)' : 'Cấu hình đầy đủ (full)'
   const entityLabel = guidance.entityLabels[entityKind]
@@ -261,10 +261,16 @@ export function buildReportDoc(report: Report): ReportDoc {
 
   const preBetaNote = stage === 'LIVE' ? '' : guidance.preBetaSanctionNote
   const coreDisclosure = edition === 'core' ? profiles.core.disclosure : ''
-  const excludedItems = coreDisclosure
-    ? [...guidance.excludedFromPhase1, coreDisclosure]
-    : [...guidance.excludedFromPhase1]
-  const excludedText = 'Chưa xét · ' + guidance.excludedFromPhase1.join(' ') + (coreDisclosure ? ' ' + coreDisclosure : '')
+  const boundaryNotes = [
+    'Nếu đơn vị vừa tự quyết định mục đích dữ liệu (bên kiểm soát) vừa nhận xử lý dữ liệu thuê cho đối tác doanh nghiệp khác (bên xử lý B2B / PROC), hãy đối chiếu riêng các điều khoản hợp đồng xử lý thuê theo vai trò từng luồng.',
+    'Nếu đơn vị vận hành nhiều hệ thống AI với mức độ rủi ro khác nhau, hãy trả lời theo hệ thống có mức rủi ro cao nhất và rà soát tách biệt từng hệ thống khi lập hồ sơ phân loại.',
+  ]
+  const excludedItems = [
+    ...guidance.excludedFromPhase1,
+    ...boundaryNotes,
+    ...(coreDisclosure ? [coreDisclosure] : []),
+  ]
+  const excludedText = 'Chưa xét · ' + excludedItems.join(' ')
 
   return {
     report,

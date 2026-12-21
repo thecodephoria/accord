@@ -1,8 +1,7 @@
-import { guidance } from '../gate'
 import type { SampleCaseId } from '../sample-cases'
 import type { FlowKind } from '../types'
 import { UI_COPY } from './copy'
-import { button, el, elClass, prefersReducedMotion, raf, radio, svgIcon, type IconName } from './dom'
+import { button, el, elClass, svgIcon } from './dom'
 import { pageHero } from './pages/shared'
 
 export type InfoPageId = 'about' | 'scope' | 'privacy' | 'contact' | 'transparency'
@@ -11,23 +10,44 @@ export interface HomeOptions {
   onOpenSample?: (id: SampleCaseId) => void
 }
 
+const DEFAULT_FLOW: FlowKind = 'CONTENT'
+
 export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPageId) => void, opts?: HomeOptions): HTMLElement {
   const supportsVt = typeof (document as Document & { startViewTransition?: unknown }).startViewTransition === 'function'
   const root = elClass('div', supportsVt ? 'home-view' : 'home-view is-view-enter')
-  const flows = guidance.flows.length
-    ? guidance.flows
-    : [{ id: 'OTHER', label: 'Công việc khác có dùng dữ liệu', examples: ['Rà soát một công việc xử lý dữ liệu cụ thể.'] }]
-
-  let selectedFlow: FlowKind = (flows[0]?.id as FlowKind) ?? 'CONTENT'
 
   // =========================================================================
-  // BEAT 1: Unified 7/5 Carbon Editorial Hero (0 walls of text)
+  // BEAT 1: Unified 7/5 Carbon Editorial Hero with direct primary CTAs
   // =========================================================================
+  const startBtn = elClass(
+    'button',
+    'btn btn-primary primary home-start-cta',
+    el('span', UI_COPY.home.startCta),
+    svgIcon('arrow-right', 'icon'),
+  ) as HTMLButtonElement
+  startBtn.id = 'start'
+  startBtn.type = 'button'
+  startBtn.onclick = () => start(DEFAULT_FLOW)
+
+  const heroActions: HTMLElement[] = [startBtn]
+  if (opts?.onOpenSample) {
+    const onOpenSample = opts.onOpenSample
+    const sampleBtn = button(
+      UI_COPY.home.samplePreviewCta,
+      () => onOpenSample('T103'),
+      'link home-sample-cta',
+    )
+    sampleBtn.id = 'open-sample-btn'
+    sampleBtn.dataset.sample = 'T103'
+    heroActions.push(sampleBtn)
+  }
+
   const hero = pageHero({
     eyebrow: '',
     title: UI_COPY.home.headline,
     lead: UI_COPY.home.subtitle,
     display: true,
+    actions: heroActions,
     facts: UI_COPY.home.facts.map(item => ({
       label: item.label,
       icon: item.icon,
@@ -37,107 +57,8 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
   root.append(hero)
 
   // =========================================================================
-  // BEAT 2: 2x2 Everyday Activity Selector + Primary CTA above the fold
+  // BEAT 2: Compact 3-Step Horizontal Carbon Strip
   // =========================================================================
-  const flowGrid = elClass('div', 'flow-grid')
-  flowGrid.id = 'flows'
-
-  const flowCards: { id: FlowKind; card: HTMLElement }[] = []
-  const selectedName = elClass('strong', 'selected-flow-name')
-  const selectedNote = elClass('p', 'selected-flow', el('span', UI_COPY.home.selectedPrefix), ' ', selectedName)
-  selectedNote.setAttribute('aria-live', 'polite')
-
-  function syncFlowSelection(animateReadout = false) {
-    for (const item of flowCards) {
-      item.card.classList.toggle('is-selected', item.id === selectedFlow)
-    }
-    selectedName.textContent = flows.find(f => f.id === selectedFlow)?.label ?? ''
-    if (animateReadout && !prefersReducedMotion()) {
-      selectedName.classList.toggle('is-swapping', false)
-      raf(() => selectedName.classList.toggle('is-swapping', true))
-    }
-  }
-
-  for (const item of flows) {
-    const id = item.id as FlowKind
-    const checked = id === selectedFlow
-    const input = radio('flow', id, checked, () => {
-      selectedFlow = id
-      syncFlowSelection(true)
-    })
-
-    const radioDot = elClass('span', 'radio-dot')
-    radioDot.setAttribute('aria-hidden', 'true')
-
-    const card = elClass(
-      'label',
-      checked ? 'flow-card is-selected' : 'flow-card',
-      input,
-      elClass(
-        'span',
-        'flow-card-head',
-        elClass('span', 'flow-card-icon', svgIcon(id as IconName, 'icon')),
-        radioDot,
-      ),
-      elClass('span', 'flow-card-title', item.label),
-      elClass('span', 'flow-card-desc', (item as { summary?: string }).summary ?? item.examples[0] ?? ''),
-    )
-    flowCards.push({ id, card })
-    flowGrid.append(card)
-  }
-  syncFlowSelection()
-
-  const flowFieldset = elClass(
-    'fieldset',
-    'flow-fieldset',
-    elClass('legend', 'sr-only', UI_COPY.home.flowGroupAria),
-    flowGrid,
-  )
-
-  const startBtn = elClass(
-    'button',
-    'btn btn-primary primary home-start-cta',
-    el('span', UI_COPY.home.startCta),
-    svgIcon('arrow-right', 'icon'),
-  ) as HTMLButtonElement
-  startBtn.id = 'start'
-  startBtn.type = 'button'
-  startBtn.onclick = () => start(selectedFlow)
-
-  let sampleBtn: HTMLButtonElement | null = null
-  if (opts?.onOpenSample) {
-    const onOpenSample = opts.onOpenSample
-    sampleBtn = button(
-      UI_COPY.home.samplePreviewCta,
-      () => onOpenSample('T101'),
-      'link home-sample-cta',
-    )
-    sampleBtn.id = 'open-sample-btn'
-    sampleBtn.dataset.sample = 'T101'
-  }
-
-  const selectorFoot = elClass(
-    'div',
-    'selector-foot',
-    startBtn,
-    selectedNote,
-    ...(sampleBtn ? [sampleBtn] : []),
-  )
-
-  const selector = elClass(
-    'section',
-    'home-selector',
-    elClass(
-      'div',
-      'selector-head',
-      elClass('h2', 'selector-title', UI_COPY.home.flowHeading),
-      elClass('p', 'selector-sub', UI_COPY.home.flowSub),
-    ),
-    flowFieldset,
-    selectorFoot,
-  )
-  root.append(selector)
-
   const journey = elClass(
     'section',
     'home-journey',

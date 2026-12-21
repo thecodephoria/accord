@@ -3,7 +3,7 @@ import type { Answers } from '../types'
 import { UI_COPY } from './copy'
 import { button, details, el, elClass } from './dom'
 import { factStrong, pageHero } from './pages/shared'
-import { getQuestionDisplayTitle } from './question-ui'
+import { getActiveAdaptiveSteps, getQuestionDisplayTitle, getStepQuestionIds } from './question-ui'
 
 export interface SummaryViewParams {
   flowLabel: string
@@ -24,6 +24,8 @@ export function renderSummaryView({
 }: SummaryViewParams): HTMLElement {
   const unknown = state.visible.filter(id => state.answers[id] === 'U')
   const isLongSession = state.visible.length > 25
+  const activeSteps = getActiveAdaptiveSteps(state.visible, state.answers)
+  const totalSteps = activeSteps.length
 
   const viewBtnTop = button(UI_COPY.summary.viewResultsBtn, onViewResults, 'primary')
   const body = elClass(
@@ -36,7 +38,7 @@ export function renderSummaryView({
       titleClass: 'page-h1 step-title',
       actions: [viewBtnTop],
       facts: [
-        { label: 'Đã trả lời', icon: 'list-checks', value: [factStrong(`${state.visible.length} câu hỏi`), ' khớp hoạt động đã chọn'] },
+        { label: 'Đã trả lời', icon: 'list-checks', value: [factStrong(`${state.visible.length} câu hỏi`), ` thuộc ${totalSteps} bước áp dụng`] },
         { label: 'Chọn Chưa rõ', icon: 'alert', value: [factStrong(`${unknown.length} câu`), unknown.length ? ' đang chọn Chưa rõ' : ' · đã trả lời đủ'] },
         { label: 'Tình trạng', icon: 'check', value: [factStrong(UI_COPY.summary.readyStatus), UI_COPY.summary.readyStatusDetail] },
       ],
@@ -87,14 +89,14 @@ export function renderSummaryView({
 
   body.append(elClass('div', 'summary-tools', ...summaryToolNodes))
 
-  UI_COPY.survey.steps.forEach((title, idx) => {
-    const ids = state.visible.filter(id => question(id).step === idx + 1)
+  activeSteps.forEach((stepDef, idx) => {
+    const ids = getStepQuestionIds(stepDef, state.visible, state.answers)
     if (!ids.length) return
     const stepUnknown = ids.filter(id => state.answers[id] === 'U').length
     const summaryTitleNode = elClass(
       'span',
       'summary-group-title',
-      el('span', `Bước ${idx + 1} · ${title} (${ids.length} câu)`),
+      el('span', `Bước ${idx + 1}/${totalSteps} · ${stepDef.title} (${ids.length} câu)`),
       ...(stepUnknown > 0 ? [elClass('span', 'summary-unknown-badge', `${stepUnknown} Chưa rõ`)] : []),
     )
     const section = details(summaryTitleNode)

@@ -453,8 +453,8 @@ function current() {
 
 function startSurveyFromHome(flow: FlowKind) {
   if (currentSession?.hasAnswers()) {
-    const foot = main.querySelector<HTMLElement>('.selector-foot')
-    if (foot && !foot.querySelector('.reset-confirm-bar')) {
+    const heroActions = main.querySelector<HTMLElement>('.page-hero-actions') ?? main.querySelector<HTMLElement>('.home-view')
+    if (heroActions && !main.querySelector('.reset-confirm-bar')) {
       const dismissBar = (focusStart = false) => {
         clearResetEscape()
         bar.remove()
@@ -466,8 +466,7 @@ function startSurveyFromHome(flow: FlowKind) {
       }, 'btn-sm reset-confirm-cancel')
       const overwriteBtn = button('Bắt đầu lượt mới', () => {
         clearResetEscape()
-        const checked = main.querySelector<HTMLInputElement>('input[name="flow"]:checked')?.value as FlowKind | undefined
-        survey(checked ?? flow)
+        survey(flow)
       }, 'btn-sm btn-danger reset-confirm-ok')
       const bar = elClass(
         'div',
@@ -477,7 +476,7 @@ function startSurveyFromHome(flow: FlowKind) {
       )
       bar.setAttribute('role', 'region')
       bar.setAttribute('aria-label', 'Xác nhận bắt đầu lượt khảo sát mới')
-      foot.append(bar)
+      heroActions.insertAdjacentElement('afterend', bar)
       resumeBtn.focus()
 
       clearResetEscape()
@@ -487,7 +486,6 @@ function startSurveyFromHome(flow: FlowKind) {
         dismissBar(true)
       }
       document.addEventListener('keydown', resetEscapeHandler)
-      main.querySelector('#flows')?.addEventListener('change', () => dismissBar(false), { once: true })
       return
     }
   }
@@ -647,7 +645,7 @@ function openSampleReport(sampleId: SampleCaseId) {
   renderNotice()
 
   const { sample, report } = evaluateSampleCase(sampleId, new Date())
-  const switchButtons = (['T101', 'T01'] as SampleCaseId[]).map(id => {
+  const switchButtons = (['T103', 'T101', 'T01'] as SampleCaseId[]).map(id => {
     const item = SAMPLE_CASES[id]
     const btn = button(item.badge, () => openSampleReport(id), `btn-sm sample-switch-btn${id === sampleId ? ' is-active' : ''}`)
     btn.dataset.sample = id

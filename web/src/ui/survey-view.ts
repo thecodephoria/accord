@@ -7,7 +7,17 @@ import { button, details, el, elClass, prefersReducedMotion, raf, radio, scrollB
 import { cancelExport } from './export'
 import { annotateText, closeGlossaryPopover } from './glossary'
 import type { InfoPageId } from './home'
-import { CLOZE_TEMPLATES, getOptionTone, getQuestionDisplayTitle, getQuestionShortLabel } from './question-ui'
+import {
+  ADAPTIVE_STEPS,
+  CLOZE_TEMPLATES,
+  getActiveAdaptiveSteps,
+  getAdaptiveStepForQuestion,
+  getOptionTone,
+  getQuestionDisplayTitle,
+  getQuestionShortLabel,
+  getStepQuestionIds,
+  type AdaptiveStepDef,
+} from './question-ui'
 import { results, type EditQuestionOptions } from './results'
 import { renderSummaryView } from './summary-view'
 
@@ -45,8 +55,6 @@ export interface SurveyDeps {
   setNavigationState: (opts: { activeHomeView: boolean; activeInfoPage: InfoPageId | null }) => void
   setExpiryTimers: (opts: { age: () => number; onWarning: () => void; onExpire: () => void }) => void
 }
-
-const STEPS = UI_COPY.survey.steps
 
 export function runSurveySession(
   flow: FlowKind,
@@ -93,7 +101,6 @@ export function runSurveySession(
 
   let state = normalize({})
   let step: Step = 1
-  let step5Phase: 'cloud' | 'ai' = 'cloud'
   let maxReachedStep: Step = 1
   let viewKind: 'FORM' | 'OUT' | 'SUMMARY' | 'REPORT' = 'FORM'
   let outCode: string | null = null
@@ -125,14 +132,11 @@ export function runSurveySession(
     currentStepRow: HTMLElement | null
     mobStepStat: HTMLElement | null
     mobStepRow: HTMLElement | null
-    cTab: HTMLElement | null
-    aTab: HTMLElement | null
-    phaseStat: HTMLElement | null
     rowById: Map<string, HTMLElement>
     tickById: Map<string, HTMLElement>
   } | null = null
   const context = guidance.flows.find(f => f.id === flow)
-  const flowLabel = context?.label ?? 'Hoạt động đang xét'
+  const flowLabel = UI_COPY.survey.scopeLabel
 
   function hasAnyAnswer() {
     return Object.keys(state.answers).length > 0
@@ -154,8 +158,8 @@ export function runSurveySession(
         invalidIds.clear()
         revisit.clear()
         newlyAddedIds.clear()
-        const allSteps = [...new Set(state.visible.map(id => question(id).step))]
-        maxReachedStep = allSteps[allSteps.length - 1] ?? 1
+        const allSteps = activeStepDefs()
+        maxReachedStep = (allSteps[allSteps.length - 1]?.id ?? 1) as Step
         setBeforeUnload(true)
         syncTopUrgentReminder()
         enterDirection = 'next'
@@ -213,7 +217,8 @@ export function runSurveySession(
       if (viewKind === 'OUT') return `Phạm vi áp dụng · ${flowLabel}`
       const ids = renderedStepIds()
       const answered = ids.filter(id => Boolean(state.answers[id])).length
-      return `Bước ${stepDisplayCode()}/7 (${answered}/${ids.length} câu) · ${flowLabel}`
+      const { pos, total } = stepDisplayMeta()
+      return `Bước ${pos}/${total} (${answered}/${ids.length} câu) · ${flowLabel}`
     },
     returnLabel: () => {
       if (viewKind === 'REPORT') return UI_COPY.sessionBar.resumeResultBtn
@@ -223,7 +228,7 @@ export function runSurveySession(
     resume: () => {
       if (!current()) return
       if (viewKind === 'REPORT' && latestReport) {
-        show(results(latestReport, edit, current, null, { onStartAnother: reset }))
+        show(results(latestReport, edit, current, null, { onStartAnother: reset, onOpenSummary: () => summary() }))
       } else if (viewKind === 'SUMMARY') {
         summary()
       } else if (viewKind === 'OUT' && outCode) {
@@ -273,14 +278,6 @@ export function runSurveySession(
   }
 
   function focusQuestion(id: string, smooth = false) {
-    if (step === 5 && isStep5Split()) {
-      const targetPhase: 'cloud' | 'ai' = id.startsWith('C') ? 'cloud' : 'ai'
-      if (targetPhase !== step5Phase) {
-        step5Phase = targetPhase
-        activeQuestionId = id
-        form()
-      }
-    }
     activeQuestionId = id
     syncLiveStatus()
     const group = document.getElementById(id)
@@ -302,8 +299,7 @@ export function runSurveySession(
       returnToResults = false
       returnRuleId = null
     }
-    step = question(id).step
-    if (step === 5) step5Phase = id.startsWith('C') ? 'cloud' : 'ai'
+    step = getAdaptiveStepForQuestion(id) as Step
     activeQuestionId = id
     viewKind = 'FORM'
     form()
@@ -317,46 +313,65 @@ export function runSurveySession(
       q.options[2]?.code === 'U'
   }
 
+  function activeStepDefs(): AdaptiveStepDef[] {
+    const active = getActiveAdaptiveSteps(state.visible, state.answers)
+    return active.length ? active : [ADAPTIVE_STEPS[0]]
+  }
+
+  function stepDefById(stepNum: Step): AdaptiveStepDef {
+    return ADAPTIVE_STEPS.find(s => s.id === stepNum) ?? ADAPTIVE_STEPS[0]
+  }
+
   function stepQuestionIds(stepNum: Step) {
-    return state.visible.filter(id => question(id).step === stepNum)
+    return getStepQuestionIds(stepDefById(stepNum), state.visible, state.answers)
   }
 
-  function isStep5Split() {
-    if (step !== 5) return false
-    const ids = stepQuestionIds(5)
-    return ids.some(id => id.startsWith('C')) && ids.some(id => !id.startsWith('C'))
-  }
-
-  function stepDisplayCode(): string {
-    return step === 5 && isStep5Split() ? (step5Phase === 'cloud' ? '5a' : '5b') : String(step)
+  function stepDisplayMeta(): { pos: number; total: number; def: AdaptiveStepDef } {
+    const active = activeStepDefs()
+    const idx = active.findIndex(s => s.id === step)
+    const pos = idx >= 0 ? idx + 1 : 1
+    const def = idx >= 0 ? active[idx] : active[0]
+    return { pos, total: active.length, def }
   }
 
   function renderedStepIds() {
-    const ids = stepQuestionIds(step)
-    if (!isStep5Split()) return ids
-    return step5Phase === 'cloud'
-      ? ids.filter(id => id.startsWith('C'))
-      : ids.filter(id => !id.startsWith('C'))
+    return stepQuestionIds(step)
   }
 
   function groupStepQuestions(stepNum: Step, ids: string[]) {
     const groups: { key: string; title: string; icon?: IconName; ids: string[] }[] = []
-    if (stepNum === 3) {
-      const identitySet = new Set(['P01', 'P02', 'P03', 'P04', 'P05', 'P06'])
+    if (stepNum === 1) {
+      const scopeIds = ids.filter(id => id === 'S01')
+      const contextSet = new Set(['S02', 'S03', 'S04'])
+      const gContext = ids.filter(id => contextSet.has(id))
+      const gSwitches = ids.filter(id => id !== 'S01' && !contextSet.has(id))
+      if (scopeIds.length) groups.push({ key: 'step1-scope', title: '', ids: scopeIds })
+      if (gContext.length) groups.push({ key: 'step1-context', title: 'Bối cảnh & sự cố hiện tại', icon: 'shield', ids: gContext })
+      if (gSwitches.length) groups.push({ key: 'step1-switches', title: 'Xác định chuyên đề áp dụng', icon: 'list-checks', ids: gSwitches })
+      return groups
+    }
+    if (stepNum === 2) {
+      const identitySet = new Set(['P02', 'P03', 'P04', 'P05', 'P06'])
       const g1 = ids.filter(id => identitySet.has(id))
       const g2 = ids.filter(id => !identitySet.has(id))
-      if (g1.length) groups.push({ key: 'step3-identity', title: 'Nhận diện, vai trò và bảo vệ dữ liệu cá nhân', icon: 'ACCOUNT', ids: g1 })
-      if (g2.length) groups.push({ key: 'step3-consent', title: 'Thu thập, đồng ý và chuyển giao dữ liệu', icon: 'shield', ids: g2 })
+      if (g1.length) groups.push({ key: 'step2-identity', title: 'Vai trò và bảo vệ dữ liệu cá nhân', icon: 'ACCOUNT', ids: g1 })
+      if (g2.length) groups.push({ key: 'step2-consent', title: 'Thu thập, đồng ý và chuyển giao dữ liệu', icon: 'shield', ids: g2 })
       return groups
     }
     if (stepNum === 5) {
-      const aiDataSet = new Set(['A01', 'A02', 'A03', 'A04', 'A13', 'A14'])
-      const gCloud = ids.filter(id => id.startsWith('C'))
+      const aiDataSet = new Set(['A02', 'A03', 'A04', 'A13', 'A14'])
       const gAiData = ids.filter(id => aiDataSet.has(id))
-      const gAiLaw = ids.filter(id => !id.startsWith('C') && !aiDataSet.has(id))
-      if (gCloud.length) groups.push({ key: 'step5-cloud', title: 'Dịch vụ đám mây', icon: 'cloud', ids: gCloud })
+      const gAiLaw = ids.filter(id => !aiDataSet.has(id))
       if (gAiData.length) groups.push({ key: 'step5-ai-data', title: 'Xử lý dữ liệu cá nhân bằng AI', icon: 'sparkle', ids: gAiData })
       if (gAiLaw.length) groups.push({ key: 'step5-ai-law', title: 'Phân loại và thông báo hệ thống AI', icon: 'scale', ids: gAiLaw })
+      return groups
+    }
+    if (stepNum === 6) {
+      const dataSet = new Set(['D01', 'D02', 'D03', 'D04', 'D05'])
+      const gData = ids.filter(id => dataSet.has(id))
+      const gCross = ids.filter(id => !dataSet.has(id))
+      if (gData.length) groups.push({ key: 'step6-data', title: 'Quản trị dữ liệu số', icon: 'file-text', ids: gData })
+      if (gCross.length) groups.push({ key: 'step6-cross', title: 'Chuyển dữ liệu ra nước ngoài', icon: 'globe', ids: gCross })
       return groups
     }
     if (stepNum === 7) {
@@ -375,8 +390,9 @@ export function runSurveySession(
       const q = question(id)
       const subParents = [...dependencies[q.when]]
         .filter(pid => {
+          const pStep = getAdaptiveStepForQuestion(pid)
           const pq = question(pid)
-          return pq.step === stepNum && !(pid.endsWith('01') && pq.options.length === 3)
+          return pStep === stepNum && !(pid.endsWith('01') && pq.options.length === 3)
         })
         .sort((a, b) => (posById.get(a) ?? 999) - (posById.get(b) ?? 999))
       return { id, isSubBranch: subParents.length > 0 }
@@ -449,11 +465,12 @@ export function runSurveySession(
       activeQuestionId = missing[0] ?? ids[0] ?? ''
     }
 
-    const computedRatio = Math.min(1, Math.max(0.05, ((step - 1) + (totalInStep ? answeredCount / totalInStep : 0)) / 7))
+    const { pos, total } = stepDisplayMeta()
+    const computedRatio = Math.min(1, Math.max(0.05, ((pos - 1) + (totalInStep ? answeredCount / totalInStep : 0)) / Math.max(1, total)))
     const ratio = overrideRatio ?? computedRatio
     lastProgressRatio = ratio
 
-    refs.ratioBadge.textContent = `Bước ${stepDisplayCode()} / 7`
+    refs.ratioBadge.textContent = `Bước ${pos} / ${total}`
     if (refs.stepStat) refs.stepStat.textContent = `${answeredCount}/${totalInStep}`
 
     const wasStepDone = completedSteps.has(step)
@@ -474,23 +491,6 @@ export function runSurveySession(
     if (refs.mobStepStat) refs.mobStepStat.textContent = `${answeredCount}/${totalInStep}`
     if (refs.mobStepRow) refs.mobStepRow.classList.toggle('is-done', allDone)
 
-    if (step === 5 && (refs.cTab || refs.aTab)) {
-      const cIds = ids.filter(id => id.startsWith('C'))
-      const aIds = ids.filter(id => !id.startsWith('C'))
-      const cDone = cIds.filter(id => Boolean(state.answers[id])).length
-      const aDone = aIds.filter(id => Boolean(state.answers[id])).length
-      if (refs.cTab) {
-        refs.cTab.classList.toggle('is-done', cIds.length > 0 && cDone === cIds.length)
-        const st = refs.cTab.querySelector<HTMLElement>('.step5-subtab-stat')
-        if (st) st.textContent = `${cDone}/${cIds.length}`
-      }
-      if (refs.aTab) {
-        refs.aTab.classList.toggle('is-done', aIds.length > 0 && aDone === aIds.length)
-        const st = refs.aTab.querySelector<HTMLElement>('.step5-subtab-stat')
-        if (st) st.textContent = `${aDone}/${aIds.length}`
-      }
-    }
-
     refs.deskFill.style.transform = `scaleX(${ratio.toFixed(3)})`
     refs.deskFill.classList.toggle('is-complete', allDone)
 
@@ -499,8 +499,7 @@ export function runSurveySession(
     const phaseAnswered = phaseIds.filter(id => Boolean(state.answers[id])).length
     const phaseAllDone = phaseTotal > 0 && phaseAnswered === phaseTotal
 
-    if (refs.phaseStat) refs.phaseStat.textContent = `${phaseAnswered}/${phaseTotal}`
-    refs.mobMeta.textContent = `Bước ${stepDisplayCode()}/7 · ${phaseAnswered}/${phaseTotal} câu`
+    refs.mobMeta.textContent = `Bước ${pos}/${total} · ${phaseAnswered}/${phaseTotal} câu`
     refs.mobFill.style.transform = `scaleX(${ratio.toFixed(3)})`
     refs.mobFill.classList.toggle('is-complete', phaseAllDone)
 
@@ -563,8 +562,8 @@ export function runSurveySession(
       jumpBtn.onclick = () => {
         refs.returnResultsBtn?.click()
       }
-    } else if (isStep5Split() && step5Phase === 'cloud') {
-      jumpBtn.textContent = UI_COPY.survey.jumpNextToAi
+    } else if (pos >= total) {
+      jumpBtn.textContent = UI_COPY.survey.jumpFinish
       jumpBtn.onclick = () => {
         refs.workbench.querySelector<HTMLButtonElement>('#sheet-next-btn')?.click()
       }
@@ -700,6 +699,29 @@ export function runSurveySession(
     show(card)
   }
 
+  function createInlineScopeGuideEl(code: string) {
+    const box = elClass(
+      'div',
+      'q-inline-scope-guide is-entering',
+      elClass(
+        'div',
+        'q-inline-scope-head',
+        svgIcon('info', 'icon'),
+        el('strong', code === 'N' ? UI_COPY.survey.outOfScopeTitleN : UI_COPY.survey.outOfScopeTitleU),
+      ),
+      elClass('p', 'q-inline-scope-body', annotateText(question('S01').help, { questionId: 'S01' })),
+      elClass('p', 'q-inline-scope-body', UI_COPY.survey.outOfScopeBody),
+      elClass(
+        'div',
+        'q-inline-scope-actions',
+        button(UI_COPY.survey.outOfScopeEditBtn, () => answer('S01', 'Y'), 'btn-sm primary'),
+      ),
+    )
+    box.id = 'S01-scope-guide'
+    box.setAttribute('role', 'status')
+    return box
+  }
+
   function unlockCloudAndSelect(id: string, code: string) {
     if (!current()) return
     closeActiveCloze()
@@ -717,11 +739,11 @@ export function runSurveySession(
     }
     for (const key of affected) revisit.add(key)
 
-    const addedCloud = next.visible.filter(key => question(key).step === 5 && !prevVisible.has(key) && !next.answers[key])
-    const firstCloudMissing = addedCloud[0] ?? next.visible.find(key => question(key).step === 5 && !next.answers[key]) ?? 'C01'
+    const addedCloud = next.visible.filter(key => getAdaptiveStepForQuestion(key) === 4 && !prevVisible.has(key) && !next.answers[key])
+    const firstCloudMissing = addedCloud[0] ?? next.visible.find(key => getAdaptiveStepForQuestion(key) === 4 && !next.answers[key]) ?? 'C01'
     newlyAddedIds = new Set(addedCloud)
     enterDirection = 'prev'
-    step = 5
+    step = getAdaptiveStepForQuestion(firstCloudMissing) as Step
     activeQuestionId = firstCloudMissing
     viewKind = 'FORM'
     syncTopUrgentReminder()
@@ -734,10 +756,11 @@ export function runSurveySession(
   function answer(id: string, code: string) {
     if (!current()) return
     closeActiveCloze()
-    const needsAnchor = id === 'S02' || invalidIds.has(id)
+    const needsAnchor = id === 'S02' || id === 'S01' || invalidIds.has(id)
     invalidIds.delete(id)
     latestReport = null
     const prevStepIds = renderedStepIds()
+    const prevActiveStepIds = activeStepDefs().map(s => s.id).join(',')
     const wasAllVisibleAnswered = state.visible.every(key => Boolean(state.answers[key]))
 
     const { next, dropped, cleared, affected } = change(state, id, code)
@@ -753,45 +776,48 @@ export function runSurveySession(
 
     syncTopUrgentReminder()
 
-    if (id === 'S01' && code !== 'Y') {
-      renderOutOfScope(code)
-    } else {
-      viewKind = 'FORM'
-      syncUrgentVisibility(viewKind, step)
-      activeQuestionId = id
-      const nextStepIds = renderedStepIds()
-      const isAllVisibleAnsweredNow = state.visible.every(key => Boolean(state.answers[key]))
-      const sameStepShape = prevStepIds.join(',') === nextStepIds.join(',') &&
-        wasAllVisibleAnswered === isAllVisibleAnsweredNow &&
-        cleared.length === 0
+    viewKind = 'FORM'
+    syncUrgentVisibility(viewKind, step)
+    activeQuestionId = id
+    const nextActive = activeStepDefs()
+    if (!nextActive.some(s => s.id === step)) {
+      step = (nextActive[0]?.id ?? 1) as Step
+    }
+    const nextStepIds = renderedStepIds()
+    const nextActiveStepIds = nextActive.map(s => s.id).join(',')
+    const isAllVisibleAnsweredNow = state.visible.every(key => Boolean(state.answers[key]))
+    const sameStepShape = prevStepIds.join(',') === nextStepIds.join(',') &&
+      prevActiveStepIds === nextActiveStepIds &&
+      wasAllVisibleAnswered === isAllVisibleAnsweredNow &&
+      cleared.length === 0 &&
+      id !== 'S01'
 
-      const prevRowTop = (!sameStepShape || needsAnchor)
-        ? (document.getElementById(id)?.getBoundingClientRect().top ?? null)
-        : null
+    const prevRowTop = (!sameStepShape || needsAnchor)
+      ? (document.getElementById(id)?.getBoundingClientRect().top ?? null)
+      : null
 
-      if (sameStepShape && syncQuestionSelectionInPlace(id, code)) {
-        syncLiveStatus()
-        if (needsAnchor && prevRowTop !== null) {
-          const nextRow = document.getElementById(id)
-          if (nextRow) {
-            const delta = nextRow.getBoundingClientRect().top - prevRowTop
-            if (Math.abs(delta) > 1) window.scrollBy(0, delta)
-          }
-        }
-      } else {
-        const wasFocusedInsideRow = Boolean(document.activeElement && document.getElementById(id)?.contains(document.activeElement))
-        form(true)
+    if (sameStepShape && syncQuestionSelectionInPlace(id, code)) {
+      syncLiveStatus()
+      if (needsAnchor && prevRowTop !== null) {
         const nextRow = document.getElementById(id)
-        if (nextRow && prevRowTop !== null) {
+        if (nextRow) {
           const delta = nextRow.getBoundingClientRect().top - prevRowTop
           if (Math.abs(delta) > 1) window.scrollBy(0, delta)
         }
-        if (wasFocusedInsideRow && nextRow) {
-          const focusTarget = nextRow.querySelector<HTMLElement>('.cloze-trigger')
-            ?? nextRow.querySelector<HTMLInputElement>('input:checked')
-            ?? nextRow.querySelector<HTMLInputElement>('input')
-          if (focusTarget) focusTarget.focus({ preventScroll: true })
-        }
+      }
+    } else {
+      const wasFocusedInsideRow = Boolean(document.activeElement && document.getElementById(id)?.contains(document.activeElement))
+      form(true)
+      const nextRow = document.getElementById(id)
+      if (nextRow && prevRowTop !== null) {
+        const delta = nextRow.getBoundingClientRect().top - prevRowTop
+        if (Math.abs(delta) > 1) window.scrollBy(0, delta)
+      }
+      if (wasFocusedInsideRow && nextRow) {
+        const focusTarget = nextRow.querySelector<HTMLElement>('.cloze-trigger')
+          ?? nextRow.querySelector<HTMLInputElement>('input:checked')
+          ?? nextRow.querySelector<HTMLInputElement>('input')
+        if (focusTarget) focusTarget.focus({ preventScroll: true })
       }
     }
 
@@ -1093,6 +1119,16 @@ export function runSurveySession(
       group.append(grid)
     }
 
+    if (id === 'S01') {
+      const scopeSlot = elClass('div', 'q-scope-slot')
+      if (currentCode === 'N' || currentCode === 'U') {
+        const guideEl = createInlineScopeGuideEl(currentCode)
+        describedBy.push(guideEl.id)
+        scopeSlot.append(guideEl)
+      }
+      group.append(scopeSlot)
+    }
+
     if (id === 'S02') {
       const urgentSlot = elClass('div', 'q-urgent-slot')
       if (currentCode === 'Y') {
@@ -1148,6 +1184,11 @@ export function runSurveySession(
 
   function form(keepPosition = false) {
     viewKind = 'FORM'
+    const activeSteps = activeStepDefs()
+    if (!activeSteps.some(s => s.id === step)) {
+      step = (activeSteps[0]?.id ?? 1) as Step
+    }
+    const { pos: stepPos, total: totalSteps, def: currentDef } = stepDisplayMeta()
     if (step > maxReachedStep) maxReachedStep = step
     const ids = stepQuestionIds(step)
     const totalInStep = ids.length
@@ -1160,12 +1201,11 @@ export function runSurveySession(
     }
 
     const hierarchy = computeHierarchy(step, ids)
-    const visibleSteps = [...new Set(state.visible.map(id => question(id).step))]
 
     const ruler = elClass('aside', 'progress-ruler')
     ruler.setAttribute('aria-label', UI_COPY.survey.rulerAria)
 
-    const ratioBadge = elClass('span', 'cal-ratio-badge', `Bước ${stepDisplayCode()} / 7`)
+    const ratioBadge = elClass('span', 'cal-ratio-badge', `Bước ${stepPos} / ${totalSteps}`)
     ratioBadge.id = 'cal-ratio-badge'
 
     const phaseIdsInit = renderedStepIds()
@@ -1173,7 +1213,7 @@ export function runSurveySession(
     const phaseAnsweredInit = phaseIdsInit.filter(id => Boolean(state.answers[id])).length
     const phaseAllDoneInit = phaseTotalInit > 0 && phaseAnsweredInit === phaseTotalInit
 
-    const mobMetaText = elClass('span', 'cal-mobile-meta', `Bước ${stepDisplayCode()}/7 · ${phaseAnsweredInit}/${phaseTotalInit} câu`)
+    const mobMetaText = elClass('span', 'cal-mobile-meta', `Bước ${stepPos}/${totalSteps} · ${phaseAnsweredInit}/${phaseTotalInit} câu`)
     mobMetaText.id = 'cal-mobile-meta'
     const mobStepBtn = elClass(
       'button',
@@ -1194,7 +1234,7 @@ export function runSurveySession(
       ratioBadge,
     )
 
-    const targetRatio = Math.min(1, Math.max(0.05, ((step - 1) + (totalInStep ? answeredCount / totalInStep : 0)) / 7))
+    const targetRatio = Math.min(1, Math.max(0.05, ((stepPos - 1) + (totalInStep ? answeredCount / totalInStep : 0)) / Math.max(1, totalSteps)))
     const deskTrack = elClass('div', 'ruler-bar-track')
     deskTrack.setAttribute('aria-hidden', 'true')
     const deskFill = elClass('div', allDoneInStep ? 'ruler-bar-fill is-complete' : 'ruler-bar-fill')
@@ -1230,30 +1270,28 @@ export function runSurveySession(
 
     const stepList = elClass('div', 'ruler-steps')
 
-    for (let sNum = 1; sNum <= 7; sNum++) {
-      const s = sNum as Step
-      const sIds = stepQuestionIds(s)
+    activeSteps.forEach((sDef, sIdx) => {
+      const s = sDef.id as Step
+      const displayNum = sIdx + 1
+      const sIds = getStepQuestionIds(sDef, state.visible, state.answers)
       const sAnswered = sIds.filter(id => Boolean(state.answers[id])).length
       const isCurrent = s === step
       const isReachable = sIds.length > 0 && (s <= maxReachedStep || s < step || sAnswered > 0)
-      const isSkipped = sIds.length === 0 && (s < step || s < maxReachedStep)
       const isDone = sIds.length > 0 && sAnswered === sIds.length && (isCurrent || isReachable)
       const canJumpStep = !isCurrent && isReachable
       const statText = sIds.length > 0 && (isCurrent || isReachable)
         ? `${sAnswered}/${sIds.length}`
-        : isSkipped ? 'Bỏ qua' : ''
+        : ''
 
       const rowCls = [
         'cal-step-row',
         isCurrent ? 'is-current' : '',
         isDone ? 'is-done' : '',
-        isSkipped ? 'is-skipped' : '',
         canJumpStep ? 'is-clickable' : '',
       ].filter(Boolean).join(' ')
 
       const stepNode = canJumpStep ? elClass('button', rowCls) : elClass('div', rowCls)
       stepNode.dataset.step = String(s)
-      if (isSkipped) stepNode.setAttribute('aria-label', `Bước ${s}: ${STEPS[s - 1]} — Không áp dụng`)
       if (canJumpStep) {
         ;(stepNode as HTMLButtonElement).type = 'button'
         ;(stepNode as HTMLButtonElement).onclick = () => {
@@ -1261,7 +1299,6 @@ export function runSurveySession(
           newlyAddedIds.clear()
           enterDirection = s > step ? 'next' : 'prev'
           step = s
-          if (step === 5) step5Phase = 'cloud'
           activeQuestionId = sIds[0] ?? ''
           form()
         }
@@ -1269,8 +1306,8 @@ export function runSurveySession(
       const statEl = elClass('span', 'cal-step-stat', statText)
       statEl.id = `cal-step-${s}-stat`
       stepNode.append(
-        elClass('span', 'cal-step-num', String(s).padStart(2, '0')),
-        elClass('span', 'cal-step-name', STEPS[s - 1]),
+        elClass('span', 'cal-step-num', String(displayNum).padStart(2, '0')),
+        elClass('span', 'cal-step-name', sDef.title),
         statEl,
       )
       stepList.append(stepNode)
@@ -1279,7 +1316,6 @@ export function runSurveySession(
         'cal-mobile-step-item',
         isCurrent ? 'is-current' : '',
         isDone ? 'is-done' : '',
-        isSkipped ? 'is-skipped' : '',
         canJumpStep ? 'is-clickable' : '',
       ].filter(Boolean).join(' ')
       const mobStatEl = elClass('span', 'cal-step-stat', statText)
@@ -1287,8 +1323,8 @@ export function runSurveySession(
       const mobItem = elClass(
         'button',
         mobItemCls,
-        elClass('span', 'cal-step-num', String(s).padStart(2, '0')),
-        elClass('span', 'cal-step-name', STEPS[s - 1]),
+        elClass('span', 'cal-step-num', String(displayNum).padStart(2, '0')),
+        elClass('span', 'cal-step-name', sDef.title),
         mobStatEl,
       ) as HTMLButtonElement
       mobItem.type = 'button'
@@ -1303,7 +1339,6 @@ export function runSurveySession(
           newlyAddedIds.clear()
           enterDirection = s > step ? 'next' : 'prev'
           step = s
-          if (step === 5) step5Phase = 'cloud'
           activeQuestionId = sIds[0] ?? ''
           form()
         }
@@ -1315,18 +1350,6 @@ export function runSurveySession(
         qRail.id = 'cal-q-rail'
 
         const railIds = renderedStepIds()
-        if (step === 5 && isStep5Split()) {
-          const phaseLabel = step5Phase === 'cloud' ? UI_COPY.survey.step5CloudLabel : UI_COPY.survey.step5AiLabel
-          const phaseDone = railIds.filter(id => Boolean(state.answers[id])).length
-          qRail.append(
-            elClass(
-              'div',
-              'cal-q-phase-head',
-              el('span', phaseLabel),
-              elClass('span', 'cal-q-phase-stat', `${phaseDone}/${railIds.length}`),
-            ),
-          )
-        }
         railIds.forEach((id, qIdx) => {
           const q = question(id)
           const h = hierarchy.get(id)!
@@ -1353,7 +1376,7 @@ export function runSurveySession(
         })
         stepList.append(qRail)
       }
-    }
+    })
 
     const jumpBtn = elClass('button', 'cal-jump-missing') as HTMLButtonElement
     jumpBtn.type = 'button'
@@ -1366,8 +1389,14 @@ export function runSurveySession(
     const sheetHeader = elClass(
       'header',
       'sheet-header',
-      elClass('h1', 'step-title', STEPS[step - 1]),
-      elClass('span', 'step-flow-pill', svgIcon(flow, 'icon icon-xs'), el('span', flowLabel)),
+      elClass('h1', 'step-title', currentDef.title),
+      elClass('span', 'step-flow-pill', svgIcon('shield', 'icon icon-xs'), el('span', flowLabel)),
+    )
+    const principleNote = elClass(
+      'p',
+      'sheet-principle-note',
+      svgIcon('info', 'icon icon-xs'),
+      el('span', UI_COPY.survey.wholeUnitPrinciple),
     )
 
     const valBanner = elClass('div', 'sheet-validation-banner')
@@ -1388,12 +1417,11 @@ export function runSurveySession(
       }
       if (problem.mode === 'INCOMPLETE' && problem.errors.length) {
         const firstMissing = problem.errors[0]
-        const missingStep = question(firstMissing).step
+        const missingStep = getAdaptiveStepForQuestion(firstMissing) as Step
         for (const id of problem.errors) invalidIds.add(id)
         if (missingStep !== step) {
           enterDirection = missingStep > step ? 'next' : 'prev'
           step = missingStep
-          if (step === 5) step5Phase = firstMissing.startsWith('C') ? 'cloud' : 'ai'
           activeQuestionId = firstMissing
           form()
         } else {
@@ -1404,7 +1432,6 @@ export function runSurveySession(
       }
     }
 
-    const split5 = isStep5Split()
     const visibleSheetIds = renderedStepIds()
     const sheet = elClass('div', 'survey-sheet')
     if (returnToResults) {
@@ -1423,63 +1450,13 @@ export function runSurveySession(
       )
       sheet.append(returnContext)
     }
-    sheet.append(sheetHeader)
-
-    if (split5) {
-      const cIds = ids.filter(id => id.startsWith('C'))
-      const aIds = ids.filter(id => !id.startsWith('C'))
-      const cDone = cIds.filter(id => Boolean(state.answers[id])).length
-      const aDone = aIds.filter(id => Boolean(state.answers[id])).length
-
-      const makeSubTab = (phase: 'cloud' | 'ai', icon: IconName, labelText: string, done: number, total: number) => {
-        const isActive = step5Phase === phase
-        const isDone = total > 0 && done === total
-        const phaseIds = phase === 'cloud' ? cIds : aIds
-        const hasMissing = phaseIds.some(id => invalidIds.has(id) && !state.answers[id])
-        const tab = elClass(
-          'button',
-          `step5-subtab${isActive ? ' is-active' : ''}${isDone ? ' is-done' : ''}${hasMissing ? ' has-missing' : ''}`,
-          svgIcon(icon, 'icon icon-xs'),
-          el('span', labelText),
-          elClass('span', 'step5-subtab-stat', `${done}/${total}`),
-        ) as HTMLButtonElement
-        tab.type = 'button'
-        tab.dataset.step5Phase = phase
-        tab.setAttribute('aria-pressed', String(isActive))
-        tab.onclick = () => {
-          if (step5Phase === phase) return
-          invalidIds.clear()
-          newlyAddedIds.clear()
-          enterDirection = phase === 'ai' ? 'next' : 'prev'
-          step5Phase = phase
-          activeQuestionId = (phase === 'cloud' ? cIds : aIds)[0] ?? ''
-          form()
-        }
-        return tab
-      }
-
-      const subNav = elClass(
-        'div',
-        'step5-subnav',
-        makeSubTab('cloud', 'cloud', UI_COPY.survey.step5CloudLabel, cDone, cIds.length),
-        makeSubTab('ai', 'sparkle', UI_COPY.survey.step5AiLabel, aDone, aIds.length),
-      )
-      subNav.setAttribute('role', 'group')
-      subNav.setAttribute('aria-label', 'Chọn chặng Bước 5')
-      sheet.append(subNav)
-    }
-
-    sheet.append(valBanner)
+    sheet.append(sheetHeader, principleNote, valBanner)
 
     const groups = groupStepQuestions(step, visibleSheetIds)
     const totalRendered = visibleSheetIds.length
     let posCounter = 0
     for (const grp of groups) {
-      const skipRedundantStep5Heading = split5 && (
-        (step5Phase === 'cloud' && grp.key === 'step5-cloud') ||
-        (step5Phase === 'ai' && groups.length === 1 && grp.key === 'step5-ai-data')
-      )
-      if (grp.title && !skipRedundantStep5Heading) {
+      if (grp.title) {
         sheet.append(
           grp.icon
             ? elClass('h2', 'step-group-heading has-icon', svgIcon(grp.icon, 'icon icon-xs step-group-icon'), el('span', grp.title))
@@ -1493,23 +1470,17 @@ export function runSurveySession(
       }
     }
 
-    const index = visibleSteps.indexOf(step)
+    const index = activeSteps.findIndex(s => s.id === step)
+    const hasNextStep = index >= 0 && index < activeSteps.length - 1
     const leftGroup = elClass('div', 'sheet-footer-group')
-    if (index > 0 || (split5 && step5Phase === 'ai')) {
+    if (index > 0) {
       const backBtn = button(UI_COPY.survey.backBtn, () => {
         invalidIds.clear()
         newlyAddedIds.clear()
         enterDirection = 'prev'
-        if (split5 && step5Phase === 'ai') {
-          step5Phase = 'cloud'
-          activeQuestionId = renderedStepIds()[0] ?? ''
-          form()
-          return
-        }
-        const curSteps = [...new Set(state.visible.map(id => question(id).step))]
-        const curIdx = curSteps.indexOf(step)
-        step = curSteps[Math.max(0, curIdx - 1)]
-        if (step === 5) step5Phase = 'ai'
+        const curSteps = activeStepDefs()
+        const curIdx = curSteps.findIndex(s => s.id === step)
+        step = (curSteps[Math.max(0, curIdx - 1)]?.id ?? 1) as Step
         activeQuestionId = renderedStepIds()[0] ?? ''
         form()
       })
@@ -1527,16 +1498,15 @@ export function runSurveySession(
       const returnResultsBtn = button(returnBtnLabel, handleReturnToResults, 'primary')
       returnResultsBtn.id = 'sheet-return-results-btn'
       rightGroup.append(returnResultsBtn)
-    } else if (visibleSteps[index + 1] && state.visible.every(id => state.answers[id])) {
-      rightGroup.append(button(UI_COPY.survey.reviewBtn, summary))
     }
 
-    const nextLabel = split5 && step5Phase === 'cloud' ? UI_COPY.survey.nextToAiBtn : UI_COPY.survey.nextBtn
+    const isLastStep = !hasNextStep
+    const nextLabel = isLastStep ? UI_COPY.survey.finishBtn : UI_COPY.survey.nextBtn
     const nextBtn = button(nextLabel, () => {
       const curIds = renderedStepIds()
       const curMissing = curIds.filter(id => !state.answers[id])
-      const curSteps = [...new Set(state.visible.map(id => question(id).step))]
-      const curIdx = curSteps.indexOf(step)
+      const curSteps = activeStepDefs()
+      const curIdx = curSteps.findIndex(s => s.id === step)
       if (curMissing.length) {
         for (const id of curMissing) invalidIds.add(id)
         newlyAddedIds.clear()
@@ -1546,43 +1516,33 @@ export function runSurveySession(
           document.getElementById('validation-banner')?.classList.add('sheet-transient-error')
         })
         focusQuestion(curMissing[0], true)
-      } else if (isStep5Split() && step5Phase === 'cloud') {
-        invalidIds.clear()
-        newlyAddedIds.clear()
-        step5Phase = 'ai'
-        activeQuestionId = renderedStepIds()[0] ?? ''
-        enterDirection = 'next'
-        form()
-      } else if (isStep5Split() && step5Phase === 'ai' && ids.some(id => id.startsWith('C') && !state.answers[id])) {
-        const cloudMissing = ids.filter(id => id.startsWith('C') && !state.answers[id])
-        for (const id of cloudMissing) invalidIds.add(id)
-        newlyAddedIds.clear()
-        step5Phase = 'cloud'
-        activeQuestionId = cloudMissing[0]
-        enterDirection = 'prev'
-        form(true)
-        raf(() => {
-          document.getElementById('validation-banner')?.classList.add('sheet-transient-error')
-        })
-        focusQuestion(cloudMissing[0], true)
       } else if (curSteps[curIdx + 1]) {
         invalidIds.clear()
         newlyAddedIds.clear()
-        step = curSteps[curIdx + 1]
-        if (step === 5) step5Phase = 'cloud'
+        step = curSteps[curIdx + 1].id as Step
         activeQuestionId = renderedStepIds()[0] ?? ''
         enterDirection = 'next'
         form()
       } else {
+        const problem = issues(state)
+        if (problem?.mode === 'INCOMPLETE' && problem.errors.length) {
+          const firstMissing = problem.errors[0]
+          for (const id of problem.errors) invalidIds.add(id)
+          step = getAdaptiveStepForQuestion(firstMissing) as Step
+          activeQuestionId = firstMissing
+          form()
+          focusQuestion(firstMissing, true)
+          return
+        }
         invalidIds.clear()
         newlyAddedIds.clear()
         enterDirection = 'next'
-        summary()
+        openReport()
       }
     }, returnToResults ? '' : 'primary')
     nextBtn.id = 'sheet-next-btn'
     nextBtn.setAttribute('aria-keyshortcuts', 'Alt+ArrowRight')
-    nextBtn.title = `${UI_COPY.survey.nextBtn} (Alt + →)`
+    nextBtn.title = `${nextLabel} (Alt + →)`
     rightGroup.append(nextBtn)
 
     clearFormShortcuts()
@@ -1706,9 +1666,6 @@ export function runSurveySession(
       currentStepRow: stepList.querySelector<HTMLElement>(`.cal-step-row[data-step="${step}"]`),
       mobStepStat: mobDrawer.querySelector<HTMLElement>(`[data-mobile-step-stat="${step}"]`),
       mobStepRow: mobDrawer.querySelector<HTMLElement>(`.cal-mobile-step-item[data-mobile-step="${step}"]`),
-      cTab: sheet.querySelector<HTMLElement>('[data-step5-phase="cloud"]'),
-      aTab: sheet.querySelector<HTMLElement>('[data-step5-phase="ai"]'),
-      phaseStat: railEl?.querySelector<HTMLElement>('.cal-q-phase-stat') ?? null,
       rowById,
       tickById,
     }
@@ -1758,7 +1715,10 @@ export function runSurveySession(
       returnRuleId = null
       latestReport = result.report
       viewKind = 'REPORT'
-      show(results(result.report, edit, current, targetRuleId, { onStartAnother: reset }))
+      show(results(result.report, edit, current, targetRuleId, {
+        onStartAnother: reset,
+        onOpenSummary: () => summary(),
+      }))
       if (noticeText) renderNotice(noticeText)
     } else {
       blocked(resolveBlockedReason(new Date(), currentAge))
@@ -1769,16 +1729,24 @@ export function runSurveySession(
     const problem = issues(state)
     if (problem?.mode === 'INCOMPLETE') return edit(problem.errors[0])
     viewKind = 'SUMMARY'
+    const backToReport = () => {
+      if (latestReport) {
+        viewKind = 'REPORT'
+        show(results(latestReport, edit, current, null, {
+          onStartAnother: reset,
+          onOpenSummary: () => summary(),
+        }))
+      } else {
+        openReport()
+      }
+    }
     const body = renderSummaryView({
       flowLabel,
       state,
       revisit,
-      onEdit: id => edit(id),
-      onBack: () => {
-        enterDirection = 'prev'
-        form()
-      },
-      onViewResults: () => openReport(),
+      onEdit: id => edit(id, { fromResults: true }),
+      onBack: backToReport,
+      onViewResults: backToReport,
     })
     show(body)
   }

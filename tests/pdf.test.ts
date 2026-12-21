@@ -452,7 +452,7 @@ test('makeMarkdown xuất đầy đủ cấu trúc đồng bộ PDF, ẩn chế 
   const before = structuredClone(sample)
   const liveMd = await makeMarkdown(sample as Report)
   expect(sample).toEqual(before)
-  expect(liveMd).toContain('# Tuân thủ số · Tin nhắn, hồ sơ và tài liệu trao đổi')
+  expect(liveMd).toContain('# Tuân thủ số · Toàn bộ hoạt động số của đơn vị')
   expect(liveMd).toContain('## Mục lục')
   expect(liveMd).toContain('## 1. Tổng quan kết quả')
   expect(liveMd).toContain('## 2. 3 việc nên ưu tiên làm trước')

@@ -12,7 +12,7 @@ Designed first for **non-IT household businesses and SMEs in Vietnam without ded
 
 ## Product Purpose
 
-**Tuân thủ số** is a free, Vietnamese-language, browser-only self-assessment tool for digital compliance in Vietnam (digital data, personal data protection, cloud/AI, cross-border transfer, cybersecurity, and information systems). In 5 to 10 minutes, a business owner or team evaluates one concrete data activity across up to 7 adaptive steps and receives a clear action plan with legal citations and an offline-generated A4 PDF report.
+**Tuân thủ số** is a free, Vietnamese-language, browser-only self-assessment tool for digital compliance in Vietnam (digital data, personal data protection, cloud/AI, cross-border transfer, cybersecurity, and information systems). In 5 to 10 minutes, a business owner or team evaluates **the entire unit's digital operations** in one unified adaptive triage-first survey (up to 7 steps, auto-hiding irrelevant steps with dynamic consecutive numbering `1/N … N/N`) and goes straight to a clear action plan with legal citations and an offline-generated A4 PDF report.
 
 ## Positioning
 
@@ -22,8 +22,8 @@ A calm, approachable, trustworthy public-interest compliance tool co-created by 
 
 - **Production status:** Live public release (`full` profile: 49 criteria, 14 enacted Vietnamese legal texts + 1 tracked upcoming law `Z`, `state="approved"`, `reviewed=true`, valid through `2027-07-01`, hosted on Cloudflare Pages).
 - Two operating stages: **Đang hoạt động** (`LIVE`) and **Đang chuẩn bị ra mắt** (`PRE_BETA`).
-- Four plain-language data activities: **Tin nhắn, hồ sơ và tài liệu trao đổi** (`CONTENT`), **Khách hàng, nhân sự và tài khoản** (`ACCOUNT`), **Lịch sử truy cập và thống kê sử dụng** (`LOG`), and **Công việc khác có dùng dữ liệu** (`OTHER`).
-- Consolidated information architecture: **Home** → **Survey** (with live progress ruler, clean step pacing, selective first-person inline cloze dropdowns using "Đơn vị của tôi" / "Đơn vị", no nested accordions) → **Results** (action-first 4 sections + A4 PDF), plus **4 unified secondary pages**: **Phạm vi & Pháp lý**, **Quyền riêng tư**, **Giới thiệu & Minh bạch**, and **Liên hệ**.
+- Scope: **Toàn bộ hoạt động số của đơn vị** (single unified survey with cautious whole-unit answering guidance; internal `FlowKind` retained only for compatibility with the verified policy engine).
+- Consolidated information architecture: **Minimalist Home** (Hero with primary `Bắt đầu rà soát` + `Xem báo cáo mẫu` defaulting to `T103`, plus compact 3-step strip) → **Adaptive Triage-first Survey** (live progress ruler with dynamic `1/N … N/N` numbering, selective first-person inline cloze dropdowns using "Đơn vị của tôi" / "Đơn vị", inline scope guidance for `S01 = N/U`, no `5a/5b` split) → **Results** (action-first 4 sections + A4 PDF + on-demand `Xem lại & sửa câu trả lời` summary view), plus **4 unified secondary pages**: **Phạm vi & Pháp lý**, **Quyền riêng tư**, **Giới thiệu & Minh bạch**, and **Liên hệ**.
 
 ## Capabilities and Constraints
 

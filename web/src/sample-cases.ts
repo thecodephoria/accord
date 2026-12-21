@@ -2,7 +2,7 @@ import { edition, profiles } from './gate'
 import { evaluate } from './report'
 import type { Answers, FlowKind, Report } from './types'
 
-export type SampleCaseId = 'T101' | 'T01'
+export type SampleCaseId = 'T103' | 'T101' | 'T01'
 
 export interface SampleCase {
   id: SampleCaseId
@@ -13,6 +13,58 @@ export interface SampleCase {
 }
 
 export const SAMPLE_CASES: Record<SampleCaseId, SampleCase> = {
+  T103: {
+    id: 'T103',
+    title: 'Hộ kinh doanh đang hoạt động dùng cloud và API AI nước ngoài',
+    badge: 'T103 · Hộ kinh doanh · Đang hoạt động',
+    flowKind: 'CONTENT',
+    answers: {
+      S01: 'Y',
+      S02: 'N',
+      S03: 'HOUSEHOLD',
+      S04: 'LIVE',
+      D01: 'OWNER',
+      D02: 'OTHER',
+      D03: 'Y',
+      P01: 'Y',
+      P02: 'BOTH',
+      P03: 'N',
+      P04: 'Y',
+      P06: 'Y',
+      P07: 'Y',
+      P08: 'CONSENT',
+      P09: 'Y',
+      P10: 'Y',
+      E02: 'N',
+      E03: 'N',
+      E04: 'N',
+      C01: 'Y',
+      C02: 'Y',
+      C03: 'Y',
+      C04: 'Y',
+      C05: 'Y',
+      C06: 'Y',
+      C07: 'Y',
+      C08: 'Y',
+      C09: 'DONE',
+      A01: 'Y',
+      A02: 'Y',
+      A03: 'N',
+      A13: 'FIRST',
+      A05: 'VENDOR',
+      A06: 'NEW',
+      A07: 'Y',
+      A08: 'LOW',
+      A09: 'NO',
+      X01: 'ABROAD',
+      X02: 'N',
+      X03: 'Y',
+      X05: 'N',
+      X06: 'MISSING',
+      N01: 'Y',
+      H01: 'N',
+    },
+  },
   T101: {
     id: 'T101',
     title: 'Sản phẩm AI / vibe coding sắp mở beta',

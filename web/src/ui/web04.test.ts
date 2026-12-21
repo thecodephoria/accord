@@ -890,7 +890,7 @@ test('T3 & T4: buildPriorityBrief, Zero-PII Review Handoff, Bottom Action Bar, a
     UI_COPY.results.bottomBarSub(false, true),
   )
   expect(UI_COPY.results.bottomBarSub(false, false)).toBe('Lưu hồ sơ nội bộ.')
-  expect(UI_COPY.results.bottomBarSub(true, false)).toBe('Lưu hồ sơ nội bộ hoặc rà soát hoạt động dữ liệu khác.')
+  expect(UI_COPY.results.bottomBarSub(true, false)).toBe('Lưu hồ sơ nội bộ hoặc làm khảo sát mới khi thay đổi quy trình.')
   expect(readOnlyHost.querySelector('.rule-edit-link')).toBeNull()
   expect(readOnlyHost.querySelector('.unknown-card button')).toBeNull()
 })

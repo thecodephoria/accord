@@ -174,8 +174,99 @@ export const QUESTION_SHORT_LABELS: Record<string, string> = {
   H05: 'Hồ sơ đề xuất cấp độ',
 }
 
+export interface AdaptiveStepDef {
+  id: number
+  title: string
+  questionIds: readonly string[]
+  /** Optional gate condition on answers — step hidden if predicate returns false. */
+  isEnabled?: (answers: Record<string, string | undefined>) => boolean
+}
+
+export const ADAPTIVE_STEPS: readonly AdaptiveStepDef[] = [
+  {
+    id: 1,
+    title: 'Bức tranh đơn vị',
+    questionIds: ['S01', 'S02', 'S03', 'S04', 'P01', 'C01', 'A01', 'N01', 'H01'],
+  },
+  {
+    id: 2,
+    title: 'Dữ liệu cá nhân',
+    questionIds: ['P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08', 'P09', 'P10', 'P11', 'P12', 'P13', 'P14'],
+    isEnabled: a => a.P01 === 'Y',
+  },
+  {
+    id: 3,
+    title: 'Quy mô & miễn trừ',
+    questionIds: ['E01', 'E02', 'E03', 'E04', 'E05', 'E06', 'E07'],
+  },
+  {
+    id: 4,
+    title: 'Dịch vụ đám mây',
+    questionIds: ['C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09'],
+    isEnabled: a => a.C01 === 'Y',
+  },
+  {
+    id: 5,
+    title: 'Trí tuệ nhân tạo (AI)',
+    questionIds: ['A02', 'A03', 'A04', 'A13', 'A14', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11', 'A12'],
+    isEnabled: a => a.A01 === 'Y',
+  },
+  {
+    id: 6,
+    title: 'Quản trị dữ liệu & Chuyển ra nước ngoài',
+    questionIds: ['D01', 'D02', 'D03', 'D04', 'D05', 'X01', 'X02', 'X03', 'D06', 'X04', 'X05', 'X06', 'X07'],
+  },
+  {
+    id: 7,
+    title: 'An ninh mạng & Hệ thống tại VN',
+    questionIds: ['N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'H02', 'H03', 'H04', 'H05'],
+  },
+]
+
+export function getStepQuestionIds(
+  stepDef: AdaptiveStepDef,
+  visible: readonly string[],
+  answers: Record<string, string | undefined>,
+): string[] {
+  if (stepDef.isEnabled && !stepDef.isEnabled(answers)) return []
+  const visibleSet = new Set(visible)
+  return stepDef.questionIds.filter(id => visibleSet.has(id))
+}
+
+export function getActiveAdaptiveSteps(
+  visible: readonly string[],
+  answers: Record<string, string | undefined>,
+): AdaptiveStepDef[] {
+  return ADAPTIVE_STEPS.filter(s => getStepQuestionIds(s, visible, answers).length > 0)
+}
+
+export function getAdaptiveStepForQuestion(questionId: string): number {
+  const found = ADAPTIVE_STEPS.find(s => s.questionIds.includes(questionId))
+  return found?.id ?? 1
+}
+
 export const QUESTION_DISPLAY_TITLES: Record<string, string> = {
-  H02: 'Đơn vị giữ vai trò gì đối với hệ thống thông tin đặt tại Việt Nam này?',
+  S01: 'Đơn vị của bạn (doanh nghiệp, hộ kinh doanh, nhóm làm việc hoặc cá nhân ngoài khu vực nhà nước) đang hoạt động hoặc chuẩn bị ra mắt tại Việt Nam?',
+  S02: 'Hiện tại, trên toàn đơn vị có dấu hiệu rò rỉ dữ liệu, lộ mật khẩu quản trị hoặc sự cố an ninh mạng nào không?',
+  S03: 'Chủ thể nào trực tiếp đứng tên vận hành toàn bộ hoạt động số của đơn vị tại Việt Nam?',
+  S04: 'Đơn vị hiện đang ở giai đoạn hoạt động nào?',
+  D02: 'Dữ liệu số của đơn vị đã được phân loại theo mức độ quan trọng chưa?',
+  D04: 'Đơn vị của tôi đã đánh giá rủi ro và áp dụng biện pháp bảo vệ các nhóm dữ liệu số chưa?',
+  P01: 'Trong toàn bộ hoạt động số, đơn vị có xử lý thông tin giúp nhận diện một cá nhân cụ thể không?',
+  P03: 'Trong toàn bộ hoạt động số, đơn vị có xử lý dữ liệu cá nhân nhạy cảm không?',
+  P07: 'Đơn vị có hoạt động tự quyết định việc thu thập dữ liệu cá nhân không?',
+  P13: 'Đơn vị có chuyển giao dữ liệu cá nhân nhạy cảm cho bên khác theo Điều 7 NĐ 356 không?',
+  E04: 'Cộng dồn trên toàn đơn vị từ khi hoạt động đến nay, đã xử lý dữ liệu cá nhân của ít nhất 100.000 người khác nhau chưa?',
+  C01: 'Đơn vị của tôi có dùng dịch vụ đám mây (cloud) để lưu trữ hoặc xử lý dữ liệu cá nhân không?',
+  C06: 'Các hợp đồng đám mây có ghi rõ luồng dữ liệu, vai trò trách nhiệm và yêu cầu bảo mật không?',
+  A01: 'Đơn vị của tôi có dùng công cụ AI trong bất kỳ hoạt động nào liên quan tới dữ liệu khách hàng hoặc nhân sự không?',
+  A03: 'Trong đơn vị có hệ thống AI tự động xử lý dữ liệu cá nhân không?',
+  A13: 'Đơn vị đã xác định kỳ đánh giá tuân thủ bảo vệ dữ liệu cá nhân hằng năm cho việc dùng AI chưa?',
+  A06: 'Hệ thống AI có mức rủi ro cao nhất (hoặc mới nhất) của đơn vị bắt đầu vận hành từ thời điểm nào?',
+  X01: 'Dữ liệu cá nhân của toàn đơn vị được lưu trữ ở đâu?',
+  D06: 'Đơn vị có dữ liệu quan trọng hoặc cốt lõi được lưu ngoài Việt Nam, chuyển cho bên nước ngoài hoặc xử lý trên nền tảng nước ngoài không?',
+  X05: 'Việc chuyển dữ liệu ra nước ngoài của đơn vị có dấu hiệu thuộc trường hợp miễn trừ khác không?',
+  H02: 'Đơn vị giữ vai trò gì đối với hệ thống thông tin đặt tại Việt Nam?',
 }
 
 export function getQuestionDisplayTitle(id: string, fallback: string): string {
@@ -192,8 +283,8 @@ export function getQuestionShortLabel(questionId: string, fallback: string): str
  */
 export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
   S02: {
-    before: 'Hiện tại, hoạt động này ',
-    after: ' dấu hiệu rò rỉ dữ liệu, lộ mật khẩu quản trị hoặc sự cố an ninh mạng.',
+    before: 'Hiện tại, trên toàn đơn vị ',
+    after: ' dấu hiệu rò rỉ dữ liệu, lộ mật khẩu quản trị hoặc sự cố an ninh mạng nào.',
     placeholder: 'chọn tình trạng',
     order: ['N', 'Y', 'U'],
     labels: { N: 'không có', Y: 'đang có', U: 'chưa rõ có hay không' },
@@ -206,7 +297,7 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
   },
   D04: {
     before: 'Đơn vị của tôi ',
-    after: ' đánh giá rủi ro và áp dụng biện pháp bảo vệ nhóm dữ liệu này.',
+    after: ' đánh giá rủi ro và áp dụng biện pháp bảo vệ các nhóm dữ liệu số.',
     placeholder: 'chọn tình trạng',
     labels: { Y: 'đã thực hiện', N: 'chưa thực hiện', U: 'chưa rõ đã thực hiện chưa' },
   },
@@ -217,22 +308,22 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
     labels: { Y: 'đã có', N: 'chưa có', U: 'chưa rõ đã có chưa' },
   },
   D06: {
-    before: 'Nhóm dữ liệu quan trọng hoặc cốt lõi này ',
+    before: 'Dữ liệu quan trọng hoặc cốt lõi của đơn vị ',
     after: ' được lưu ngoài Việt Nam, xử lý trên nền tảng nước ngoài hoặc chuyển cho tổ chức, cá nhân nước ngoài (kể cả đang ở Việt Nam).',
     placeholder: 'chọn tình trạng',
     labels: { Y: 'có', N: 'không', U: 'chưa rõ có' },
   },
   P01: {
-    before: 'Nhóm dữ liệu này ',
-    after: ' giúp nhận diện một cá nhân cụ thể (như họ tên, số điện thoại, email).',
-    placeholder: 'chọn khả năng',
-    labels: { Y: 'có thể', N: 'không thể', U: 'chưa rõ có thể' },
+    before: 'Trong toàn bộ hoạt động số, đơn vị ',
+    after: ' thông tin giúp nhận diện một cá nhân cụ thể (như họ tên, số điện thoại, email).',
+    placeholder: 'chọn tình trạng',
+    labels: { Y: 'có xử lý', N: 'không xử lý', U: 'chưa rõ có xử lý không' },
   },
   P03: {
-    before: 'Hoạt động này ',
+    before: 'Trong toàn bộ hoạt động số, đơn vị ',
     after: ' dữ liệu cá nhân nhạy cảm (như sức khỏe, tài chính, vị trí hoặc hành vi trực tuyến).',
     placeholder: 'chọn tình trạng',
-    labels: { Y: 'có chứa', N: 'không chứa', U: 'chưa rõ có chứa không' },
+    labels: { Y: 'có xử lý', N: 'không xử lý', U: 'chưa rõ có xử lý không' },
   },
   P04: {
     before: 'Đơn vị của tôi ',
@@ -241,8 +332,8 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
     labels: { Y: 'đã xác định', N: 'chưa xác định', U: 'chưa rõ đã xác định chưa' },
   },
   P07: {
-    before: 'Hoạt động này ',
-    after: ' khâu thu thập dữ liệu cá nhân do đơn vị quyết định.',
+    before: 'Trên toàn đơn vị, chúng tôi ',
+    after: ' hoạt động tự quyết định thu thập dữ liệu cá nhân.',
     placeholder: 'chọn tình trạng',
     labels: { Y: 'có', N: 'không có', U: 'chưa rõ có hay không' },
   },
@@ -271,7 +362,7 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
     labels: { Y: 'có', N: 'không', U: 'chưa rõ có' },
   },
   E04: {
-    before: 'Cộng dồn từ khi hoạt động đến nay, đơn vị ',
+    before: 'Cộng dồn trên toàn đơn vị từ khi hoạt động đến nay, chúng tôi ',
     after: ' mốc 100.000 người khác nhau.',
     placeholder: 'chọn tình trạng',
     labels: { Y: 'đã đạt từ', N: 'chưa đạt', U: 'chưa rõ đã đạt chưa' },
@@ -284,7 +375,7 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
   },
   C01: {
     before: 'Đơn vị của tôi ',
-    after: ' dịch vụ đám mây (cloud) để lưu trữ hoặc xử lý dữ liệu cá nhân này.',
+    after: ' dịch vụ đám mây (cloud) để lưu trữ hoặc xử lý dữ liệu cá nhân.',
     placeholder: 'chọn tình trạng',
     labels: { Y: 'có dùng', N: 'không dùng', U: 'chưa rõ có dùng không' },
   },
@@ -325,7 +416,7 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
     labels: { Y: 'đã cung cấp', N: 'chưa cung cấp', U: 'chưa rõ đã cung cấp chưa' },
   },
   A01: {
-    before: 'Hoạt động này ',
+    before: 'Trong toàn bộ hoạt động số, đơn vị ',
     after: ' công cụ AI để xử lý dữ liệu khách hàng hoặc nhân sự.',
     placeholder: 'chọn tình trạng',
     labels: { Y: 'có dùng', N: 'không dùng', U: 'chưa rõ có dùng không' },
@@ -337,10 +428,10 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
     labels: { Y: 'đã đánh giá', N: 'chưa đánh giá', U: 'chưa rõ đã đánh giá chưa' },
   },
   A03: {
-    before: 'Hệ thống AI ',
-    after: ' tự động xử lý dữ liệu cá nhân trong hoạt động này.',
+    before: 'Trong đơn vị ',
+    after: ' hệ thống AI tự động xử lý dữ liệu cá nhân.',
     placeholder: 'chọn tình trạng',
-    labels: { Y: 'có', N: 'không', U: 'chưa rõ có' },
+    labels: { Y: 'có', N: 'không có', U: 'chưa rõ có hay không' },
   },
   A07: {
     before: 'Bên cung cấp ',
@@ -391,7 +482,7 @@ export const CLOZE_TEMPLATES: Record<string, ClozeSpec> = {
     labels: { Y: 'chỉ dùng', N: 'không chỉ dùng', U: 'chưa rõ có chỉ dùng' },
   },
   X05: {
-    before: 'Hoạt động chuyển dữ liệu ra nước ngoài này ',
+    before: 'Việc chuyển dữ liệu ra nước ngoài của đơn vị ',
     after: ' dấu hiệu thuộc trường hợp miễn trừ khác.',
     placeholder: 'chọn tình trạng',
     labels: { Y: 'có', N: 'không có', U: 'chưa rõ có hay không' },

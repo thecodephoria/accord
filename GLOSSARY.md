@@ -30,23 +30,22 @@ _Avoid_: Đang vận hành thật, production user
 Giai đoạn đang xây dựng sản phẩm, website, ứng dụng hoặc chuẩn bị mở thử nghiệm, chưa chạy trên dữ liệu khách hàng thật (tương ứng trạng thái `PRE_BETA`).
 _Avoid_: Sắp mở beta (ở nhãn chính), pre-beta
 
-## Nhóm hoạt động dữ liệu
+## Phạm vi khảo sát hợp nhất
 
-**Tin nhắn, hồ sơ và tài liệu trao đổi**:
-Nhóm hoạt động gồm phiếu yêu cầu, giấy tờ khách gửi, tin nhắn tư vấn, tệp tải lên hoặc nội dung gửi qua công cụ AI (`CONTENT`).
-_Avoid_: Nội dung gửi và nhận, prompt payload
+**Toàn bộ hoạt động số của đơn vị**:
+Phạm vi đánh giá mặc định của một lượt rà soát hợp nhất. Người dùng trả lời theo nguyên tắc thận trọng toàn đơn vị: nếu bất kỳ luồng công việc nào đang có hoặc sử dụng, chọn `Có`.
 
-**Khách hàng, nhân sự và tài khoản**:
-Nhóm hoạt động gồm tài khoản đăng nhập, danh bạ khách hàng, hồ sơ nhân sự và thẻ hội viên (`ACCOUNT`).
-_Avoid_: Tài khoản và định danh
+**Khảo sát thích ứng (Triage-first)**:
+Luồng khảo sát tối đa 7 bước chuyên đề (`Bức tranh đơn vị` → `Dữ liệu cá nhân` → `Quy mô & miễn trừ` → `Dịch vụ đám mây` → `Trí tuệ nhân tạo (AI)` → `Quản trị dữ liệu & Chuyển ra nước ngoài` → `An ninh mạng & Hệ thống tại VN`), tự ẩn bước không áp dụng và tự đánh số liên tục `1/N … N/N`.
 
-**Lịch sử truy cập và thống kê sử dụng**:
-Nhóm hoạt động gồm nhật ký đăng nhập, địa chỉ IP, thống kê lượt truy cập và báo lỗi phần mềm (`LOG`).
-_Avoid_: Nhật ký và đo sử dụng, telemetry
+**Xem lại & sửa câu trả lời (theo yêu cầu)**:
+Màn hình tổng hợp tùy chọn mở từ trang Kết quả để rà nhanh theo từng bước thích ứng hoặc lọc riêng các câu `Chưa rõ`. Không còn là chốt chặn bắt buộc trước khi xem Kết quả.
 
-**Công việc khác có dùng dữ liệu**:
-Nhóm hoạt động gồm gửi email tự động, chia sẻ dữ liệu với đối tác, thanh toán hoặc quy trình riêng (`OTHER`).
-_Avoid_: Hoạt động khác
+**Ranh giới vai trò & hệ thống AI**:
+Hai lưu ý ranh giới hiển thị trên Kết quả và báo cáo xuất (PDF/DOCX/MD): (1) đơn vị kiêm vai trò xử lý dữ liệu thuê B2B (`PROC`), và (2) đơn vị vận hành nhiều hệ thống AI khác mức độ rủi ro.
+
+**Mã luồng nội bộ (`CONTENT`/`ACCOUNT`/`LOG`/`OTHER`)**:
+Tham số tương thích ngược giữ ở tầng engine chính sách (`policy.json`), không còn là màn hình chọn 4 ô trên trang chủ.
 
 ## Trạng thái kết quả
 
@@ -70,7 +69,7 @@ Ghi nhận đơn vị đáp ứng điều kiện miễn trừ hẹp theo tự kh
 _Avoid_: Có ngoại lệ theo tự khai
 
 **Không áp dụng**:
-Tiêu chí chưa phát sinh trong hoạt động đang xét (`NA`).
+Tiêu chí chưa phát sinh trong phạm vi đơn vị đang xét (`NA`).
 _Avoid_: Không kích hoạt tiêu chí
 
 ## Trải nghiệm khảo sát và tính nhất quán

@@ -132,14 +132,14 @@ async function selectQuestionOption(page: Page, qId: string, code: string) {
 async function completeSurvey(
   page: Page,
   answers: Record<string, string>,
-  flow: FlowKind = 'CONTENT',
+  _flow: FlowKind = 'CONTENT',
 ): Promise<'REPORT' | 'OUT' | 'UNSURE'> {
-  if (flow !== 'CONTENT') {
-    await page.locator(`label.flow-card:has(input[name="flow"][value="${flow}"])`).click()
-  }
   await page.locator('#start').click()
 
   while (true) {
+    if (await page.locator('h1', { hasText: 'Kết quả tự rà soát' }).count()) {
+      return 'REPORT'
+    }
     if (await page.locator('.form-workbench').count()) {
       const earlyExit = await page.evaluate((ans: Record<string, string>) => {
         for (let guard = 0; guard < 200; guard++) {
@@ -184,9 +184,9 @@ async function completeSurvey(
       continue
     }
 
-    const summaryHeading = page.locator('h1.step-title', { hasText: 'Rà soát câu trả lời' })
+    const summaryHeading = page.locator('h1.step-title', { hasText: 'Xem lại & sửa câu trả lời' })
     if (await summaryHeading.count()) {
-      const viewBtn = page.getByRole('button', { name: 'Xem kết quả rà soát' }).first()
+      const viewBtn = page.getByRole('button', { name: 'Quay lại kết quả' }).first()
       await expect(viewBtn).toBeEnabled()
       await viewBtn.click()
       await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
@@ -343,14 +343,11 @@ test('core P0 flow T01 (ORG / LIVE, 44 criteria, A05-A12 hidden)', async ({ page
   expect(await completeSurvey(page, t01.answers, 'CONTENT')).toBe('REPORT')
   await assertReportMatchesCase(page, t01)
 
-  // Verify A05-A12 never appear in Step 5 when A01=Y
-  await page.getByRole('button', { name: 'Sửa câu trả lời' }).click()
-  await page.locator('.cal-step-row[data-step="5"]').click()
-  const aiSubTab = page.locator('[data-step5-phase="ai"]')
-  if (await aiSubTab.count()) await aiSubTab.click()
-  await expect(page.locator('#A01')).toBeVisible()
+  // Verify A05-A12 never appear when A01=Y (core profile)
+  await page.getByRole('button', { name: 'Xem lại & sửa câu trả lời' }).click()
+  await expect(page.locator('h1.step-title')).toHaveText('Xem lại & sửa câu trả lời')
   for (const hiddenQ of ['A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11', 'A12']) {
-    await expect(page.locator(`#${hiddenQ}`)).toHaveCount(0)
+    await expect(page.locator(`.summary-q`, { hasText: hiddenQ })).toHaveCount(0)
   }
   expect(guard.errors).toEqual([])
 })
@@ -371,12 +368,12 @@ test('core P0 flows T19, T31 (V1 conflict), T03 (OUT), T04 (UNSURE)', async ({ p
   await gotoHome(page)
   const t03 = getCoreCase('T03')
   expect(await completeSurvey(page, t03.answers)).toBe('OUT')
-  await expect(page.locator('h1')).toHaveText('Hoạt động ngoài phạm vi rà soát')
+  await expect(page.locator('#S01-scope-guide')).toContainText('Ngoài phạm vi rà soát của công cụ này')
 
   await gotoHome(page)
   const t04 = getCoreCase('T04')
   expect(await completeSurvey(page, t04.answers)).toBe('UNSURE')
-  await expect(page.locator('h1')).toHaveText('Chưa rõ phạm vi áp dụng')
+  await expect(page.locator('#S01-scope-guide')).toContainText('Chưa rõ phạm vi áp dụng')
 
   expect(guard.errors).toEqual([])
 })
@@ -1022,7 +1019,7 @@ test('T3: Results Copy 3 priorities, Bottom Action Bar, and Zero-PII Luật Tân
   expect(guard.errors).toEqual([])
 })
 
-test('T4: Home 1-click sample preview (T101 -> T01) is read-only, preserves paused survey, and makes 0 network requests', async ({ page, baseURL }) => {
+test('T4: Home 1-click sample preview (T103 default -> T101 -> T01) is read-only, preserves paused survey, and makes 0 network requests', async ({ page, baseURL }) => {
   const guard = attachErrorGuards(page)
   const requestsAfterHome: string[] = []
   let tracking = false
@@ -1045,12 +1042,16 @@ test('T4: Home 1-click sample preview (T101 -> T01) is read-only, preserves paus
   await page.locator('#brand-home').click()
   await expect(page.locator('#session-bar')).toBeVisible()
 
-  // Open T101 sample preview
+  // Open T103 default sample preview
   await page.locator('#open-sample-btn').click()
   await expect(page.locator('.sample-preview-banner')).toBeVisible()
-  await expect(page.locator('.sample-preview-banner')).toContainText('vibe coding')
+  await expect(page.locator('.sample-preview-banner')).toContainText('Hộ kinh doanh')
   await expect(page.locator('#session-bar')).toBeVisible()
   await expect(page.locator('.rule-edit-link')).toHaveCount(0)
+
+  // Switch to T101 sample
+  await page.locator('.sample-switch-btn[data-sample="T101"]').click()
+  await expect(page.locator('.sample-preview-banner')).toContainText('vibe coding')
 
   // Switch to T01 sample
   await page.locator('.sample-switch-btn[data-sample="T01"]').click()

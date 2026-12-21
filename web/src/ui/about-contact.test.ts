@@ -323,20 +323,23 @@ test('sourceLink uses non-blocking external cue without window.confirm', () => {
   expect(link.getAttribute('aria-label')).toContain('không gửi dữ liệu phiên')
 })
 
-test('home renders 3 crisp beats with 4 activity cards and starts with selected flow', () => {
+test('home renders minimalist hero with start CTA, sample link, and 3-step journey without 2x2 flow grid', () => {
   restoreDoc = installFakeDocument()
   const started: string[] = []
-  const root = home(k => started.push(k), () => {}) as unknown as FakeNode
+  const samples: string[] = []
+  const root = home(k => started.push(k), () => {}, { onOpenSample: id => samples.push(id) }) as unknown as FakeNode
 
   const flowRadios = findAll(root, n => n.tagName === 'INPUT' && n.type === 'radio')
-  expect(flowRadios).toHaveLength(4)
-  expect(flowRadios[0].checked).toBe(true)
-
-  flowRadios[1].checked = true
-  flowRadios[1].onchange?.()
+  expect(flowRadios).toHaveLength(0)
 
   const startBtn = findAll(root, n => n.id === 'start')[0]
   expect(startBtn).toBeDefined()
   startBtn.onclick?.()
-  expect(started).toEqual([flowRadios[1].value])
+  expect(started).toEqual(['CONTENT'])
+
+  const sampleBtn = findAll(root, n => n.id === 'open-sample-btn')[0]
+  expect(sampleBtn).toBeDefined()
+  expect(sampleBtn.dataset.sample).toBe('T103')
+  sampleBtn.onclick?.()
+  expect(samples).toEqual(['T103'])
 })

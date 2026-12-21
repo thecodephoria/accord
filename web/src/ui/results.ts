@@ -20,15 +20,15 @@ export interface EditQuestionOptions {
 export interface ResultsOptions {
   readOnly?: boolean
   onStartAnother?: () => void
+  onOpenSummary?: () => void
 }
 
 export function buildPriorityBrief(report: Report): string {
-  const flowLabel = guidance.flows.find(f => f.id === report.flowKind)?.label ?? report.flowKind
   const entityLabel = guidance.entityLabels[report.entityKind]
   const stageLabel = guidance.stageLabels[report.stage]
   const lines = [
     `[Tuân thủ số · ${report.release}] Tóm tắt việc ưu tiên`,
-    `Hoạt động: ${flowLabel} · ${entityLabel} · ${stageLabel}`,
+    `${UI_COPY.results.scopeLabel}: ${UI_COPY.results.scopeValue} · ${entityLabel} · ${stageLabel}`,
     '',
   ]
   report.firstThree.forEach((id, idx) => {
@@ -205,7 +205,6 @@ export function results(
 ) {
   const readOnly = Boolean(opts?.readOnly)
   const { findings, counts, firstThree, stage } = report
-  const flow = guidance.flows.find(f => f.id === report.flowKind)
   const created = new Date(report.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
 
   const byTopic = new Map(policy.rules.map(r => [r.id, r.topic]))
@@ -716,7 +715,11 @@ export function results(
   // =========================================================================
   // 1. UNIFIED PAGE HERO + 6 UNIFORM-BASELINE VIVID KPI TILES + EXPORT DOCK
   // =========================================================================
-  const editTopBtn = button(UI_COPY.results.editBtn, () => edit('S01', { fromResults: true }), 'btn-sm')
+  const editTopBtn = button(
+    UI_COPY.results.editBtn,
+    opts?.onOpenSummary ? opts.onOpenSummary : () => edit('S01', { fromResults: true }),
+    'btn-sm',
+  )
 
   const resultsHero = pageHero({
     meta: `Phát hành ${report.release} · ${created} (giờ Việt\u00A0Nam)`,
@@ -724,7 +727,7 @@ export function results(
     lead: UI_COPY.results.lead,
     actions: readOnly ? [] : [editTopBtn],
     facts: [
-      { label: 'Hoạt động', icon: report.flowKind as IconName, value: [factStrong(flow?.label ?? 'Hoạt động đang xét')] },
+      { label: UI_COPY.results.scopeLabel, icon: 'shield', value: [factStrong(UI_COPY.results.scopeValue)] },
       { label: 'Đơn vị', icon: 'ACCOUNT', value: [factStrong(guidance.entityLabels[report.entityKind]), ' · ', guidance.stageLabels[stage]] },
       { label: 'Đối chiếu', icon: 'scale', value: [factStrong(`${findings.length} nghĩa vụ`), ' thuộc 9 chuyên đề'] },
     ],
@@ -919,6 +922,8 @@ export function results(
     UI_COPY.results.scopeDetailsSummary,
     el('h3', UI_COPY.results.scopeProfileHeading),
     el('ul', ...report.profile.map(s => el('li', s))),
+    el('h3', UI_COPY.results.scopeBoundaryHeading),
+    el('ul', ...UI_COPY.results.boundaryNotes.map(s => el('li', s))),
     el('h3', UI_COPY.results.scopeExcludedHeading),
     el('ul', ...guidance.excludedFromPhase1.map(s => el('li', s))),
   )

@@ -102,11 +102,10 @@ export function buildReviewHandoffPayload(report: Report): {
   reviewRuleIds: string[]
 } {
   const reviewRuleIds = report.findings.filter(f => f.status === 'REVIEW').map(f => f.id)
-  const flowLabel = guidance.flows.find(f => f.id === report.flowKind)?.label ?? report.flowKind
   const entityLabel = guidance.entityLabels[report.entityKind]
   const stageLabel = guidance.stageLabels[report.stage]
   const noteLines = [
-    `Hoạt động: ${flowLabel}`,
+    'Phạm vi: Toàn bộ hoạt động số của đơn vị',
     `Đơn vị & giai đoạn: ${entityLabel} · ${stageLabel}`,
     `Số mục Cần xem xét riêng: ${reviewRuleIds.length}`,
     '',
