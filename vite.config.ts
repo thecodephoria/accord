@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { hash } from 'node:crypto'
 import { validateGuidance } from './web/src/guidance'
+import { canonicalUrlFor, INDEXABLE_SUBPAGES, renderStaticMainHtml, SEO_ROUTES } from './web/src/ui/seo'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
@@ -63,6 +64,38 @@ export default defineConfig(async ({ mode }) => {
           return tags
         },
       },
+      (() => {
+        let resolvedOutDir = resolve(repoRoot, 'dist')
+        return {
+          name: 'seo-prerender',
+          apply: 'build' as const,
+          configResolved(config: { build: { outDir: string } }) {
+            resolvedOutDir = resolve(repoRoot, config.build.outDir)
+          },
+          closeBundle() {
+            const baseHtml = readFileSync(resolve(resolvedOutDir, 'index.html'), 'utf8')
+            const escapeAttr = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+            for (const key of INDEXABLE_SUBPAGES) {
+              const meta = SEO_ROUTES[key]
+              const url = canonicalUrlFor(key)
+              const html = baseHtml
+                .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeAttr(meta.title)}</title>`)
+                .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escapeAttr(meta.description)}">`)
+                .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${url}">`)
+                .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`)
+                .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${escapeAttr(meta.title)}">`)
+                .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${escapeAttr(meta.description)}">`)
+                .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${escapeAttr(meta.title)}">`)
+                .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${escapeAttr(meta.description)}">`)
+                .replace(
+                  /(<main id="main-content" tabindex="-1">)[\s\S]*?(<\/main>)/,
+                  `$1\n        ${renderStaticMainHtml(key)}\n      $2`,
+                )
+              writeFileSync(resolve(resolvedOutDir, `${key}.html`), html, 'utf8')
+            }
+          },
+        }
+      })(),
       ...(core ? [{
         name: 'core-profile',
         enforce: 'pre' as const,

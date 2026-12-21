@@ -84,7 +84,7 @@ async function gotoHome(page: Page) {
   }
 }
 
-async function assertCleanStorageAndUrl(page: Page, expectedBaseUrl: string) {
+async function assertCleanStorageAndUrl(page: Page, expectedBaseUrl: string, expectedPath = '/') {
   const state = await page.evaluate(() => ({
     localLen: window.localStorage.length,
     sessionLen: window.sessionStorage.length,
@@ -97,7 +97,7 @@ async function assertCleanStorageAndUrl(page: Page, expectedBaseUrl: string) {
   expect(state.localLen).toBe(0)
   expect(state.sessionLen).toBe(0)
   expect(state.cookie).toBe('')
-  expect(state.pathname).toBe('/')
+  expect(state.pathname).toBe(expectedPath)
   expect(state.search).toBe('')
   expect(state.hash).toBe('')
   expect(state.href.startsWith(expectedBaseUrl)).toBe(true)
@@ -603,7 +603,7 @@ test('zero network requests after HOME, empty Web Storage/cookie/URL, and pagehi
   // Visit all 4 unified info pages while preserving session, then return
   for (const pageId of ['scope', 'privacy', 'about', 'contact'] as const) {
     await page.locator(`footer [data-page="${pageId}"]`).click()
-    await assertCleanStorageAndUrl(page, expectedBase)
+    await assertCleanStorageAndUrl(page, expectedBase, `/${pageId}`)
   }
   await page.locator('#session-return').click()
   await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()

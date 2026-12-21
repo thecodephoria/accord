@@ -9,6 +9,7 @@ import { cancelExport, docxReady, pdfReady } from './export'
 import { closeGlossaryPopover } from './glossary'
 import { home, type InfoPageId } from './home'
 import { results } from './results'
+import { resolveRouteFromPath, SEO_ROUTES, seoKeyFor, syncDocumentSeo } from './seo'
 import { runSurveySession, type ActiveSession, type ViewMode } from './survey-view'
 
 export interface InfoPageContext {
@@ -494,7 +495,18 @@ function startSurveyFromHome(flow: FlowKind) {
   survey(flow)
 }
 
-function openHome() {
+type HistorySyncMode = 'push' | 'replace' | 'none'
+
+function syncRoute(route: 'home' | InfoPageId, historyMode: HistorySyncMode = 'push') {
+  syncDocumentSeo(route)
+  if (historyMode === 'none' || typeof window === 'undefined' || typeof window.history === 'undefined') return
+  const targetPath = SEO_ROUTES[seoKeyFor(route)].path
+  if (window.location.pathname === targetPath && !window.location.search && !window.location.hash) return
+  if (historyMode === 'replace') window.history.replaceState(null, '', targetPath)
+  else window.history.pushState(null, '', targetPath)
+}
+
+function openHome(historyMode: HistorySyncMode = 'push') {
   if (!current()) return
   setFormScrollSpy(null)
   clearFormShortcuts()
@@ -507,6 +519,7 @@ function openHome() {
   activeHomeView = true
   activeSampleView = false
   clearResetEscape()
+  syncRoute('home', historyMode)
   updateNavActive(null)
   updateSessionBar()
   syncUrgentVisibility('HOME')
@@ -524,7 +537,7 @@ function openHome() {
   main.focus({ preventScroll: true })
 }
 
-function openInfoPage(pageId: InfoPageId) {
+function openInfoPage(pageId: InfoPageId, historyMode: HistorySyncMode = 'push') {
   if (!current()) return
   setFormScrollSpy(null)
   clearFormShortcuts()
@@ -534,6 +547,7 @@ function openInfoPage(pageId: InfoPageId) {
   activeInfoPage = pageId
   activeHomeView = false
   activeSampleView = false
+  syncRoute(pageId, historyMode)
   updateNavActive(pageId)
   updateSessionBar()
   syncUrgentVisibility('INFO')
@@ -545,6 +559,7 @@ function openInfoPage(pageId: InfoPageId) {
       if (!currentSession) return begin()
       activeInfoPage = null
       activeHomeView = false
+      syncRoute('home', 'replace')
       updateNavActive(null)
       updateSessionBar()
       currentSession.resume()
@@ -583,13 +598,10 @@ function openInfoPage(pageId: InfoPageId) {
   main.focus({ preventScroll: true })
 }
 
-function begin() {
+function begin(initialRoute: 'home' | InfoPageId = 'home', historyMode: HistorySyncMode = 'push') {
   clear()
   if (!current()) return
   active = true
-  activeHomeView = true
-  activeSampleView = false
-  updateNavActive(null)
   const asOfVn = policy.asOf.split('-').reverse().join('/')
   const versionEl = document.querySelector('#version')
   if (versionEl) {
@@ -600,12 +612,20 @@ function begin() {
     const code = elClass('code', 'v-code', policy.release)
     versionEl.replaceChildren(asOfSpan, pipe, code)
   }
+  if (initialRoute !== 'home') {
+    openInfoPage(initialRoute, historyMode)
+    return
+  }
+  activeHomeView = true
+  activeSampleView = false
+  syncRoute('home', historyMode)
+  updateNavActive(null)
   const homeView = home(survey, openInfoPage, {
     onOpenSample: openSampleReport,
     onImportDraft: importDraftFile,
   })
   tagReveal(homeView)
-  main.append(homeView)
+  main.replaceChildren(homeView)
   raf(() => observeReveal(homeView))
   main.focus({ preventScroll: true })
   window.scrollTo(0, 0)
@@ -772,18 +792,19 @@ sessionReturnBtn.onclick = () => {
   activeInfoPage = null
   activeHomeView = false
   activeSampleView = false
+  syncRoute('home', 'replace')
   updateNavActive(null)
   updateSessionBar()
   currentSession.resume()
 }
 
-function goHomePreservingSession() {
+function goHomePreservingSession(historyMode: HistorySyncMode = 'push') {
   setMobileMenuOpen(false)
-  if (currentSession) openHome()
-  else begin()
+  if (currentSession) openHome(historyMode)
+  else begin('home', historyMode)
 }
 
-brandHomeBtn.onclick = goHomePreservingSession
+brandHomeBtn.onclick = () => goHomePreservingSession()
 if (footerHomeBtn) {
   footerHomeBtn.onclick = () => {
     setMobileMenuOpen(false)
@@ -812,12 +833,20 @@ const boot = Promise.all([ready, pdfReady, docxReady])
 let departed = false
 function startPage() {
   departed = false
+  const initialRoute = resolveRouteFromPath(window.location.pathname)
   void boot
-    .then(() => { if (!departed) begin() })
+    .then(() => { if (!departed) begin(initialRoute, 'replace') })
     .catch(() => { if (!departed) blocked('UNAVAILABLE') })
 }
 startPage()
 wireGlobalMotion()
+window.addEventListener('popstate', () => {
+  if (!active) return
+  setMobileMenuOpen(false)
+  const route = resolveRouteFromPath(window.location.pathname)
+  if (route === 'home') goHomePreservingSession('none')
+  else openInfoPage(route, 'none')
+})
 window.addEventListener('pagehide', () => { departed = true; clear() })
 window.addEventListener('pageshow', e => { if (e.persisted) startPage() })
 document.addEventListener('visibilitychange', () => { if (active && !document.hidden) current() })

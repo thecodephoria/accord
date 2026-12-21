@@ -560,7 +560,7 @@ async function assertReportMatchesExpected(
   expect(new Set(actualSanctionRules)).toEqual(sanctionSet)
 }
 
-async function assertCleanStorageAndUrl(page: Page, expectedBaseUrl: string): Promise<void> {
+async function assertCleanStorageAndUrl(page: Page, expectedBaseUrl: string, expectedPath = '/'): Promise<void> {
   const state = await page.evaluate(() => ({
     localLen: window.localStorage.length,
     sessionLen: window.sessionStorage.length,
@@ -573,7 +573,7 @@ async function assertCleanStorageAndUrl(page: Page, expectedBaseUrl: string): Pr
   expect(state.localLen).toBe(0)
   expect(state.sessionLen).toBe(0)
   expect(state.cookie).toBe('')
-  expect(state.pathname).toBe('/')
+  expect(state.pathname).toBe(expectedPath)
   expect(state.search).toBe('')
   expect(state.hash).toBe('')
   expect(state.href.startsWith(expectedBaseUrl)).toBe(true)
@@ -1210,7 +1210,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
         for (const pId of ['scope', 'privacy', 'about', 'contact'] as const) {
           await page.locator(`footer [data-page="${pId}"]`).click()
-          await assertCleanStorageAndUrl(page, srv.url)
+          await assertCleanStorageAndUrl(page, srv.url, `/${pId}`)
         }
         await page.locator('#brand-home').click()
 

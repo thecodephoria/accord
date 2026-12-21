@@ -290,17 +290,26 @@ test('about-contact modules, app routing, and header/footer satisfy CSP, pure-DO
   expect(html).toContain('id="footer-home"')
   expect(html).toContain('Về trang tự rà soát')
   expect(html).toContain('property="og:title"')
+  expect(html).toContain(`rel="canonical" href="${CONTACT_CONFIG.siteUrl}/"`)
   expect(html).toContain(`property="og:url" content="${CONTACT_CONFIG.siteUrl}/"`)
-  expect(html).toContain('property="og:image" content="/og-image.png"')
+  expect(html).toContain(`property="og:image" content="${CONTACT_CONFIG.siteUrl}/og-image.png"`)
   expect(html).toContain('name="twitter:card" content="summary_large_image"')
+  expect(html).toContain(`name="twitter:image" content="${CONTACT_CONFIG.siteUrl}/og-image.png"`)
   const ldMatch = html.match(/<script\s+type="application\/ld\+json"\s*>([\s\S]*?)<\/script>/i)
   expect(ldMatch).toBeTruthy()
   const ldJson = JSON.parse(ldMatch![1])
   expect(ldJson['@type']).toBe('WebApplication')
   expect(ldJson.url).toBe(`${CONTACT_CONFIG.siteUrl}/`)
   expect(ldJson.isAccessibleForFree).toBe(true)
+  expect(ldJson.publisher?.url).toBe('https://qoreveil.com')
   expect(readFileSync(resolve(repoRoot, 'web/public/og-image.png')).byteLength).toBeGreaterThan(1000)
-  expect(read('web/public/robots.txt')).toContain('Allow: /')
+  const robots = read('web/public/robots.txt')
+  expect(robots).toContain('Allow: /')
+  expect(robots).toContain(`Sitemap: ${CONTACT_CONFIG.siteUrl}/sitemap.xml`)
+  const sitemap = read('web/public/sitemap.xml')
+  for (const path of ['/', '/scope', '/privacy', '/about', '/contact']) {
+    expect(sitemap).toContain(`<loc>${CONTACT_CONFIG.siteUrl}${path}</loc>`)
+  }
 })
 
 test('sourceLink uses non-blocking external cue without window.confirm', () => {
