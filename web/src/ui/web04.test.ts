@@ -14,8 +14,9 @@ import {
   extractGlossaryEntries,
   GLOSSARY_TERMS,
 } from './glossary'
+import { buildReviewHandoffPayload } from './about-contact'
 import { CLOZE_TEMPLATES, getQuestionDisplayTitle, QUESTION_DISPLAY_TITLES, QUESTION_SHORT_LABELS } from './question-ui'
-import { results } from './results'
+import { buildPriorityBrief, results } from './results'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
 const read = (rel: string) => readFileSync(resolve(repoRoot, rel), 'utf8')
@@ -28,6 +29,11 @@ const readAllCss = () => [
   'web/src/styles/partials/results.css',
   'web/src/styles/partials/info-pages.css',
   'web/src/styles/partials/responsive.css',
+].map(read).join('\n')
+const readAppSuite = () => [
+  'web/src/ui/app.ts',
+  'web/src/ui/survey-view.ts',
+  'web/src/ui/summary-view.ts',
 ].map(read).join('\n')
 
 interface FakeClassList {
@@ -409,6 +415,8 @@ test('WEB04 annotateText prefers longest compound legal term and respects word b
 test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', () => {
   const uiFiles = [
     'web/src/ui/app.ts',
+    'web/src/ui/survey-view.ts',
+    'web/src/ui/summary-view.ts',
     'web/src/ui/dom.ts',
     'web/src/ui/home.ts',
     'web/src/ui/copy.ts',
@@ -416,6 +424,8 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
     'web/src/ui/question-ui.ts',
     'web/src/ui/glossary.ts',
     'web/src/ui/results.ts',
+    'web/src/sample-cases.ts',
+    'web/src/draft.ts',
   ]
   const forbidden = [
     /\binnerHTML\b/,
@@ -480,7 +490,7 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
   expect(resultsSrc.includes('exportControls(report, current, printAll)')).toBe(true)
   expect(resultsSrc.includes('dataset.section')).toBe(true)
 
-  const appSrc = read('web/src/ui/app.ts')
+  const appSrc = readAppSuite()
   expect(appSrc.includes('./pages/index.ts')).toBe(true)
   expect(appSrc.includes('Câu ${pos}/${total}')).toBe(true)
   expect(appSrc.includes('UI_COPY.survey.missingField')).toBe(true)
@@ -657,7 +667,7 @@ test('UI display-text layer strips raw question IDs in formatPlainWhy, cleans so
 })
 
 test('WEB04 F3/F5/F6/F7/F8/F10/F11/F12/F17/F18/F19/F20/F23 app.ts structural & behavioral invariants', () => {
-  const appSrc = read('web/src/ui/app.ts')
+  const appSrc = readAppSuite()
   // Inline reset confirm bar & centralized UI_COPY
   expect(appSrc.includes('reset-confirm-bar')).toBe(true)
   expect(appSrc.includes('UI_COPY.survey.resetConfirmOk')).toBe(true)
@@ -747,7 +757,7 @@ test('Carbon motion system tokens, exit transitions, directional step fix, warm 
   expect(css.includes('.opt-card.is-selected::before')).toBe(false)
 
   // Directional step jump compares s > step BEFORE mutating step
-  const appSrc = read('web/src/ui/app.ts')
+  const appSrc = readAppSuite()
   expect(appSrc).toMatch(/enterDirection = s > step \? 'next' : 'prev'\s+step = s/)
   expect(appSrc.includes('withViewTransition')).toBe(true)
   expect(appSrc.includes('syncNavIndicator')).toBe(true)
@@ -786,7 +796,7 @@ test('Carbon motion system tokens, exit transitions, directional step fix, warm 
 })
 
 test('ADR-004 v4 UI: locked option styling + 1-tap cloud unlock, zero CONFLICT wall or internal V1-V4 copy', () => {
-  const appSrc = read('web/src/ui/app.ts')
+  const appSrc = readAppSuite()
   const copySrc = read('web/src/ui/copy.ts')
   const css = readAllCss()
 
@@ -835,4 +845,40 @@ test('Co-brand lockup micro-craft, isometric mark facets, and step/export feedba
   expect(reducedCss).toContain('.cobrand:has(.cobrand-left:hover) .cobrand-x')
   expect(reducedCss).toContain('.brand-cluster:has(.brand-btn:hover) .brand-sep')
   expect(reducedCss).toContain('.cal-step-row.is-just-completed .cal-step-stat')
+})
+
+test('T3 & T4: buildPriorityBrief, Zero-PII Review Handoff, Bottom Action Bar, and readOnly mode', () => {
+  restoreDoc = installFakeDocument()
+  const evaluated = evaluate(fullCases.cases[0].answers, new Date(sampleReport.generatedAt), 'CONTENT', edition)
+  expect(evaluated.mode).toBe('REPORT')
+  if (evaluated.mode !== 'REPORT') return
+
+  const brief = buildPriorityBrief(evaluated.report)
+  expect(brief).toContain('Tóm tắt việc ưu tiên')
+  expect(brief).toContain('1. [')
+  expect(brief).not.toMatch(/\d+%/)
+
+  const handoff = buildReviewHandoffPayload(evaluated.report)
+  expect(handoff.reviewRuleIds.length).toBeGreaterThan(0)
+  expect(handoff.href.startsWith('mailto:')).toBe(true)
+  expect(handoff.subject).toContain(handoff.reviewRuleIds.join(', '))
+  expect(handoff.body).toContain('Không đính kèm báo cáo PDF')
+
+  let restarted = false
+  const host = results(evaluated.report, () => {}, () => true, null, {
+    onStartAnother: () => { restarted = true },
+  }) as unknown as FakeNode
+  expect(host.querySelector('.res-copy-brief-btn')).not.toBeNull()
+  const bottomBar = host.querySelector('.res-bottom-bar')
+  expect(bottomBar).not.toBeNull()
+  expect(bottomBar!.querySelector('.res-handoff-mailto')).not.toBeNull()
+  const nextBtn = bottomBar!.querySelector('.res-bottom-next-btn')!
+  expect(nextBtn).not.toBeNull()
+  nextBtn.click()
+  expect(restarted).toBe(true)
+
+  const readOnlyHost = results(evaluated.report, () => {}, () => true, null, { readOnly: true }) as unknown as FakeNode
+  expect(readOnlyHost.querySelector('.res-bottom-next-btn')).toBeNull()
+  expect(readOnlyHost.querySelector('.rule-edit-link')).toBeNull()
+  expect(readOnlyHost.querySelector('.unknown-card button')).toBeNull()
 })

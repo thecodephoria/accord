@@ -1,5 +1,6 @@
 import { reviewSummary, scheduleZ } from '../../../data/phase1.json'
-import { edition, policy, sessionMaxAgeMinutes } from '../gate'
+import { edition, guidance, policy, sessionMaxAgeMinutes } from '../gate'
+import type { Report } from '../types'
 import { CONTACT_CONFIG } from './contact-config'
 import { UI_COPY } from './copy'
 import { coBrandLockup, details, el, elClass, raf, svgIcon } from './dom'
@@ -93,7 +94,35 @@ export function buildMailtoHref(
   return buildMailtoPayload(topicLabel, note, release, activeEdition, ruleId).href
 }
 
-async function copyEmailText(text: string): Promise<boolean> {
+export function buildReviewHandoffPayload(report: Report): {
+  subject: string
+  body: string
+  href: string
+  copyText: string
+  reviewRuleIds: string[]
+} {
+  const reviewRuleIds = report.findings.filter(f => f.status === 'REVIEW').map(f => f.id)
+  const flowLabel = guidance.flows.find(f => f.id === report.flowKind)?.label ?? report.flowKind
+  const entityLabel = guidance.entityLabels[report.entityKind]
+  const stageLabel = guidance.stageLabels[report.stage]
+  const noteLines = [
+    `Hoạt động: ${flowLabel}`,
+    `Đơn vị & giai đoạn: ${entityLabel} · ${stageLabel}`,
+    `Số mục Cần xem xét riêng: ${reviewRuleIds.length}`,
+    '',
+    '(Mô tả ngắn tình huống của bạn tại đây — không đính kèm PDF hay dữ liệu khách hàng thật.)',
+  ]
+  const payload = buildMailtoPayload(
+    'Đề nghị Luật Tân Sơn rà soát các mục Cần xem xét riêng',
+    noteLines.join('\n'),
+    report.release,
+    report.edition,
+    reviewRuleIds.join(', '),
+  )
+  return { ...payload, reviewRuleIds }
+}
+
+export async function copyPlainText(text: string): Promise<boolean> {
   try {
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text)
@@ -373,7 +402,7 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
   copyBtn.onclick = async () => {
     if (typeof window !== 'undefined') window.clearTimeout(copyResetTimer)
     const { copyText } = buildMailtoPayload(topicLabelFor(selectedTopic), noteInput.value, release, edition)
-    const ok = await copyEmailText(copyText)
+    const ok = await copyPlainText(copyText)
     if (ok) {
       copyBtn.classList.toggle('is-copied', true)
       copyLabelIdle.setAttribute('aria-hidden', 'true')
@@ -414,7 +443,7 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
   directCopyBtn.setAttribute('aria-label', `Sao chép địa chỉ email ${CONTACT_CONFIG.email}`)
   directCopyBtn.onclick = async () => {
     if (typeof window !== 'undefined') window.clearTimeout(addrResetTimer)
-    const ok = await copyEmailText(CONTACT_CONFIG.email)
+    const ok = await copyPlainText(CONTACT_CONFIG.email)
     if (ok) {
       directCopyBtn.classList.toggle('is-done', true)
       directLabelIdle.setAttribute('aria-hidden', 'true')

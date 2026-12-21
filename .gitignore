@@ -13,7 +13,13 @@
 # Build & dependencies
 node_modules/
 dist/
+build/
 .lake/
+
+# Test & design artifacts
+test-results/
+playwright-report/
+design-previews/
 
 # Graphify local state, caches, and runtime artifacts
 # Keep graph.json, GRAPH_REPORT.md, graph.html, and .graphify_labels.json tracked

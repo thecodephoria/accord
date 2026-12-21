@@ -1,4 +1,6 @@
 export const CONTACT_CONFIG = {
+  // Placeholder public domain for OG/JSON-LD; update before Go-Live if a custom domain is chosen.
+  siteUrl: 'https://tuanthuso.qoreveil.com',
   // Public contact inbox configured for Tuân thủ số.
   email: 'contact@qoreveil.com',
   isPlaceholder: false,

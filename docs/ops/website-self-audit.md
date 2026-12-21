@@ -1,10 +1,10 @@
 # OPS01 · Phiếu tự kiểm toán website Tuân thủ số
 
-**Ngày rà 14/12/2026 · Bản nội bộ `vn-2026.12.14-draft.4` · Chưa đủ điều kiện công khai**
+**Ngày rà 20/12/2026 · Bản chuẩn bị công khai `vn-2026.12.18` · Chờ hoàn tất cổng Go-Live (domain, Cloudflare Pages live check & 15-user test)**
 
-Chủ dự án xác nhận chỉ chạy nội bộ. Hạ tầng dự kiến là Cloudflare Pages. Phạm vi thống kê được phép gồm **tổng lượt xem trang và số khách duy nhất ước tính**. Ứng dụng không gửi sự kiện. Chưa bật thống kê hoặc triển khai website trong đợt rà này.
+Bản phát hành `vn-2026.12.18` đã đạt `state: "approved"` và `reviewed: true` trong `data/phase1.json` (`118/118` dòng kiểm tra pháp lý do **Công ty TNHH Luật Tân Sơn** xác nhận; mốc khóa cứng nguồn Z `validUntilExclusive: "2027-07-01"` trước hiệu lực Luật An ninh dữ liệu 39/2026/QH16). Hạ tầng dự kiến là **Cloudflare Pages**. Phạm vi thống kê được phép chỉ gồm **tổng lượt xem trang và số khách duy nhất ước tính** ở tầng mạng (Zone/Account Analytics). Ứng dụng giữ nguyên `connect-src 'none'`, 0 cookie, 0 Web Storage.
 
-Kho mã chưa chỉ định tên pháp lý, địa chỉ đơn vị vận hành hay tên miền công khai. Kiểm tra chỉ đọc danh sách Pages, Workers và zone Cloudflare khả dụng không tìm thấy tên khớp `tuanthuso`. Kết quả này không loại trừ dự án mang tên khác. Đầu mối hiện tại là người phụ trách bản thử qua kênh nội bộ đã mời người thử. Chưa mở email hay biểu mẫu công khai.
+Kho mã hiện dùng tên miền giữ chỗ `https://tuanthuso.qoreveil.com` cho thẻ OpenGraph/JSON-LD và địa chỉ tiếp nhận `contact@qoreveil.com`. Trước khi mở công khai chính thức, chủ vận hành cần chốt tên miền thật (nếu khác), xác minh trực tiếp các header bảo mật trên Cloudflare Pages production và hoàn tất biên bản thử nghiệm 15 người dùng ở Mục 6.
 
 ## 1. Kiểm kê theo từng luồng
 
@@ -12,12 +12,12 @@ Các mã dưới đây nối hai bảng. Mục đích kỹ thuật chưa tự x�
 
 | Mã và chủ thể | Trường dữ liệu, mục đích | Căn cứ và bên nhận | Vị trí xử lý |
 |---|---|---|---|
-| A · Người tự đánh giá | Lựa chọn có sẵn, luồng, kết quả, giờ tạo và PDF để tự đánh giá | Người dùng chủ động thao tác. Xử lý trong tab, không có API nhận khảo sát. Người dùng quyết định lưu tệp | Thiết bị người thử. Có thể có đồng bộ tệp do hệ điều hành |
+| A · Người tự đánh giá | Lựa chọn có sẵn, luồng, kết quả, giờ tạo, PDF/Word/Markdown và tệp nháp `.tuanthuso.json` (tùy chọn lưu/nạp cục bộ do người dùng tự bấm) + xem thử báo cáo mẫu chỉ đọc (`T101`/`T01`) | Người dùng chủ động thao tác. Xử lý 100% trong tab, `connect-src 'none'`, 0 Web Storage/cookie. Người dùng tự quyết định nơi lưu tệp tải về hoặc chia sẻ | Thiết bị người dùng. Có thể có đồng bộ tệp do hệ điều hành |
 | B · Người truy cập và người quản trị domain | Hiện dùng loopback. Khi có domain, tách thông tin liên hệ đăng ký khỏi truy vấn DNS gồm tên miền, thời điểm và IP nguồn có thể là của resolver | Phân giải tên, quản lý đăng ký. Chưa chốt nhà đăng ký, DNS, hợp đồng hay căn cứ với người truy cập | Nội bộ trên máy thử. Vùng DNS và nơi lưu hồ sơ đăng ký chưa xác định |
 | C · Người tải HTML, JS và CSS | Hosting tĩnh phục vụ cùng một gói. HTTP có thể mang IP, giờ, host, đường dẫn, user-agent và referrer đầu vào. Không tạo đường dẫn theo lựa chọn | Phân phối trang theo yêu cầu. Hiện máy phục vụ cục bộ, dự kiến Cloudflare Pages. Cần rà hợp đồng xử lý và căn cứ riêng cho từng trường | Loopback. Chưa xác nhận nơi xử lý của Pages và bên xử lý phụ |
 | D · Người qua CDN, lớp bảo vệ và nhật ký | Hiện không có CDN nội bộ. Khi triển khai, kiểm IP, timestamp, user-agent, URL, mã phản hồi, mã yêu cầu, sự kiện bảo vệ và cookie do hạ tầng tạo. Tách log truy cập, an toàn và log phục vụ điều tra | Phân phối và bảo vệ dịch vụ. Dự kiến Cloudflare, không chuyển log sang đích phân tích khác. Xét riêng nghĩa vụ pháp luật nếu thuộc diện | Chưa có cấu hình sản xuất. Rà cả điểm biên, lưu trữ, sao lưu và truy cập hỗ trợ ngoài Việt Nam |
 | E · Người được tính vào thống kê | Hai số tổng hợp theo kỳ cho riêng website. IP có thể được nhà cung cấp xử lý để ước tính khách. Không tạo mã người dùng | Chỉ đo quy mô sử dụng. Chưa chạy. Phải rà căn cứ ở bước xử lý đầu vào, kể cả khi đầu ra chỉ là tổng. Dự kiến Cloudflare và người được phân quyền xem tổng | Tại hạ tầng Cloudflare nếu được duyệt. Chưa xác nhận vùng xử lý |
-| F · Người báo sai, yêu cầu quyền, hỗ trợ kỹ thuật | Mã phiên bản, mã tiêu chí và thông tin liên hệ vốn có của kênh nội bộ. Không thu tệp hay đáp án. Nếu cần hỗ trợ từ nhà cung cấp, chỉ chuyển thông tin kỹ thuật đã loại dữ liệu cá nhân | Người thử chủ động liên hệ để sửa nội dung hoặc xử lý yêu cầu. Người phụ trách bản thử tiếp nhận. Kênh công khai và căn cứ tiếp nhận chưa chốt | Kênh mời thử hiện hữu, ngoài ứng dụng. Chưa xác minh nơi lưu của kênh này hay hộp thư tương lai |
+| F · Người báo sai, yêu cầu quyền, hỏi Luật Tân Sơn | Mã phiên bản, mã tiêu chí/mã mục `REVIEW` (ví dụ `HS02, XB01`), nhóm đơn vị/giai đoạn và nội dung người gửi tự soạn qua `mailto:`. Tuyệt đối không đính kèm PDF hay đáp án khảo sát | Người dùng chủ động mở ứng dụng email trên máy hoặc sao chép mẫu thư gửi `contact@qoreveil.com`. Kênh tiếp nhận chính thức cần xác nhận nơi lưu hộp thư trước Go-Live | Ứng dụng email trên thiết bị người dùng và hộp thư tiếp nhận của đơn vị vận hành |
 | G · Người tự mở nguồn luật | URL văn bản cố định. Trang đích có thể thấy IP, thời điểm, trình duyệt | Người dùng chọn mở. Bên xuất bản nhận yêu cầu riêng theo chính sách của họ. Trang không chuyển đáp án | Hệ thống của bên xuất bản, ngoài quyền quản trị website |
 
 | Mã | Lưu và xóa | Truy cập, đáp ứng quyền | Khi có sự cố |
@@ -56,4 +56,34 @@ Các mã dưới đây nối hai bảng. Mục đích kỹ thuật chưa tự x�
 - Đã so sánh [`_headers`](../../web/public/_headers) với [SPEC §7](../SPEC-Tuan-thu-so.md#7-quyền-riêng-tư-an-toàn-và-khả-năng-tiếp-cận) và bản sao do Vite xuất. Máy chủ tĩnh thử trên loopback đọc chính bốn header này. Chromium tải JS, CSS cùng nguồn và dùng phông nhúng. Cả hai phép thử fetch cùng nguồn và khác nguồn bị CSP chặn. Không có request phát sinh khi dựng PDF và in ngoại tuyến. Bản production chặn gói draft đúng dự kiến.
 - Cần xác nhận trên Pages thật trước khi mở công khai. Kiểm tra [phạm vi áp dụng header cho tài nguyên tĩnh](https://developers.cloudflare.com/pages/configuration/headers/), HTTPS, tên miền chính, bí danh và [quyền xem bản preview](https://developers.cloudflare.com/pages/configuration/preview-deployments/). Không đưa bản nội bộ lên URL công khai. Kiểm tra phản hồi thực tế, mạng từ HOME đến khi xóa phiên, cookie và nơi lưu của trình duyệt. Điều hướng đến nguồn do người dùng chọn là một lượt truy cập độc lập.
 - Chủ vận hành phải bổ sung tên, đầu mối, hợp đồng, vùng xử lý, mẫu cấu hình đã che thông tin riêng, quyền truy cập, thời hạn và cơ chế xóa từng dòng B–F. Ghi ngày, người xác nhận và kết quả thử yêu cầu quyền, ứng cứu. Không đưa IP thật hay log gốc vào kho.
-- **Quyết định hiện tại** giữ bản nội bộ. Trước phát hành, đối chiếu lại [thông báo dự thảo](privacy-notice-draft.md) với thực tế, công bố đầu mối và lịch sử phiên bản, hoàn thành duyệt pháp lý và các cổng kỹ thuật của dự án.
+- **Quyết định hiện tại** giữ trạng thái chuẩn bị công khai `vn-2026.12.18`. Trước phát hành chính thức, đối chiếu lại [thông báo dự thảo](privacy-notice-draft.md) với thực tế, chốt tên miền thật, hoàn tất Mục 5 (Cloudflare Pages) và Mục 6 (thử nghiệm 15 người dùng).
+
+## 5. Checklist kiểm chứng triển khai Cloudflare Pages
+
+- [ ] **Chốt tên miền & URL thật:** Cập nhật `siteUrl` trong `web/src/ui/contact-config.ts`, thẻ `og:url` và `url` trong JSON-LD tại `web/index.html` nếu dùng tên miền khác `tuanthuso.qoreveil.com`.
+- [ ] **Tắt toàn bộ script chèn thêm trên Cloudflare:** Tắt Cloudflare Web Analytics trên Pages, tắt Zaraz, tắt Rocket Loader, tắt Email Address Obfuscation hoặc mọi tính năng tự chèn JS/cookie vào HTML.
+- [ ] **Kiểm tra Response Headers thực tế:** Đối chiếu live URL (trên `/` và tài nguyên tĩnh trong `/assets/`) khớp 100% 4 header trong `web/public/_headers` (`Content-Security-Policy` với `connect-src 'none'`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `Permissions-Policy`).
+- [ ] **Smoke test Zero-Network & Zero-Storage:** Mở DevTools → Network & Application từ Home → điền khảo sát → xuất PDF/DOCX/MD → nạp/lưu `.tuanthuso.json` → xem mẫu `T101`/`T01`: xác nhận `0` request mạng sau boot, `0` cookie, `0` localStorage/sessionStorage/IndexedDB.
+- [ ] **Kiểm tra Social & Crawler:** Kiểm tra `/og-image.png` (1200×630), `/robots.txt` (`Allow: /`) và preview OpenGraph trên Zalo / LinkedIn / Facebook Debugger.
+
+## 6. Phiếu thử nghiệm 15 người dùng (PRD §5)
+
+**Tiêu chí đạt cổng Go-Live:** Tối thiểu **12/15 người dùng** hoàn tất luồng mà không cần giải thích miệng thêm; hiểu đúng rằng miễn trừ quy mô nhỏ (Điều 38) **không miễn** nghĩa vụ chuyển dữ liệu ra nước ngoài (`XB01`), và hiểu kết quả 6 trạng thái **không phải điểm % tuân thủ**.
+
+| STT | Nhóm người thử | Vai trò / Bối cảnh | Luồng thử | Hiểu đúng Điều 38 vs `XB01`? | Hiểu 6 trạng thái (0 điểm %)? | Ghi chú vướng mắc & Kết quả |
+|---|---|---|---|---|---|---|
+| 01 | Tech / Vibe coding | Cá nhân sắp mở beta | `CONTENT` / `T101` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 02 | Tech / Vibe coding | Solo builder dùng BaaS + AI | `CONTENT` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 03 | Tech / Vibe coding | Team 2–4 người làm SaaS | `ACCOUNT` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 04 | Tech / Vibe coding | Dev tích hợp LLM API ngoài VN | `LOG` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 05 | Tech / Vibe coding | Founder chuẩn bị pilot B2B | `CONTENT` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 06 | Tech / Vibe coding | Indie hacker app mobile | `ACCOUNT` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 07 | Doanh nghiệp / HKD | Hộ kinh doanh bán lẻ / F&B | `CONTENT` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 08 | Doanh nghiệp / HKD | Cửa hàng / phòng khám nhỏ | `CONTENT` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 09 | Doanh nghiệp / HKD | SME dịch vụ (< 20 nhân sự) | `ACCOUNT` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 10 | Doanh nghiệp / HKD | SME thương mại điện tử | `CONTENT` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 11 | Doanh nghiệp / HKD | SME kế toán / nhân sự | `ACCOUNT` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 12 | Doanh nghiệp / HKD | Doanh nghiệp logistics / kho | `LOG` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 13 | Doanh nghiệp / HKD | Doanh nghiệp dùng cloud nước ngoài | `CONTENT` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 14 | Doanh nghiệp / HKD | Pháp chế / tuân thủ nội bộ | `OTHER` | [ ] Đạt | [ ] Đạt | Chờ thử |
+| 15 | Doanh nghiệp / HKD | Quản lý vận hành / IT | `LOG` | [ ] Đạt | [ ] Đạt | Chờ thử |

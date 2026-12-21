@@ -289,6 +289,18 @@ test('about-contact modules, app routing, and header/footer satisfy CSP, pure-DO
   expect(html).not.toContain('id="header-cta"')
   expect(html).toContain('id="footer-home"')
   expect(html).toContain('Về trang tự rà soát')
+  expect(html).toContain('property="og:title"')
+  expect(html).toContain(`property="og:url" content="${CONTACT_CONFIG.siteUrl}/"`)
+  expect(html).toContain('property="og:image" content="/og-image.png"')
+  expect(html).toContain('name="twitter:card" content="summary_large_image"')
+  const ldMatch = html.match(/<script\s+type="application\/ld\+json"\s*>([\s\S]*?)<\/script>/i)
+  expect(ldMatch).toBeTruthy()
+  const ldJson = JSON.parse(ldMatch![1])
+  expect(ldJson['@type']).toBe('WebApplication')
+  expect(ldJson.url).toBe(`${CONTACT_CONFIG.siteUrl}/`)
+  expect(ldJson.isAccessibleForFree).toBe(true)
+  expect(readFileSync(resolve(repoRoot, 'web/public/og-image.png')).byteLength).toBeGreaterThan(1000)
+  expect(read('web/public/robots.txt')).toContain('Allow: /')
 })
 
 test('sourceLink uses non-blocking external cue without window.confirm', () => {

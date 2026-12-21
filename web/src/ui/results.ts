@@ -4,6 +4,7 @@ import { openFindings } from '../report'
 import { question } from '../session'
 import type { Finding, Report, Status } from '../types'
 import { UI_COPY } from './copy'
+import { buildReviewHandoffPayload, copyPlainText } from './about-contact'
 import { formatPlainAction, formatPlainNote, formatPlainTitle, formatPlainWhy, normalizeSearchText } from './display-text'
 import { button, details, el, elClass, scrollBehavior, source, statusBadge, svgIcon, animateCount, observeReveal, tagReveal, prefersReducedMotion, raf, type IconName } from './dom'
 import { exportControls } from './export'
@@ -14,6 +15,32 @@ import { getQuestionDisplayTitle, getQuestionShortLabel } from './question-ui'
 export interface EditQuestionOptions {
   fromResults?: boolean
   returnRuleId?: string
+}
+
+export interface ResultsOptions {
+  readOnly?: boolean
+  onStartAnother?: () => void
+}
+
+export function buildPriorityBrief(report: Report): string {
+  const flowLabel = guidance.flows.find(f => f.id === report.flowKind)?.label ?? report.flowKind
+  const entityLabel = guidance.entityLabels[report.entityKind]
+  const stageLabel = guidance.stageLabels[report.stage]
+  const lines = [
+    `[Tuân thủ số · ${report.release}] Tóm tắt việc ưu tiên`,
+    `Hoạt động: ${flowLabel} · ${entityLabel} · ${stageLabel}`,
+    '',
+  ]
+  report.firstThree.forEach((id, idx) => {
+    const f = report.findings.find(item => item.id === id)
+    if (!f) return
+    lines.push(`${idx + 1}. [${f.id}] ${formatPlainTitle(f.title)}`)
+    lines.push(`   Việc cần làm: ${formatPlainAction(f.action)}`)
+    lines.push(`   Phụ trách: ${f.owner}`)
+  })
+  lines.push('')
+  lines.push('Lưu ý: Tự rà soát nội bộ (không chấm điểm %, không thay thế tư vấn pháp lý).')
+  return lines.join('\n')
 }
 
 const STATUS_ORDER: Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT', 'NA']
@@ -55,6 +82,7 @@ function renderCriterionCard(
   f: Finding,
   edit: (id: string, opts?: EditQuestionOptions) => void,
   expandedByDefault = false,
+  readOnly = false,
 ) {
   const summaryTop = elClass(
     'div',
@@ -138,30 +166,28 @@ function renderCriterionCard(
   }
 
   const ids = f.trace.missing.length ? f.trace.missing : f.trace.decisive
-  const editDetails = details(
-    UI_COPY.results.ruleEditSummary,
-    ...ids.map(id => {
-      const btn = elClass(
-        'button',
-        'link rule-edit-link',
-        elClass('span', 'rule-edit-q', getQuestionDisplayTitle(id, question(id).title)),
-        elClass('span', 'rule-edit-cta', UI_COPY.summary.editBtn),
-      ) as HTMLButtonElement
-      btn.type = 'button'
-      btn.dataset.questionId = id
-      btn.onclick = () => edit(id, { fromResults: true, returnRuleId: f.id })
-      return btn
-    }),
-  )
-  editDetails.className = 'rule-subdetails'
-  body.append(
-    elClass(
-      'div',
-      'rule-section rule-foot-meta',
-      editDetails,
-      elClass('span', 'rule-ref-code', `${UI_COPY.results.ruleCodePrefix}: ${f.id}`),
-    ),
-  )
+  const footNodes: HTMLElement[] = []
+  if (!readOnly) {
+    const editDetails = details(
+      UI_COPY.results.ruleEditSummary,
+      ...ids.map(id => {
+        const btn = elClass(
+          'button',
+          'link rule-edit-link',
+          elClass('span', 'rule-edit-q', getQuestionDisplayTitle(id, question(id).title)),
+          elClass('span', 'rule-edit-cta', UI_COPY.summary.editBtn),
+        ) as HTMLButtonElement
+        btn.type = 'button'
+        btn.dataset.questionId = id
+        btn.onclick = () => edit(id, { fromResults: true, returnRuleId: f.id })
+        return btn
+      }),
+    )
+    editDetails.className = 'rule-subdetails'
+    footNodes.push(editDetails)
+  }
+  footNodes.push(elClass('span', 'rule-ref-code', `${UI_COPY.results.ruleCodePrefix}: ${f.id}`))
+  body.append(elClass('div', 'rule-section rule-foot-meta', ...footNodes))
 
   const box = elClass('details', 'rule-card', summary, body)
   box.dataset.rule = f.id
@@ -175,7 +201,9 @@ export function results(
   edit: (id: string, opts?: EditQuestionOptions) => void,
   current: () => boolean,
   initialRuleId?: string | null,
+  opts?: ResultsOptions,
 ) {
+  const readOnly = Boolean(opts?.readOnly)
   const { findings, counts, firstThree, stage } = report
   const flow = guidance.flows.find(f => f.id === report.flowKind)
   const created = new Date(report.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
@@ -642,7 +670,7 @@ export function results(
       return
     }
     const cards = shown.map(f => {
-      const card = renderCriterionCard(f, edit, allExpanded || openRuleId === f.id)
+      const card = renderCriterionCard(f, edit, allExpanded || openRuleId === f.id, readOnly)
       card.addEventListener('toggle', syncExpandAllState)
       return card
     })
@@ -678,7 +706,7 @@ export function results(
     const snapshot = shell.cloneNode(true) as HTMLElement
     for (const c of snapshot.querySelectorAll('.count-card.is-active')) c.classList.remove('is-active')
     const cards = snapshot.querySelector('[data-cards]')!
-    cards.replaceChildren(...ordered.map(f => renderCriterionCard(f, edit, true)))
+    cards.replaceChildren(...ordered.map(f => renderCriterionCard(f, edit, true, readOnly)))
     for (const d of snapshot.querySelectorAll('details')) d.open = true
     for (const u of snapshot.querySelectorAll<HTMLElement>('.unknown-card[hidden]')) u.hidden = false
     shell.replaceWith(snapshot)
@@ -694,7 +722,7 @@ export function results(
     meta: `Phát hành ${report.release} · ${created} (giờ Việt\u00A0Nam)`,
     title: UI_COPY.results.title,
     lead: UI_COPY.results.lead,
-    actions: [editTopBtn],
+    actions: readOnly ? [] : [editTopBtn],
     facts: [
       { label: 'Hoạt động', icon: report.flowKind as IconName, value: [factStrong(flow?.label ?? 'Hoạt động đang xét')] },
       { label: 'Đơn vị', icon: 'ACCOUNT', value: [factStrong(guidance.entityLabels[report.entityKind]), ' · ', guidance.stageLabels[stage]] },
@@ -836,7 +864,7 @@ export function results(
         el('h4', getQuestionDisplayTitle(q.id, q.title)),
         el('p', annotateText(q.help)),
         affectedBox,
-        button(UI_COPY.results.unknownFixBtn, () => edit(q.id, { fromResults: true, returnRuleId: affected[0]?.id }), 'btn-sm'),
+        ...(readOnly ? [] : [button(UI_COPY.results.unknownFixBtn, () => edit(q.id, { fromResults: true, returnRuleId: affected[0]?.id }), 'btn-sm')]),
       )
       unknownCards.push(card)
       unknownGrid.append(card)
@@ -919,7 +947,7 @@ export function results(
           'div',
           'priority-foot',
           button(UI_COPY.results.priorityDetailBtn, () => jumpToRule(id), 'btn-sm btn-jump-rule'),
-          ...(f.status === 'UNKNOWN' && f.trace.missing.length
+          ...(!readOnly && f.status === 'UNKNOWN' && f.trace.missing.length
             ? [button('Trả lời câu còn thiếu', () => edit(f.trace.missing[0], { fromResults: true, returnRuleId: id }), 'btn-sm btn-unknown-fix')]
             : []),
         ),
@@ -928,11 +956,44 @@ export function results(
       priorityGrid.append(pCard)
     })
 
+    const briefStatus = elClass('span', 'res-brief-status')
+    briefStatus.setAttribute('role', 'status')
+    briefStatus.setAttribute('aria-live', 'polite')
+    const copyBriefBtn = elClass(
+      'button',
+      'btn btn-sm res-copy-brief-btn',
+      svgIcon('copy', 'icon icon-xs'),
+      el('span', UI_COPY.results.copyPrioritiesBtn),
+    ) as HTMLButtonElement
+    copyBriefBtn.type = 'button'
+    copyBriefBtn.onclick = async () => {
+      const ok = await copyPlainText(buildPriorityBrief(report))
+      briefStatus.textContent = ok ? UI_COPY.results.copiedPrioritiesStatus : UI_COPY.results.copyFailStatus
+      copyBriefBtn.classList.toggle('is-copied', ok)
+      if (ok) {
+        const labelEl = copyBriefBtn.querySelector('span')
+        if (labelEl) labelEl.textContent = UI_COPY.results.copiedPrioritiesBtn
+        window.setTimeout(() => {
+          copyBriefBtn.classList.remove('is-copied')
+          if (labelEl) labelEl.textContent = UI_COPY.results.copyPrioritiesBtn
+        }, 2500)
+      }
+    }
+
     const prioritySection = elClass(
       'section',
       'res-section res-priorities',
-      elClass('h2', 'res-heading has-icon', svgIcon('list-checks', 'icon res-heading-icon'), el('span', guidance.priorityHeadings[stage])),
-      elClass('p', 'res-sub', UI_COPY.results.prioritiesNote),
+      elClass(
+        'div',
+        'priority-head-row',
+        elClass(
+          'div',
+          'priority-head-copy',
+          elClass('h2', 'res-heading has-icon', svgIcon('list-checks', 'icon res-heading-icon'), el('span', guidance.priorityHeadings[stage])),
+          elClass('p', 'res-sub', UI_COPY.results.prioritiesNote),
+        ),
+        elClass('div', 'priority-head-actions', copyBriefBtn, briefStatus),
+      ),
       priorityGrid,
     )
     prioritySection.dataset.section = 'priorities'
@@ -1081,6 +1142,83 @@ export function results(
   )
   dutiesSection.dataset.section = 'duties'
   shell.append(dutiesSection)
+
+  const bottomPdfBtn = elClass(
+    'button',
+    'btn btn-primary primary res-bottom-pdf-btn',
+    svgIcon('download', 'icon icon-sm'),
+    el('span', UI_COPY.results.bottomPdfBtn),
+  ) as HTMLButtonElement
+  bottomPdfBtn.type = 'button'
+  bottomPdfBtn.onclick = () => {
+    exportDock.querySelector<HTMLButtonElement>('.export-btn-primary')?.click()
+  }
+
+  const bottomActionsList: HTMLElement[] = [bottomPdfBtn]
+  if (!readOnly && opts?.onStartAnother) {
+    const nextFlowBtn = button(UI_COPY.results.bottomNextFlowBtn, opts.onStartAnother, 'res-bottom-next-btn')
+    bottomActionsList.push(nextFlowBtn)
+  }
+
+  const reviewFindings = findings.filter(f => f.status === 'REVIEW')
+  const handoffNodes: HTMLElement[] = []
+  if (reviewFindings.length > 0) {
+    const handoff = buildReviewHandoffPayload(report)
+    const handoffStatus = elClass('span', 'res-handoff-status')
+    handoffStatus.setAttribute('role', 'status')
+    handoffStatus.setAttribute('aria-live', 'polite')
+
+    const mailtoBtn = el('a', svgIcon('mail', 'icon icon-sm'), el('span', UI_COPY.results.handoffMailtoBtn(reviewFindings.length)))
+    mailtoBtn.className = 'btn res-handoff-mailto'
+    mailtoBtn.href = handoff.href
+
+    const copyHandoffBtn = elClass(
+      'button',
+      'btn btn-sm res-handoff-copy',
+      svgIcon('copy', 'icon icon-xs'),
+      el('span', UI_COPY.results.handoffCopyBtn),
+    ) as HTMLButtonElement
+    copyHandoffBtn.type = 'button'
+    copyHandoffBtn.onclick = async () => {
+      const ok = await copyPlainText(handoff.copyText)
+      handoffStatus.textContent = ok
+        ? UI_COPY.results.handoffCopiedStatus(handoff.copyText.split('\n')[0] ?? '')
+        : UI_COPY.results.copyFailStatus
+      copyHandoffBtn.classList.toggle('is-copied', ok)
+      if (ok) {
+        const labelEl = copyHandoffBtn.querySelector('span')
+        if (labelEl) labelEl.textContent = UI_COPY.results.handoffCopiedBtn
+        window.setTimeout(() => {
+          copyHandoffBtn.classList.remove('is-copied')
+          if (labelEl) labelEl.textContent = UI_COPY.results.handoffCopyBtn
+        }, 2500)
+      }
+    }
+
+    handoffNodes.push(
+      elClass(
+        'div',
+        'res-handoff-box',
+        elClass('div', 'res-handoff-actions', mailtoBtn, copyHandoffBtn, handoffStatus),
+        elClass('p', 'res-handoff-note', svgIcon('shield', 'icon icon-xs'), el('span', UI_COPY.results.handoffGuardrail)),
+      ),
+    )
+  }
+
+  const bottomBar = elClass(
+    'section',
+    'res-section res-bottom-bar',
+    elClass(
+      'div',
+      'res-bottom-head',
+      elClass('h2', 'res-heading', UI_COPY.results.bottomBarHeading),
+      elClass('p', 'res-sub', UI_COPY.results.bottomBarSub),
+    ),
+    elClass('div', 'res-bottom-actions', ...bottomActionsList),
+    ...handoffNodes,
+  )
+  bottomBar.dataset.section = 'bottom-actions'
+  shell.append(bottomBar)
 
   raf(() => {
     syncDutyTabIndicator(true)

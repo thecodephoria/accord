@@ -996,3 +996,106 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   expect(guard.errors).toEqual([])
 })
 
+test('T3: Results Copy 3 priorities, Bottom Action Bar, and Zero-PII Luật Tân Sơn mailto handoff', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+  await gotoHome(page)
+  const t01 = getCoreCase('T01')
+  expect(await completeSurvey(page, t01.answers)).toBe('REPORT')
+
+  const copyBriefBtn = page.locator('.res-copy-brief-btn')
+  await expect(copyBriefBtn).toBeVisible()
+
+  const bottomBar = page.locator('[data-section="bottom-actions"]')
+  await expect(bottomBar).toBeVisible()
+  const mailto = bottomBar.locator('.res-handoff-mailto')
+  await expect(mailto).toBeVisible()
+  const href = await mailto.getAttribute('href')
+  expect(href).toBeTruthy()
+  expect(href!.startsWith('mailto:')).toBe(true)
+  const decodedHref = decodeURIComponent(href!)
+  expect(decodedHref).toContain('AI08')
+  expect(decodedHref).toContain('Không đính kèm báo cáo PDF')
+  // Zero-PII: never leak question/answer maps into mailto
+  expect(decodedHref).not.toContain('CONSENT')
+  expect(decodedHref).not.toContain('MISSING')
+
+  expect(guard.errors).toEqual([])
+})
+
+test('T4: Home 1-click sample preview (T101 -> T01) is read-only, preserves paused survey, and makes 0 network requests', async ({ page, baseURL }) => {
+  const guard = attachErrorGuards(page)
+  const requestsAfterHome: string[] = []
+  let tracking = false
+  page.on('request', req => {
+    if (tracking && baseURL && !req.url().startsWith('data:') && !req.url().startsWith('blob:')) {
+      requestsAfterHome.push(`${req.method()} ${req.url()}`)
+    }
+  })
+
+  await gotoHome(page)
+  // Start a real survey and answer Step 1 (S01=Y, S02=N, S03=ORG, S04=LIVE)
+  await page.locator('#start').click()
+  await selectQuestionOption(page, 'S01', 'Y')
+  await selectQuestionOption(page, 'S02', 'N')
+  await selectQuestionOption(page, 'S03', 'ORG')
+  await selectQuestionOption(page, 'S04', 'LIVE')
+
+  // Return to Home via brand button and start tracking network
+  tracking = true
+  await page.locator('#brand-home').click()
+  await expect(page.locator('#session-bar')).toBeVisible()
+
+  // Open T101 sample preview
+  await page.locator('#open-sample-btn').click()
+  await expect(page.locator('.sample-preview-banner')).toBeVisible()
+  await expect(page.locator('.sample-preview-banner')).toContainText('vibe coding')
+  await expect(page.locator('#session-bar')).toBeVisible()
+  await expect(page.locator('.rule-edit-link')).toHaveCount(0)
+
+  // Switch to T01 sample
+  await page.locator('.sample-switch-btn[data-sample="T01"]').click()
+  await expect(page.locator('.sample-preview-banner')).toContainText('SaaS')
+
+  // Return to paused real survey via session bar and verify S03=ORG is intact
+  await page.locator('#session-return').click()
+  await expect(page.locator('input[name="S03"][value="ORG"]')).toBeChecked()
+  expect(requestsAfterHome).toEqual([])
+  expect(guard.errors).toEqual([])
+})
+
+test('T5: Offline draft save/load (.tuanthuso.json) restores answers and rejects hostile JSON without losing session', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+  await gotoHome(page)
+  await page.locator('#start').click()
+  await selectQuestionOption(page, 'S01', 'Y')
+  await selectQuestionOption(page, 'S02', 'N')
+  await selectQuestionOption(page, 'S03', 'INDIV')
+  await selectQuestionOption(page, 'S04', 'PRE_BETA')
+
+  // Save draft
+  const [draftDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#save-draft-btn').click(),
+  ])
+  expect(draftDownload.suggestedFilename()).toMatch(/\.tuanthuso\.json$/)
+  const draftPath = (await draftDownload.path())!
+  const draftText = fs.readFileSync(draftPath, 'utf8')
+  expect(draftText).toContain('"tuanthuso-draft"')
+
+  // Try loading a hostile JSON file while in session -> error shown, session preserved
+  const hostilePath = path.join(path.dirname(draftPath), 'hostile.tuanthuso.json')
+  fs.writeFileSync(hostilePath, '{"format":"tuanthuso-draft","schemaVersion":1,"flowKind":"CONTENT","answers":{"__proto__":"evil"}}')
+  await page.locator('.actions.end input[type="file"]').setInputFiles(hostilePath)
+  await expect(page.locator('#notice')).toContainText('từ chối')
+  await expect(page.locator('input[name="S03"][value="INDIV"]')).toBeChecked()
+
+  // Reset back to Home, then load valid draft from Home
+  await page.locator('.btn-reset-flow').click()
+  await page.locator('.reset-confirm-ok').click()
+  await expect(page.locator('#home-draft-input')).toBeAttached()
+  await page.locator('#home-draft-input').setInputFiles(draftPath)
+  await expect(page.locator('#notice')).toContainText('Đã nạp lại')
+  // Jumps directly to Step 2 (first unanswered step) and preserves Step 1 answers
+  await expect(page.locator('.step-title')).toContainText('Quản lý dữ liệu')
+  expect(guard.errors).toEqual([])
+})

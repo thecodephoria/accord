@@ -606,7 +606,11 @@ export function validateDistDirectory(distDir, { profile, release, policySha256 
   }
 
   const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8')
-  if (/<script(?![^>]*\bsrc="\/assets\/)[^>]*>/i.test(html) || /<style\b/i.test(html)) {
+  const htmlWithoutJsonLd = html.replace(
+    /<script\s+type="application\/ld\+json"\s*>[\s\S]*?<\/script>/gi,
+    '',
+  )
+  if (/<script(?![^>]*\bsrc="\/assets\/)[^>]*>/i.test(htmlWithoutJsonLd) || /<style\b/i.test(html)) {
     fail('Built index.html violates CSP (inline or external script/style detected)')
   }
   if (/https?:\/\/fonts\./i.test(html)) {
