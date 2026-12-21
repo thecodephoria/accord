@@ -5,9 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Tự kiểm tra nghĩa vụ pháp lý về dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng theo luật Việt Nam trong 10 phút. Miễn phí, 100% chạy trên máy bạn.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:url" content="https://tuanthuso.qoreveil.com/">
+  <meta property="og:site_name" content="Tuân thủ số">
+  <meta property="og:title" content="Tuân thủ số · Qoreveil × Luật Tân Sơn">
+  <meta property="og:description" content="Tự kiểm tra nghĩa vụ pháp lý về dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng theo luật Việt Nam trong 10 phút. Miễn phí, 100% chạy trên máy bạn.">
+  <meta property="og:image" content="/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Tuân thủ số — Tự kiểm tra nghĩa vụ pháp lý về dữ liệu trong 10 phút (Qoreveil × Luật Tân Sơn)">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tuân thủ số · Qoreveil × Luật Tân Sơn">
+  <meta name="twitter:description" content="Tự kiểm tra nghĩa vụ pháp lý về dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng theo luật Việt Nam trong 10 phút. Miễn phí, 100% chạy trên máy bạn.">
+  <meta name="twitter:image" content="/og-image.png">
   <title>Tuân thủ số · Qoreveil × Luật Tân Sơn</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/src/styles/app.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Tuân thủ số",
+      "url": "https://tuanthuso.qoreveil.com/",
+      "alternateName": "Qoreveil × Luật Tân Sơn",
+      "description": "Công cụ tự kiểm tra nghĩa vụ pháp lý về dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng theo pháp luật Việt Nam trong 10 phút. Miễn phí, 100% chạy cục bộ trên trình duyệt.",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web",
+      "inLanguage": "vi",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "VND"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Qoreveil × Công ty TNHH Luật Tân Sơn"
+      }
+    }
+  </script>
   <script type="module" src="/src/ui/app.ts"></script>
 </head>
 <body>
@@ -76,7 +114,7 @@
     </div>
   </div>
 
-  <footer class="site-footer">
+  <footer class="site-footer fb-footer">
     <div class="wrap">
       <div class="footer-top">
         <div class="footer-col-brand">
@@ -86,10 +124,14 @@
           </p>
         </div>
 
-        <p id="version" class="footer-version">vn-2026.12.18 · Luật 18/12/2026</p>
+        <p id="version" class="footer-version-clean">
+          <span>Mốc luật <strong>18/12/2026</strong></span>
+          <span class="footer-pipe" aria-hidden="true"></span>
+          <code class="v-code">vn-2026.12.18</code>
+        </p>
       </div>
 
-      <div class="footer-bottom">
+      <div class="fb-nav-band">
         <nav class="footer-links" aria-label="Liên kết chân trang">
           <span class="footer-nav-item"><button id="footer-home" class="footer-home-btn" type="button">Về trang tự rà soát</button></span>
           <span class="footer-nav-item"><button type="button" data-page="scope">Phạm vi &amp; Pháp lý</button></span>
@@ -97,8 +139,20 @@
           <span class="footer-nav-item"><button type="button" data-page="about">Giới thiệu &amp; Minh bạch</button></span>
           <span class="footer-nav-item"><button type="button" data-page="contact">Liên hệ</button></span>
         </nav>
+      </div>
+    </div>
 
-        <p class="footer-disclaimer">Tự rà soát nội bộ · Không thay thế tư vấn pháp lý.</p>
+    <div class="fb-notice-band">
+      <div class="wrap fb-notice-inner">
+        <p class="fb-notice-body">
+          <svg class="tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M12 8v4"/>
+            <path d="M12 16h.01"/>
+          </svg>
+          <span><strong>Tự rà soát nội bộ</strong> — kết quả chỉ hỗ trợ rà soát tham khảo, <strong>không thay thế tư vấn pháp lý</strong>.</span>
+        </p>
+        <button type="button" class="fb-scope-link">Xem phạm vi áp dụng →</button>
       </div>
     </div>
   </footer>

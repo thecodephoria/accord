@@ -40,7 +40,7 @@ export const UI_COPY = {
     headline: 'Tự kiểm tra nghĩa vụ pháp lý về dữ liệu trong 10 phút.',
     subtitle: 'Rà soát dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng theo luật Việt Nam.',
     facts: [
-      { label: 'Phù hợp', icon: 'ACCOUNT' as const, value: 'Hộ kinh doanh, SME ngoài ngành IT và doanh nghiệp lớn' },
+      { label: 'Phù hợp', icon: 'ACCOUNT' as const, value: 'Hộ kinh doanh, SME, nhóm làm sản phẩm công nghệ/AI và doanh nghiệp lớn' },
       { label: 'Riêng tư', icon: 'shield' as const, value: 'Miễn phí · Không đăng nhập · Tự xóa khi đóng tab' },
       { label: 'Kết quả', icon: 'file-text' as const, value: '3 việc ưu tiên, điều khoản luật và tệp PDF\u00A0A4' },
     ],
@@ -48,6 +48,9 @@ export const UI_COPY = {
     flowSub: 'Mỗi lượt rà 1 hoạt động. Có nhiều hoạt động, tải PDF rồi rà tiếp.',
     flowGroupAria: 'Chọn một hoạt động dữ liệu để bắt đầu',
     startCta: 'Bắt đầu rà soát',
+    samplePreviewCta: 'Xem thử kết quả mẫu',
+    sampleT01Cta: 'Mẫu SME SaaS (T01)',
+    importDraftCta: 'Nạp bản nháp (.json)',
     selectedPrefix: 'Đang chọn:',
     backToFlowsCta: 'Chọn hoạt động ở trên ↑',
     journeyAria: 'Ba bước thực hiện',
@@ -163,6 +166,19 @@ export const UI_COPY = {
     priorityRank: (idx: number) => `Ưu tiên ${idx + 1}`,
     priorityOwnerLabel: 'Phụ trách:',
     priorityDetailBtn: 'Xem chi tiết',
+    copyPrioritiesBtn: 'Sao chép 3 việc ưu tiên',
+    copiedPrioritiesBtn: 'Đã sao chép',
+    copiedPrioritiesStatus: 'Đã sao chép tóm tắt việc ưu tiên (không chứa dữ liệu nhạy cảm).',
+    copyFailStatus: 'Không tự sao chép được; hãy mở chi tiết hoặc tải PDF.',
+    bottomBarHeading: 'Bước tiếp theo sau khi đọc báo cáo',
+    bottomBarSub: 'Lưu hồ sơ nội bộ, rà soát hoạt động dữ liệu khác hoặc gửi danh sách mã cần rà riêng cho luật sư.',
+    bottomPdfBtn: 'Tải bản PDF A4',
+    bottomNextFlowBtn: 'Rà luồng dữ liệu tiếp theo',
+    handoffMailtoBtn: (count: number) => `Hỏi Luật Tân Sơn về ${count} mục cần rà riêng`,
+    handoffCopyBtn: 'Sao chép mẫu thư & mã mục',
+    handoffCopiedBtn: 'Đã chép mẫu thư',
+    handoffCopiedStatus: (email: string) => `Đã sao chép ${email} và danh sách mã mục cần rà riêng.`,
+    handoffGuardrail: 'Chỉ điền sẵn mã mục (ví dụ HS02, XB01) và nhóm đơn vị — tuyệt đối không đính kèm PDF hay dữ liệu thật.',
     detailsHeading: 'Chi tiết từng nghĩa vụ',
     filterActionable: 'Cần xử lý',
     filterAll: 'Tất cả mục',
@@ -389,12 +405,29 @@ export const UI_COPY = {
 
   footer: {
     homeLink: 'Về trang tự rà soát',
-    asOfPrefix: 'Luật',
-    disclaimer: 'Tự rà soát nội bộ · Không thay thế tư vấn pháp lý.',
+    asOfPrefix: 'Mốc luật',
+    disclaimer: 'Tự rà soát nội bộ — kết quả chỉ hỗ trợ rà soát tham khảo, không thay thế tư vấn pháp lý.',
+    scopeCta: 'Xem phạm vi áp dụng →',
   },
 
   common: {
     reloadBtn: 'Tải lại trang',
     closeLabel: 'Đóng',
+  },
+
+  sample: {
+    eyebrow: 'Báo cáo mẫu chỉ đọc · Không ghi đè phiên của bạn',
+    preservedNote: 'Phiên khảo sát đang tạm dừng của bạn vẫn được giữ nguyên.',
+    startOwnBtn: 'Bắt đầu rà soát của bạn',
+    backHomeBtn: 'Về trang chủ',
+  },
+
+  draft: {
+    saveBtn: 'Lưu nháp (.json)',
+    loadBtn: 'Nạp bản nháp (.json)',
+    savedNotice: (filename: string) => `Đã tải bản nháp ${filename} về máy bạn.`,
+    restoredNotice: (count: number) => `Đã nạp lại ${count} câu trả lời từ bản nháp cục bộ.`,
+    mismatchWarning: (sourceRelease: string, currentRelease: string) =>
+      `Lưu ý: bản nháp thuộc phát hành ${sourceRelease} (hiện tại ${currentRelease}); một số câu có thể đã được điều chỉnh theo phiên bản mới.`,
   },
 } as const
