@@ -342,8 +342,8 @@ details[open] > summary .chevron {
   bottom: 0;
   left: 0;
   width: 33.3333%;
-  background: var(--tone-bg, var(--accent-soft));
-  box-shadow: inset 0 -2px 0 var(--tone-ink, var(--accent));
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--tone-ink, var(--accent));
   opacity: 1;
   transition:
     transform var(--dur-moderate-02) var(--ease-glide),
@@ -352,6 +352,9 @@ details[open] > summary .chevron {
     opacity var(--dur-moderate-01) var(--ease-out);
   z-index: 0;
   pointer-events: none;
+}
+.seg-thumb[data-tone="neutral"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 @starting-style {
   .seg-thumb {

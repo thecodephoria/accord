@@ -9,9 +9,9 @@
 - **Isometric Brand Mark & Co-brand Lockup:** Three-facet isometric geometric mark (`.brand-mark`: Cobalt `#0A58E5` top cap + carbon `#141414` left/right facets) paired with pure editorial `IBM Plex Serif` co-brand typography (`Qoreveil × Luật Tân Sơn`) and a Cobalt `#0A58E5` multiplication sign (`×`), zero decorative circle-plus badges. Full legal credit: `Công ty TNHH Luật Tân Sơn` (`MST 0109413968`), author `Mạnh Nguyễn`.
 - **Co-brand Micro-Craft Scope:** Bidirectional partner hover highlighting (`:has(...)`) is scoped strictly to the About Showcase (`.about-partner-panel .cobrand-showcase`) and clickable `.brand-btn` in the header; `.cobrand-header` and the footer credit line remain static.
 - **Header & Footer:**
-  - Pure white Carbon sticky header (`#FFFFFF`, `1px solid #E0E0E0`, carbon `#141414` ink, Cobalt `#0A58E5` active indicator) with a permanently locked 2-cluster layout (Brand left, 4 unified nav links right — zero horizontal nav shift across views; no `#header-cta`; mobile `<= 640px` uses clean CSS Grid on `.site-header .brand-cluster` with `>= 0.75rem` / `12px` `.cobrand-header` and zero negative-margin hacks).
-  - Sole paused-session return control is the sticky `#session-bar` (`#EEF5FF` wash, Cobalt dot, 3-level typographic progress on desktop, compact 1-row sticky bar on `<= 640px`, single `← Quay lại khảo sát` CTA).
-  - Clean 2-tier editorial footer grounded on Pure Neutral Gray (`#F4F4F4`, neutral `#C6C6C6` pipe dividers, white-framed `.fa-chip` pill with `#C6C6C6` border and `#141414` ink) with zero brand-lockup duplication: Tier 1 displays static editorial credit `Qoreveil × Công ty TNHH Luật Tân Sơn (MST 0109413968)` left + release/law date (`#version`) right; Tier 2 keeps all 5 navigation links (`#footer-home` `Về trang tự rà soát` with `aria-current="page"` and smooth scroll-to-top when at Home + 4 unified info links) and `.footer-disclaimer`.
+  - Pure white Carbon sticky header (`#FFFFFF`, `1px solid #E0E3E7`, carbon `#141414` ink, Cobalt `#0A58E5` active indicator) with a permanently locked 2-cluster layout (Brand left, 4 unified nav links right — zero horizontal nav shift across views; no `#header-cta`; mobile `<= 640px` uses clean CSS Grid on `.site-header .brand-cluster` with `>= 0.75rem` / `12px` `.cobrand-header` and zero negative-margin hacks).
+  - Sole paused-session return control is the sticky `#session-bar` (`#F2F3F5` wash, Cobalt dot, 3-level typographic progress on desktop, compact 1-row sticky bar on `<= 640px`, single `← Quay lại khảo sát` CTA).
+  - Clean 2-tier editorial footer grounded on Silver Neutral Gray (`#F4F5F6`, neutral `#C4CAD2` pipe dividers, white-framed `.fa-chip` pill with `#C4CAD2` border and `#0849C4` ink) with zero brand-lockup duplication: Tier 1 displays static editorial credit `Qoreveil × Công ty TNHH Luật Tân Sơn (MST 0109413968)` left + release/law date (`#version`) right; Tier 2 keeps all 5 navigation links (`#footer-home` `Về trang tự rà soát` with `aria-current="page"` and smooth scroll-to-top when at Home + 4 unified info links) and `.footer-disclaimer`.
 - **Zero-Score Rule:** Never display compliance percentage scores or `"Đã tuân thủ"` labels. Always show exact counts across the 6 legally traceable statuses with dual signal (vivid color + distinct SVG icon).
 
 ---
@@ -24,25 +24,25 @@ All colors outside `:root` in `web/src/styles/app.css` reference semantic CSS cu
 | :--- | :--- | :--- | :--- |
 | Ground (Pure White) | `--bg` | `#FFFFFF` | Page canvas (clean white) |
 | Primary Surface | `--surface` | `#FFFFFF` | Header, cards, survey sheet, overview panel, tables |
-| Subtle Surface | `--surface-subtle` | `#FAFAFA` | Segmented tracks, radio cards, export dock, `NA` KPI tile |
-| Soft Surface (Carbon Gray 10) | `--surface-soft` | `#F4F4F4` | Sticky progress rail, help boxes, chips, table headers, footer |
-| Muted Surface | `--surface-muted` | `#ECECEC` | Neutral cloze fill, tab count badges, secondary co-brand wash |
-| Hover Surface | `--surface-hover` | `#E6E6E6` | Button & row hover states |
+| Subtle Surface | `--surface-subtle` | `#F8F9FA` | Segmented tracks, radio cards, export dock, `NA` KPI tile |
+| Soft Surface (Silver Neutral Gray) | `--surface-soft` | `#F4F5F6` | Sticky progress rail, help boxes, chips, table headers, footer |
+| Muted Surface | `--surface-muted` | `#ECEEF1` | Neutral cloze fill, tab count badges, secondary co-brand wash |
+| Hover Surface | `--surface-hover` | `#E5E8EC` | Button & row hover states |
 | Primary Ink | `--ink` | `#141414` | Primary text, headings, high-contrast labels (`18.42:1` on `#FFFFFF`) |
 | Secondary Ink | `--ink-2` | `#333333` | Body prose and explanations (`12.63:1`) |
 | Muted Ink | `--muted` | `#4A4A4A` | Helper text, metadata, captions (`8.86:1`) |
-| Subtle Ink | `--subtle` | `#595959` | Reference codes, footer metadata (`7.00:1` on `#FFFFFF`, `6.37:1` on `#F4F4F4`) |
+| Subtle Ink | `--subtle` | `#595959` | Reference codes, footer metadata (`7.00:1` on `#FFFFFF`, `6.43:1` on `#F4F5F6`) |
 | Inverse / On-Accent Ink | `--on-accent` | `#FFFFFF` | Primary & danger button labels, active filter chips |
-| Hairline Border | `--line` | `#E0E0E0` | Structural 1px neutral dividers |
-| Subtle Border | `--line-subtle` | `#E8E8E8` | Recessed zero-count KPI top rule |
-| Strong Border | `--line-strong` | `#C6C6C6` | Interactive inputs, filter chips, footer pipes & `scrollbar-color` thumb |
+| Hairline Border | `--line` | `#E0E3E7` | Structural 1px neutral dividers |
+| Subtle Border | `--line-subtle` | `#EAECEF` | Recessed zero-count KPI top rule |
+| Strong Border | `--line-strong` | `#C4CAD2` | Interactive inputs, filter chips, footer pipes & `scrollbar-color` thumb |
 | Dark Border | `--line-dark` | `#767676` | Secondary button borders, radio dots (`4.54:1` UI contrast) |
 | Popover Border | `--border-popover` | `#DCDCDC` | Cloze menu, `.ed-select-menu`, glossary popover |
 | Brand Primary (Crisp Azure Cobalt) | `--accent` | `#0A58E5` | Primary CTA buttons, active filter chips, active nav underline, progress bar, border trace, `×` mark (`5.93:1` AA) |
 | Primary Hover | `--accent-hover` | `#0744B8` | Primary CTA hover fill (`8.20:1`) |
-| Strong Accent | `--accent-strong` | `#0849C4` | Links, section labels, accessible Cobalt ink (`6.93:1` on `#EEF5FF`) |
-| Soft Accent Wash | `--accent-soft` | `#EEF5FF` | Selected cards, empty cloze fill, session return bar, guardrails, text selection |
-| Accent Border | `--accent-border` | `#B8D2FD` | Selected card subtle border, session bar bottom rule |
+| Strong Accent | `--accent-strong` | `#0849C4` | Links, section labels, footer `.fa-chip` ink, accessible Cobalt ink (`6.76:1` on `#F2F3F5`) |
+| Soft Neutral Wash | `--accent-soft` | `#F2F3F5` | Empty cloze fill, session return bar, guardrails, text selection |
+| Soft Neutral Border | `--accent-border` | `#C4CAD2` | Empty cloze border, session bar bottom rule, branch divider |
 | Visited External Link | `--link-visited` | `#4F35A6` | `:visited` state on `.source-link`, `.info-ext-link`, `.scope-supp-link` (WCAG AA `>= 5.5:1` on `#FFFFFF`) |
 
 ### 6 Vivid Accessible Status Tokens (WCAG AA >= 4.5:1)
@@ -65,7 +65,7 @@ All colors outside `:root` in `web/src/styles/app.css` reference semantic CSS cu
 ### 3-Polarity Survey Answer Tones (`web/src/ui/question-ui.ts`)
 - **`incident` (`S02`):** `Y` = danger (`#C61D23` / `#FFF1F2`), `N` = positive (`#157347` / `#ECFBF2`), `U` = caution (`#A14A06` / `#FFF8EB`).
 - **`readiness` (compliance readiness checks):** `Y` = positive (`#157347` / `#ECFBF2`), `N` = gap (`#A14A06` / `#FFF8EB`), `U` = unknown (`#6D28D9` / `#F5F2FF`).
-- **`neutral` (factual branching questions):** selected = Cobalt neutral (`#0849C4` / `#EEF5FF`), `U` = unknown (`#6D28D9` / `#F5F2FF`).
+- **`neutral` (factual branching questions):** selected = pure `#FFFFFF` surface + `2px` Cobalt `#0A58E5` border / `#0849C4` ink, `U` = unknown (`#6D28D9` on `#FFFFFF` with `2px` border).
 
 ---
 
@@ -84,13 +84,13 @@ All colors outside `:root` in `web/src/styles/app.css` reference semantic CSS cu
 - **Uniform `2px` Architectural Radii (`--radius: 2px`, `--r-xs`/`--r-sm`/`--r-md`):** Consistent `2px` corners across badges, controls, inputs, callouts, popovers, and cards (`calc(var(--r-md) - 1px)` inner fit on joined KPI tiles). Circular `50%` radii remain reserved for `.radio-dot`, `.cal-q-dot`, `.session-bar-dot`, and spinners; `999px` pill tracks for slim progress bars; `0px` enforced on `@media print`.
 - **Homepage (3 Beats, CTA Above Fold):**
   1. Asymmetric 7/5 hero (2-line headline + short subtitle left; 3-row architectural hairline facts right).
-  2. 2×2 everyday activity selector (`.flow-card` with circular `.radio-dot` + clockwise border-trace animation; compacted on `<= 640px` so `#start` stays near the fold) and primary `#start` CTA.
+  2. 2×2 everyday activity selector (`.flow-card` unselected on `--surface-soft` `#F4F5F6`; selected inverted to `#FFFFFF` with full `2px` Cobalt `#0A58E5` border, bold `700` title, circular `.radio-dot` + clockwise border-trace animation; compacted on `<= 640px` so `#start` stays near the fold) and primary `#start` CTA.
   3. Clean 3-step Carbon hairline strip (`.journey-grid` with `1px solid var(--line)` top/bottom/column dividers, zero card boxes) + closing `Chọn hoạt động ở trên ↑` secondary button scrolling smoothly to `#flows` and focusing the selected radio option.
 - **Survey Workspace:**
   - Sticky `268px` left `.progress-ruler` with smooth `scaleX` progress bar, 7 steps, `74` short jump labels (`…` truncated), and honest shortcut hint (`Phím tắt: ↑/↓ chọn · Alt+←/→ đổi bước`; `1–5` numeric selection gated on `.has-open-menu` when a cloze dropdown is present); collapses on `<= 960px` into a single-row sticky bar pinned at `top: 0` so Question 1 sits above the fold.
   - Step 5 splits into `5a · Dịch vụ đám mây` and `5b · Trí tuệ nhân tạo` subtabs; free switching between `5a`/`5b`, while clicking `Tiếp tục` from `5b` with incomplete `5a` returns to `5a`, marks `.step5-subtab.has-missing`, and focuses the first missing `5a` item.
   - Flat group dividers (zero nested accordions) and hidden raw question IDs in survey prose.
-  - Selective first-person inline cloze dropdowns (`"Đơn vị của tôi"` / `"Đơn vị"`): `.cloze-trigger[data-tone="empty"]` uses a crisp solid control border (`1px solid var(--accent-border)` + `2px solid var(--accent)` bottom border on `--accent-soft`) distinct from dashed glossary `.term-trigger`.
+  - Selective first-person inline cloze dropdowns (`"Đơn vị của tôi"` / `"Đơn vị"`): `.cloze-trigger[data-tone="empty"]` uses `--accent-soft` (`#F2F3F5`) with `1px solid var(--accent-border)` (`#C4CAD2`) and `2px solid var(--accent)` bottom border; selected triggers invert to `#FFFFFF` with `1px` border and `2px` underline (Cobalt `#0A58E5` for `neutral`, distinct from dashed glossary `.term-trigger`).
   - Emergency alert (`S02 = Y`) expands inline directly beneath `S02` on Step 1; Steps 2–7 and Summary show a slim top reminder bar.
   - Single full-width `Ví dụ & giải thích` box matching exact answer control width.
 - **Results (4 Natural Parts):**

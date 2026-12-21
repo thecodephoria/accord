@@ -987,7 +987,7 @@
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: 2px;
-  color: var(--ink);
+  color: var(--accent-strong);
   font-size: 0.76rem;
   font-weight: 600;
   line-height: 1.3;

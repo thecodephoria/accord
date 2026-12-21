@@ -1,16 +1,16 @@
 /* ============================================================================
    TUÂN THỦ SỐ — CARBON WHITE EDITORIAL DESIGN SYSTEM
-   Ground: #FFFFFF · Soft Surface: #F4F4F4 · Ink: #141414 · Crisp Azure Cobalt: #0A58E5
+   Ground: #FFFFFF · Soft Surface: #F4F5F6 · Ink: #141414 · Crisp Azure Cobalt: #0A58E5
    ============================================================================ */
 
 :root {
   /* Core Surfaces & Ink */
   --bg: #FFFFFF;
   --surface: #FFFFFF;
-  --surface-subtle: #FAFAFA;
-  --surface-soft: #F4F4F4;
-  --surface-muted: #ECECEC;
-  --surface-hover: #E6E6E6;
+  --surface-subtle: #F8F9FA;
+  --surface-soft: #F4F5F6;
+  --surface-muted: #ECEEF1;
+  --surface-hover: #E5E8EC;
   --ink: #141414;
   --ink-2: #333333;
   --muted: #4A4A4A;
@@ -18,9 +18,9 @@
   --on-accent: #FFFFFF;
 
   /* Architectural Neutral Hairlines */
-  --line: #E0E0E0;
-  --line-subtle: #E8E8E8;
-  --line-strong: #C6C6C6;
+  --line: #E0E3E7;
+  --line-subtle: #EAECEF;
+  --line-strong: #C4CAD2;
   --line-dark: #767676;
   --border-popover: #DCDCDC;
 
@@ -28,8 +28,8 @@
   --accent: #0A58E5;
   --accent-hover: #0744B8;
   --accent-strong: #0849C4;
-  --accent-soft: #EEF5FF;
-  --accent-border: #B8D2FD;
+  --accent-soft: #F2F3F5;
+  --accent-border: #C4CAD2;
   --link-visited: #4F35A6;
 
   /* 6 Vivid High-Contrast Status Tokens (WCAG AA >= 4.5:1) */

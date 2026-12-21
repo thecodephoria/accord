@@ -460,7 +460,7 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
   for (const token of [
     '--bg: #FFFFFF',
     '--surface: #FFFFFF',
-    '--surface-soft: #F4F4F4',
+    '--surface-soft: #F4F5F6',
     '--ink: #141414',
     '--accent: #0A58E5',
     '--st-gap-ink: #C61D23',
