@@ -19,6 +19,16 @@ import { results } from './results'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
 const read = (rel: string) => readFileSync(resolve(repoRoot, rel), 'utf8')
+const readAllCss = () => [
+  'web/src/styles/app.css',
+  'web/src/styles/partials/tokens-base.css',
+  'web/src/styles/partials/motion.css',
+  'web/src/styles/partials/home.css',
+  'web/src/styles/partials/survey.css',
+  'web/src/styles/partials/results.css',
+  'web/src/styles/partials/info-pages.css',
+  'web/src/styles/partials/responsive.css',
+].map(read).join('\n')
 
 interface FakeClassList {
   add: (...tokens: string[]) => void
@@ -437,7 +447,7 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
   expect(html.includes('Qoreveil')).toBe(true)
   expect(html.includes('Luật Tân Sơn')).toBe(true)
 
-  const css = read('web/src/styles/app.css')
+  const css = readAllCss()
   for (const token of [
     '--bg: #FFFFFF',
     '--surface: #FFFFFF',
@@ -709,7 +719,7 @@ test('question-ui covers concise sidebar labels for all catalog questions and va
 })
 
 test('Carbon motion system tokens, exit transitions, directional step fix, warm glossary, and results bar hold', () => {
-  const css = read('web/src/styles/app.css')
+  const css = readAllCss()
   for (const token of [
     '--dur-fast-01: 70ms',
     '--dur-fast-02: 110ms',
@@ -778,7 +788,7 @@ test('Carbon motion system tokens, exit transitions, directional step fix, warm 
 test('ADR-004 v4 UI: locked option styling + 1-tap cloud unlock, zero CONFLICT wall or internal V1-V4 copy', () => {
   const appSrc = read('web/src/ui/app.ts')
   const copySrc = read('web/src/ui/copy.ts')
-  const css = read('web/src/styles/app.css')
+  const css = readAllCss()
 
   expect(appSrc).toContain('disallowedOptions')
   expect(appSrc).toContain('unlockCloudAndSelect')
@@ -801,7 +811,7 @@ test('Co-brand lockup micro-craft, isometric mark facets, and step/export feedba
   expect(domSrc).toContain("left.dataset.partner = 'left'")
   expect(domSrc).toContain("right.dataset.partner = 'right'")
 
-  const css = read('web/src/styles/app.css')
+  const css = readAllCss()
   for (const selector of [
     '.cobrand:has(.cobrand-left:hover)',
     '.cobrand:has(.cobrand-right:hover)',

@@ -1082,15 +1082,16 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
           w.__printedOpenCount = document.querySelectorAll('details.rule-card[open]').length
         }
       })
-      await fullPage.getByRole('button', { name: 'In báo cáo' }).click()
+      await fullPage.locator('.export-card').getByRole('button', { name: 'In', exact: true }).click()
       const printed49 = await fullPage.evaluate(
         () => (window as unknown as { __printedOpenCount?: number }).__printedOpenCount ?? 0,
       )
       expect(printed49).toBe(49)
 
+      await fullPage.locator('.export-card').getByRole('button', { name: 'Chọn định dạng khác' }).click()
       const [mdDownload] = await Promise.all([
         fullPage.waitForEvent('download'),
-        fullPage.getByRole('button', { name: 'Tải bản văn bản (.md)' }).click(),
+        fullPage.locator('.export-card').getByRole('menuitem', { name: /Markdown/ }).click(),
       ])
       const mdText = fs.readFileSync((await mdDownload.path())!, 'utf8')
       expect(mdText).toContain('49 nghĩa vụ')
@@ -1098,7 +1099,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
       const [t101PdfDl] = await Promise.all([
         fullPage.waitForEvent('download'),
-        fullPage.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
+        fullPage.getByRole('button', { name: 'Tải PDF' }).click(),
       ])
       const t101PdfBytes = fs.readFileSync((await t101PdfDl.path())!)
       expect(t101PdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
@@ -1109,9 +1110,10 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       expect(extractPdfGoToCount(t101PdfDoc)).toBeGreaterThan(t101PdfDoc.getPageCount() * 5)
       expect(t101PdfDoc.catalog.has(PDFName.of('Outlines'))).toBe(true)
 
+      await fullPage.locator('.export-card').getByRole('button', { name: 'Chọn định dạng khác' }).click()
       const [t101DocxDl] = await Promise.all([
         fullPage.waitForEvent('download'),
-        fullPage.getByRole('button', { name: 'Tải báo cáo Word (.docx)' }).click(),
+        fullPage.locator('.export-card').getByRole('menuitem', { name: /Word/ }).click(),
       ])
       expect(t101DocxDl.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx$/)
       const t101DocxBytes = new Uint8Array(fs.readFileSync((await t101DocxDl.path())!))
@@ -1229,22 +1231,24 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
         const [pdfDl] = await Promise.all([
           page.waitForEvent('download'),
-          page.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
+          page.getByRole('button', { name: 'Tải PDF' }).click(),
         ])
         const pdfBytes = fs.readFileSync((await pdfDl.path())!)
         expect(pdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
 
+        await page.locator('.export-card').getByRole('button', { name: 'Chọn định dạng khác' }).click()
         const [mdDl] = await Promise.all([
           page.waitForEvent('download'),
-          page.getByRole('button', { name: 'Tải bản văn bản (.md)' }).click(),
+          page.locator('.export-card').getByRole('menuitem', { name: /Markdown/ }).click(),
         ])
         const mdText = fs.readFileSync((await mdDl.path())!, 'utf8')
         expect(mdText).toContain(`${expectedRules} nghĩa vụ`)
         expect(mdText).toContain('## Mục lục')
 
+        await page.locator('.export-card').getByRole('button', { name: 'Chọn định dạng khác' }).click()
         const [docxDl] = await Promise.all([
           page.waitForEvent('download'),
-          page.getByRole('button', { name: 'Tải báo cáo Word (.docx)' }).click(),
+          page.locator('.export-card').getByRole('menuitem', { name: /Word/ }).click(),
         ])
         expect(docxDl.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx$/)
         const docxBytes = new Uint8Array(fs.readFileSync((await docxDl.path())!))
@@ -1392,7 +1396,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         const t0 = performance.now()
         const [dl] = await Promise.all([
           page.waitForEvent('download'),
-          page.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
+          page.getByRole('button', { name: 'Tải PDF' }).click(),
         ])
         pdfLatenciesMs.push(performance.now() - t0)
         if (run === 0) {
@@ -1470,7 +1474,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         )
         const [dl] = await Promise.all([
           mPage.waitForEvent('download'),
-          mPage.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
+          mPage.getByRole('button', { name: 'Tải PDF' }).click(),
         ])
         expect(fs.readFileSync((await dl.path())!).subarray(0, 5).toString('ascii')).toBe('%PDF-')
         expect(mGuard.errors).toEqual([])
@@ -1506,7 +1510,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
             await assertReportMatchesExpected(page, caseData.expected as never, expectedRules)
             const [dl] = await Promise.all([
               page.waitForEvent('download'),
-              page.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
+              page.getByRole('button', { name: 'Tải PDF' }).click(),
             ])
             const pdfBytes = fs.readFileSync((await dl.path())!)
             expect(pdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
@@ -1689,7 +1693,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
         const [dl] = await Promise.all([
           publicPage.waitForEvent('download'),
-          publicPage.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
+          publicPage.getByRole('button', { name: 'Tải PDF' }).click(),
         ])
         expect(fs.readFileSync((await dl.path())!).subarray(0, 5).toString('ascii')).toBe('%PDF-')
         expect(publicGuard.errors).toEqual([])

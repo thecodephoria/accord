@@ -391,16 +391,13 @@ test('exportControls giữ hợp đồng WEB06, thêm Word theo thứ tự PDF �
   try {
     let printed = false
     const card = exportControls(sample as Report, () => true, () => { printed = true }) as unknown as NodeStub
-    expect(card.textContent).toContain('Lưu báo cáo kết quả')
+    expect(card.textContent).toContain('Lưu báo cáo')
+    expect(card.textContent).toContain('tu-ra-soat-2026-12-18')
     expect(card.textContent).toContain('tu-ra-soat-2026-12-18.pdf')
     expect(card.textContent).toContain('tu-ra-soat-2026-12-18.docx')
-    expect(card.textContent).toContain('Xem trước nội dung tệp PDF')
-    expect(card.textContent).toContain('Tải báo cáo PDF A4')
-    expect(card.textContent).toContain('Tải báo cáo Word (.docx)')
-    expect(card.textContent).toContain('Tải bản văn bản (.md)')
     expect(card.textContent).toContain('tu-ra-soat-2026-12-18.md')
-    expect(card.textContent).toContain('In báo cáo')
-    expect(card.textContent).toContain('Tệp PDF, Word và Markdown chỉ được tạo trên máy bạn')
+    expect(card.textContent).toContain('Cấu trúc tệp')
+    expect(card.textContent).toContain('Tạo tại máy')
     expect(card.textContent).toContain('Xóa phiên trên web không xóa tệp đã lưu')
     const walk = (n: NodeStub, out: NodeStub[] = []): NodeStub[] => {
       out.push(n)
@@ -412,12 +409,18 @@ test('exportControls giữ hợp đồng WEB06, thêm Word theo thứ tự PDF �
     expect(statusEl).toBeDefined()
     const buttons = nodes.filter(n => n.tagName === 'BUTTON').map(n => n.textContent)
     expect(buttons).toEqual([
-      'Tải báo cáo PDF A4',
-      'Tải báo cáo Word (.docx)',
-      'Tải bản văn bản (.md)',
-      'In báo cáo',
+      'Tải PDF',
+      '',
+      'PDFPDF A4In ấn, gửi lãnh đạo & lưu hồ sơ.pdf',
+      'DOCWordChỉnh sửa, thêm ghi chú nội bộ.docx',
+      'MDMarkdownDán vào Notion, Docs, kho lưu trữ.md',
+      'In',
     ])
-    const printBtn = nodes.find(n => n.tagName === 'BUTTON' && n.textContent === 'In báo cáo')
+    const toggleBtn = nodes.find(n => n.tagName === 'BUTTON' && n.attrs['aria-haspopup'] === 'menu')
+    const menuEl = nodes.find(n => n.attrs.role === 'menu')
+    expect(toggleBtn).toBeDefined()
+    expect(menuEl?.hidden).toBe(true)
+    const printBtn = nodes.find(n => n.tagName === 'BUTTON' && n.textContent === 'In')
     printBtn?.onclick?.()
     expect(printed).toBe(true)
     cancelExport()

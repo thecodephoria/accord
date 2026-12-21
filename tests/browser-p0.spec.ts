@@ -611,7 +611,7 @@ test('zero network requests after HOME, empty Web Storage/cookie/URL, and pagehi
   // Export PDF offline
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
+    page.getByRole('button', { name: 'Tải PDF' }).click(),
   ])
   const dlPath = await download.path()
   expect(dlPath).toBeTruthy()
@@ -920,7 +920,7 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
       w.__printedOpenCount = document.querySelectorAll('details.rule-card[open]').length
     }
   })
-  await page.getByRole('button', { name: 'In báo cáo' }).click()
+  await page.locator('.export-card').getByRole('button', { name: 'In', exact: true }).click()
   const printedOpenCount = await page.evaluate(
     () => (window as unknown as { __printedOpenCount?: number }).__printedOpenCount ?? 0,
   )
@@ -937,18 +937,19 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   expect(resOverflow).toBe(true)
   await page.setViewportSize({ width: 1280, height: 800 })
 
-  // Export PDF card & valid %PDF- download
+  // Export PDF split-button dock & valid %PDF- / .docx / .md downloads
   const exportCard = page.locator('.export-card')
-  await expect(exportCard).toContainText('Lưu báo cáo kết quả')
-  await expect(exportCard.locator('.export-filename')).toContainText(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.pdf$/)
-  await exportCard.locator('summary', { hasText: 'Xem trước nội dung tệp PDF, Word, Markdown (44 nghĩa vụ)' }).click()
+  await expect(exportCard).toContainText('Lưu báo cáo')
+  await expect(exportCard.locator('.export-filename')).toContainText(/^tu-ra-soat-\d{4}-\d{2}-\d{2}$/)
+  await exportCard.locator('summary', { hasText: 'Cấu trúc tệp' }).click()
   await expect(exportCard.locator('.export-preview-grid')).toBeVisible()
+  await expect(exportCard.locator('.export-preview-grid')).toContainText(/tu-ra-soat-\d{4}-\d{2}-\d{2}\.pdf/)
   await expect(exportCard.locator('.export-preview-grid')).toContainText(/tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx/)
   await expect(exportCard.locator('.export-preview-grid')).toContainText(/tu-ra-soat-\d{4}-\d{2}-\d{2}\.md/)
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    exportCard.getByRole('button', { name: 'Tải báo cáo PDF A4' }).click(),
+    exportCard.getByRole('button', { name: 'Tải PDF' }).click(),
   ])
   expect(download.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.pdf$/)
   const pdfPath = await download.path()
@@ -960,9 +961,19 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   await expect(exportCard.locator('.export-open-link')).toBeVisible()
   await expect(exportCard.locator('.export-status')).toContainText('Đã tạo PDF A4')
 
+  const formatToggle = exportCard.getByRole('button', { name: 'Chọn định dạng khác' })
+  await formatToggle.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(exportCard.getByRole('menu')).toBeVisible()
+  await expect(exportCard.getByRole('menuitem', { name: /PDF A4/ })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(exportCard.getByRole('menu')).toBeHidden()
+  await expect(formatToggle).toBeFocused()
+
+  await formatToggle.click()
   const [docxDownload] = await Promise.all([
     page.waitForEvent('download'),
-    exportCard.getByRole('button', { name: 'Tải báo cáo Word (.docx)' }).click(),
+    exportCard.getByRole('menuitem', { name: /Word/ }).click(),
   ])
   expect(docxDownload.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx$/)
   const docxPath = await docxDownload.path()
@@ -972,9 +983,10 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   expect(docxBytes.length).toBeGreaterThan(10_000)
   await expect(exportCard.locator('.export-status')).toContainText(/Đã tạo tệp tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx/)
 
+  await formatToggle.click()
   const [mdDownload] = await Promise.all([
     page.waitForEvent('download'),
-    exportCard.getByRole('button', { name: 'Tải bản văn bản (.md)' }).click(),
+    exportCard.getByRole('menuitem', { name: /Markdown/ }).click(),
   ])
   expect(mdDownload.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.md$/)
   const mdBytes = fs.readFileSync((await mdDownload.path())!, 'utf8')
@@ -983,3 +995,4 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
 
   expect(guard.errors).toEqual([])
 })
+
