@@ -406,8 +406,9 @@ export const UI_COPY = {
   footer: {
     homeLink: 'Về trang tự rà soát',
     asOfPrefix: 'Mốc luật',
-    disclaimer: 'Tự rà soát nội bộ — kết quả chỉ hỗ trợ rà soát tham khảo, không thay thế tư vấn pháp lý.',
-    scopeCta: 'Xem phạm vi áp dụng →',
+    disclaimerLabel: 'Tự rà soát nội bộ',
+    disclaimerNote: 'Không thay thế tư vấn pháp lý.',
+    disclaimer: 'Tự rà soát nội bộ · Không thay thế tư vấn pháp lý.',
   },
 
   common: {

@@ -815,13 +815,6 @@ if (footerHomeBtn) {
     goHomePreservingSession()
   }
 }
-const footerScopeCta = document.querySelector<HTMLButtonElement>('.fb-scope-link')
-if (footerScopeCta) {
-  footerScopeCta.onclick = () => {
-    setMobileMenuOpen(false)
-    openInfoPage('scope')
-  }
-}
 
 function wireGlobalMotion() {
   const onScroll = () => siteHeader?.classList.toggle('is-scrolled', window.scrollY > 8)

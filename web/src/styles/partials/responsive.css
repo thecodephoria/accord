@@ -109,8 +109,7 @@
   .btn-clear-quiet,
   .seg-opt,
   .ac-mini-copy,
-  .footer-links button,
-  .fb-scope-link {
+  .footer-links button {
     min-height: 44px;
   }
   .search-field {
@@ -329,9 +328,8 @@
   .wrap {
     padding-inline: 16px;
   }
-  .site-footer,
-  .fb-footer {
-    padding: 22px 0 0;
+  .site-footer {
+    padding: 22px 0 18px;
   }
   .footer-top {
     flex-direction: column;
@@ -345,13 +343,10 @@
   .footer-nav-item + .footer-nav-item::before {
     display: none;
   }
-  .fb-notice-inner {
+  .footer-bottom {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
-  }
-  .fb-notice-body {
-    align-items: flex-start;
   }
   .session-bar {
     padding: 8px 0;
@@ -861,8 +856,7 @@
   .brand-sep,
   .link,
   .ac-email-link,
-  .footer-links button::after,
-  .fb-scope-link {
+  .footer-links button::after {
     transition-duration: 0.01ms !important;
     filter: none !important;
   }
