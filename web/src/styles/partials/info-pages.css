@@ -906,9 +906,8 @@
   display: inline-block;
   width: 1px;
   height: 12px;
-  background: var(--accent);
+  background: var(--line-strong);
   margin: 0 13px;
-  opacity: 0.6;
   flex: 0 0 auto;
 }
 
@@ -985,10 +984,10 @@
   align-items: center;
   gap: 5px;
   padding: 3px 9px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   border-radius: 2px;
-  color: var(--accent-strong);
+  color: var(--ink);
   font-size: 0.76rem;
   font-weight: 600;
   line-height: 1.3;

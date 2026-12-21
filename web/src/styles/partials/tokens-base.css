@@ -1,28 +1,28 @@
 /* ============================================================================
    TUÂN THỦ SỐ — CARBON WHITE EDITORIAL DESIGN SYSTEM
-   Ground: #FFFFFF · Soft Surface: #F7FAFE · Ink: #0F172A · Crisp Azure Cobalt: #0A58E5
+   Ground: #FFFFFF · Soft Surface: #F4F4F4 · Ink: #141414 · Crisp Azure Cobalt: #0A58E5
    ============================================================================ */
 
 :root {
   /* Core Surfaces & Ink */
   --bg: #FFFFFF;
   --surface: #FFFFFF;
-  --surface-subtle: #FAFBFD;
-  --surface-soft: #F7FAFE;
-  --surface-muted: #F3F6FA;
-  --surface-hover: #EAF2FD;
-  --ink: #0F172A;
-  --ink-2: #334155;
-  --muted: #475569;
-  --subtle: #58677C;
+  --surface-subtle: #FAFAFA;
+  --surface-soft: #F4F4F4;
+  --surface-muted: #ECECEC;
+  --surface-hover: #E6E6E6;
+  --ink: #141414;
+  --ink-2: #333333;
+  --muted: #4A4A4A;
+  --subtle: #595959;
   --on-accent: #FFFFFF;
 
-  /* Architectural Cool Hairlines */
-  --line: #DFE6F0;
-  --line-subtle: #E5EAF1;
-  --line-strong: #BAC8DC;
-  --line-dark: #70829A;
-  --border-popover: #DCE3EE;
+  /* Architectural Neutral Hairlines */
+  --line: #E0E0E0;
+  --line-subtle: #E8E8E8;
+  --line-strong: #C6C6C6;
+  --line-dark: #767676;
+  --border-popover: #DCDCDC;
 
   /* Crisp Azure Cobalt Identity (WCAG AA 5.93:1 on #FFFFFF) */
   --accent: #0A58E5;

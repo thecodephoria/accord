@@ -6,12 +6,12 @@
 
 ## 1. Visual Theme & Identity
 
-- **Isometric Brand Mark & Co-brand Lockup:** Three-facet isometric geometric mark (`.brand-mark`: Cobalt `#0A58E5` top cap + deep slate `#0F172A` left/right facets) paired with pure editorial `IBM Plex Serif` co-brand typography (`Qoreveil × Luật Tân Sơn`) and a Cobalt `#0A58E5` multiplication sign (`×`), zero decorative circle-plus badges. Full legal credit: `Công ty TNHH Luật Tân Sơn` (`MST 0109413968`), author `Mạnh Nguyễn`.
+- **Isometric Brand Mark & Co-brand Lockup:** Three-facet isometric geometric mark (`.brand-mark`: Cobalt `#0A58E5` top cap + carbon `#141414` left/right facets) paired with pure editorial `IBM Plex Serif` co-brand typography (`Qoreveil × Luật Tân Sơn`) and a Cobalt `#0A58E5` multiplication sign (`×`), zero decorative circle-plus badges. Full legal credit: `Công ty TNHH Luật Tân Sơn` (`MST 0109413968`), author `Mạnh Nguyễn`.
 - **Co-brand Micro-Craft Scope:** Bidirectional partner hover highlighting (`:has(...)`) is scoped strictly to the About Showcase (`.about-partner-panel .cobrand-showcase`) and clickable `.brand-btn` in the header; `.cobrand-header` and the footer credit line remain static.
 - **Header & Footer:**
-  - Pure white Carbon sticky header (`#FFFFFF`, `1px solid #DFE6F0`, deep slate `#0F172A` ink, Cobalt `#0A58E5` active indicator) with a permanently locked 2-cluster layout (Brand left, 4 unified nav links right — zero horizontal nav shift across views; no `#header-cta`; mobile `<= 640px` uses clean CSS Grid on `.site-header .brand-cluster` with `>= 0.75rem` / `12px` `.cobrand-header` and zero negative-margin hacks).
+  - Pure white Carbon sticky header (`#FFFFFF`, `1px solid #E0E0E0`, carbon `#141414` ink, Cobalt `#0A58E5` active indicator) with a permanently locked 2-cluster layout (Brand left, 4 unified nav links right — zero horizontal nav shift across views; no `#header-cta`; mobile `<= 640px` uses clean CSS Grid on `.site-header .brand-cluster` with `>= 0.75rem` / `12px` `.cobrand-header` and zero negative-margin hacks).
   - Sole paused-session return control is the sticky `#session-bar` (`#EEF5FF` wash, Cobalt dot, 3-level typographic progress on desktop, compact 1-row sticky bar on `<= 640px`, single `← Quay lại khảo sát` CTA).
-  - Clean 2-tier editorial footer grounded on Crisp Ice (`#F7FAFE`) with zero brand-lockup duplication: Tier 1 displays static editorial credit `Qoreveil × Công ty TNHH Luật Tân Sơn (MST 0109413968)` left + release/law date (`#version`) right; Tier 2 keeps all 5 navigation links (`#footer-home` `Về trang tự rà soát` with `aria-current="page"` and smooth scroll-to-top when at Home + 4 unified info links) and `.footer-disclaimer`.
+  - Clean 2-tier editorial footer grounded on Pure Neutral Gray (`#F4F4F4`, neutral `#C6C6C6` pipe dividers, white-framed `.fa-chip` pill with `#C6C6C6` border and `#141414` ink) with zero brand-lockup duplication: Tier 1 displays static editorial credit `Qoreveil × Công ty TNHH Luật Tân Sơn (MST 0109413968)` left + release/law date (`#version`) right; Tier 2 keeps all 5 navigation links (`#footer-home` `Về trang tự rà soát` with `aria-current="page"` and smooth scroll-to-top when at Home + 4 unified info links) and `.footer-disclaimer`.
 - **Zero-Score Rule:** Never display compliance percentage scores or `"Đã tuân thủ"` labels. Always show exact counts across the 6 legally traceable statuses with dual signal (vivid color + distinct SVG icon).
 
 ---
@@ -24,20 +24,20 @@ All colors outside `:root` in `web/src/styles/app.css` reference semantic CSS cu
 | :--- | :--- | :--- | :--- |
 | Ground (Pure White) | `--bg` | `#FFFFFF` | Page canvas (clean white) |
 | Primary Surface | `--surface` | `#FFFFFF` | Header, cards, survey sheet, overview panel, tables |
-| Subtle Surface | `--surface-subtle` | `#FAFBFD` | Segmented tracks, radio cards, export dock, `NA` KPI tile |
-| Soft Surface (Crisp Ice) | `--surface-soft` | `#F7FAFE` | Sticky progress rail, help boxes, chips, table headers, footer |
-| Muted Surface | `--surface-muted` | `#F3F6FA` | Neutral cloze fill, tab count badges, secondary co-brand wash |
-| Hover Surface | `--surface-hover` | `#EAF2FD` | Button & row hover states |
-| Primary Ink | `--ink` | `#0F172A` | Primary text, headings, high-contrast labels (`17.85:1` on `#FFFFFF`) |
-| Secondary Ink | `--ink-2` | `#334155` | Body prose and explanations (`10.35:1`) |
-| Muted Ink | `--muted` | `#475569` | Helper text, metadata, captions (`7.58:1`) |
-| Subtle Ink | `--subtle` | `#58677C` | Reference codes, footer metadata (`5.76:1` on `#FFFFFF`, `5.50:1` on `#F7FAFE`) |
+| Subtle Surface | `--surface-subtle` | `#FAFAFA` | Segmented tracks, radio cards, export dock, `NA` KPI tile |
+| Soft Surface (Carbon Gray 10) | `--surface-soft` | `#F4F4F4` | Sticky progress rail, help boxes, chips, table headers, footer |
+| Muted Surface | `--surface-muted` | `#ECECEC` | Neutral cloze fill, tab count badges, secondary co-brand wash |
+| Hover Surface | `--surface-hover` | `#E6E6E6` | Button & row hover states |
+| Primary Ink | `--ink` | `#141414` | Primary text, headings, high-contrast labels (`18.42:1` on `#FFFFFF`) |
+| Secondary Ink | `--ink-2` | `#333333` | Body prose and explanations (`12.63:1`) |
+| Muted Ink | `--muted` | `#4A4A4A` | Helper text, metadata, captions (`8.86:1`) |
+| Subtle Ink | `--subtle` | `#595959` | Reference codes, footer metadata (`7.00:1` on `#FFFFFF`, `6.37:1` on `#F4F4F4`) |
 | Inverse / On-Accent Ink | `--on-accent` | `#FFFFFF` | Primary & danger button labels, active filter chips |
-| Hairline Border | `--line` | `#DFE6F0` | Structural 1px cool dividers |
-| Subtle Border | `--line-subtle` | `#E5EAF1` | Recessed zero-count KPI top rule |
-| Strong Border | `--line-strong` | `#BAC8DC` | Interactive inputs, filter chips & `scrollbar-color` thumb |
-| Dark Border | `--line-dark` | `#70829A` | Secondary button borders, radio dots (`3.92:1` UI contrast) |
-| Popover Border | `--border-popover` | `#DCE3EE` | Cloze menu, `.ed-select-menu`, glossary popover |
+| Hairline Border | `--line` | `#E0E0E0` | Structural 1px neutral dividers |
+| Subtle Border | `--line-subtle` | `#E8E8E8` | Recessed zero-count KPI top rule |
+| Strong Border | `--line-strong` | `#C6C6C6` | Interactive inputs, filter chips, footer pipes & `scrollbar-color` thumb |
+| Dark Border | `--line-dark` | `#767676` | Secondary button borders, radio dots (`4.54:1` UI contrast) |
+| Popover Border | `--border-popover` | `#DCDCDC` | Cloze menu, `.ed-select-menu`, glossary popover |
 | Brand Primary (Crisp Azure Cobalt) | `--accent` | `#0A58E5` | Primary CTA buttons, active filter chips, active nav underline, progress bar, border trace, `×` mark (`5.93:1` AA) |
 | Primary Hover | `--accent-hover` | `#0744B8` | Primary CTA hover fill (`8.20:1`) |
 | Strong Accent | `--accent-strong` | `#0849C4` | Links, section labels, accessible Cobalt ink (`6.93:1` on `#EEF5FF`) |
