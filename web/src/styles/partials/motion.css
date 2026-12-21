@@ -1,0 +1,565 @@
+/* ============================================================================
+   VIEW ENTRANCE, CLOCKWISE BORDER-TRACE & IBM CARBON MOTION SYSTEM
+   ============================================================================ */
+
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.is-view-enter {
+  animation: viewEnter var(--dur-moderate-02) var(--ease-productive-entrance) both;
+}
+
+@keyframes viewEnterNext {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes viewEnterPrev {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.is-view-enter-next { animation: viewEnterNext var(--dur-moderate-02) var(--ease-productive-entrance) both; }
+.is-view-enter-prev { animation: viewEnterPrev var(--dur-moderate-02) var(--ease-productive-entrance) both; }
+
+/* Native View Transitions API (quiet exit + gentle directional arrive; header stays pinned) */
+::view-transition-old(root) {
+  animation: fadeOut var(--dur-fast-02) var(--ease-exit) both;
+}
+::view-transition-new(root) {
+  animation: viewTransitionEnter 200ms var(--ease-out) both;
+}
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes viewTransitionEnter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Pure-CSS 1.5px reading-depth hairline on sticky header (compositor scroll timeline) */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes readingDepth {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    .site-header::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 1.5px;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+      pointer-events: none;
+      animation: readingDepth linear both;
+      animation-timeline: scroll(root block);
+    }
+    body:has(.results-shell) .site-header::after,
+    body:has(.form-workbench) .site-header::after {
+      display: none;
+    }
+  }
+}
+
+@keyframes revealDown {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* backwards avoids holding a transform stacking context after animation completes */
+.is-newly-unlocked,
+.is-entering {
+  animation: revealDown var(--dur-moderate-02) var(--ease-productive-entrance) backwards;
+}
+
+/* --- Hero choreography (Home-only expressive mask; secondary pages instant/calm) --- */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes hairlineIn {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Signature moment scoped strictly to Home Hero (450ms, 0ms delay).
+   Negative side insets keep Vietnamese stacked diacritics and descenders unclipped. */
+@keyframes titleMaskRise {
+  from { transform: translateY(100%); clip-path: inset(-0.4em -0.2em 100% -0.2em); }
+  to { transform: translateY(0); clip-path: inset(-0.4em -0.2em -0.4em -0.2em); }
+}
+.home-view .page-hero-main .page-h1 { animation: titleMaskRise 450ms var(--ease-expressive-entrance) backwards; }
+.home-view .page-hero-main .page-lead { animation: riseIn var(--dur-slow-01) var(--ease-expressive-entrance) backwards; animation-delay: 80ms; }
+.home-view .page-hero-main .page-hero-actions { animation: riseIn var(--dur-slow-01) var(--ease-expressive-entrance) backwards; animation-delay: 140ms; }
+
+.home-view .page-fact-row {
+  animation: riseIn var(--dur-slow-01) var(--ease-expressive-entrance) backwards;
+}
+.home-view .page-fact-row:nth-child(1) { animation-delay: 60ms; }
+.home-view .page-fact-row:nth-child(2) { animation-delay: 110ms; }
+.home-view .page-fact-row:nth-child(3) { animation-delay: 160ms; }
+.home-selector { animation: riseIn var(--dur-slow-01) var(--ease-expressive-entrance) backwards; animation-delay: 120ms; }
+
+/* --- Scroll reveal (only stages elements genuinely below the fold; zero above-the-fold hiccup) --- */
+.reveal.is-reveal-pending {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.reveal {
+  transition:
+    opacity 300ms var(--ease-out),
+    transform 340ms var(--ease-out);
+}
+.reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* --- Unified <details> chevrons & smooth ::details-content accordions --- */
+details > summary .chevron {
+  transition:
+    transform var(--dur-moderate-02) var(--ease-glide),
+    color var(--dur-moderate-01) var(--ease-out);
+}
+details[open] > summary .chevron {
+  transform: rotate(180deg);
+}
+
+@supports (interpolate-size: allow-keywords) {
+  details::details-content {
+    opacity: 0;
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--dur-moderate-01) var(--ease-exit),
+      opacity var(--dur-fast-02) var(--ease-exit),
+      content-visibility var(--dur-moderate-01) allow-discrete;
+  }
+  details[open]::details-content {
+    opacity: 1;
+    block-size: auto;
+    transition:
+      block-size var(--dur-moderate-02) var(--ease-glide),
+      opacity var(--dur-moderate-01) var(--ease-out),
+      content-visibility var(--dur-moderate-02) allow-discrete;
+  }
+}
+
+/* --- Overlays, menus, drawers & bars: origin-aware enter + subtler exit (allow-discrete) --- */
+.cloze-menu,
+.ed-select-menu,
+.glossary-popover {
+  transform-origin: top center;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-moderate-01) var(--ease-out),
+    display var(--dur-moderate-01) allow-discrete;
+}
+.glossary-popover {
+  transform-origin: top left;
+}
+.glossary-popover.is-above {
+  transform-origin: bottom left;
+}
+.cloze-menu.is-upward,
+.ed-select-menu.is-upward { transform-origin: bottom center; }
+.cloze-menu[hidden],
+.ed-select-menu[hidden],
+.glossary-popover[hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateY(-2px) scale(0.985);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-fast-02) var(--ease-exit),
+    transform var(--dur-fast-02) var(--ease-exit),
+    display var(--dur-fast-02) allow-discrete;
+}
+.cloze-menu.is-upward[hidden],
+.ed-select-menu.is-upward[hidden],
+.glossary-popover.is-above[hidden] {
+  transform: translateY(2px) scale(0.985);
+}
+@starting-style {
+  .cloze-menu:not([hidden]),
+  .ed-select-menu:not([hidden]),
+  .glossary-popover:not([hidden]) {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.975);
+  }
+  .cloze-menu.is-upward:not([hidden]),
+  .ed-select-menu.is-upward:not([hidden]),
+  .glossary-popover.is-above:not([hidden]) {
+    opacity: 0;
+    transform: translateY(5px) scale(0.975);
+  }
+}
+/* Emil tooltip delay pattern: adjacent glossary hover switches instantaneously */
+.glossary-popover[data-instant] {
+  transition-duration: 0ms;
+}
+
+.session-bar,
+.cal-mobile-drawer,
+.scope-z-banner,
+.urgent-reminder,
+.actionable-subfilter {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-moderate-02) var(--ease-out),
+    display var(--dur-moderate-02) allow-discrete;
+}
+.session-bar[hidden],
+.cal-mobile-drawer[hidden],
+.scope-z-banner[hidden],
+.urgent-reminder[hidden],
+.actionable-subfilter[hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateY(-3px);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-fast-02) var(--ease-exit),
+    transform var(--dur-fast-02) var(--ease-exit),
+    display var(--dur-fast-02) allow-discrete;
+}
+@starting-style {
+  .session-bar:not([hidden]),
+  .cal-mobile-drawer:not([hidden]),
+  .scope-z-banner:not([hidden]),
+  .urgent-reminder:not([hidden]),
+  .actionable-subfilter:not([hidden]) {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes btnSpin {
+  to { transform: rotate(360deg); }
+}
+
+.btn-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  animation: btnSpin 700ms linear infinite;
+}
+
+.btn.is-loading > .icon {
+  display: none;
+}
+
+.clear-filters-btn,
+.export-open-link {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-moderate-02) var(--ease-out),
+    background-color var(--dur-moderate-01) var(--ease-out),
+    border-color var(--dur-moderate-01) var(--ease-out),
+    color var(--dur-moderate-01) var(--ease-out),
+    display var(--dur-moderate-01) allow-discrete;
+}
+.clear-filters-btn[hidden],
+.export-open-link[hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateX(-4px);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-fast-02) var(--ease-exit),
+    transform var(--dur-fast-02) var(--ease-exit),
+    display var(--dur-fast-02) allow-discrete;
+}
+@starting-style {
+  .clear-filters-btn:not([hidden]),
+  .export-open-link:not([hidden]) {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+/* --- Error shake --- */
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.sheet-validation-banner.is-visible { animation: shakeX var(--dur-moderate-02) var(--ease-out); }
+.sheet-transient-error { animation: shakeX var(--dur-moderate-02) var(--ease-out); }
+
+/* --- Segmented sliding thumb (GPU transform + smooth semantic tint morph) --- */
+.seg-group { position: relative; }
+.seg-opt { position: relative; z-index: 1; }
+.seg-thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 33.3333%;
+  background: var(--tone-bg, var(--accent-soft));
+  box-shadow: inset 0 -2px 0 var(--tone-ink, var(--accent));
+  opacity: 1;
+  transition:
+    transform var(--dur-moderate-02) var(--ease-glide),
+    background-color var(--dur-moderate-02) var(--ease-out),
+    box-shadow var(--dur-moderate-02) var(--ease-out),
+    opacity var(--dur-moderate-01) var(--ease-out);
+  z-index: 0;
+  pointer-events: none;
+}
+@starting-style {
+  .seg-thumb {
+    opacity: 0;
+  }
+}
+
+/* --- Results filter list single-beat settle (instant 0ms while typing search) --- */
+@keyframes listSettle {
+  from { opacity: 0.72; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.criteria-list.is-list-settling:not(.is-instant-filter) {
+  animation: listSettle var(--dur-moderate-01) var(--ease-out) both;
+}
+
+/* --- Calm one-shot highlight when jumping to a specific rule card (GPU-only opacity sweep) --- */
+@keyframes ruleHighlightSweep {
+  0% { opacity: 1; }
+  70% { opacity: 0.45; }
+  100% { opacity: 0; }
+}
+
+/* --- Ruler dot one-shot confirmation echo on answer --- */
+@keyframes dotConfirm {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.45); }
+  100% { transform: scale(1); }
+}
+
+/* --- Micro value settle for Home readout & Cloze pick --- */
+@keyframes microSwap {
+  from { opacity: 0.45; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes clozeConfirm {
+  0% { transform: scale(0.975); }
+  100% { transform: scale(1); }
+}
+
+/* --- Step completion & ready one-shot echoes (100% GPU, zero loops) --- */
+@keyframes stepCompleteEcho {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+@keyframes readySettle {
+  0% { transform: scale(0.975); }
+  100% { transform: scale(1); }
+}
+
+/* --- Export success one-shot entrance (Jakub blur-to-sharp materialize) --- */
+@keyframes exportSuccessIn {
+  from { opacity: 0; transform: translateY(4px); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes exportCheckPop {
+  0% { opacity: 0; transform: scale(0.84); filter: blur(2px); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+.export-status.is-success {
+  animation: exportSuccessIn var(--dur-moderate-02) var(--ease-out) backwards;
+}
+.export-status.is-success .export-status-check {
+  animation: exportCheckPop var(--dur-moderate-02) var(--ease-out) backwards;
+}
+.export-status-check {
+  flex: 0 0 auto;
+}
+
+/* --- Results 6-status proportional distribution hairline (no scores or percentages) --- */
+.status-dist-bar {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+  margin-top: 12px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--line);
+}
+.status-dist-seg {
+  height: 100%;
+  min-width: 4px;
+  transform-origin: left center;
+  animation: hairlineIn var(--dur-slow-01) var(--ease-out) backwards;
+}
+.status-dist-seg.GAP { background: var(--st-gap-ink); }
+.status-dist-seg.REVIEW { background: var(--st-review-ink); animation-delay: 40ms; }
+.status-dist-seg.UNKNOWN { background: var(--st-unknown-ink); animation-delay: 80ms; }
+.status-dist-seg.OK { background: var(--st-ok-ink); animation-delay: 120ms; }
+.status-dist-seg.EXEMPT { background: var(--st-exempt-ink); animation-delay: 160ms; }
+.status-dist-seg.NA { background: var(--st-na-ink); animation-delay: 200ms; }
+
+/* --- Contextual icon + zero-width-jump label swap (opacity + scale + blur) --- */
+.ac-copy-icon-stack {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+.ac-mini-icon-stack {
+  width: 13px;
+  height: 13px;
+}
+.ac-ic-copy,
+.ac-ic-check {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-moderate-01) var(--ease-out),
+    filter var(--dur-moderate-01) var(--ease-out);
+}
+.ac-ic-copy {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0);
+}
+.ac-ic-check {
+  opacity: 0;
+  transform: scale(0.82);
+  filter: blur(2px);
+  color: var(--st-ok-ink);
+}
+.ac-copy-btn.is-copied .ac-ic-copy,
+.ac-mini-copy.is-done .ac-ic-copy {
+  opacity: 0;
+  transform: scale(0.82);
+  filter: blur(2px);
+}
+.ac-copy-btn.is-copied .ac-ic-check,
+.ac-mini-copy.is-done .ac-ic-check {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0);
+}
+
+.swap-label-stack {
+  display: inline-grid;
+  align-items: center;
+  justify-items: start;
+}
+.swap-label-idle,
+.swap-label-done {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--dur-moderate-01) var(--ease-out),
+    transform var(--dur-moderate-01) var(--ease-out),
+    filter var(--dur-moderate-01) var(--ease-out);
+}
+.swap-label-idle {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+.swap-label-done {
+  opacity: 0;
+  transform: translateY(3px);
+  filter: blur(2px);
+  pointer-events: none;
+}
+.ac-copy-btn.is-copied .swap-label-idle,
+.ac-mini-copy.is-done .swap-label-idle {
+  opacity: 0;
+  transform: translateY(-3px);
+  filter: blur(2px);
+}
+.ac-copy-btn.is-copied .swap-label-done,
+.ac-mini-copy.is-done .swap-label-done {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+/* --- Sticky header scroll shadow --- */
+.site-header.is-scrolled { box-shadow: 0 1px 0 var(--line), 0 6px 20px -8px rgba(15, 23, 42, 0.10); }
+
+/* Clockwise 4-edge perimeter border trace (Home .flow-card signature only; 0 layout thrash) */
+@keyframes perimeterTopRight {
+  0% {
+    clip-path: inset(0 100% calc(100% - 2px) 0);
+  }
+  50% {
+    clip-path: inset(0 0 calc(100% - 2px) 0);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes perimeterBottomLeft {
+  0%, 49.9% {
+    opacity: 0;
+    clip-path: inset(calc(100% - 2px) 0 0 100%);
+  }
+  50% {
+    opacity: 1;
+    clip-path: inset(calc(100% - 2px) 0 0 100%);
+  }
+  75% {
+    opacity: 1;
+    clip-path: inset(calc(100% - 2px) 0 0 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}

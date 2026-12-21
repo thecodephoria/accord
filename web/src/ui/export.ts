@@ -16,12 +16,16 @@ let docxUrl: string | undefined
 let mdUrl: string | undefined
 let expiry: number | undefined
 let exportedTimer: number | undefined
+let menuCleanup: (() => void) | undefined
+let menuSeq = 0
 
 export function cancelExport() {
   generation++
   window.clearTimeout(expiry)
   window.clearTimeout(exportedTimer)
   exportedTimer = undefined
+  menuCleanup?.()
+  menuCleanup = undefined
   if (url) URL.revokeObjectURL(url)
   if (docxUrl) URL.revokeObjectURL(docxUrl)
   if (mdUrl) URL.revokeObjectURL(mdUrl)
@@ -32,9 +36,10 @@ export function cancelExport() {
 
 export function exportControls(report: Report, current: () => boolean, printAll: () => void) {
   const dateStamp = report.generatedAt.slice(0, 10)
-  const filename = 'tu-ra-soat-' + dateStamp + '.pdf'
-  const docxFilename = 'tu-ra-soat-' + dateStamp + '.docx'
-  const mdFilename = 'tu-ra-soat-' + dateStamp + '.md'
+  const baseName = 'tu-ra-soat-' + dateStamp
+  const filename = baseName + '.pdf'
+  const docxFilename = baseName + '.docx'
+  const mdFilename = baseName + '.md'
   const openCount = openFindings(report.findings).length
   const priorityCount = report.firstThree.length
   const flowLabel = guidance.flows.find(f => f.id === report.flowKind)?.label ?? 'Hoạt động đang xét'
@@ -65,32 +70,139 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     }
   }
 
+  function makeMenuItem(badgeText: string, badgeTone: string, label: string, desc: string, ext: string, onClick: () => void) {
+    const item = elClass(
+      'button',
+      'export-split-item export-btn-sec',
+      elClass('span', `export-split-ext ${badgeTone}`, badgeText),
+      elClass('span', 'export-split-text', el('strong', label), el('span', desc)),
+      elClass('span', 'export-split-ext-dot export-mono', ext),
+    ) as HTMLButtonElement
+    item.type = 'button'
+    item.setAttribute('role', 'menuitem')
+    item.onclick = () => {
+      closeMenu()
+      onClick()
+    }
+    return item
+  }
+
   const downloadLabel = el('span', UI_COPY.export.downloadPdf)
-  const download = elClass('button', 'btn primary export-btn-primary', svgIcon('download', 'icon icon-sm'), downloadLabel) as HTMLButtonElement
+  const download = elClass('button', 'btn primary export-btn-primary export-split-main', svgIcon('download', 'icon icon-sm'), downloadLabel) as HTMLButtonElement
   download.type = 'button'
   download.onclick = save
 
-  const downloadWord = elClass('button', 'btn export-btn-sec', svgIcon('file-text', 'icon icon-sm'), el('span', UI_COPY.export.downloadDocx)) as HTMLButtonElement
-  downloadWord.type = 'button'
-  downloadWord.onclick = saveWord
+  const menuId = `export-format-menu-${++menuSeq}`
+  const splitToggle = elClass('button', 'btn primary export-split-toggle', svgIcon('chevron-down', 'icon icon-xs export-split-chev')) as HTMLButtonElement
+  splitToggle.type = 'button'
+  splitToggle.setAttribute('aria-label', UI_COPY.export.moreFormatsAria)
+  splitToggle.setAttribute('aria-haspopup', 'menu')
+  splitToggle.setAttribute('aria-expanded', 'false')
+  splitToggle.setAttribute('aria-controls', menuId)
 
-  const downloadMd = elClass('button', 'btn export-btn-sec', svgIcon('file-text', 'icon icon-sm'), el('span', UI_COPY.export.downloadMd)) as HTMLButtonElement
-  downloadMd.type = 'button'
-  downloadMd.onclick = saveMarkdown
+  const menuPdf = makeMenuItem('PDF', 'is-pdf', UI_COPY.export.pdfLabel, UI_COPY.export.pdfDesc, '.pdf', save)
+  const menuWord = makeMenuItem('DOC', 'is-doc', UI_COPY.export.downloadDocx, UI_COPY.export.docxDesc, '.docx', saveWord)
+  const menuMd = makeMenuItem('MD', 'is-md', UI_COPY.export.downloadMd, UI_COPY.export.mdDesc, '.md', saveMarkdown)
+  const menuItems = [menuPdf, menuWord, menuMd]
+
+  const splitMenu = elClass('div', 'export-split-menu', ...menuItems)
+  splitMenu.id = menuId
+  splitMenu.setAttribute('role', 'menu')
+  splitMenu.hidden = true
+
+  let docBound = false
+  const onDocClick = (event: Event) => {
+    const target = event.target as Node | null
+    if (target && (splitWrap.contains?.(target))) return
+    closeMenu()
+  }
+  const onDocKey = (event: KeyboardEvent) => {
+    if (splitMenu.hidden) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      closeMenu()
+      splitToggle.focus?.()
+    }
+  }
+
+  function closeMenu() {
+    if (splitMenu.hidden) return
+    splitMenu.hidden = true
+    splitToggle.setAttribute('aria-expanded', 'false')
+    if (docBound && typeof document.removeEventListener === 'function') {
+      document.removeEventListener('click', onDocClick)
+      document.removeEventListener('keydown', onDocKey)
+      docBound = false
+    }
+  }
+
+  function openMenu(focusFirst = false) {
+    if (!splitMenu.hidden) return
+    menuCleanup?.()
+    menuCleanup = closeMenu
+    splitMenu.hidden = false
+    splitToggle.setAttribute('aria-expanded', 'true')
+    if (!docBound && typeof document.addEventListener === 'function') {
+      document.addEventListener('click', onDocClick)
+      document.addEventListener('keydown', onDocKey)
+      docBound = true
+    }
+    if (focusFirst) menuItems[0].focus?.()
+  }
+
+  splitToggle.onclick = (event) => {
+    event?.stopPropagation?.()
+    if (splitMenu.hidden) openMenu(false)
+    else closeMenu()
+  }
+
+  splitToggle.onkeydown = (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      openMenu(false)
+      const target = event.key === 'ArrowDown' ? menuItems[0] : menuItems[menuItems.length - 1]
+      target.focus?.()
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      if (splitMenu.hidden) openMenu(true)
+      else closeMenu()
+    }
+  }
+
+  splitMenu.onkeydown = (event) => {
+    const active = typeof document !== 'undefined' ? document.activeElement : null
+    const idx = menuItems.indexOf(active as HTMLButtonElement)
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      menuItems[(idx + 1 + menuItems.length) % menuItems.length].focus?.()
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      menuItems[(idx - 1 + menuItems.length) % menuItems.length].focus?.()
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      menuItems[0].focus?.()
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      menuItems[menuItems.length - 1].focus?.()
+    } else if (event.key === 'Tab') {
+      closeMenu()
+    }
+  }
+
+  const splitWrap = elClass('div', 'export-split-wrap', download, splitToggle, splitMenu)
+
+  const print = elClass('button', 'btn export-btn-sec export-btn-print', svgIcon('printer', 'icon icon-sm'), el('span', UI_COPY.export.printPdf)) as HTMLButtonElement
+  print.type = 'button'
+  print.onclick = () => { if (current()) printAll() }
 
   const open = el('a', svgIcon('external', 'icon icon-xs'), el('span', UI_COPY.export.openPdf))
-  open.className = 'btn export-open-link export-btn-sec'
+  open.className = 'btn export-open-link export-btn-sec export-btn-print'
   open.target = '_blank'
   open.rel = 'noopener noreferrer'
   open.hidden = true
   open.onclick = () => current()
 
-  const print = elClass('button', 'btn export-btn-sec', svgIcon('printer', 'icon icon-sm'), el('span', UI_COPY.export.printPdf)) as HTMLButtonElement
-  print.type = 'button'
-  print.onclick = () => { if (current()) printAll() }
-
-  const secondaryGroup = elClass('div', 'export-secondary-group', downloadWord, downloadMd, print, open)
-  const actions = elClass('div', 'actions export-actions', download, secondaryGroup)
+  const actions = elClass('div', 'actions export-actions', splitWrap, print, open)
 
   function setBtnLoading(btn: HTMLButtonElement, loading: boolean) {
     btn.classList.toggle('is-loading', loading)
@@ -109,7 +221,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
 
   function flashExported(btn: HTMLButtonElement) {
     window.clearTimeout(exportedTimer)
-    for (const b of [download, downloadWord, downloadMd]) b.classList.remove('is-exported')
+    for (const b of [download, menuWord, menuMd]) b.classList.remove('is-exported')
     raf(() => btn.classList.add('is-exported'))
     exportedTimer = window.setTimeout(() => {
       btn.classList.remove('is-exported')
@@ -117,10 +229,9 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   }
 
   async function saveMarkdown() {
-    if (downloadMd.disabled || !current()) return
+    if (menuMd.disabled || !current()) return
     const token = generation
-    downloadMd.disabled = true
-    setBtnLoading(downloadMd, true)
+    menuMd.disabled = true
     setStatus(UI_COPY.export.creatingMd, 'pending')
     try {
       const text = await makeMarkdown(report)
@@ -132,21 +243,19 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.download = mdFilename
       link.click()
       setStatus(UI_COPY.export.createdMd(mdFilename), 'success')
-      flashExported(downloadMd)
+      flashExported(menuMd)
     } catch {
       if (generation !== token || !current()) return
       setStatus(UI_COPY.export.mdError, 'error')
     } finally {
-      setBtnLoading(downloadMd, false)
-      if (generation === token) downloadMd.disabled = false
+      menuMd.disabled = false
     }
   }
 
   async function saveWord() {
-    if (downloadWord.disabled || !current()) return
+    if (menuWord.disabled || !current()) return
     const token = generation
-    downloadWord.disabled = true
-    setBtnLoading(downloadWord, true)
+    menuWord.disabled = true
     setStatus(UI_COPY.export.creatingDocx, 'pending')
     try {
       const makeDocx = await docxReady
@@ -161,13 +270,12 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.download = docxFilename
       link.click()
       setStatus(UI_COPY.export.createdDocx(docxFilename), 'success')
-      flashExported(downloadWord)
+      flashExported(menuWord)
     } catch {
       if (generation !== token || !current()) return
       setStatus(UI_COPY.export.docxError, 'error')
     } finally {
-      setBtnLoading(downloadWord, false)
-      if (generation === token) downloadWord.disabled = false
+      menuWord.disabled = false
     }
   }
 
@@ -176,6 +284,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     cancelExport()
     const token = generation
     download.disabled = true
+    menuPdf.disabled = true
     setBtnLoading(download, true)
     open.hidden = true
     open.removeAttribute('href')
@@ -208,30 +317,21 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       downloadLabel.textContent = UI_COPY.export.retryPdf
     } finally {
       setBtnLoading(download, false)
-      if (generation === token) download.disabled = false
+      download.disabled = false
+      menuPdf.disabled = false
     }
   }
-
-  const kickerDot = elClass('span', 'export-kicker-dot', '·')
-  kickerDot.setAttribute('aria-hidden', 'true')
 
   const head = elClass(
     'div',
     'export-card-head',
-    elClass(
-      'div',
-      'export-kicker',
-      elClass('span', 'export-filename', svgIcon('file-text', 'icon icon-xs'), el('span', filename)),
-      kickerDot,
-      el('span', 'Tạo trực tiếp trên máy bạn'),
-    ),
     elClass('h2', 'export-card-title', UI_COPY.export.title),
     elClass(
-      'p',
-      'export-card-summary',
-      `${entityLabel} · ${stageLabel} · `,
-      el('strong', `${openCount}\u00A0mục\u00A0cần\u00A0xử\u00A0lý`),
-      ...(priorityCount ? [' · ', el('strong', `${priorityCount}\u00A0việc\u00A0ưu\u00A0tiên`)] : []),
+      'div',
+      'export-meta-items',
+      elClass('span', 'export-meta-item export-filename', baseName),
+      elClass('span', 'export-meta-item', `${report.findings.length}\u00A0nghĩa\u00A0vụ`),
+      elClass('span', 'export-meta-item export-local-chip', svgIcon('shield', 'icon icon-xs'), el('span', UI_COPY.export.localBadge)),
     ),
   )
 
@@ -258,7 +358,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     ),
   )
 
-  const preview = details(UI_COPY.export.previewSummary(report.findings.length), previewList)
+  const preview = details(UI_COPY.export.previewSummary, previewList)
   preview.className = 'export-preview-box'
 
   const metaBlock = elClass(
