@@ -337,12 +337,31 @@ export function exportControls(report: Report, current: () => boolean, printAll:
 
   const mainRow = elClass('div', 'export-banner-main', head, actions)
 
-  const previewList = elClass(
+  function makePreviewFormat(badgeText: string, badgeTone: string, label: string, name: string) {
+    return elClass(
+      'div',
+      'export-preview-format',
+      elClass('span', `export-split-ext ${badgeTone}`, badgeText),
+      elClass(
+        'div',
+        'export-preview-format-info',
+        elClass('span', 'export-preview-format-label', label),
+        elClass('span', 'export-mono export-preview-format-name', name),
+      ),
+    )
+  }
+
+  const previewFormats = elClass(
+    'div',
+    'export-preview-formats',
+    makePreviewFormat('PDF', 'is-pdf', UI_COPY.export.pdfLabel, filename),
+    makePreviewFormat('DOC', 'is-doc', `${UI_COPY.export.downloadDocx} (.docx)`, docxFilename),
+    makePreviewFormat('MD', 'is-md', `${UI_COPY.export.downloadMd} (.md)`, mdFilename),
+  )
+
+  const previewMeta = elClass(
     'dl',
-    'export-preview-grid',
-    elClass('div', 'export-preview-row', el('dt', 'Tệp A4 tạo tại máy'), el('dd', elClass('span', 'export-mono', filename))),
-    elClass('div', 'export-preview-row', el('dt', 'Bản Word (.docx)'), el('dd', elClass('span', 'export-mono', docxFilename))),
-    elClass('div', 'export-preview-row', el('dt', 'Bản văn bản (.md)'), el('dd', elClass('span', 'export-mono', mdFilename))),
+    'export-preview-meta',
     elClass('div', 'export-preview-row', el('dt', 'Hồ sơ rà soát'), el('dd', `${flowLabel} · ${entityLabel} · ${stageLabel}`)),
     elClass(
       'div',
@@ -358,8 +377,17 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     ),
   )
 
+  const previewList = elClass('div', 'export-preview-grid', previewFormats, previewMeta)
+
   const preview = details(UI_COPY.export.previewSummary, previewList)
   preview.className = 'export-preview-box'
+
+  const securityNote = elClass(
+    'p',
+    'export-security-note',
+    svgIcon('info', 'icon icon-xs'),
+    el('span', UI_COPY.export.securityNote),
+  )
 
   const metaBlock = elClass(
     'div',
@@ -368,7 +396,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       'div',
       'export-utility-row',
       preview,
-      elClass('div', 'export-utility-right', status, elClass('p', 'export-security-note', UI_COPY.export.securityNote)),
+      elClass('div', 'export-utility-right', status, securityNote),
     ),
   )
 

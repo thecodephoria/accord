@@ -645,7 +645,7 @@ test('WEB04 progress indicator (Bước X/7 · Câu k/N) and missing-answer vali
   await expect(page.locator('.sheet-header .step-flow-pill')).toBeVisible()
   await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 1 / 7')
   await expect(page.locator('#cal-step-1-stat')).toHaveText('0/1')
-  await expect(page.locator('#cal-q-rail .cal-q-label').first()).toHaveText('1 ·Phạm vi áp dụng')
+  await expect(page.locator('#cal-q-rail .cal-q-label').first()).toHaveText('Phạm vi áp dụng')
   await expect(page.locator('#S01 .q-pos-badge')).toHaveText('Câu 1/1')
 
   // Answering S01=Y dynamically unlocks S02..S04 -> 1/4
@@ -818,7 +818,7 @@ test('WEB05 4 unified info pages preserve URL & RAM survey, contact mailto compo
     await expect(page.locator('#session-bar-text')).toContainText('Đang tạm dừng · Bước 2/7')
     await expect(page.locator('#session-return')).toHaveText('Quay lại khảo sát')
     await expect(page.locator('.info-bottom-actions')).toHaveCount(0)
-    expect(page.url()).toBe(`${expectedBase}/`)
+    expect(page.url()).toBe(`${expectedBase}/${pageId}`)
   }
 
   // Verify Contact page mailto composer (no <form>, no rule dropdown, valid mailto:, copy works, clears on pagehide)

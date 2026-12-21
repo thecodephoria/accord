@@ -714,6 +714,15 @@
     font-size: 0.84rem;
     line-height: 1.4;
   }
+  .export-preview-formats {
+    grid-template-columns: 1fr;
+  }
+  .export-utility-row:has(.export-preview-box[open]) > .export-utility-right {
+    position: static;
+    max-width: 100%;
+    justify-content: flex-start;
+    min-height: 0;
+  }
   .info-dl-row,
   .export-preview-row {
     grid-template-columns: 1fr;
@@ -896,8 +905,6 @@
   .cal-step-row.is-clickable:hover .cal-step-name,
   .cal-step-row.is-clickable:active,
   .cal-q-btn:hover,
-  .cal-q-btn:hover .cal-q-dot,
-  .cal-q-btn.is-active .cal-q-dot,
   .cloze-trigger:hover:not(.is-open) .cloze-chevron,
   .cloze-opt:hover .cloze-opt-label,
   .cloze-opt:active,
@@ -958,7 +965,6 @@
     opacity: 1 !important;
     transform: none !important;
   }
-  .cal-q-dot.is-just-answered,
   .cal-step-row.is-just-completed .cal-step-stat,
   .cal-jump-missing.is-just-ready,
   .selected-flow-name.is-swapping,
