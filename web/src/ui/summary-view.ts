@@ -11,7 +11,6 @@ export interface SummaryViewParams {
   revisit: ReadonlySet<string>
   onEdit: (id: string) => void
   onBack: () => void
-  onSaveDraft: () => void
   onViewResults: () => void
 }
 
@@ -21,7 +20,6 @@ export function renderSummaryView({
   revisit,
   onEdit,
   onBack,
-  onSaveDraft,
   onViewResults,
 }: SummaryViewParams): HTMLElement {
   const unknown = state.visible.filter(id => state.answers[id] === 'U')
@@ -125,8 +123,7 @@ export function renderSummaryView({
   syncToggleAllLabel()
 
   const viewBtn = button(UI_COPY.summary.viewResultsBtn, onViewResults, 'primary')
-  const saveDraftSummaryBtn = button(UI_COPY.draft.saveBtn, onSaveDraft, 'btn-sm btn-ghost')
-  const summaryActionNodes: HTMLElement[] = [button(UI_COPY.summary.backBtn, onBack), saveDraftSummaryBtn, viewBtn]
+  const summaryActionNodes: HTMLElement[] = [button(UI_COPY.summary.backBtn, onBack), viewBtn]
   body.append(elClass('div', 'actions summary-actions', ...summaryActionNodes))
 
   return body

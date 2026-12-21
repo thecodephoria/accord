@@ -48,11 +48,8 @@ export const UI_COPY = {
     flowSub: 'Mỗi lượt rà 1 hoạt động. Có nhiều hoạt động, tải PDF rồi rà tiếp.',
     flowGroupAria: 'Chọn một hoạt động dữ liệu để bắt đầu',
     startCta: 'Bắt đầu rà soát',
-    samplePreviewCta: 'Xem thử kết quả mẫu',
-    sampleT01Cta: 'Mẫu SME SaaS (T01)',
-    importDraftCta: 'Nạp bản nháp (.json)',
+    samplePreviewCta: 'Xem báo cáo mẫu',
     selectedPrefix: 'Đang chọn:',
-    backToFlowsCta: 'Chọn hoạt động ở trên ↑',
     journeyAria: 'Ba bước thực hiện',
     journey: [
       {
@@ -421,14 +418,5 @@ export const UI_COPY = {
     preservedNote: 'Phiên khảo sát đang tạm dừng của bạn vẫn được giữ nguyên.',
     startOwnBtn: 'Bắt đầu rà soát của bạn',
     backHomeBtn: 'Về trang chủ',
-  },
-
-  draft: {
-    saveBtn: 'Lưu nháp (.json)',
-    loadBtn: 'Nạp bản nháp (.json)',
-    savedNotice: (filename: string) => `Đã tải bản nháp ${filename} về máy bạn.`,
-    restoredNotice: (count: number) => `Đã nạp lại ${count} câu trả lời từ bản nháp cục bộ.`,
-    mismatchWarning: (sourceRelease: string, currentRelease: string) =>
-      `Lưu ý: bản nháp thuộc phát hành ${sourceRelease} (hiện tại ${currentRelease}); một số câu có thể đã được điều chỉnh theo phiên bản mới.`,
   },
 } as const

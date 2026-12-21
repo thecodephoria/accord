@@ -1,7 +1,6 @@
-import { readDraftFile, serializeDraft } from '../draft'
 import { allowed, edition, gate, localTime, manifest, policy, ready, sessionMaxAgeMinutes } from '../gate'
 import { evaluateSampleCase, SAMPLE_CASES, type SampleCaseId } from '../sample-cases'
-import type { Answers, FlowKind, Step } from '../types'
+import type { FlowKind, Step } from '../types'
 import { renderAboutPage, renderContactPage } from './about-contact'
 import { UI_COPY } from './copy'
 import { button, el, elClass, scrollBehavior, prefersReducedMotion, observeReveal, tagReveal, raf, withViewTransition } from './dom'
@@ -526,7 +525,6 @@ function openHome(historyMode: HistorySyncMode = 'push') {
   renderNotice()
   const homeView = home(startSurveyFromHome, openInfoPage, {
     onOpenSample: openSampleReport,
-    onImportDraft: importDraftFile,
   })
   tagReveal(homeView)
   withViewTransition(() => {
@@ -622,7 +620,6 @@ function begin(initialRoute: 'home' | InfoPageId = 'home', historyMode: HistoryS
   updateNavActive(null)
   const homeView = home(survey, openInfoPage, {
     onOpenSample: openSampleReport,
-    onImportDraft: importDraftFile,
   })
   tagReveal(homeView)
   main.replaceChildren(homeView)
@@ -696,37 +693,7 @@ function openSampleReport(sampleId: SampleCaseId) {
   main.focus({ preventScroll: true })
 }
 
-function triggerDraftDownload(flowKind: FlowKind, answers: Answers) {
-  const json = serializeDraft(flowKind, answers, policy.release, edition)
-  const dateStamp = new Date().toISOString().slice(0, 10)
-  const filename = `tu-ra-soat-nhap-${dateStamp}.tuanthuso.json`
-  const blobUrl = URL.createObjectURL(new Blob([json], { type: 'application/json;charset=utf-8' }))
-  const link = el('a')
-  link.href = blobUrl
-  link.download = filename
-  link.click()
-  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
-  renderNotice(UI_COPY.draft.savedNotice(filename))
-}
-
-async function importDraftFile(file: File) {
-  if (!current()) return
-  const parsed = await readDraftFile(file, policy.release, edition)
-  if (!parsed.ok) {
-    renderNotice(parsed.message)
-    return
-  }
-  const noticeParts = [UI_COPY.draft.restoredNotice(Object.keys(parsed.answers).length)]
-  if (parsed.releaseMismatch) {
-    noticeParts.push(UI_COPY.draft.mismatchWarning(parsed.sourceRelease, policy.release))
-  }
-  survey(parsed.flowKind, {
-    initialAnswers: parsed.answers,
-    importNotice: noticeParts.join(' '),
-  })
-}
-
-function survey(flow: FlowKind, initial?: { initialAnswers?: Answers; importNotice?: string }) {
+function survey(flow: FlowKind) {
   runSurveySession(flow, {
     main,
     urgent,
@@ -772,9 +739,7 @@ function survey(flow: FlowKind, initial?: { initialAnswers?: Answers; importNoti
       }, warningMinutes * 60_000)
       expiry = window.setTimeout(onExpire, sessionMaxAgeMinutes * 60_000)
     },
-    triggerDraftDownload,
-    importDraftFile,
-  }, initial)
+  })
 }
 
 // Wire global SPA navigation, home links & session return bar

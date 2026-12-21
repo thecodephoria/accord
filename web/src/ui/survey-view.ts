@@ -1,7 +1,7 @@
 import { dependencies, edition, guidance, policy } from '../gate'
 import { evaluate } from '../report'
 import { change, changeMany, disallowedOptions, issues, normalize, question, randomize, startClock } from '../session'
-import type { Answers, FlowKind, Report, Step } from '../types'
+import type { FlowKind, Report, Step } from '../types'
 import { UI_COPY } from './copy'
 import { button, details, el, elClass, prefersReducedMotion, raf, radio, scrollBehavior, svgIcon, type IconName } from './dom'
 import { cancelExport } from './export'
@@ -44,8 +44,6 @@ export interface SurveyDeps {
   setActiveSession: (session: ActiveSession | null) => void
   setNavigationState: (opts: { activeHomeView: boolean; activeInfoPage: InfoPageId | null }) => void
   setExpiryTimers: (opts: { age: () => number; onWarning: () => void; onExpire: () => void }) => void
-  triggerDraftDownload: (flowKind: FlowKind, answers: Answers) => void
-  importDraftFile: (file: File) => Promise<void>
 }
 
 const STEPS = UI_COPY.survey.steps
@@ -53,7 +51,6 @@ const STEPS = UI_COPY.survey.steps
 export function runSurveySession(
   flow: FlowKind,
   deps: SurveyDeps,
-  initial?: { initialAnswers?: Answers; importNotice?: string },
 ) {
   const {
     main,
@@ -78,8 +75,6 @@ export function runSurveySession(
     setActiveSession,
     setNavigationState,
     setExpiryTimers,
-    triggerDraftDownload,
-    importDraftFile,
   } = deps
 
   if (!current()) return
@@ -96,24 +91,11 @@ export function runSurveySession(
     onExpire: () => blocked('SESSION_EXPIRED'),
   })
 
-  let state = initial?.initialAnswers ? normalize(initial.initialAnswers, edition) : normalize({})
+  let state = normalize({})
   let step: Step = 1
   let step5Phase: 'cloud' | 'ai' = 'cloud'
   let maxReachedStep: Step = 1
   let viewKind: 'FORM' | 'OUT' | 'SUMMARY' | 'REPORT' = 'FORM'
-  if (initial?.initialAnswers) {
-    setBeforeUnload(Object.keys(state.answers).length > 0)
-    const visibleSteps = [...new Set(state.visible.map(id => question(id).step))]
-    const firstMissing = state.visible.find(id => !state.answers[id])
-    if (firstMissing) {
-      step = question(firstMissing).step
-      if (step === 5 && !firstMissing.startsWith('C')) step5Phase = 'ai'
-      maxReachedStep = step
-    } else if (visibleSteps.length) {
-      maxReachedStep = visibleSteps[visibleSteps.length - 1] ?? 1
-      step = maxReachedStep
-    }
-  }
   let outCode: string | null = null
   let latestReport: Report | null = null
   let returnToResults = false
@@ -166,22 +148,6 @@ export function runSurveySession(
       showResetConfirm(actionsEl)
     }, 'btn-ghost btn-reset-flow')
     const nodes: HTMLElement[] = [exitBtn]
-    if (hasAnyAnswer()) {
-      const saveDraftBtn = button(UI_COPY.draft.saveBtn, () => triggerDraftDownload(flow, state.answers), 'btn-sm btn-ghost btn-save-draft')
-      saveDraftBtn.id = 'save-draft-btn'
-      nodes.push(saveDraftBtn)
-    }
-    const draftInput = el('input') as HTMLInputElement
-    draftInput.type = 'file'
-    draftInput.accept = '.json,.tuanthuso.json,application/json'
-    draftInput.hidden = true
-    draftInput.onchange = () => {
-      const file = draftInput.files?.[0]
-      draftInput.value = ''
-      if (file) void importDraftFile(file)
-    }
-    const loadDraftBtn = button(UI_COPY.draft.loadBtn, () => draftInput.click(), 'btn-sm btn-ghost btn-load-draft')
-    nodes.push(loadDraftBtn, draftInput)
     if (import.meta.env.DEV && viewKind === 'FORM') {
       const randomBtn = button(UI_COPY.survey.randomResultBtn, () => {
         state = randomize(edition)
@@ -1816,16 +1782,10 @@ export function runSurveySession(
         enterDirection = 'prev'
         form()
       },
-      onSaveDraft: () => triggerDraftDownload(flow, state.answers),
       onViewResults: () => openReport(),
     })
     show(body)
   }
 
-  if (initial?.initialAnswers && !state.visible.some(id => !state.answers[id]) && state.answers.S01 === 'Y') {
-    summary()
-  } else {
-    form()
-  }
-  if (initial?.importNotice) renderNotice(initial.importNotice)
+  form()
 }

@@ -425,7 +425,6 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
     'web/src/ui/glossary.ts',
     'web/src/ui/results.ts',
     'web/src/sample-cases.ts',
-    'web/src/draft.ts',
   ]
   const forbidden = [
     /\binnerHTML\b/,

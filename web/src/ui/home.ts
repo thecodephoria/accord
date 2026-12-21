@@ -2,14 +2,13 @@ import { guidance } from '../gate'
 import type { SampleCaseId } from '../sample-cases'
 import type { FlowKind } from '../types'
 import { UI_COPY } from './copy'
-import { button, el, elClass, prefersReducedMotion, raf, radio, scrollBehavior, svgIcon, type IconName } from './dom'
+import { button, el, elClass, prefersReducedMotion, raf, radio, svgIcon, type IconName } from './dom'
 import { pageHero } from './pages/shared'
 
 export type InfoPageId = 'about' | 'scope' | 'privacy' | 'contact' | 'transparency'
 
 export interface HomeOptions {
   onOpenSample?: (id: SampleCaseId) => void
-  onImportDraft?: (file: File) => void
 }
 
 export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPageId) => void, opts?: HomeOptions): HTMLElement {
@@ -107,50 +106,6 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
 
   const selectorFoot = elClass('div', 'selector-foot', startBtn, selectedNote)
 
-  const utilityNodes: HTMLElement[] = []
-  if (opts?.onOpenSample) {
-    const onOpenSample = opts.onOpenSample
-    const samplePrimaryBtn = elClass(
-      'button',
-      'btn btn-sm btn-ghost home-sample-btn',
-      svgIcon('eye', 'icon icon-xs'),
-      el('span', UI_COPY.home.samplePreviewCta),
-    ) as HTMLButtonElement
-    samplePrimaryBtn.id = 'open-sample-btn'
-    samplePrimaryBtn.type = 'button'
-    samplePrimaryBtn.dataset.sample = 'T101'
-    samplePrimaryBtn.onclick = () => onOpenSample('T101')
-
-    const sampleT01Btn = button(UI_COPY.home.sampleT01Cta, () => onOpenSample('T01'), 'btn-sm btn-ghost home-sample-alt-btn')
-    sampleT01Btn.dataset.sample = 'T01'
-    utilityNodes.push(samplePrimaryBtn, sampleT01Btn)
-  }
-  if (opts?.onImportDraft) {
-    const onImportDraft = opts.onImportDraft
-    const fileInput = el('input') as HTMLInputElement
-    fileInput.type = 'file'
-    fileInput.accept = '.json,.tuanthuso.json,application/json'
-    fileInput.hidden = true
-    fileInput.id = 'home-draft-input'
-    fileInput.onchange = () => {
-      const file = fileInput.files?.[0]
-      fileInput.value = ''
-      if (file) onImportDraft(file)
-    }
-    const importBtn = elClass(
-      'button',
-      'btn btn-sm btn-ghost home-draft-btn',
-      svgIcon('download', 'icon icon-xs'),
-      el('span', UI_COPY.home.importDraftCta),
-    ) as HTMLButtonElement
-    importBtn.id = 'load-draft-btn'
-    importBtn.type = 'button'
-    importBtn.onclick = () => fileInput.click()
-    utilityNodes.push(importBtn, fileInput)
-  }
-
-  const utilityBar = utilityNodes.length ? elClass('div', 'home-utility-bar', ...utilityNodes) : null
-
   const selector = elClass(
     'section',
     'home-selector',
@@ -162,28 +117,24 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
     ),
     flowFieldset,
     selectorFoot,
-    ...(utilityBar ? [utilityBar] : []),
   )
   root.append(selector)
 
   // =========================================================================
   // BEAT 3: Clean 3-Step Horizontal Carbon Strip
   // =========================================================================
-  const journeyFoot = elClass(
-    'div',
-    'home-journey-foot',
-    button(
-      UI_COPY.home.backToFlowsCta,
-      () => {
-        flowGrid.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
-        const checkedInput =
-          flowGrid.querySelector<HTMLInputElement>('input[type="radio"]:checked') ??
-          flowGrid.querySelector<HTMLInputElement>('input[type="radio"]')
-        checkedInput?.focus({ preventScroll: true })
-      },
-      'btn-sm home-journey-cta',
-    ),
-  )
+  let journeyFoot: HTMLElement | null = null
+  if (opts?.onOpenSample) {
+    const onOpenSample = opts.onOpenSample
+    const sampleBtn = button(
+      UI_COPY.home.samplePreviewCta,
+      () => onOpenSample('T101'),
+      'link home-journey-cta',
+    )
+    sampleBtn.id = 'open-sample-btn'
+    sampleBtn.dataset.sample = 'T101'
+    journeyFoot = elClass('div', 'home-journey-foot', sampleBtn)
+  }
 
   const journey = elClass(
     'section',
@@ -207,7 +158,7 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
         ),
       ),
     ),
-    journeyFoot,
+    ...(journeyFoot ? [journeyFoot] : []),
   )
   journey.setAttribute('aria-label', UI_COPY.home.journeyAria)
   root.append(journey)
