@@ -156,6 +156,12 @@ export const UI_COPY = {
     unknownFixBtn: 'Sửa câu này',
     emptyNaNote: 'Chưa phát sinh nghĩa vụ nào cho lượt này. Hãy kiểm tra lại câu trả lời hoặc thử hoạt động khác.',
     calmOkNote: 'Không phát sinh mục Cần làm hoặc Cần xem xét riêng theo tự khai. Hãy tải báo cáo để lưu hồ sơ nội bộ và rà soát lại khi có thay đổi về dữ liệu hoặc quy trình.',
+    calloutTitles: {
+      preBetaSanction: 'Đang ẩn mức xử phạt',
+      coreDisclosure: 'Phạm vi bản Cơ bản',
+      emptyNa: 'Chưa phát sinh nghĩa vụ',
+      calmOk: 'Chưa có việc cần làm',
+    },
     scopeDetailsSummary: 'Hồ sơ đã xét & phạm vi chưa đánh giá',
     scopeProfileHeading: 'Thông tin hoạt động đã xét',
     scopeExcludedHeading: 'Nội dung chưa đánh giá trong công cụ này',
@@ -168,11 +174,18 @@ export const UI_COPY = {
     copiedPrioritiesStatus: 'Đã sao chép tóm tắt việc ưu tiên (không chứa dữ liệu nhạy cảm).',
     copyFailStatus: 'Không tự sao chép được; hãy mở chi tiết hoặc tải PDF.',
     bottomBarHeading: 'Bước tiếp theo sau khi đọc báo cáo',
-    bottomBarSub: 'Lưu hồ sơ nội bộ, rà soát hoạt động dữ liệu khác hoặc gửi danh sách mã cần rà riêng cho luật sư.',
+    bottomBarSub: (hasNextFlow: boolean, hasHandoff: boolean) => {
+      const parts = ['Lưu hồ sơ nội bộ']
+      if (hasNextFlow) parts.push('rà soát hoạt động dữ liệu khác')
+      if (hasHandoff) parts.push('gửi danh sách mã cần rà riêng cho luật sư')
+      if (parts.length === 1) return `${parts[0]}.`
+      if (parts.length === 2) return `${parts[0]} hoặc ${parts[1]}.`
+      return `${parts[0]}, ${parts[1]} hoặc ${parts[2]}.`
+    },
     bottomPdfBtn: 'Tải bản PDF A4',
     bottomNextFlowBtn: 'Rà luồng dữ liệu tiếp theo',
     handoffMailtoBtn: (count: number) => `Hỏi Luật Tân Sơn về ${count} mục cần rà riêng`,
-    handoffCopyBtn: 'Sao chép mẫu thư & mã mục',
+    handoffCopyBtn: 'Sao chép mẫu thư',
     handoffCopiedBtn: 'Đã chép mẫu thư',
     handoffCopiedStatus: (email: string) => `Đã sao chép ${email} và danh sách mã mục cần rà riêng.`,
     handoffGuardrail: 'Chỉ điền sẵn mã mục (ví dụ HS02, XB01) và nhóm đơn vị — tuyệt đối không đính kèm PDF hay dữ liệu thật.',

@@ -95,6 +95,7 @@
 
 .ruler-steps {
   display: grid;
+  align-content: start;
   gap: 2px;
 }
 
@@ -107,7 +108,7 @@
   padding: 8px 8px;
   border: 0;
   border-left: 2px solid transparent;
-  border-radius: 0;
+  border-radius: 0 var(--r-xs) var(--r-xs) 0;
   background: transparent;
   text-align: left;
   font-size: 0.84rem;
@@ -198,27 +199,31 @@
 .cal-q-rail {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 3px;
-  margin: 6px 0 10px 10px;
-  padding: 0 0 18px 11px;
-  border-left: 1px solid var(--line);
+  gap: 2px;
+  margin: 4px 0 6px 32px;
+  padding: 0;
   max-height: min(310px, 38vh);
   overflow-y: auto;
   overflow-x: hidden;
   scroll-padding-block: 10px;
   scrollbar-width: thin;
-  background:
-    linear-gradient(var(--surface-soft) 30%, rgba(244, 245, 246, 0)) center top / 100% 24px no-repeat local,
-    linear-gradient(rgba(244, 245, 246, 0), var(--surface-soft) 70%) center bottom / 100% 28px no-repeat local,
-    radial-gradient(farthest-side at 50% 0, rgba(15, 23, 42, 0.2), rgba(15, 23, 42, 0)) center top / 100% 12px no-repeat scroll,
-    radial-gradient(farthest-side at 50% 100%, rgba(15, 23, 42, 0.24), rgba(15, 23, 42, 0)) center bottom / 100% 14px no-repeat scroll;
-  background-color: var(--surface-soft);
+}
+
+.cal-q-rail.is-overflowing {
+  padding-bottom: 20px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent 100%);
+}
+
+.cal-q-rail.is-overflowing.is-at-bottom {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .cal-q-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   min-width: 0;
   padding: 6px 8px;
@@ -240,11 +245,6 @@
   background: var(--surface);
   color: var(--ink);
   transform: translateX(2px);
-}
-
-.cal-q-btn:hover .cal-q-dot,
-.cal-q-btn.is-active .cal-q-dot {
-  transform: scale(1.28);
 }
 
 .cal-q-btn.is-active {
@@ -276,38 +276,26 @@
 }
 
 .cal-q-btn.is-child {
-  padding-left: 16px;
+  padding-left: 20px;
 }
-
-.cal-q-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--line-strong);
-  flex: 0 0 auto;
-  transition:
-    background-color var(--dur-moderate-01) var(--ease-out),
-    transform var(--dur-moderate-01) var(--ease-out);
-}
-
-.cal-q-dot.is-just-answered {
-  animation: dotConfirm var(--dur-moderate-02) var(--ease-out);
-}
-
-.cal-q-btn.tone-positive .cal-q-dot { background: var(--st-ok-ink); }
-.cal-q-btn.tone-gap .cal-q-dot { background: var(--st-review-ink); }
-.cal-q-btn.tone-danger .cal-q-dot { background: var(--st-gap-ink); }
-.cal-q-btn.tone-caution .cal-q-dot { background: var(--st-review-ink); }
-.cal-q-btn.tone-unknown .cal-q-dot { background: var(--st-unknown-ink); }
-.cal-q-btn.tone-neutral .cal-q-dot { background: var(--accent); }
-.cal-q-btn.is-missing .cal-q-dot { background: var(--st-gap-ink); }
 
 .cal-q-num {
+  flex: 0 0 16px;
+  width: 16px;
+  font-size: 0.76rem;
   font-variant-numeric: tabular-nums;
   color: var(--subtle);
-  font-weight: 500;
-  margin-right: 4px;
+  font-weight: 400;
+  transition: color var(--dur-moderate-01) var(--ease-out);
 }
+
+.cal-q-btn.tone-neutral .cal-q-num { color: var(--ink-2); font-weight: 600; }
+.cal-q-btn.tone-positive .cal-q-num { color: var(--st-ok-ink); font-weight: 700; }
+.cal-q-btn.tone-gap .cal-q-num { color: var(--st-review-ink); font-weight: 700; }
+.cal-q-btn.tone-danger .cal-q-num { color: var(--st-gap-ink); font-weight: 700; }
+.cal-q-btn.tone-caution .cal-q-num { color: var(--st-review-ink); font-weight: 700; }
+.cal-q-btn.tone-unknown .cal-q-num { color: var(--st-unknown-ink); font-weight: 700; }
+.cal-q-btn.is-missing .cal-q-num { color: var(--st-gap-ink); font-weight: 700; }
 
 .cal-q-label {
   min-width: 0;

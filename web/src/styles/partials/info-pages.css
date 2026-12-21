@@ -86,6 +86,11 @@
   align-items: baseline;
 }
 
+.info-dl-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+
 .info-dl-row dt {
   font-weight: 600;
   color: var(--muted);
@@ -97,13 +102,15 @@
   line-height: 1.55;
 }
 
-/* 3-Column Pillars Hairline Strip (Privacy & About) */
+/* 3-Column Pillars Card Grid (Privacy & About) */
 .info-pillars-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
 }
 
 .info-pillar-card {
@@ -180,6 +187,11 @@
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--line);
+}
+
+.info-table tbody tr:last-child td {
+  border-bottom: 0;
+  padding-bottom: 4px;
 }
 
 .info-table tbody tr {

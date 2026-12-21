@@ -378,13 +378,6 @@ details[open] > summary .chevron {
   100% { opacity: 0; }
 }
 
-/* --- Ruler dot one-shot confirmation echo on answer --- */
-@keyframes dotConfirm {
-  0% { transform: scale(1); }
-  45% { transform: scale(1.45); }
-  100% { transform: scale(1); }
-}
-
 /* --- Micro value settle for Home readout & Cloze pick --- */
 @keyframes microSwap {
   from { opacity: 0.45; transform: translateY(2px); }

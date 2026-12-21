@@ -684,7 +684,7 @@ export function runSurveySession(
         'div',
         'state-card',
         el('h1', code === 'N' ? UI_COPY.survey.outOfScopeTitleN : UI_COPY.survey.outOfScopeTitleU),
-        el('p', annotateText(question('S01').help)),
+        el('p', annotateText(question('S01').help, { questionId: 'S01' })),
         el('p', UI_COPY.survey.outOfScopeBody),
         elClass(
           'div',
@@ -771,13 +771,6 @@ export function runSurveySession(
 
       if (sameStepShape && syncQuestionSelectionInPlace(id, code)) {
         syncLiveStatus()
-        if (!prefersReducedMotion()) {
-          const tickDot = formRefs?.tickById.get(id)?.querySelector<HTMLElement>('.cal-q-dot')
-          if (tickDot) {
-            tickDot.classList.remove('is-just-answered')
-            raf(() => tickDot.classList.add('is-just-answered'))
-          }
-        }
         if (needsAnchor && prevRowTop !== null) {
           const nextRow = document.getElementById(id)
           if (nextRow) {
@@ -979,9 +972,9 @@ export function runSurveySession(
     const sentence = elClass(
       'div',
       'cloze-sentence',
-      elClass('span', 'cloze-text', annotateText(spec.before)),
+      elClass('span', 'cloze-text', annotateText(spec.before, { questionId: id })),
       control,
-      elClass('span', 'cloze-text', annotateText(spec.after)),
+      elClass('span', 'cloze-text', annotateText(spec.after, { questionId: id })),
     )
     sentence.id = sentenceId
     return sentence
@@ -1021,7 +1014,7 @@ export function runSurveySession(
     const displayTitle = getQuestionDisplayTitle(id, q.title)
     const legend = hasCloze
       ? elClass('legend', 'q-legend is-cloze-legend', metaRow, elClass('span', 'sr-only', displayTitle))
-      : elClass('legend', 'q-legend', metaRow, elClass('span', 'q-title-text', annotateText(displayTitle)))
+      : elClass('legend', 'q-legend', metaRow, elClass('span', 'q-title-text', annotateText(displayTitle, { questionId: id })))
 
     const group = elClass('fieldset', 'q-fieldset', legend)
     const describedBy: string[] = []
@@ -1042,7 +1035,7 @@ export function runSurveySession(
           'label',
           [checked ? 'seg-opt is-selected' : 'seg-opt', locked ? 'is-locked' : ''].filter(Boolean).join(' '),
           input,
-          elClass('span', 'seg-label', optLabel),
+          elClass('span', 'seg-label', annotateText(optLabel, { questionId: id })),
         )
         lbl.dataset.tone = tone
         if (locked) lbl.setAttribute('aria-disabled', 'true')
@@ -1067,7 +1060,7 @@ export function runSurveySession(
         ].filter(Boolean).join(' ')
         if (locked) {
           const unlockNodes: HTMLElement[] = [
-            elClass('span', 'opt-text', optLabel),
+            elClass('span', 'opt-text', annotateText(optLabel, { questionId: id })),
             elClass('span', 'opt-locked-note', UI_COPY.survey.lockedOptionReasonCloud),
           ]
           if (id === 'X01' && code === 'FZONE') {
@@ -1091,7 +1084,7 @@ export function runSurveySession(
             cardCls,
             radio(id, code, checked, () => answer(id, code)),
             dot,
-            elClass('span', 'opt-text', optLabel),
+            elClass('span', 'opt-text', annotateText(optLabel, { questionId: id })),
           )
           card.dataset.tone = tone
           grid.append(card)
@@ -1124,9 +1117,9 @@ export function runSurveySession(
       if (helpPopulated) return
       helpPopulated = true
       const hint = context?.focus.includes(id) && context.hints[id as keyof typeof context.hints]
-      helpBody.append(el('p', annotateText(q.help)))
+      helpBody.append(el('p', annotateText(q.help, { questionId: id })))
       if (hint) {
-        helpBody.append(elClass('p', 'q-help-hint', annotateText(hint)))
+        helpBody.append(elClass('p', 'q-help-hint', annotateText(hint, { questionId: id })))
       }
     }
     const helpDetails = details(
@@ -1248,7 +1241,7 @@ export function runSurveySession(
       const canJumpStep = !isCurrent && isReachable
       const statText = sIds.length > 0 && (isCurrent || isReachable)
         ? `${sAnswered}/${sIds.length}`
-        : isSkipped ? 'Bỏ qua' : '·'
+        : isSkipped ? 'Bỏ qua' : ''
 
       const rowCls = [
         'cal-step-row',
@@ -1352,16 +1345,9 @@ export function runSurveySession(
           tickBtn.title = getQuestionDisplayTitle(id, q.title)
           tickBtn.onclick = () => focusQuestion(id, true)
 
-          const pip = elClass('span', 'cal-q-dot')
-          pip.setAttribute('aria-hidden', 'true')
           tickBtn.append(
-            pip,
-            elClass(
-              'span',
-              'cal-q-label',
-              elClass('span', 'cal-q-num', `${qIdx + 1} ·`),
-              document.createTextNode(getQuestionShortLabel(id, q.title)),
-            ),
+            elClass('span', 'cal-q-num', String(qIdx + 1)),
+            elClass('span', 'cal-q-label', getQuestionShortLabel(id, q.title)),
           )
           qRail.append(tickBtn)
         })
@@ -1696,6 +1682,14 @@ export function runSurveySession(
         if (tid) tickById.set(tid, tick)
       }
     }
+    const syncRailOverflow = () => {
+      if (!railEl) return
+      const overflowing = railEl.scrollHeight > railEl.clientHeight + 1
+      railEl.classList.toggle('is-overflowing', overflowing)
+      const atBottom = overflowing && railEl.scrollTop + railEl.clientHeight >= railEl.scrollHeight - 2
+      railEl.classList.toggle('is-at-bottom', atBottom)
+    }
+    if (railEl) railEl.addEventListener('scroll', syncRailOverflow, { passive: true })
     formRefs = {
       workbench,
       ratioBadge,
@@ -1719,6 +1713,8 @@ export function runSurveySession(
       tickById,
     }
     show(workbench, keepPosition)
+    syncRailOverflow()
+    raf(syncRailOverflow)
     newlyAddedIds.clear()
     syncLiveStatus(lastProgressRatio)
 

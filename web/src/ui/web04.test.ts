@@ -15,6 +15,7 @@ import {
   GLOSSARY_TERMS,
 } from './glossary'
 import { buildReviewHandoffPayload } from './about-contact'
+import { UI_COPY } from './copy'
 import { CLOZE_TEMPLATES, getQuestionDisplayTitle, QUESTION_DISPLAY_TITLES, QUESTION_SHORT_LABELS } from './question-ui'
 import { buildPriorityBrief, results } from './results'
 
@@ -499,7 +500,7 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
 test('WEB04 F7 glossary keyboard activation moves focus into #glossary-popover, cycles Tab, and Esc restores trigger focus', () => {
   restoreDoc = installFakeDocument()
   const entries = extractGlossaryEntries('Chỉ chủ sở hữu hoặc hộ kinh doanh sử dụng BaaS.')
-  expect(entries.map(e => e.id)).toEqual(['data-owner-manager', 'household-business', 'rls-baas'])
+  expect(entries.map(e => e.id)).toEqual(['data-owner', 'household-business', 'baas'])
 
   const chip = createTermChip(entries[0])
   document.body.append(chip as unknown as Node)
@@ -870,7 +871,14 @@ test('T3 & T4: buildPriorityBrief, Zero-PII Review Handoff, Bottom Action Bar, a
   expect(host.querySelector('.res-copy-brief-btn')).not.toBeNull()
   const bottomBar = host.querySelector('.res-bottom-bar')
   expect(bottomBar).not.toBeNull()
+  expect(bottomBar!.querySelector('.res-bottom-top')).not.toBeNull()
+  expect(bottomBar!.querySelector('.res-bottom-head')!.querySelector('.res-sub')!.textContent).toBe(
+    UI_COPY.results.bottomBarSub(true, true),
+  )
   expect(bottomBar!.querySelector('.res-handoff-mailto')).not.toBeNull()
+  const copyHandoffBtn = bottomBar!.querySelector('.res-handoff-copy')!
+  expect(copyHandoffBtn).not.toBeNull()
+  expect(copyHandoffBtn.textContent).toContain('Sao chép mẫu thư')
   const nextBtn = bottomBar!.querySelector('.res-bottom-next-btn')!
   expect(nextBtn).not.toBeNull()
   nextBtn.click()
@@ -878,6 +886,126 @@ test('T3 & T4: buildPriorityBrief, Zero-PII Review Handoff, Bottom Action Bar, a
 
   const readOnlyHost = results(evaluated.report, () => {}, () => true, null, { readOnly: true }) as unknown as FakeNode
   expect(readOnlyHost.querySelector('.res-bottom-next-btn')).toBeNull()
+  expect(readOnlyHost.querySelector('.res-bottom-head')!.querySelector('.res-sub')!.textContent).toBe(
+    UI_COPY.results.bottomBarSub(false, true),
+  )
+  expect(UI_COPY.results.bottomBarSub(false, false)).toBe('Lưu hồ sơ nội bộ.')
+  expect(UI_COPY.results.bottomBarSub(true, false)).toBe('Lưu hồ sơ nội bộ hoặc rà soát hoạt động dữ liệu khác.')
   expect(readOnlyHost.querySelector('.rule-edit-link')).toBeNull()
   expect(readOnlyHost.querySelector('.unknown-card button')).toBeNull()
+})
+
+test('Q1–Q11 glossary expansion: option labels, context questionId, no standalone "loại trừ", label click guard, and NĐ 13 sources', () => {
+  restoreDoc = installFakeDocument()
+
+  // Preserve exact verbatim text on all option labels with questionId context
+  for (const q of policy.questions) {
+    for (const opt of q.options) {
+      const frag = annotateText(opt.label, { questionId: q.id }) as unknown as FakeNode
+      expect(frag.textContent).toBe(opt.label)
+    }
+  }
+
+  // Context disambiguation: E05 bare "Điều 21" = Luật 91 vs E02 "Điều 21 NĐ 356"
+  const e05 = policy.questions.find(q => q.id === 'E05')!
+  const e02 = policy.questions.find(q => q.id === 'E02')!
+  expect(extractGlossaryEntries(e05.help, { questionId: 'E05' }).map(e => e.id)).toContain('luat91-art-21')
+  expect(extractGlossaryEntries(e02.title, { questionId: 'E02' }).map(e => e.id)).toContain('nd356-art-21')
+  expect(extractGlossaryEntries('Xem Điều 21.').map(e => e.id)).not.toContain('luat91-art-21')
+
+  // Must NOT match standalone "loại trừ" (X01.opt.NO, D06.help), MUST match "diện loại trừ" (A09.opt.EXCLUSION)
+  const x01No = policy.questions.find(q => q.id === 'X01')!.options.find(o => o.code === 'NO')!
+  const d06Help = policy.questions.find(q => q.id === 'D06')!.help
+  const a09Excl = policy.questions.find(q => q.id === 'A09')!.options.find(o => o.code === 'EXCLUSION')!
+  expect(extractGlossaryEntries(x01No.label, { questionId: 'X01' }).map(e => e.id)).not.toContain('ai-exclusion-scope')
+  expect(extractGlossaryEntries(d06Help, { questionId: 'D06' }).map(e => e.id)).not.toContain('ai-exclusion-scope')
+  expect(extractGlossaryEntries(a09Excl.label, { questionId: 'A09' }).map(e => e.id)).toContain('ai-exclusion-scope')
+
+  // Distinct legal concepts & NĐ 13 strictly P+G
+  expect(extractGlossaryEntries('diện loại trừ, ngoại lệ, trường hợp miễn trừ khác, miễn trừ Điều 38, khoản 2 Điều 38 Luật 91').map(e => e.id)).toEqual([
+    'ai-exclusion-scope',
+    'legal-exception',
+    'other-exemption-case',
+    'art-38-relief',
+    'luat91-art-38-k2',
+  ])
+  const nd13 = GLOSSARY_TERMS.find(e => e.id === 'nd13')!
+  expect(nd13.sources.map(s => s.source)).toEqual(['P', 'G'])
+
+  // Clicking .term-trigger inside <label> calls preventDefault() + stopPropagation()
+  const label = (document as unknown as { createElement: (t: string) => FakeNode }).createElement('label')
+  const frag = annotateText('Dùng mã hóa và ẩn danh.', { questionId: 'P08' }) as unknown as FakeNode
+  label.append(frag)
+  document.body.append(label as unknown as Node)
+  const trigger = label.querySelector('.term-trigger')!
+  expect(trigger).not.toBeNull()
+  let stopped = false
+  let prevented = false
+  const evt = {
+    type: 'click',
+    detail: 1,
+    preventDefault() { prevented = true },
+    stopPropagation() { stopped = true },
+  }
+  for (const fn of trigger.listeners.click ?? []) fn(evt)
+  expect(prevented).toBe(true)
+  expect(stopped).toBe(true)
+
+  // survey-view annotates opt-text/seg-label (including locked); summary-view stays plain text
+  const surveySrc = read('web/src/ui/survey-view.ts')
+  expect(surveySrc).toContain("elClass('span', 'seg-label', annotateText(optLabel, { questionId: id }))")
+  expect((surveySrc.match(/elClass\('span', 'opt-text', annotateText\(optLabel, \{ questionId: id \}\)\)/g) ?? []).length).toBe(2)
+  const summarySrc = read('web/src/ui/summary-view.ts')
+  expect(summarySrc).not.toContain('annotateText')
+})
+
+test('Glossary tooltip regression guard: split concepts never share an entry across distinct options in the same question', () => {
+  restoreDoc = installFakeDocument()
+
+  // Within any single question, two distinct options must never link different phrases to the same glossary entry id
+  // (legitimate identical term repeats like "hộ kinh doanh" in S03.HOUSEHOLD & S03.INDIV are allowed)
+  for (const q of policy.questions) {
+    const seen = new Map<string, { code: string; phrase: string }>()
+    for (const opt of q.options) {
+      const frag = annotateText(opt.label, { questionId: q.id }) as unknown as FakeNode
+      for (const trigger of frag.querySelectorAll('.term-trigger')) {
+        const id = trigger.dataset.term
+        const phrase = trigger.textContent.toLowerCase()
+        const prev = seen.get(id)
+        if (prev && prev.code !== opt.code) {
+          expect(
+            phrase,
+            `${q.id}: options ${prev.code} ("${prev.phrase}") and ${opt.code} ("${phrase}") share ${id}`,
+          ).toBe(prev.phrase)
+        }
+        seen.set(id, { code: opt.code, phrase })
+      }
+    }
+  }
+
+  // Verify previously merged concepts resolve to distinct entries with matching titles
+  const d01Owner = policy.questions.find(q => q.id === 'D01')!.options.find(o => o.code === 'OWNER')!
+  const d01Frag = annotateText(d01Owner.label, { questionId: 'D01' }) as unknown as FakeNode
+  const d01Trigger = d01Frag.querySelector('.term-trigger')!
+  expect(d01Trigger.textContent).toBe('Chủ sở hữu dữ liệu')
+  expect(d01Trigger.dataset.term).toBe('data-owner')
+
+  const h02Owner = policy.questions.find(q => q.id === 'H02')!.options.find(o => o.code === 'OWNER')!
+  expect(extractGlossaryEntries(h02Owner.label, { questionId: 'H02' }).map(e => e.id)).toEqual(['system-owner'])
+
+  const a10 = policy.questions.find(q => q.id === 'A10')!
+  expect(extractGlossaryEntries(a10.title, { questionId: 'A10' }).map(e => e.id)).toEqual(['ai-risk-classification'])
+
+  const a08 = policy.questions.find(q => q.id === 'A08')!
+  expect(extractGlossaryEntries(a08.help, { questionId: 'A08' }).map(e => e.id)).toEqual([
+    'nd142-art-9',
+    'nd142-art-12',
+    'ai-risk-level',
+  ])
+  for (const opt of a08.options) {
+    expect(extractGlossaryEntries(opt.label, { questionId: 'A08' })).toEqual([])
+  }
+
+  const c05 = policy.questions.find(q => q.id === 'C05')!
+  expect(extractGlossaryEntries(c05.help, { questionId: 'C05' }).map(e => e.id)).toEqual(['electronic-terms', 'dpa'])
 })

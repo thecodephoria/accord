@@ -427,6 +427,10 @@
   animation: microSwap var(--dur-moderate-01) var(--ease-out) both;
 }
 
+.home-sample-cta {
+  margin-left: auto;
+}
+
 @media (max-width: 640px) {
   .selector-foot {
     flex-direction: column;
@@ -435,6 +439,10 @@
   .home-start-cta {
     width: 100%;
     justify-content: center;
+  }
+  .home-sample-cta {
+    margin-left: 0;
+    align-self: flex-start;
   }
 }
 
@@ -480,11 +488,6 @@
   height: 18px;
   color: var(--accent-strong);
   flex-shrink: 0;
-}
-
-.home-journey-foot {
-  display: flex;
-  justify-content: flex-start;
 }
 
 .journey-num {

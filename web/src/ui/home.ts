@@ -104,7 +104,25 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
   startBtn.type = 'button'
   startBtn.onclick = () => start(selectedFlow)
 
-  const selectorFoot = elClass('div', 'selector-foot', startBtn, selectedNote)
+  let sampleBtn: HTMLButtonElement | null = null
+  if (opts?.onOpenSample) {
+    const onOpenSample = opts.onOpenSample
+    sampleBtn = button(
+      UI_COPY.home.samplePreviewCta,
+      () => onOpenSample('T101'),
+      'link home-sample-cta',
+    )
+    sampleBtn.id = 'open-sample-btn'
+    sampleBtn.dataset.sample = 'T101'
+  }
+
+  const selectorFoot = elClass(
+    'div',
+    'selector-foot',
+    startBtn,
+    selectedNote,
+    ...(sampleBtn ? [sampleBtn] : []),
+  )
 
   const selector = elClass(
     'section',
@@ -119,22 +137,6 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
     selectorFoot,
   )
   root.append(selector)
-
-  // =========================================================================
-  // BEAT 3: Clean 3-Step Horizontal Carbon Strip
-  // =========================================================================
-  let journeyFoot: HTMLElement | null = null
-  if (opts?.onOpenSample) {
-    const onOpenSample = opts.onOpenSample
-    const sampleBtn = button(
-      UI_COPY.home.samplePreviewCta,
-      () => onOpenSample('T101'),
-      'link home-journey-cta',
-    )
-    sampleBtn.id = 'open-sample-btn'
-    sampleBtn.dataset.sample = 'T101'
-    journeyFoot = elClass('div', 'home-journey-foot', sampleBtn)
-  }
 
   const journey = elClass(
     'section',
@@ -158,7 +160,6 @@ export function home(start: (kind: FlowKind) => void, _openPage?: (page: InfoPag
         ),
       ),
     ),
-    ...(journeyFoot ? [journeyFoot] : []),
   )
   journey.setAttribute('aria-label', UI_COPY.home.journeyAria)
   root.append(journey)

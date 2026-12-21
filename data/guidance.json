@@ -20,11 +20,11 @@
     "PRE_BETA": "Việc nên hoàn thiện trước ngày ra mắt",
     "UNKNOWN": "3 việc nên ưu tiên làm trước"
   },
-  "preBetaSanctionNote": "Phần tra cứu điều khoản xử phạt (NĐ 330, NĐ 363) đang ẩn vì hoạt động ở giai đoạn chuẩn bị ra mắt hoặc chưa xác nhận đã có dữ liệu khách hàng thật.",
+  "preBetaSanctionNote": "Chưa hiển thị điều khoản xử phạt (NĐ 330, NĐ 363) do đang chuẩn bị ra mắt hoặc chưa xác nhận có dữ liệu khách hàng thật.",
   "smallTeamRoleNote": {
     "appliesToEntities": ["HOUSEHOLD", "INDIV"],
-    "title": "Cách đọc vai trò phụ trách cho hộ kinh doanh, cá nhân và nhóm nhỏ",
-    "body": "Nếu đơn vị chưa có phòng IT hay pháp chế riêng, các vai trò như \"Lãnh đạo đơn vị\", \"Người phụ trách bảo vệ dữ liệu\" hay \"Kỹ thuật\" được hiểu là chủ hộ kinh doanh hoặc người chịu trách nhiệm chính. Hãy xử lý trước các đầu việc đơn giản (biểu mẫu đồng ý, giới hạn quyền xem tệp, tắt công cụ theo dõi thừa), rồi gom các mục \"Cần xem xét riêng\" để hỏi luật sư một lần cho gọn."
+    "title": "Vai trò & thứ tự xử lý (đội ngũ nhỏ)",
+    "body": "Chưa có phòng IT/pháp chế thì các vai trò phụ trách đều quy về chủ hộ hoặc người chịu trách nhiệm chính. Hãy làm trước việc đơn giản (biểu mẫu đồng ý, giới hạn quyền xem tệp, tắt theo dõi thừa), rồi gom mục \"Cần xem xét riêng\" hỏi luật sư một lần."
   },
   "excludedFromPhase1": [
     "Thủ tục đăng ký kinh doanh, thành lập hộ kinh doanh hoặc doanh nghiệp, thuế, hóa đơn điện tử và trung gian thanh toán.",

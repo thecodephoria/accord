@@ -888,20 +888,30 @@ export function results(
   }
 
   const callouts = elClass('div', 'callout-stack')
+  const addCallout = (
+    title: string,
+    body: string | ReturnType<typeof annotateText>,
+    tone?: 'caution' | 'ok',
+  ) => {
+    const cls = tone ? `context-callout is-${tone}` : 'context-callout'
+    callouts.append(
+      elClass('div', cls, elClass('h3', 'context-callout-title', title), el('p', body)),
+    )
+  }
   if (stage !== 'LIVE') {
-    callouts.append(elClass('div', 'context-callout is-caution', el('p', annotateText(guidance.preBetaSanctionNote))))
+    addCallout(UI_COPY.results.calloutTitles.preBetaSanction, annotateText(guidance.preBetaSanctionNote), 'caution')
   }
   const roleNote = guidance.smallTeamRoleNote
   if (roleNote.appliesToEntities.includes(report.entityKind)) {
-    callouts.append(elClass('div', 'context-callout', el('p', annotateText(roleNote.body))))
+    addCallout(roleNote.title, annotateText(roleNote.body))
   }
   if (report.edition === 'core') {
-    callouts.append(elClass('div', 'context-callout', el('p', profiles.core.disclosure)))
+    addCallout(UI_COPY.results.calloutTitles.coreDisclosure, profiles.core.disclosure)
   }
   if (counts.NA === findings.length) {
-    callouts.append(elClass('div', 'context-callout is-caution', el('p', UI_COPY.results.emptyNaNote)))
+    addCallout(UI_COPY.results.calloutTitles.emptyNa, UI_COPY.results.emptyNaNote, 'caution')
   } else if (open.length === 0) {
-    callouts.append(elClass('div', 'context-callout is-ok', el('p', UI_COPY.results.calmOkNote)))
+    addCallout(UI_COPY.results.calloutTitles.calmOk, UI_COPY.results.calmOkNote, 'ok')
   }
   if (callouts.childElementCount) attentionItems.push(callouts)
 
@@ -1154,15 +1164,17 @@ export function results(
     exportDock.querySelector<HTMLButtonElement>('.export-btn-primary')?.click()
   }
 
+  const hasNextFlow = Boolean(!readOnly && opts?.onStartAnother)
   const bottomActionsList: HTMLElement[] = [bottomPdfBtn]
-  if (!readOnly && opts?.onStartAnother) {
+  if (hasNextFlow && opts?.onStartAnother) {
     const nextFlowBtn = button(UI_COPY.results.bottomNextFlowBtn, opts.onStartAnother, 'res-bottom-next-btn')
     bottomActionsList.push(nextFlowBtn)
   }
 
   const reviewFindings = findings.filter(f => f.status === 'REVIEW')
+  const hasHandoff = reviewFindings.length > 0
   const handoffNodes: HTMLElement[] = []
-  if (reviewFindings.length > 0) {
+  if (hasHandoff) {
     const handoff = buildReviewHandoffPayload(report)
     const handoffStatus = elClass('span', 'res-handoff-status')
     handoffStatus.setAttribute('role', 'status')
@@ -1174,7 +1186,7 @@ export function results(
 
     const copyHandoffBtn = elClass(
       'button',
-      'btn btn-sm res-handoff-copy',
+      'btn btn-ghost res-handoff-copy',
       svgIcon('copy', 'icon icon-xs'),
       el('span', UI_COPY.results.handoffCopyBtn),
     ) as HTMLButtonElement
@@ -1199,8 +1211,8 @@ export function results(
       elClass(
         'div',
         'res-handoff-box',
-        elClass('div', 'res-handoff-actions', mailtoBtn, copyHandoffBtn, handoffStatus),
         elClass('p', 'res-handoff-note', svgIcon('shield', 'icon icon-xs'), el('span', UI_COPY.results.handoffGuardrail)),
+        elClass('div', 'res-handoff-actions', mailtoBtn, copyHandoffBtn, handoffStatus),
       ),
     )
   }
@@ -1210,11 +1222,15 @@ export function results(
     'res-section res-bottom-bar',
     elClass(
       'div',
-      'res-bottom-head',
-      elClass('h2', 'res-heading', UI_COPY.results.bottomBarHeading),
-      elClass('p', 'res-sub', UI_COPY.results.bottomBarSub),
+      'res-bottom-top',
+      elClass(
+        'div',
+        'res-bottom-head',
+        elClass('h2', 'res-heading', UI_COPY.results.bottomBarHeading),
+        elClass('p', 'res-sub', UI_COPY.results.bottomBarSub(hasNextFlow, hasHandoff)),
+      ),
+      elClass('div', 'res-bottom-actions', ...bottomActionsList),
     ),
-    elClass('div', 'res-bottom-actions', ...bottomActionsList),
     ...handoffNodes,
   )
   bottomBar.dataset.section = 'bottom-actions'
