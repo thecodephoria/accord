@@ -364,14 +364,15 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
 
   const topicControls: { id: TopicId; btn: HTMLButtonElement }[] = []
   const topicGroup = elClass('div', 'ac-pills')
-  topicGroup.setAttribute('role', 'group')
+  topicGroup.setAttribute('role', 'radiogroup')
   topicGroup.setAttribute('aria-labelledby', topicHeading.id)
 
   const updateTopicSelection = () => {
     for (const ctrl of topicControls) {
       const isSelected = ctrl.id === selectedTopic
       ctrl.btn.className = isSelected ? 'ac-pill is-selected' : 'ac-pill'
-      ctrl.btn.setAttribute('aria-pressed', String(isSelected))
+      ctrl.btn.setAttribute('aria-checked', String(isSelected))
+      ctrl.btn.tabIndex = isSelected ? 0 : -1
     }
     syncMailto()
   }
@@ -389,10 +390,29 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
     btn.type = 'button'
     btn.dataset.topic = topic.id
     btn.className = isSelected ? 'ac-pill is-selected' : 'ac-pill'
-    btn.setAttribute('aria-pressed', String(isSelected))
+    btn.setAttribute('role', 'radio')
+    btn.setAttribute('aria-checked', String(isSelected))
+    btn.tabIndex = isSelected ? 0 : -1
     btn.onclick = () => {
       selectedTopic = topic.id
       updateTopicSelection()
+    }
+    btn.onkeydown = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      const idx = topicControls.findIndex(c => c.id === topic.id)
+      if (idx < 0) return
+      const len = topicControls.length
+      let next = -1
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % len
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + len) % len
+      else if (e.key === 'Home') next = 0
+      else if (e.key === 'End') next = len - 1
+      if (next < 0) return
+      e.preventDefault()
+      const target = topicControls[next]
+      selectedTopic = target.id
+      updateTopicSelection()
+      target.btn.focus?.()
     }
     topicControls.push({ id: topic.id, btn })
     topicGroup.append(btn)

@@ -157,49 +157,31 @@ export function home(start: (kind: FlowKind) => void, openPage?: (page: InfoPage
 
   root.append(elClass('div', 'd1a-hero', copyCol, dossier))
 
-  // Full-width 4-column hairline trust ledger below the hero
-  const legalItem = openPage
-    ? (() => {
-        const btn = elClass(
-          'button',
-          'd1a-trust-item d1a-trust-link',
-          svgIcon('scale', 'icon'),
-          el('span', UI_COPY.home.trustLegalTitle(sourceCount)),
-          svgIcon('arrow-right', 'icon arrow-cue'),
-        ) as HTMLButtonElement
-        btn.type = 'button'
-        btn.onclick = () => openPage('scope')
-        return btn
-      })()
-    : elClass(
-        'span',
-        'd1a-trust-item',
-        svgIcon('scale', 'icon'),
-        el('span', UI_COPY.home.trustLegalTitle(sourceCount)),
-      )
+  // Full-width 4-column hairline trust ledger below the hero.
+  // Every claim links to its proof so the strip reads as one consistent interactive band.
+  const trustItem = (icon: IconName, label: string, onClick?: () => void): HTMLElement => {
+    if (!onClick) {
+      return elClass('span', 'd1a-trust-item', svgIcon(icon, 'icon'), el('span', label))
+    }
+    const btn = elClass(
+      'button',
+      'd1a-trust-item d1a-trust-link',
+      svgIcon(icon, 'icon'),
+      el('span', label),
+      svgIcon('arrow-right', 'icon arrow-cue'),
+    ) as HTMLButtonElement
+    btn.type = 'button'
+    btn.onclick = onClick
+    return btn
+  }
 
   const trustLedger = elClass(
     'div',
     'd1a-trust-ledger',
-    legalItem,
-    elClass(
-      'span',
-      'd1a-trust-item',
-      svgIcon('lock', 'icon'),
-      el('span', UI_COPY.home.trustLocalTitle),
-    ),
-    elClass(
-      'span',
-      'd1a-trust-item',
-      svgIcon('file-text', 'icon'),
-      el('span', UI_COPY.home.trustExportTitle),
-    ),
-    elClass(
-      'span',
-      'd1a-trust-item',
-      svgIcon('shield', 'icon'),
-      el('span', UI_COPY.home.trustNoScoreTitle),
-    ),
+    trustItem('scale', UI_COPY.home.trustLegalTitle(sourceCount), openPage ? () => openPage('scope') : undefined),
+    trustItem('lock', UI_COPY.home.trustLocalTitle, openPage ? () => openPage('privacy') : undefined),
+    trustItem('file-text', UI_COPY.home.trustExportTitle, opts?.onOpenSample ? () => opts.onOpenSample!(DEFAULT_SAMPLE) : undefined),
+    trustItem('shield', UI_COPY.home.trustNoScoreTitle, openPage ? () => openPage('scope') : undefined),
   )
   root.append(trustLedger)
 

@@ -1206,7 +1206,13 @@ export function results(
     activeNav = key
     if (key === 'overview') {
       activeTopic = ''
-      syncNavIndicators()
+      activeFilter = defaultFilter
+      searchQuery = ''
+      if (searchInput.value) searchInput.value = ''
+      searchClearBtn.hidden = true
+      searchKbd.hidden = false
+      setTopicMenuOpen(false)
+      renderFilteredList()
       overviewPanel.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
     } else if (key === 'actionable') {
       activeTopic = ''
@@ -1851,24 +1857,26 @@ export function results(
   // =========================================================================
   const exportDock = exportControls(report, current, printAll, operationalProfile)
 
-  const bottomPdfBtn = elClass(
-    'button',
-    'btn btn-primary primary res-bottom-pdf-btn',
-    svgIcon('download', 'icon icon-sm'),
-    el('span', UI_COPY.results.bottomPdfBtn),
-  ) as HTMLButtonElement
-  bottomPdfBtn.type = 'button'
-  bottomPdfBtn.onclick = () => {
-    if (!triggerPdfExport(exportDock, bottomPdfBtn)) {
-      exportDock.querySelector<HTMLButtonElement>('.export-btn-primary')?.click()
-    }
-  }
-
   const hasNextFlow = Boolean(!readOnly && opts?.onStartAnother)
-  const bottomActionsList: HTMLElement[] = [bottomPdfBtn]
+  const bottomActionsList: HTMLElement[] = []
   if (hasNextFlow && opts?.onStartAnother) {
     const nextFlowBtn = button(UI_COPY.results.bottomNextFlowBtn, opts.onStartAnother, 'res-bottom-next-btn')
     bottomActionsList.push(nextFlowBtn)
+  } else {
+    // Read-only sample keeps a single bottom CTA; live reports already have the topbar + export dock PDF triggers.
+    const bottomPdfBtn = elClass(
+      'button',
+      'btn btn-primary primary res-bottom-pdf-btn',
+      svgIcon('download', 'icon icon-sm'),
+      el('span', UI_COPY.results.bottomPdfBtn),
+    ) as HTMLButtonElement
+    bottomPdfBtn.type = 'button'
+    bottomPdfBtn.onclick = () => {
+      if (!triggerPdfExport(exportDock, bottomPdfBtn)) {
+        exportDock.querySelector<HTMLButtonElement>('.export-btn-primary')?.click()
+      }
+    }
+    bottomActionsList.push(bottomPdfBtn)
   }
 
   const reviewFindings = findings.filter(f => f.status === 'REVIEW')

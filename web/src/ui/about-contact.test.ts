@@ -217,7 +217,7 @@ test('renderContactPage opens as standalone page with zero-data mailto composer 
 
   const bugBtn = findAll(root, n => n.tagName === 'BUTTON' && n.dataset.topic === 'bug')[0]
   bugBtn.onclick?.()
-  expect(bugBtn.getAttribute('aria-pressed')).toBe('true')
+  expect(bugBtn.getAttribute('aria-checked')).toBe('true')
   expect(mailtoLink?.href).toContain(encodeURIComponent('Báo lỗi hiển thị hoặc kỹ thuật'))
 
   const directCopyBtn = findAll(root, n => n.tagName === 'BUTTON' && n.className.includes('ac-mini-copy'))[0]
