@@ -166,6 +166,7 @@ if (typeof ResizeObserver !== 'undefined') {
 
 let expiry: number | undefined
 let expiryWarning: number | undefined
+let noticeTimer: number | undefined
 let expiryWarned = false
 let age = () => 0
 let active = false
@@ -205,6 +206,8 @@ function clearResetEscape() {
 }
 
 function renderNotice(ephemeral = '') {
+  window.clearTimeout(noticeTimer)
+  noticeTimer = undefined
   const parts = [
     ephemeral,
     expiryWarned ? UI_COPY.sessionBar.expiryWarn : '',
@@ -216,6 +219,17 @@ function renderNotice(ephemeral = '') {
     if (changed && !prefersReducedMotion()) {
       notice.classList.remove('is-entering')
       raf(() => notice.classList.add('is-entering'))
+    }
+    if (ephemeral) {
+      noticeTimer = window.setTimeout(() => {
+        noticeTimer = undefined
+        if (expiryWarned) {
+          notice.textContent = UI_COPY.sessionBar.expiryWarn
+        } else {
+          notice.classList.remove('is-entering')
+          notice.replaceChildren()
+        }
+      }, 3500)
     }
   } else {
     notice.classList.remove('is-entering')
@@ -382,7 +396,13 @@ function blocked(reason = resolveBlockedReason(new Date(), age())) {
   const info = describeBlockedReason(reason)
   clear()
   syncUrgentVisibility('BLOCKED')
-  const codeBadge = elClass('p', 'blocked-reason-code', `Mã dừng: ${reason}`)
+  const codeBadge = elClass('p', 'blocked-reason-code', `Mã tham chiếu kỹ thuật: ${reason}`)
+  const techDetails = elClass(
+    'details',
+    'blocked-tech-details',
+    el('summary', 'Chi tiết kỹ thuật'),
+    codeBadge,
+  )
   main.append(
     elClass(
       'section',
@@ -393,7 +413,7 @@ function blocked(reason = resolveBlockedReason(new Date(), age())) {
         el('h1', info.title),
         el('p', info.body),
         el('p', info.recovery),
-        codeBadge,
+        techDetails,
         elClass('div', 'actions', button(UI_COPY.common.reloadBtn, () => location.reload(), 'primary')),
       ),
     ),
@@ -611,6 +631,7 @@ function openSampleReport(sampleId: SampleCaseId) {
   renderNotice()
 
   const { sample, report } = evaluateSampleCase(sampleId, new Date())
+  if (typeof document !== 'undefined') document.title = `Báo cáo mẫu ${sampleId} · Tuân thủ số`
   const switchButtons = (['T103', 'T101', 'T01'] as SampleCaseId[]).map(id => {
     const item = SAMPLE_CASES[id]
     const btn = button(item.badge, () => openSampleReport(id), `btn-sm sample-switch-btn${id === sampleId ? ' is-active' : ''}`)
@@ -627,7 +648,7 @@ function openSampleReport(sampleId: SampleCaseId) {
       'div',
       'sample-banner-copy',
       elClass('span', 'sample-banner-eyebrow', UI_COPY.sample.eyebrow),
-      elClass('h2', 'sample-banner-title', sample.title),
+      elClass('p', 'sample-banner-title', sample.title),
       ...(currentSession?.hasAnswers()
         ? [elClass('p', 'sample-banner-note', UI_COPY.sample.preservedNote)]
         : []),

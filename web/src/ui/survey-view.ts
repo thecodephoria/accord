@@ -510,19 +510,14 @@ export function runSurveySession(
       return
     }
 
-    const msgs = [
-      dropped.length ? UI_COPY.survey.branchDroppedMsg : '',
-      cleared.length ? UI_COPY.survey.clearedOptionMsg : '',
-      added.length ? UI_COPY.survey.branchAddedMsg(added.length) : '',
-    ].filter(Boolean)
-    const noticeText = msgs.join(' ')
+    const noticeText = cleared.length ? UI_COPY.survey.clearedOptionMsg : ''
 
     renderForm({
       keepScroll: true,
       focus: focusChoice ? 'choice' : 'heading',
       focusChoice: focusChoice ?? null,
     })
-    renderNotice(noticeText)
+    if (noticeText) renderNotice(noticeText)
 
     const pauseForUrgent = key === 'S02' && patch?.S02 === 'Y'
     if (autoAdvance && !pauseForUrgent && added.length === 0 && !(key in CHECKLISTS) && !prefersReducedMotion()) {
@@ -905,35 +900,6 @@ export function runSurveySession(
       }
       return
     }
-    if (e.altKey && e.key === 'ArrowLeft') {
-      if (mode === 'question') {
-        e.preventDefault()
-        stepPrev()
-      }
-      return
-    }
-    if (e.altKey && e.key === 'ArrowRight') {
-      if (mode === 'question' && screenAnswered(currentKey) && !pendingBranchLoss) {
-        e.preventDefault()
-        stepNext()
-      }
-      return
-    }
-    if (mode === 'question' && !e.altKey && !pendingBranchLoss) {
-      const allowedTarget = !activeEl || activeEl === document.body ||
-        activeEl.id === 'tf-question-title' || Boolean(activeEl.closest?.('.tf-choices'))
-      if (!allowedTarget) return
-      const upper = e.key.length === 1 ? e.key.toUpperCase() : ''
-      let keyIdx = KEYS.indexOf(upper)
-      if (keyIdx < 0 && /^[1-8]$/.test(e.key)) keyIdx = Number(e.key) - 1
-      if (keyIdx >= 0) {
-        const btn = main.querySelector<HTMLButtonElement>(`[data-choice-key="${KEYS[keyIdx]}"]`)
-        if (btn && !btn.disabled) {
-          e.preventDefault()
-          btn.click()
-        }
-      }
-    }
   }
 
   function renderBriefing(animate: boolean): HTMLElement {
@@ -973,7 +939,6 @@ export function runSurveySession(
       'div',
       'tf-action-left',
       startBtn,
-      elClass('span', 'tf-enter-hint', UI_COPY.survey.enterHint, elClass('span', 'tf-kbd', 'Enter')),
     )
     intro.append(elClass('div', 'tf-action-row tf-brief-actions', actionLeft))
 
@@ -1198,14 +1163,13 @@ export function runSurveySession(
         const letter = KEYS[i] ?? String(i + 1)
         const btn = mkBtn(
           ['tf-choice', picked ? 'is-selected' : '', pendingChoice === letter ? 'is-pending' : ''].filter(Boolean).join(' '),
-          elClass('span', 'tf-keycap', letter),
+          elClass('span', 'tf-checkbox tf-choice-check', svgIcon('check', 'ic ic-xs')),
           elClass(
             'span',
             'tf-choice-body',
             elClass('span', 'tf-choice-label', item.label),
             elClass('span', 'tf-choice-hint', item.hint),
           ),
-          elClass('span', 'tf-choice-check', svgIcon('check', 'ic ic-sm')),
         )
         btn.setAttribute('aria-pressed', String(picked))
         btn.dataset.choiceKey = letter
@@ -1248,17 +1212,17 @@ export function runSurveySession(
     } else {
       const currentCode = state.answers[key]
       const locked = disallowedOptions(state.answers, key)
-      choices = elClass('div', 'tf-choices')
+      const isTriRow = q!.options.length === 3 && q!.options.every(o => o.label.length <= 16)
+      choices = elClass('div', isTriRow ? 'tf-choices is-tri-row' : 'tf-choices')
       choices.setAttribute('role', 'radiogroup')
       choices.setAttribute('aria-label', title)
       const radioBtns: HTMLButtonElement[] = []
       q!.options.forEach((opt, i) => {
         const letter = KEYS[i] ?? String(i + 1)
-        const keycap = elClass('span', 'tf-keycap', letter)
         const body = elClass('span', 'tf-choice-body', elClass('span', 'tf-choice-label', opt.label))
         if (locked.has(opt.code)) {
           body.append(elClass('span', 'tf-choice-hint', UI_COPY.survey.lockedOptionReasonCloud))
-          const lockedEl = elClass('div', 'tf-choice is-locked', keycap, body)
+          const lockedEl = elClass('div', 'tf-choice is-locked', body)
           lockedEl.setAttribute('role', 'radio')
           lockedEl.setAttribute('aria-checked', 'false')
           lockedEl.setAttribute('aria-disabled', 'true')
@@ -1276,7 +1240,6 @@ export function runSurveySession(
         const danger = key === 'S02' && opt.code === 'Y'
         const btn = mkBtn(
           ['tf-choice', selected ? 'is-selected' : '', danger ? 'is-danger' : '', pendingChoice === letter ? 'is-pending' : ''].filter(Boolean).join(' '),
-          keycap,
           body,
           elClass('span', 'tf-choice-check', svgIcon('check', 'ic ic-sm')),
         )
@@ -1324,6 +1287,28 @@ export function runSurveySession(
     const pendingAlert = buildPendingBranchAlert()
     if (pendingAlert) wrap.append(pendingAlert)
 
+    const isFirst = idx <= 0
+    const isLast = idx >= total - 1
+    const canNext = canProceed && !pendingBranchLoss
+    const prevBtn = mkBtn('tf-btn tf-nav-prev', svgIcon('arrow-left', 'ic ic-sm'))
+    prevBtn.id = 'sheet-prev-btn'
+    prevBtn.disabled = isFirst
+    prevBtn.setAttribute('aria-label', UI_COPY.survey.prevQuestionBtn)
+    prevBtn.title = UI_COPY.survey.prevQuestionBtn
+    prevBtn.onclick = stepPrev
+
+    const primaryLabel = isLast
+      ? UI_COPY.survey.finishQuestionBtn
+      : def ? UI_COPY.survey.checklistConfirmBtn : UI_COPY.survey.continueBtn
+    const primaryBtn = mkBtn(
+      'tf-btn tf-btn-ink',
+      primaryLabel,
+      svgIcon('arrow-right', 'ic ic-sm'),
+    )
+    primaryBtn.id = 'sheet-next-btn'
+    primaryBtn.disabled = !canNext
+    primaryBtn.onclick = stepNext
+
     const explainToggle = mkBtn(
       'tf-explain-toggle',
       svgIcon('info', 'ic ic-sm'),
@@ -1337,7 +1322,8 @@ export function runSurveySession(
       explainOpen = !explainOpen
       renderForm({ keepScroll: true, focus: 'explain' })
     }
-    wrap.append(elClass('div', 'tf-action-row', explainToggle))
+    const navGroup = elClass('div', 'tf-nav-group', prevBtn, primaryBtn)
+    wrap.append(elClass('div', 'tf-action-row tf-q-nav', explainToggle, navGroup))
 
     if (explainOpen) {
       const panel = elClass('div', 'tf-explain-panel')
@@ -1393,8 +1379,12 @@ export function runSurveySession(
       const chap = seq.activeChapters.find(c => c.activeItems.includes(currentKey)) ?? seq.activeChapters[0]
       const total = Math.max(1, seq.screens.length)
       const posLabel = `${Math.max(1, currentIdx + 1)}/${total}`
-      const tocLabel = `${UI_COPY.survey.tocBtn} · ${posLabel}`
-      const tocBtn = mkBtn('tf-util-btn', svgIcon('menu', 'ic ic-sm'), el('span', tocLabel))
+      const tocBtn = mkBtn(
+        'tf-util-btn is-ghost tf-toc-btn',
+        svgIcon('menu', 'ic ic-sm'),
+        el('span', UI_COPY.survey.tocBtn),
+        elClass('span', 'tf-toc-count', posLabel),
+      )
       tocBtn.id = 'tf-toc-btn'
       if (chap) tocBtn.title = `${chap.title} · ${posLabel}`
       tocBtn.setAttribute('aria-label', `${UI_COPY.survey.tocBtn}${chap ? ` — ${chap.title}` : ''} · câu ${posLabel}`)
@@ -1404,13 +1394,19 @@ export function runSurveySession(
         drawerOpen = !drawerOpen
         renderForm({ keepScroll: true, focus: drawerOpen ? 'drawer' : 'toc' })
       }
-      const pauseBtn = mkBtn('tf-util-btn is-ghost', UI_COPY.survey.pauseBtn)
+      const sep = elClass('span', 'tf-header-sep')
+      sep.setAttribute('aria-hidden', 'true')
+      const pauseBtn = mkBtn(
+        'tf-util-btn is-ghost',
+        svgIcon('close', 'ic ic-xs'),
+        el('span', UI_COPY.survey.pauseBtn),
+      )
       pauseBtn.id = 'tf-pause-btn'
       pauseBtn.onclick = () => {
         clearAuto()
         pauseToHome()
       }
-      right.append(tocBtn, pauseBtn)
+      right.append(tocBtn, sep, pauseBtn)
     } else {
       const homeBtn = mkBtn(
         'tf-util-btn is-ghost tf-home-back-btn',
@@ -1438,55 +1434,6 @@ export function runSurveySession(
     )
     bar.setAttribute('role', 'status')
     return bar
-  }
-
-  function renderFooter(seq: SurveySequence, currentIdx: number): HTMLElement | null {
-    if (mode !== 'question') return null
-    const isFirst = currentIdx <= 0
-    const isLast = currentIdx >= seq.screens.length - 1
-    const def = currentKey in CHECKLISTS
-    const canNext = screenAnswered(currentKey) && !pendingBranchLoss
-    const primaryLabel = isLast
-      ? UI_COPY.survey.finishQuestionBtn
-      : def ? UI_COPY.survey.checklistConfirmBtn : UI_COPY.survey.continueBtn
-    const primaryBtn = mkBtn(
-      'tf-btn tf-btn-ink',
-      primaryLabel,
-      svgIcon('arrow-right', 'ic ic-sm'),
-    )
-    primaryBtn.id = 'sheet-next-btn'
-    primaryBtn.disabled = !canNext
-    primaryBtn.onclick = stepNext
-    const prevBtn = mkBtn('', svgIcon('chevron-down', 'ic tf-chevron-up'))
-    prevBtn.disabled = isFirst
-    prevBtn.setAttribute('aria-label', UI_COPY.survey.prevQuestionBtn)
-    prevBtn.title = `${UI_COPY.survey.prevQuestionBtn} (Alt+←)`
-    prevBtn.onclick = stepPrev
-    const nextBtn = mkBtn('', svgIcon('chevron-down', 'ic'))
-    nextBtn.disabled = !canNext
-    nextBtn.setAttribute('aria-label', UI_COPY.survey.nextQuestionBtn)
-    nextBtn.title = `${UI_COPY.survey.nextQuestionBtn} (Alt+→)`
-    nextBtn.onclick = stepNext
-    const optionCount = def
-      ? CHECKLISTS[currentKey as ChecklistId].items.length
-      : question(currentKey).options.length
-    const keyRange = optionCount > 1 ? `A–${KEYS[Math.min(optionCount, KEYS.length) - 1]}` : 'A'
-    const stepper = elClass('div', 'tf-stepper', prevBtn, nextBtn)
-    stepper.setAttribute('role', 'group')
-    stepper.setAttribute('aria-label', 'Chuyển câu trước hoặc sau')
-    const actions = elClass(
-      'div',
-      'tf-footer-actions',
-      elClass('span', 'tf-enter-hint', UI_COPY.survey.enterHint, elClass('span', 'tf-kbd', 'Enter')),
-      primaryBtn,
-      stepper,
-    )
-    return elClass(
-      'footer',
-      'tf-footer',
-      elClass('span', 'tf-foot-meta', UI_COPY.survey.keyboardHint(keyRange)),
-      actions,
-    )
   }
 
   function buildDrawer(seq: SurveySequence): HTMLElement[] {
@@ -1611,13 +1558,13 @@ export function runSurveySession(
     topProg.setAttribute('aria-valuemax', '100')
 
     const header = renderHeader(seq, idx)
+    header.append(topProg)
     const urgentBar = renderUrgentTopBar()
     const animate = !opts.keepScroll
     const bodyNode = mode === 'briefing' ? renderBriefing(animate) : renderQuestionScreen(idx, animate)
     const topAligned = mode === 'question' && (currentKey in CHECKLISTS)
     const mainEl = elClass('div', topAligned ? 'tf-main is-top-aligned' : 'tf-main', bodyNode)
-    const footer = renderFooter(seq, idx)
-    const shell = elClass('div', 'form-workbench tf-shell', topProg, header)
+    const shell = elClass('div', 'form-workbench tf-shell', header)
     const cancelAutoOnInspect = (e: Event) => {
       if ((e.target as HTMLElement | null)?.closest?.('.term-trigger')) clearAuto()
     }
@@ -1627,7 +1574,6 @@ export function runSurveySession(
     shell.dataset.screen = mode === 'briefing' ? 'briefing' : currentKey
     if (urgentBar) shell.append(urgentBar)
     shell.append(mainEl)
-    if (footer) shell.append(footer)
     if (drawerOpen && mode === 'question') {
       shell.append(...buildDrawer(seq))
       const drawerEl = shell.querySelector<HTMLElement>('#tf-topic-drawer')

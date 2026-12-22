@@ -685,7 +685,7 @@ test('WEB04 F3/F5/F6/F7/F8/F10/F11/F12/F17/F18/F19/F20/F23 app.ts structural & b
   expect(appSrc.includes('buildSurveySequence')).toBe(true)
   expect(appSrc.includes('tf-top-progress')).toBe(true)
   expect(appSrc.includes('tf-drawer')).toBe(true)
-  expect(appSrc.includes('tf-stepper')).toBe(true)
+  expect(appSrc.includes('tf-q-nav')).toBe(true)
   expect(appSrc.includes('CLOZE_TEMPLATES')).toBe(false)
   expect(appSrc.includes('progress-ruler')).toBe(false)
 
@@ -1086,13 +1086,12 @@ test('ADR-005 Focus Canvas review regressions: icons, selected hover, sticky foo
   expect(surveyCss).toContain('.tf-choice:hover:not(.is-locked):not(.is-selected)')
   expect(surveyCss).toMatch(/\.tf-choice\.is-selected\s*\{[^}]*border:\s*2px solid var\(--accent\);/s)
 
-  // F4: persistent fixed footer bar carries the primary CTA and stepper
-  expect(surveyCss).toMatch(/\.tf-footer\s*\{[^}]*position:\s*fixed;[^}]*background:\s*var\(--bg\);/s)
-  const footerFn = appSrc.slice(appSrc.indexOf('function renderFooter'), appSrc.indexOf('function buildDrawer'))
-  expect(footerFn).toContain('tf-footer-actions')
-  expect(footerFn).toContain("primaryBtn.id = 'sheet-next-btn'")
-  expect(footerFn).toContain('tf-stepper')
-  expect(appSrc).toContain('renderFooter(seq, idx)')
+  // F4: unified in-flow navigation bar pairs explain toggle, prev button, and primary CTA beneath choices
+  const questionFn = appSrc.slice(appSrc.indexOf('function renderQuestionScreen'), appSrc.indexOf('function renderHeader'))
+  expect(questionFn).toContain("prevBtn.id = 'sheet-prev-btn'")
+  expect(questionFn).toContain("primaryBtn.id = 'sheet-next-btn'")
+  expect(questionFn).toContain('tf-action-row tf-q-nav')
+  expect(surveyCss).toMatch(/\.tf-action-row\.tf-q-nav\s*\{[^}]*border-top:\s*1px solid var\(--line-subtle\);/s)
 
   // F5: viewport-bound drawer with internal scrolling and background scroll lock
   expect(surveyCss).toMatch(/\.tf-drawer\s*\{[^}]*position:\s*fixed;[^}]*height:\s*100dvh;[^}]*max-height:\s*100dvh;/s)
@@ -1102,7 +1101,7 @@ test('ADR-005 Focus Canvas review regressions: icons, selected hover, sticky foo
   // F7: mobile/coarse-pointer controls meet the 44px floor; inline glossary terms stay inline
   const touchBlock = surveyCss.slice(surveyCss.indexOf('@media (max-width: 960px), (pointer: coarse)'))
   expect(touchBlock).toContain('min-height: 44px')
-  expect(touchBlock).toMatch(/\.tf-stepper button\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/s)
+  expect(touchBlock).toMatch(/\.tf-nav-prev\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/s)
   expect(touchBlock).toMatch(/\.tf-drawer-head \.tf-util-btn\s*\{[^}]*min-width:\s*44px;/s)
   expect(touchBlock).toMatch(/body\.survey-focus-mode \.term-trigger\s*\{[^}]*display:\s*inline;/s)
 
@@ -1113,8 +1112,8 @@ test('ADR-005 Focus Canvas review regressions: icons, selected hover, sticky foo
   expect(branchBody).toContain('Vai trò xử lý')
   expect(branchBody).not.toMatch(/\b[A-Z]\d{2}\b/)
 
-  // F11: live notice stays in-flow above the canvas so it never covers choices or the fixed footer
+  // F11: live notice renders as a fixed bottom-left toast below the header so it never sits above the top bar
   const noticeBlock = surveyCss.match(/body\.survey-focus-mode \.live-notice\s*\{[^}]*\}/)?.[0] ?? ''
-  expect(noticeBlock).toContain('position: relative')
-  expect(noticeBlock).not.toContain('position: fixed')
+  expect(noticeBlock).toContain('position: fixed')
+  expect(noticeBlock).toContain('bottom:')
 })

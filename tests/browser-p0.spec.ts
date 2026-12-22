@@ -698,7 +698,8 @@ test('S03, S04, and parent-branch pruning clears hidden child answers cleanly', 
   expect(branchAlertText).toContain('Hoàn thành đánh giá năm')
   expect(branchAlertText).not.toMatch(/\b[A-Z]\d{2}\b/)
   await page.locator('#tf-branch-confirm').click()
-  await expect(page.locator('#notice')).toContainText('Đã ẩn các câu không còn phù hợp')
+  await expect(page.locator('#tf-branch-confirm')).toHaveCount(0)
+  await expect(page.locator('#notice')).toBeEmpty()
 
   // AI chapter hidden with A01=N; cloud hidden with C01=N
   await selectQuestionOption(page, 'A01', 'N')
@@ -800,7 +801,7 @@ test('ADR-005 Focus Canvas: Briefing, 4 Phiếu nhận diện mapping, smart aut
   // Briefing replaces lone "Bước 1/1" state with 7-chapter map + duration + S01 confirmation
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'briefing')
   await expect(page.locator('.tf-brief-item')).toHaveCount(7)
-  await expect(page.locator('.tf-brief-facts')).toContainText('5–7 phút')
+  await expect(page.locator('.tf-brief-facts')).toContainText('5–10 phút')
   await expect(page.locator('.tf-shell')).not.toContainText('Bước 1/1')
   await expect(page.locator('.form-workbench')).toBeVisible()
   await expect(page.locator('.progress-ruler')).toHaveCount(0)
@@ -812,9 +813,14 @@ test('ADR-005 Focus Canvas: Briefing, 4 Phiếu nhận diện mapping, smart aut
   await expect(page.locator('.tf-top-progress')).toHaveAttribute('role', 'progressbar')
   await expect(page.locator('#tf-question-title')).toContainText('Chủ thể nào')
 
-  // Keyboard shortcut A selects option A without auto-advancing (manual advance for keyboard/reduced motion); Enter advances
-  await page.keyboard.press('a')
-  await expect(page.locator('.tf-choice[data-choice-key="A"]')).toHaveAttribute('aria-checked', 'true')
+  // Clean Focus Canvas: no keycaps, no Enter hint, no shortcut footer text; ARIA keyboard selection + Enter still advances
+  await expect(page.locator('.tf-keycap')).toHaveCount(0)
+  await expect(page.locator('.tf-enter-hint')).toHaveCount(0)
+  await expect(page.locator('.tf-foot-meta')).toHaveCount(0)
+  const firstOpt = page.locator('.tf-choice[data-choice-key="A"]')
+  await firstOpt.focus()
+  await page.keyboard.press('Space')
+  await expect(firstOpt).toHaveAttribute('aria-checked', 'true')
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S03')
   await page.keyboard.press('Enter')
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S04')
@@ -941,19 +947,19 @@ test('ADR-005 Focus Canvas review fixes: icons, selected hover, sticky footer, f
   await page.locator('#sheet-next-btn').click()
   await expect(shell).toHaveAttribute('data-screen', 'CHK_DATA')
 
-  // F4: footer + primary confirm CTA stay fixed in the viewport on long checklists
-  const footer = page.locator('.tf-footer')
-  await expect(footer).toBeVisible()
-  expect(await footer.evaluate(el => getComputedStyle(el).position)).toBe('fixed')
-  const ctaInViewport = async () => page.locator('#sheet-next-btn').evaluate(el => {
-    const r = el.getBoundingClientRect()
-    return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight
-  })
-  expect(await ctaInViewport()).toBe(true)
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  // F4: unified in-flow action bar pairs explain toggle, prev button, and primary CTA beneath choices without overlap
+  const qNav = page.locator('.tf-q-nav')
+  await expect(qNav).toBeVisible()
+  await expect(page.locator('#sheet-prev-btn')).toBeVisible()
   await expect(page.locator('#sheet-next-btn')).toBeVisible()
-  expect(await ctaInViewport()).toBe(true)
-  await page.evaluate(() => window.scrollTo(0, 0))
+  const navOverlapsChoices = await page.evaluate(() => {
+    const overlaps = (a: DOMRect, b: DOMRect) =>
+      !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom)
+    const nav = (document.querySelector('.tf-q-nav') as HTMLElement).getBoundingClientRect()
+    const choices = [...document.querySelectorAll('.tf-choice')].map(el => el.getBoundingClientRect())
+    return choices.some(c => overlaps(nav, c))
+  })
+  expect(navOverlapsChoices).toBe(false)
 
   // F2: selected checklist option keeps its selected border/fill on hover and check icon is visible
   const selected = page.locator('.tf-choice[data-choice-id="basic_contact"]')
@@ -981,22 +987,19 @@ test('ADR-005 Focus Canvas review fixes: icons, selected hover, sticky footer, f
   // F7: mobile touch targets on checklist + fixed footer
   await assertTouchTargets('chkdata')
 
-  // F9: notice is in-flow as a top status banner and never covers choices or footer
+  // F9: notice renders as a fixed bottom toast below header and never overlaps footer actions
   await page.evaluate(() => {
     const notice = document.querySelector('#notice')
     if (notice) notice.textContent = 'Đã ẩn các câu không còn phù hợp.'
   })
   await expect(page.locator('#notice')).toContainText('Đã ẩn các câu không còn phù hợp.')
-  expect(await page.locator('#notice').evaluate(el => getComputedStyle(el).position)).not.toBe('fixed')
-  const noticeOverlap = await page.evaluate(() => {
-    const overlaps = (a: DOMRect, b: DOMRect) =>
-      !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom)
+  expect(await page.locator('#notice').evaluate(el => getComputedStyle(el).position)).toBe('fixed')
+  const noticeLayout = await page.evaluate(() => {
     const n = (document.querySelector('#notice') as HTMLElement).getBoundingClientRect()
-    const choices = [...document.querySelectorAll('.tf-choice')].map(el => el.getBoundingClientRect())
-    const f = (document.querySelector('.tf-footer') as HTMLElement).getBoundingClientRect()
-    return choices.some(c => overlaps(n, c)) || overlaps(n, f)
+    const h = (document.querySelector('.tf-header') as HTMLElement).getBoundingClientRect()
+    return { belowHeader: n.top >= h.bottom, inViewport: n.bottom <= window.innerHeight + 1 }
   })
-  expect(noticeOverlap).toBe(false)
+  expect(noticeLayout).toEqual({ belowHeader: true, inViewport: true })
 
   // F5: drawer is viewport-bound, scrolls internally, locks background scroll, and keeps footer actions reachable
   await page.locator('#tf-toc-btn').click()
@@ -1029,9 +1032,12 @@ test('ADR-005 Focus Canvas review fixes: icons, selected hover, sticky footer, f
   await page.setViewportSize({ width: 320, height: 700 })
   await expect(shell).toHaveAttribute('data-screen', 'CHK_DATA')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  const prev320 = await page.locator('#sheet-prev-btn').boundingBox()
+  expect(prev320).not.toBeNull()
+  expect(prev320!.x + prev320!.width).toBeLessThanOrEqual(320 + 1)
   const cta320 = await page.locator('#sheet-next-btn').boundingBox()
   expect(cta320).not.toBeNull()
-  expect(cta320!.y + cta320!.height).toBeLessThanOrEqual(700 + 1)
+  expect(cta320!.x + cta320!.width).toBeLessThanOrEqual(320 + 1)
   await assertTouchTargets('chkdata 320')
 
   expect(guard.errors).toEqual([])
@@ -1414,7 +1420,7 @@ test('T4: Home single T103 dossier opens read-only sample preview (T103 -> T101 
   await expect(page.locator('.d1a-open-full-btn')).toHaveAttribute('data-sample', 'T103')
 
   // Verify legal item navigates to Scope page
-  await page.locator('.d1a-trust-link').click()
+  await page.locator('.d1a-trust-link').first().click()
   await expect(page.locator('.page-h1')).toContainText('Phạm vi')
   await page.locator('.brand-btn, [aria-label*="Về trang chủ"]').first().click()
   await expect(page.locator('#start')).toBeVisible()
