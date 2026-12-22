@@ -965,7 +965,7 @@ export function runSurveySession(
           pendingScopeCode = null
           renderForm({ keepScroll: true, focus: 'scope' })
         }
-        const confirmBtn = mkBtn('tf-btn tf-btn-sm tf-btn-ink', UI_COPY.survey.scopeChangeConfirmBtn)
+        const confirmBtn = mkBtn('tf-btn tf-btn-sm tf-btn-warning', UI_COPY.survey.scopeChangeConfirmBtn)
         confirmBtn.id = 'tf-scope-change-confirm-btn'
         confirmBtn.onclick = () => {
           if (pendingScopeCode) applyScopeCode(pendingScopeCode)
@@ -1087,7 +1087,7 @@ export function runSurveySession(
   function buildPendingBranchAlert(): HTMLElement | null {
     if (!pendingBranchLoss || pendingBranchLoss.key !== currentKey) return null
     const pend = pendingBranchLoss
-    const confirm = mkBtn('tf-btn tf-btn-sm tf-btn-ink', UI_COPY.survey.branchLossConfirm(pend.droppedIds.length))
+    const confirm = mkBtn('tf-btn tf-btn-sm tf-btn-warning', UI_COPY.survey.branchLossConfirm(pend.droppedIds.length))
     confirm.id = 'tf-branch-confirm'
     confirm.onclick = () => {
       if (pend.rawNext) {
@@ -1301,7 +1301,7 @@ export function runSurveySession(
       ? UI_COPY.survey.finishQuestionBtn
       : def ? UI_COPY.survey.checklistConfirmBtn : UI_COPY.survey.continueBtn
     const primaryBtn = mkBtn(
-      'tf-btn tf-btn-ink',
+      'tf-btn tf-btn-primary',
       primaryLabel,
       svgIcon('arrow-right', 'ic ic-sm'),
     )

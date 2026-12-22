@@ -4,7 +4,6 @@ import type { Finding, FlowKind, Report, Status } from '../types'
 import { UI_COPY } from './copy'
 import { formatPlainTitle } from './display-text'
 import { button, el, elClass, svgIcon, type IconName } from './dom'
-import { formatVnDate } from './pages/shared'
 
 export type InfoPageId = 'about' | 'scope' | 'privacy' | 'contact' | 'transparency'
 
@@ -16,17 +15,9 @@ const DEFAULT_FLOW: FlowKind = 'CONTENT'
 const DEFAULT_SAMPLE: SampleCaseId = 'T103'
 const DIST_ORDER: readonly Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT', 'NA']
 
-function buildFooterNote(report: Report, asOfVn: string): string {
-  if (report.counts.EXEMPT > 0) return UI_COPY.home.dossierFootExempt(report.counts.EXEMPT)
-  if (report.stage === 'PRE_BETA') return UI_COPY.home.dossierFootPreBeta
-  if (report.counts.UNKNOWN > 0) return UI_COPY.home.dossierFootUnknown(report.counts.UNKNOWN)
-  return UI_COPY.home.dossierFootDefault(report.findings.length, asOfVn)
-}
-
 function buildDossierBody(
   sample: SampleCase,
   report: Report,
-  asOfVn: string,
   onOpenSample?: (id: SampleCaseId) => void,
 ): Node[] {
   const head = elClass(
@@ -45,6 +36,7 @@ function buildDossierBody(
   distBar.setAttribute('aria-hidden', 'true')
   const distLegend = elClass('ul', 'd1a-dist-legend')
   const total = report.findings.length
+  let legendCount = 0
   for (const st of DIST_ORDER) {
     const count = report.counts[st]
     if (count <= 0) continue
@@ -54,15 +46,18 @@ function buildDossierBody(
     if (seg.style) seg.style.flexGrow = String(count)
     seg.title = `${label}: ${count}/${total}`
     distBar.append(seg)
-    distLegend.append(
-      elClass(
-        'li',
-        `d1a-dist-item ${st}`,
-        elClass('span', `d1a-dist-dot ${st}`),
-        elClass('span', 'd1a-dist-label', label),
-        elClass('span', 'd1a-dist-count', String(count)),
-      ),
-    )
+    if (legendCount < 3) {
+      legendCount += 1
+      distLegend.append(
+        elClass(
+          'li',
+          `d1a-dist-item ${st}`,
+          elClass('span', `d1a-dist-dot ${st}`),
+          elClass('span', 'd1a-dist-label', label),
+          elClass('span', 'd1a-dist-count', String(count)),
+        ),
+      )
+    }
   }
 
   const distBlock = elClass('div', 'd1a-dist-block', distBar, distLegend)
@@ -75,10 +70,12 @@ function buildDossierBody(
     .map((finding, idx) => {
       const num = elClass('span', 'd1a-prio-num', String(idx + 1).padStart(2, '0'))
       const statusLabel = UI_COPY.home.statusShort[finding.status] ?? policy.statusLabels[finding.status] ?? finding.status
+      const statusDot = elClass('span', `d1a-st-dot ${finding.status}`)
+      statusDot.setAttribute('aria-hidden', 'true')
       const statusInline = elClass(
         'span',
         `d1a-st-inline ${finding.status}`,
-        svgIcon(`status-${finding.status}` as IconName, 'icon d1a-st-icon'),
+        statusDot,
         elClass('span', 'd1a-st-label', statusLabel),
       )
       return elClass(
@@ -96,7 +93,7 @@ function buildDossierBody(
 
   const prioList = elClass('ol', 'd1a-prio-list', ...priorityItems)
 
-  const footChildren: (Node | string)[] = [el('span', buildFooterNote(report, asOfVn))]
+  const nodes: Node[] = [head, distBlock, prioList]
   if (onOpenSample) {
     const openFullBtn = button(
       UI_COPY.home.dossierOpenFull,
@@ -104,10 +101,10 @@ function buildDossierBody(
       'link link-btn d1a-open-full-btn',
     )
     openFullBtn.dataset.sample = sample.id
-    footChildren.push(openFullBtn)
+    nodes.push(elClass('div', 'd1a-dos-foot', openFullBtn))
   }
 
-  return [head, distBlock, prioList, elClass('div', 'd1a-dos-foot', ...footChildren)]
+  return nodes
 }
 
 export function home(start: (kind: FlowKind) => void, openPage?: (page: InfoPageId) => void, opts?: HomeOptions): HTMLElement {
@@ -115,7 +112,6 @@ export function home(start: (kind: FlowKind) => void, openPage?: (page: InfoPage
   const root = elClass('div', supportsVt ? 'home-view d1a-home' : 'home-view d1a-home is-view-enter')
 
   const sourceCount = Object.keys(policy.sources).length
-  const asOfVn = formatVnDate(policy.asOf)
 
   // Hero 2-column split: Editorial serif value prop + Architectural Dossier Sheet
   const startBtn = elClass(
@@ -148,7 +144,7 @@ export function home(start: (kind: FlowKind) => void, openPage?: (page: InfoPage
   const dossierPanel = elClass(
     'div',
     'd1a-dos-body',
-    ...buildDossierBody(sample, report, asOfVn, opts?.onOpenSample),
+    ...buildDossierBody(sample, report, opts?.onOpenSample),
   )
   dossierPanel.id = 'home-dossier-panel'
 
@@ -157,8 +153,7 @@ export function home(start: (kind: FlowKind) => void, openPage?: (page: InfoPage
 
   root.append(elClass('div', 'd1a-hero', copyCol, dossier))
 
-  // Full-width 4-column hairline trust ledger below the hero.
-  // Every claim links to its proof so the strip reads as one consistent interactive band.
+  // Full-width quiet editorial proof strip below the hero.
   const trustItem = (icon: IconName, label: string, onClick?: () => void): HTMLElement => {
     if (!onClick) {
       return elClass('span', 'd1a-trust-item', svgIcon(icon, 'icon'), el('span', label))
@@ -168,7 +163,6 @@ export function home(start: (kind: FlowKind) => void, openPage?: (page: InfoPage
       'd1a-trust-item d1a-trust-link',
       svgIcon(icon, 'icon'),
       el('span', label),
-      svgIcon('arrow-right', 'icon arrow-cue'),
     ) as HTMLButtonElement
     btn.type = 'button'
     btn.onclick = onClick

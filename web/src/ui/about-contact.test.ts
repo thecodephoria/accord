@@ -371,7 +371,8 @@ test('home renders 1-screen editorial hero, Architectural Dossier Sheet without 
   expect(panel.textContent).not.toContain('%')
   expect(findAll(panel, n => n.className.includes('d1a-dist-legend'))).toHaveLength(1)
   expect(findAll(panel, n => n.className.includes('d1a-prio-num')).map(n => n.textContent)).toEqual(['01', '02', '03'])
-  expect(findAll(panel, n => n.className.includes('d1a-st-icon'))).toHaveLength(3)
+  expect(findAll(panel, n => n.className.includes('d1a-st-dot'))).toHaveLength(3)
+  expect(findAll(panel, n => n.className.includes('d1a-st-icon'))).toHaveLength(0)
 
   const openFull = findAll(panel, n => n.className.includes('d1a-open-full-btn'))[0]
   expect(openFull?.textContent).toBe('Xem báo cáo mẫu →')
