@@ -148,7 +148,7 @@ export function buildReportDoc(report: Report): ReportDoc {
       .map(s => `${counts[s]} ${labels[s].toLocaleLowerCase('vi-VN')}`)
     diagnosis = `${pendingCount} tiêu chí cần xử lý: ${parts.join(', ')}.`
   } else if (counts.NA === findings.length) {
-    diagnosis = 'Lượt này chưa xác định được tiêu chí phù hợp. Hãy kiểm tra lại phạm vi hoặc thử một hoạt động khác.'
+    diagnosis = 'Lượt này chưa xác định được tiêu chí phù hợp. Hãy kiểm tra lại câu trả lời phạm vi hoặc rà soát lại các chuyên đề áp dụng.'
   } else {
     diagnosis = 'Không có tiêu chí nào đang mở theo thông tin bạn tự khai.'
   }

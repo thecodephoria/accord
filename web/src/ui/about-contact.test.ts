@@ -342,4 +342,33 @@ test('home renders minimalist hero with start CTA, sample link, and 3-step journ
   expect(sampleBtn.dataset.sample).toBe('T103')
   sampleBtn.onclick?.()
   expect(samples).toEqual(['T103'])
+
+  const tabs = findAll(root, n => n.className === 'd1a-dos-tab')
+  expect(tabs.map(t => t.dataset.sample)).toEqual(['T103', 'T101', 'T01'])
+  expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+  expect(tabs[1].getAttribute('aria-selected')).toBe('false')
+  expect(tabs[0].tabIndex).toBe(0)
+  expect(tabs[1].tabIndex).toBe(-1)
+
+  const panel = findAll(root, n => n.id === 'home-dossier-panel')[0]
+  expect(panel.getAttribute('aria-labelledby')).toBe('home-tab-T103')
+
+  tabs[1].onclick?.()
+  expect(tabs[0].getAttribute('aria-selected')).toBe('false')
+  expect(tabs[1].getAttribute('aria-selected')).toBe('true')
+  expect(tabs[1].tabIndex).toBe(0)
+  expect(panel.getAttribute('aria-labelledby')).toBe('home-tab-T101')
+  const openFull101 = findAll(panel, n => n.className.includes('d1a-open-full-btn'))[0]
+  expect(openFull101?.dataset.sample).toBe('T101')
+  openFull101?.onclick?.()
+  expect(samples).toEqual(['T103', 'T101'])
+
+  tabs[1].onkeydown?.({ key: 'ArrowRight', preventDefault: () => {} })
+  expect(tabs[2].getAttribute('aria-selected')).toBe('true')
+  expect(tabs[2].focused).toBe(true)
+  expect(panel.getAttribute('aria-labelledby')).toBe('home-tab-T01')
+
+  tabs[2].onkeydown?.({ key: 'Home', preventDefault: () => {} })
+  expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+  expect(tabs[0].focused).toBe(true)
 })

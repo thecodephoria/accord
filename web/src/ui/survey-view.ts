@@ -21,7 +21,7 @@ import {
 import { results, type EditQuestionOptions } from './results'
 import { renderSummaryView } from './summary-view'
 
-export type ViewMode = 'HOME' | 'INFO' | 'FORM' | 'SUMMARY' | 'REPORT' | 'OUT' | 'BLOCKED'
+export type ViewMode = 'HOME' | 'INFO' | 'FORM' | 'SUMMARY' | 'REPORT' | 'BLOCKED'
 
 export interface ActiveSession {
   label: () => string
@@ -102,8 +102,7 @@ export function runSurveySession(
   let state = normalize({})
   let step: Step = 1
   let maxReachedStep: Step = 1
-  let viewKind: 'FORM' | 'OUT' | 'SUMMARY' | 'REPORT' = 'FORM'
-  let outCode: string | null = null
+  let viewKind: 'FORM' | 'SUMMARY' | 'REPORT' = 'FORM'
   let latestReport: Report | null = null
   let returnToResults = false
   let returnRuleId: string | null = null
@@ -214,7 +213,6 @@ export function runSurveySession(
     label: () => {
       if (viewKind === 'REPORT') return `Kết quả · ${flowLabel}`
       if (viewKind === 'SUMMARY') return `Rà soát câu trả lời · ${flowLabel}`
-      if (viewKind === 'OUT') return `Phạm vi áp dụng · ${flowLabel}`
       const ids = renderedStepIds()
       const answered = ids.filter(id => Boolean(state.answers[id])).length
       const { pos, total } = stepDisplayMeta()
@@ -231,8 +229,6 @@ export function runSurveySession(
         show(results(latestReport, edit, current, null, { onStartAnother: reset, onOpenSummary: () => summary() }))
       } else if (viewKind === 'SUMMARY') {
         summary()
-      } else if (viewKind === 'OUT' && outCode) {
-        renderOutOfScope(outCode)
       } else {
         form()
       }
@@ -459,7 +455,7 @@ export function runSurveySession(
     const totalInStep = ids.length
     const missing = ids.filter(id => !state.answers[id])
     const answeredCount = totalInStep - missing.length
-    const allDone = answeredCount === totalInStep && totalInStep > 0
+    const allDone = answeredCount === totalInStep && totalInStep > 0 && !isOutOfScope()
 
     if (!activeQuestionId || !ids.includes(activeQuestionId)) {
       activeQuestionId = missing[0] ?? ids[0] ?? ''
@@ -497,7 +493,7 @@ export function runSurveySession(
     const phaseIds = renderedStepIds()
     const phaseTotal = phaseIds.length
     const phaseAnswered = phaseIds.filter(id => Boolean(state.answers[id])).length
-    const phaseAllDone = phaseTotal > 0 && phaseAnswered === phaseTotal
+    const phaseAllDone = phaseTotal > 0 && phaseAnswered === phaseTotal && !isOutOfScope()
 
     refs.mobMeta.textContent = `Bước ${pos}/${total} · ${phaseAnswered}/${phaseTotal} câu`
     refs.mobFill.style.transform = `scaleX(${ratio.toFixed(3)})`
@@ -541,8 +537,9 @@ export function runSurveySession(
     const jumpBtn = refs.jumpBtn
     const visibleIds = phaseIds
     const visibleMissing = visibleIds.filter(id => !state.answers[id])
+    const outOfScope = isOutOfScope()
     const wasReady = jumpBtn.classList.contains('is-ready')
-    const isReadyNow = visibleMissing.length === 0
+    const isReadyNow = visibleMissing.length === 0 && !outOfScope
     jumpBtn.classList.toggle('is-ready', isReadyNow)
     if ((justCompletedStep || (!wasReady && isReadyNow)) && isReadyNow && !prefersReducedMotion()) {
       jumpBtn.classList.remove('is-just-ready')
@@ -554,6 +551,9 @@ export function runSurveySession(
       const missingPos = visibleIds.indexOf(visibleMissing[0]) + 1
       jumpBtn.textContent = UI_COPY.survey.jumpMissing(missingPos)
       jumpBtn.onclick = () => focusQuestion(visibleMissing[0], true)
+    } else if (outOfScope) {
+      jumpBtn.textContent = UI_COPY.survey.outOfScopeJumpBtn
+      jumpBtn.onclick = () => focusOutOfScope()
     } else if (returnToResults) {
       const missingAll = state.visible.filter(id => !state.answers[id])
       jumpBtn.textContent = missingAll.length
@@ -673,30 +673,19 @@ export function runSurveySession(
     return true
   }
 
-  function renderOutOfScope(code: string) {
-    viewKind = 'OUT'
-    outCode = code
-    const card = elClass(
-      'section',
-      'state-shell',
-      elClass(
-        'div',
-        'state-card',
-        el('h1', code === 'N' ? UI_COPY.survey.outOfScopeTitleN : UI_COPY.survey.outOfScopeTitleU),
-        el('p', annotateText(question('S01').help, { questionId: 'S01' })),
-        el('p', UI_COPY.survey.outOfScopeBody),
-        elClass(
-          'div',
-          'actions',
-          button(UI_COPY.survey.outOfScopeEditBtn, () => {
-            state = normalize({})
-            setBeforeUnload(false)
-            edit('S01')
-          }, 'primary'),
-        ),
-      ),
-    )
-    show(card)
+  function isOutOfScope() {
+    return state.answers.S01 === 'N' || state.answers.S01 === 'U'
+  }
+
+  function focusOutOfScope() {
+    if (step !== 1) {
+      enterDirection = 'prev'
+      step = 1
+      activeQuestionId = 'S01'
+      form()
+    }
+    focusQuestion('S01', true)
+    renderNotice(state.answers.S01 === 'N' ? UI_COPY.survey.outOfScopeTitleN : UI_COPY.survey.outOfScopeTitleU)
   }
 
   function createInlineScopeGuideEl(code: string) {
@@ -766,6 +755,12 @@ export function runSurveySession(
     const { next, dropped, cleared, affected } = change(state, id, code)
     const added = next.visible.filter(key => !state.visible.includes(key))
     state = next
+    if (isOutOfScope()) {
+      returnToResults = false
+      returnRuleId = null
+      maxReachedStep = 1
+      completedSteps.clear()
+    }
     setBeforeUnload(hasAnyAnswer())
     revisit.delete(id)
     for (const key of [...dropped, ...cleared]) {
@@ -1194,7 +1189,7 @@ export function runSurveySession(
     const totalInStep = ids.length
     const missing = ids.filter(id => !state.answers[id])
     const answeredCount = totalInStep - missing.length
-    const allDoneInStep = answeredCount === totalInStep && totalInStep > 0
+    const allDoneInStep = answeredCount === totalInStep && totalInStep > 0 && !isOutOfScope()
 
     if (!activeQuestionId || !ids.includes(activeQuestionId)) {
       activeQuestionId = missing[0] ?? ids[0] ?? ''
@@ -1211,7 +1206,7 @@ export function runSurveySession(
     const phaseIdsInit = renderedStepIds()
     const phaseTotalInit = phaseIdsInit.length
     const phaseAnsweredInit = phaseIdsInit.filter(id => Boolean(state.answers[id])).length
-    const phaseAllDoneInit = phaseTotalInit > 0 && phaseAnsweredInit === phaseTotalInit
+    const phaseAllDoneInit = phaseTotalInit > 0 && phaseAnsweredInit === phaseTotalInit && !isOutOfScope()
 
     const mobMetaText = elClass('span', 'cal-mobile-meta', `Bước ${stepPos}/${totalSteps} · ${phaseAnsweredInit}/${phaseTotalInit} câu`)
     mobMetaText.id = 'cal-mobile-meta'
@@ -1408,6 +1403,10 @@ export function runSurveySession(
     valBanner.append(valText)
 
     const handleReturnToResults = () => {
+      if (isOutOfScope()) {
+        focusOutOfScope()
+        return
+      }
       const problem = issues(state)
       if (!problem) {
         const targetRule = returnRuleId
@@ -1500,9 +1499,16 @@ export function runSurveySession(
       rightGroup.append(returnResultsBtn)
     }
 
+    const outOfScope = isOutOfScope()
     const isLastStep = !hasNextStep
-    const nextLabel = isLastStep ? UI_COPY.survey.finishBtn : UI_COPY.survey.nextBtn
+    const nextLabel = outOfScope
+      ? UI_COPY.survey.outOfScopeJumpBtn
+      : isLastStep ? UI_COPY.survey.finishBtn : UI_COPY.survey.nextBtn
     const nextBtn = button(nextLabel, () => {
+      if (isOutOfScope()) {
+        focusOutOfScope()
+        return
+      }
       const curIds = renderedStepIds()
       const curMissing = curIds.filter(id => !state.answers[id])
       const curSteps = activeStepDefs()
@@ -1539,7 +1545,7 @@ export function runSurveySession(
         enterDirection = 'next'
         openReport()
       }
-    }, returnToResults ? '' : 'primary')
+    }, returnToResults || outOfScope ? '' : 'primary')
     nextBtn.id = 'sheet-next-btn'
     nextBtn.setAttribute('aria-keyshortcuts', 'Alt+ArrowRight')
     nextBtn.title = `${nextLabel} (Alt + →)`

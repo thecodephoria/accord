@@ -25,7 +25,7 @@ export const SEO_ROUTES: Record<SeoPageKey, SeoRouteMeta> = {
     lead: 'Rà soát dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng theo luật Việt Nam. Miễn phí, không đăng nhập, 100% chạy trên máy bạn.',
     bullets: [
       'Phù hợp hộ kinh doanh, SME, nhóm sản phẩm công nghệ/AI và doanh nghiệp lớn.',
-      'Chọn 1 hoạt động dữ liệu, trả lời các câu phù hợp và nhận 3 việc ưu tiên kèm điều khoản luật.',
+      'Sàng lọc một lần cho toàn bộ hoạt động số, trả lời đúng chuyên đề áp dụng và nhận 3 việc ưu tiên kèm điều khoản luật.',
       'Xuất báo cáo PDF A4, Word hoặc Markdown ngay trên trình duyệt — tự xóa khi đóng tab.',
     ],
   },

@@ -224,7 +224,7 @@ export const GLOSSARY_TERMS: readonly GlossaryEntry[] = [
       { source: 'A', pin: 'Luật 134' },
     ],
   },
-  // --- Mở rộng Q1–Q11: điều luật (các mục có ghi chú "Cần Luật Tân Sơn rà" cần kiểm chứng trước khi chốt) ---
+  // --- Mở rộng Q1–Q14: điều luật (các mục có ghi chú "Cần Luật Tân Sơn rà" cần kiểm chứng trước khi chốt) ---
   {
     id: 'nd356-art-4',
     term: 'Điều 4 NĐ 356',
@@ -374,7 +374,7 @@ export const GLOSSARY_TERMS: readonly GlossaryEntry[] = [
       { source: 'G', pin: 'NĐ 356' },
     ],
   },
-  // --- Mở rộng Q1–Q11: khái niệm pháp lý (KHÔNG bắt từ đơn "loại trừ") ---
+  // --- Mở rộng Q1–Q14: khái niệm pháp lý (KHÔNG bắt từ đơn "loại trừ") ---
   // Cần Luật Tân Sơn rà
   {
     id: 'ai-exclusion-scope',
@@ -416,7 +416,7 @@ export const GLOSSARY_TERMS: readonly GlossaryEntry[] = [
       { source: 'A', pin: 'Luật Trí tuệ nhân tạo 134' },
     ],
   },
-  // --- Mở rộng Q1–Q11: thuật ngữ kỹ thuật ---
+  // --- Mở rộng Q1–Q14: thuật ngữ kỹ thuật ---
   {
     id: 'encryption',
     term: 'mã hóa',

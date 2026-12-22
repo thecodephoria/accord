@@ -121,7 +121,8 @@ async function selectQuestionOption(page: Page, qId: string, code: string) {
       await row.locator(`.cloze-opt[data-code="${code}"]`).click()
     } else {
       const label = row.locator(`label:has(input[name="${qId}"][value="${code}"])`)
-      await scrollCenterAndClick(label)
+      const dot = label.locator('.radio-dot')
+      await scrollCenterAndClick((await dot.count()) ? dot : label)
     }
   }
   if (!(qId === 'S01' && code !== 'Y')) {
@@ -369,11 +370,27 @@ test('core P0 flows T19, T31 (V1 conflict), T03 (OUT), T04 (UNSURE)', async ({ p
   const t03 = getCoreCase('T03')
   expect(await completeSurvey(page, t03.answers)).toBe('OUT')
   await expect(page.locator('#S01-scope-guide')).toContainText('Ngoài phạm vi rà soát của công cụ này')
+  await expect(page.locator('#cal-jump-btn')).not.toHaveClass(/is-ready/)
+  await page.locator('#sheet-next-btn').click()
+  await expect(page.locator('.form-workbench')).toBeVisible()
+  await expect(page.locator('#S01-scope-guide')).toContainText('Ngoài phạm vi rà soát của công cụ này')
+  await expect(page.locator('.state-card')).toHaveCount(0)
+  await page.locator('#cal-jump-btn').click()
+  await expect(page.locator('.form-workbench')).toBeVisible()
+  await expect(page.locator('.state-card')).toHaveCount(0)
 
   await gotoHome(page)
   const t04 = getCoreCase('T04')
   expect(await completeSurvey(page, t04.answers)).toBe('UNSURE')
   await expect(page.locator('#S01-scope-guide')).toContainText('Chưa rõ phạm vi áp dụng')
+  await expect(page.locator('#cal-jump-btn')).not.toHaveClass(/is-ready/)
+  await page.locator('#sheet-next-btn').click()
+  await expect(page.locator('.form-workbench')).toBeVisible()
+  await expect(page.locator('#S01-scope-guide')).toContainText('Chưa rõ phạm vi áp dụng')
+  await expect(page.locator('.state-card')).toHaveCount(0)
+  await page.locator('#cal-jump-btn').click()
+  await expect(page.locator('.form-workbench')).toBeVisible()
+  await expect(page.locator('.state-card')).toHaveCount(0)
 
   expect(guard.errors).toEqual([])
 })
@@ -389,8 +406,9 @@ test('core P0 flows T30 (SC01 inline alert on Step 1, slim bar on Step 2+) and T
   await selectQuestionOption(page, 'S02', 'Y')
   await expect(page.locator('#S02-urgent')).toBeVisible()
   await expect(page.locator('#urgent')).toBeHidden()
-  await selectQuestionOption(page, 'S03', 'ORG')
-  await selectQuestionOption(page, 'S04', 'LIVE')
+  for (const id of ['S03', 'S04', 'P01', 'C01', 'A01', 'N01', 'H01']) {
+    await selectQuestionOption(page, id, t30.answers[id])
+  }
   await scrollCenterAndClick(page.locator('#sheet-next-btn'))
   await expect(page.locator('#urgent')).toBeVisible()
   await expect(page.locator('#urgent')).toContainText('Đang có dấu hiệu sự cố khẩn ở Bước 1.')
@@ -441,7 +459,7 @@ test('core P0 1.4 cases T108 (V1 eliminated -> REPORT) and T116 (S04=U trace)', 
   expect(await completeSurvey(page, t116.answers)).toBe('REPORT')
   await assertReportMatchesCase(page, t116)
   const s04UnknownCard = page.locator('[data-section="attention"] .unknown-card', {
-    hasText: 'Hoạt động này hiện đang ở giai đoạn nào?',
+    hasText: 'Đơn vị hiện đang ở giai đoạn hoạt động nào?',
   })
   await expect(s04UnknownCard).toContainText('Đánh giá tuân thủ hằng năm khi AI xử lý dữ liệu cá nhân')
   await expect(s04UnknownCard).toContainText('Nhật ký phục vụ điều tra, xử lý vi phạm')
@@ -486,57 +504,38 @@ test('S03, S04, and parent-branch pruning clears hidden child answers cleanly', 
   await page.locator('#start').click()
 
   const t01 = getCoreCase('T01')
-  // Step 1 (ORG / LIVE)
-  for (const id of ['S01', 'S02', 'S03', 'S04']) {
+  // Step 1 (Bức tranh đơn vị: ORG / LIVE + triage switches)
+  for (const id of ['S01', 'S02', 'S03', 'S04', 'P01', 'C01', 'A01', 'N01', 'H01']) {
     await selectQuestionOption(page, id, t01.answers[id])
   }
   await page.locator('#sheet-next-btn').click()
 
-  // Step 2
-  for (const id of ['D01', 'D02', 'D03']) {
+  // Step 2 (Dữ liệu cá nhân)
+  for (const id of ['P02', 'P03', 'P04', 'P06', 'P07', 'P08', 'P09', 'P10']) {
     await selectQuestionOption(page, id, t01.answers[id])
   }
   await page.locator('#sheet-next-btn').click()
 
-  // Step 3
-  for (const id of ['P01', 'P02', 'P03', 'P04', 'P06', 'P07', 'P08', 'P09', 'P10']) {
-    await selectQuestionOption(page, id, t01.answers[id])
-  }
-  await page.locator('#sheet-next-btn').click()
-
-  // Step 4
+  // Step 3 (Quy mô & miễn trừ)
   for (const id of ['E01', 'E02', 'E06', 'E07']) {
     await selectQuestionOption(page, id, t01.answers[id])
   }
   await page.locator('#sheet-next-btn').click()
 
-  // Step 5a (Cloud: C01..C09) -> Step 5b (AI: A01..A14)
-  for (const id of ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09']) {
+  // Step 4 (Dịch vụ đám mây: C02..C09)
+  for (const id of ['C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09']) {
     const code = id === 'C02' ? 'Y' : t01.answers[id]
     await selectQuestionOption(page, id, code)
   }
   await scrollCenterAndClick(page.locator('#sheet-next-btn'))
-  for (const id of ['A01', 'A02', 'A03', 'A04', 'A13', 'A14']) {
+
+  // Step 5 (Trí tuệ nhân tạo (AI): A02..A14)
+  for (const id of ['A02', 'A03', 'A04', 'A13', 'A14']) {
     const code = id === 'A13' ? 'DUE' : id === 'A14' ? 'Y' : t01.answers[id]
     await selectQuestionOption(page, id, code)
   }
-  await selectQuestionOption(page, 'A01', 'N')
-  await scrollCenterAndClick(page.locator('#sheet-next-btn'))
 
-  // Step 6 (X01=ABROAD, X04=Y)
-  await selectQuestionOption(page, 'X01', 'ABROAD')
-  await selectQuestionOption(page, 'X02', 'N')
-  await selectQuestionOption(page, 'X03', 'N')
-  await selectQuestionOption(page, 'X04', 'Y')
-  await selectQuestionOption(page, 'X07', 'N')
-  await scrollCenterAndClick(page.locator('#sheet-next-btn'))
-
-  // Step 7 (N01=Y..N08=Y, H01=Y, H02=BOTH, H03=Y, H05=Y)
-  for (const id of ['N01', 'N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'H01', 'H02', 'H03', 'H04', 'H05']) {
-    await selectQuestionOption(page, id, t01.answers[id])
-  }
-
-  // Jump back to Step 1: test S04 LIVE -> PRE_BETA -> LIVE pruning (A13, A14, N08)
+  // Jump back to Step 1: test S04 LIVE -> PRE_BETA -> LIVE pruning (A13, A14)
   await page.locator('.cal-step-row[data-step="1"]').click()
   await selectQuestionOption(page, 'S04', 'PRE_BETA')
   await expect(page.locator('#notice')).toContainText('Đã ẩn các câu không còn phù hợp')
@@ -545,24 +544,49 @@ test('S03, S04, and parent-branch pruning clears hidden child answers cleanly', 
   await expect(page.locator('#A13')).toHaveCount(0)
   await expect(page.locator('#A14')).toHaveCount(0)
 
-  // Test C01=Y -> N -> Y clears C02
-  await selectQuestionOption(page, 'C01', 'N')
-  await expect(page.locator('#C02')).toHaveCount(0)
-  await selectQuestionOption(page, 'C01', 'Y')
-  await expect(page.locator('#C02 input:checked')).toHaveCount(0)
-
-  // Jump to Step 1 and switch S04 back to LIVE -> A13 must be cleared
+  // Jump to Step 1: switch S04 back to LIVE -> A13 must be cleared
   await page.locator('.cal-step-row[data-step="1"]').click()
   await selectQuestionOption(page, 'S04', 'LIVE')
   await page.locator('.cal-step-row[data-step="5"]').click()
   await expect(page.locator('#A13 input:checked')).toHaveCount(0)
+
+  // Switch A01=N on Step 1 so X04 unlocks on Step 6, then proceed to Steps 6 & 7
+  await page.locator('.cal-step-row[data-step="1"]').click()
+  await selectQuestionOption(page, 'A01', 'N')
+  await expect(page.locator('.cal-step-row[data-step="5"]')).toHaveCount(0)
+  await page.locator('.cal-step-row[data-step="4"]').click()
+  await scrollCenterAndClick(page.locator('#sheet-next-btn'))
+
+  // Step 6 (Quản trị dữ liệu & Chuyển ra nước ngoài)
+  for (const id of ['D01', 'D02', 'D03']) {
+    await selectQuestionOption(page, id, t01.answers[id])
+  }
+  await selectQuestionOption(page, 'X01', 'ABROAD')
+  await selectQuestionOption(page, 'X02', 'N')
+  await selectQuestionOption(page, 'X03', 'N')
+  await selectQuestionOption(page, 'X04', 'Y')
+  await selectQuestionOption(page, 'X07', 'N')
+  await scrollCenterAndClick(page.locator('#sheet-next-btn'))
+
+  // Step 7 (An ninh mạng & Hệ thống tại VN)
+  for (const id of ['N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'H02', 'H03', 'H04', 'H05']) {
+    await selectQuestionOption(page, id, t01.answers[id])
+  }
+
+  // Test C01=Y -> N -> Y on Step 1 clears C02 on Step 4
+  await page.locator('.cal-step-row[data-step="1"]').click()
+  await selectQuestionOption(page, 'C01', 'N')
+  await expect(page.locator('.cal-step-row[data-step="4"]')).toHaveCount(0)
+  await selectQuestionOption(page, 'C01', 'Y')
+  await page.locator('.cal-step-row[data-step="4"]').click()
+  await expect(page.locator('#C02 input:checked')).toHaveCount(0)
 
   // Jump to Step 1: switch S03 ORG -> INDIV -> ORG and verify child answers are cleared
   await page.locator('.cal-step-row[data-step="1"]').click()
   await selectQuestionOption(page, 'S03', 'INDIV')
   await selectQuestionOption(page, 'S03', 'ORG')
 
-  await page.locator('.cal-step-row[data-step="4"]').click()
+  await page.locator('.cal-step-row[data-step="3"]').click()
   for (const id of ['E01', 'E06', 'E07']) {
     await expect(page.locator(`#${id} input:checked`)).toHaveCount(0)
   }
@@ -637,36 +661,57 @@ test('WEB04 progress indicator (Bước X/7 · Câu k/N) and missing-answer vali
   await gotoHome(page)
   await page.locator('#start').click()
 
-  await expect(page.locator('h1.step-title')).toHaveText('Bối cảnh đơn vị')
+  await expect(page.locator('h1.step-title')).toHaveText('Bức tranh đơn vị')
   await expect(page.locator('#sheet-coord')).toHaveCount(0)
   await expect(page.locator('.sheet-header .step-flow-pill')).toBeVisible()
-  await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 1 / 7')
+  await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 1 / 1')
   await expect(page.locator('#cal-step-1-stat')).toHaveText('0/1')
   await expect(page.locator('#cal-q-rail .cal-q-label').first()).toHaveText('Phạm vi áp dụng')
   await expect(page.locator('#S01 .q-pos-badge')).toHaveText('Câu 1/1')
 
-  // Answering S01=Y dynamically unlocks S02..S04 -> 1/4
+  // Answering S01=Y dynamically unlocks S02..H01 (except C01) -> 1/8 and activates Step 6 -> 1/2
   await selectQuestionOption(page, 'S01', 'Y')
-  await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 1 / 7')
-  await expect(page.locator('#cal-step-1-stat')).toHaveText('1/4')
-  await expect(page.locator('#S01 .q-pos-badge')).toHaveText('Câu 1/4')
-  await expect(page.locator('#S04 .q-pos-badge')).toHaveText('Câu 4/4')
+  await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 1 / 2')
+  await expect(page.locator('#cal-step-1-stat')).toHaveText('1/8')
+  await expect(page.locator('#S01 .q-pos-badge')).toHaveText('Câu 1/8')
+  await expect(page.locator('#H01 .q-pos-badge')).toHaveText('Câu 8/8')
 
   await selectQuestionOption(page, 'S02', 'N')
   await selectQuestionOption(page, 'S03', 'ORG')
   await selectQuestionOption(page, 'S04', 'LIVE')
-  await expect(page.locator('#cal-step-1-stat')).toHaveText('4/4')
+  // P01=Y unlocks C01 on Step 1 -> 9 questions
+  await selectQuestionOption(page, 'P01', 'Y')
+  await expect(page.locator('#cal-step-1-stat')).toHaveText('5/9')
+
+  await selectQuestionOption(page, 'C01', 'Y')
+  await selectQuestionOption(page, 'A01', 'Y')
+  await selectQuestionOption(page, 'N01', 'Y')
+  await selectQuestionOption(page, 'H01', 'Y')
+  await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 1 / 7')
+  await expect(page.locator('#cal-step-1-stat')).toHaveText('9/9')
+  await scrollCenterAndClick(page.locator('#sheet-next-btn'))
+  await expect(page.locator('h1.step-title')).toHaveText('Dữ liệu cá nhân')
+  await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 2 / 7')
+
+  // Narrow back to 2 active steps (1: Bức tranh đơn vị, 6: Quản trị dữ liệu & Chuyển ra nước ngoài) to test D01..D05
+  await page.locator('.cal-step-row[data-step="1"]').click()
+  await selectQuestionOption(page, 'P01', 'N')
+  await selectQuestionOption(page, 'A01', 'N')
+  await selectQuestionOption(page, 'N01', 'N')
+  await selectQuestionOption(page, 'H01', 'N')
+  await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 1 / 2')
+  await expect(page.locator('#cal-step-1-stat')).toHaveText('8/8')
   await scrollCenterAndClick(page.locator('#sheet-next-btn'))
 
-  // Step 2 initially shows 2 questions (D01, D02)
-  await expect(page.locator('h1.step-title')).toHaveText('Quản lý dữ liệu')
-  await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 2 / 7')
-  await expect(page.locator('#cal-step-2-stat')).toHaveText('0/2')
+  // Step 6 initially shows 2 questions (D01, D02) when P01=N
+  await expect(page.locator('h1.step-title')).toHaveText('Quản trị dữ liệu & Chuyển ra nước ngoài')
+  await expect(page.locator('#cal-ratio-badge')).toHaveText('Bước 2 / 2')
+  await expect(page.locator('#cal-step-6-stat')).toHaveText('0/2')
   await expect(page.locator('#D02 .q-pos-badge')).toHaveText('Câu 2/2')
 
   // Selecting D01=BOTH dynamically opens D03, D04, D05 -> 5 questions
   await selectQuestionOption(page, 'D01', 'BOTH')
-  await expect(page.locator('#cal-step-2-stat')).toHaveText('1/5')
+  await expect(page.locator('#cal-step-6-stat')).toHaveText('1/5')
   await expect(page.locator('#D05 .q-pos-badge')).toHaveText('Câu 5/5')
 
   // Opening D03 cloze menu elevates row stacking above D04 without overlap
@@ -676,13 +721,13 @@ test('WEB04 progress indicator (Bước X/7 · Câu k/N) and missing-answer vali
   await page.keyboard.press('Escape')
   await expect(page.locator('.q-row#D03')).not.toHaveClass(/has-open-menu/)
 
-  // Selecting D02=CORE records the answer; D06 moved to Step 6 -> still 5 questions
+  // Selecting D02=CORE opens D06 on Step 6 -> 6 questions total
   await selectQuestionOption(page, 'D02', 'CORE')
-  await expect(page.locator('#cal-step-2-stat')).toHaveText('2/5')
+  await expect(page.locator('#cal-step-6-stat')).toHaveText('2/6')
 
-  // Clicking Continue with D03..D05 missing stays on Step 2, marks errors, updates aria-live, focuses D03 trigger
+  // Clicking Finish with D03..D06 missing stays on Step 6, marks errors, updates aria-live, focuses D03 trigger
   await page.locator('#sheet-next-btn').click()
-  await expect(page.locator('h1.step-title')).toHaveText('Quản lý dữ liệu')
+  await expect(page.locator('h1.step-title')).toHaveText('Quản trị dữ liệu & Chuyển ra nước ngoài')
 
   const d03 = page.locator('.q-row#D03')
   await expect(d03).toHaveClass(/is-error/)
@@ -692,7 +737,7 @@ test('WEB04 progress indicator (Bước X/7 · Câu k/N) and missing-answer vali
 
   const banner = page.locator('#validation-banner')
   await expect(banner).toHaveAttribute('aria-live', 'polite')
-  await expect(banner).toContainText('Còn 3 câu chưa chọn bên dưới.')
+  await expect(banner).toContainText('Còn 4 câu chưa chọn bên dưới.')
 
   const activeInD03 = await page.evaluate(() => {
     const active = document.activeElement
@@ -788,16 +833,25 @@ test('WEB05 4 unified info pages preserve URL & RAM survey, contact mailto compo
   await page.locator('#footer-home').click()
   await expect(page.locator('#start')).toBeVisible()
 
-  // Start survey and answer Step 1 + D01 on Step 2
+  // Start survey and answer Step 1 + P02 on Step 2
   await page.locator('#start').click()
   const navXForm = Math.round((await page.locator('.site-nav').boundingBox())!.x)
   expect(navXForm).toBe(navXHome)
-  await selectQuestionOption(page, 'S01', 'Y')
-  await selectQuestionOption(page, 'S02', 'N')
-  await selectQuestionOption(page, 'S03', 'ORG')
-  await selectQuestionOption(page, 'S04', 'LIVE')
-  await page.locator('#sheet-next-btn').click()
-  await selectQuestionOption(page, 'D01', 'OWNER')
+  for (const [id, code] of [
+    ['S01', 'Y'],
+    ['S02', 'N'],
+    ['S03', 'ORG'],
+    ['S04', 'LIVE'],
+    ['P01', 'Y'],
+    ['C01', 'Y'],
+    ['A01', 'Y'],
+    ['N01', 'Y'],
+    ['H01', 'Y'],
+  ] as const) {
+    await selectQuestionOption(page, id, code)
+  }
+  await scrollCenterAndClick(page.locator('#sheet-next-btn'))
+  await selectQuestionOption(page, 'P02', 'CTRL')
 
   const expectedTitles: Record<'scope' | 'privacy' | 'about' | 'contact', string> = {
     scope: 'Phạm vi & Pháp lý',
@@ -847,8 +901,8 @@ test('WEB05 4 unified info pages preserve URL & RAM survey, contact mailto compo
 
   // Return to survey via context banner and verify RAM answers preserved
   await page.locator('#session-return').click()
-  await expect(page.locator('h1.step-title')).toHaveText('Quản lý dữ liệu')
-  await expect(page.locator('#D01 input[name="D01"][value="OWNER"]')).toBeChecked()
+  await expect(page.locator('h1.step-title')).toHaveText('Dữ liệu cá nhân')
+  await expect(page.locator('#P02 input[name="P02"][value="CTRL"]')).toBeChecked()
 
   // Re-open contact page and fire pagehide -> note clears
   await page.locator('header [data-page="contact"]').click()
@@ -1030,6 +1084,18 @@ test('T4: Home 1-click sample preview (T103 default -> T101 -> T01) is read-only
   })
 
   await gotoHome(page)
+  // Verify 3-tab live dossier switches cleanly by click and keyboard before starting survey
+  await expect(page.locator('#home-tab-T103')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('#home-dossier-panel')).toHaveAttribute('aria-labelledby', 'home-tab-T103')
+  await page.locator('#home-tab-T101').click()
+  await expect(page.locator('#home-tab-T101')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('#home-dossier-panel')).toHaveAttribute('aria-labelledby', 'home-tab-T101')
+  await expect(page.locator('.d1a-open-full-btn')).toHaveAttribute('data-sample', 'T101')
+  await page.locator('#home-tab-T101').press('ArrowRight')
+  await expect(page.locator('#home-tab-T01')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('#home-tab-T01')).toBeFocused()
+  await expect(page.locator('.d1a-open-full-btn')).toHaveAttribute('data-sample', 'T01')
+
   // Start a real survey and answer Step 1 (S01=Y, S02=N, S03=ORG, S04=LIVE)
   await page.locator('#start').click()
   await selectQuestionOption(page, 'S01', 'Y')

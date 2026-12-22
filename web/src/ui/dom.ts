@@ -281,7 +281,7 @@ export function observeReveal(root: ParentNode): void {
 }
 
 export function tagReveal(root: ParentNode): void {
-  const selectors = ['.journey-item', '.priority-card', '.info-pillar-card', '.unknown-card', '.status-guide-card']
+  const selectors = ['.d1a-fs-col', '.priority-card', '.info-pillar-card', '.unknown-card', '.status-guide-card']
   for (const sel of selectors) root.querySelectorAll(sel).forEach(el => el.classList.add('reveal'))
 }
 

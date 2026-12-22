@@ -444,7 +444,8 @@ async function selectQuestionOption(page: Page, qId: string, code: string): Prom
       await row.locator(`.cloze-opt[data-code="${code}"]`).click()
     } else {
       const label = row.locator(`label:has(input[name="${qId}"][value="${code}"])`)
-      await scrollCenterAndClick(label)
+      const dot = label.locator('.radio-dot')
+      await scrollCenterAndClick((await dot.count()) ? dot : label)
     }
   }
   if (!(qId === 'S01' && code !== 'Y')) await pwExpect(input).toBeChecked()
@@ -453,14 +454,14 @@ async function selectQuestionOption(page: Page, qId: string, code: string): Prom
 async function completeSurvey(
   page: Page,
   answers: Answers,
-  flow: FlowKind = 'CONTENT',
+  _flow: FlowKind = 'CONTENT',
 ): Promise<'REPORT' | 'OUT' | 'UNSURE'> {
-  if (flow !== 'CONTENT') {
-    await page.locator(`label.flow-card:has(input[name="flow"][value="${flow}"])`).click()
-  }
   await page.locator('#start').click()
 
   while (true) {
+    if (await page.locator('h1', { hasText: 'Kết quả tự rà soát' }).count()) {
+      return 'REPORT'
+    }
     if (await page.locator('.form-workbench').count()) {
       const earlyExit = await page.evaluate((ans: Answers) => {
         for (let guard = 0; guard < 220; guard++) {
@@ -505,8 +506,8 @@ async function completeSurvey(
       continue
     }
 
-    if (await page.locator('h1.step-title', { hasText: 'Rà soát câu trả lời' }).count()) {
-      const viewBtn = page.getByRole('button', { name: 'Xem kết quả rà soát' }).first()
+    if (await page.locator('h1.step-title', { hasText: 'Xem lại & sửa câu trả lời' }).count()) {
+      const viewBtn = page.getByRole('button', { name: 'Quay lại kết quả' }).first()
       await pwExpect(viewBtn).toBeEnabled()
       await viewBtn.click()
       await pwExpect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
@@ -1049,11 +1050,14 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       expect(await completeSurvey(fullPage, t60Full.answers as Answers, 'CONTENT')).toBe('REPORT')
       await assertReportMatchesExpected(fullPage, t60Full.expected as never, 49)
 
-      // Verify P1 AI questions visible in T60 appear in Step 5b on full
-      await fullPage.getByRole('button', { name: 'Sửa câu trả lời' }).click()
-      await fullPage.locator('.cal-step-row[data-step="5"]').click()
-      const aiTab = fullPage.locator('[data-step5-phase="ai"]')
-      if (await aiTab.count()) await aiTab.click()
+      // Verify P1 AI questions visible in T60 appear in Step 5 on full (no 5a/5b split)
+      await fullPage.getByRole('button', { name: 'Xem lại & sửa câu trả lời' }).click()
+      const aiGroup = fullPage.locator('details.summary-group', { hasText: 'Trí tuệ nhân tạo (AI)' })
+      if (!(await aiGroup.evaluate((el) => (el as HTMLDetailsElement).open))) {
+        await aiGroup.locator('summary').click()
+      }
+      await aiGroup.locator('.summary-row button.link').first().click()
+      await pwExpect(fullPage.locator('[data-step5-phase]')).toHaveCount(0)
       for (const qId of ['A05', 'A06', 'A07', 'A08', 'A09']) {
         await pwExpect(fullPage.locator(`#${qId}`)).toBeVisible()
       }
@@ -1219,12 +1223,17 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         await assertReportMatchesExpected(page, c.expected as never, expectedRules)
 
         // Edit S04 -> LIVE offline and verify recalculation works
-        await page.getByRole('button', { name: 'Sửa câu trả lời' }).click()
+        await page.getByRole('button', { name: 'Xem lại & sửa câu trả lời' }).click()
+        const step1Group = page.locator('details.summary-group', { hasText: 'Bức tranh đơn vị' })
+        if (!(await step1Group.evaluate((el) => (el as HTMLDetailsElement).open))) {
+          await step1Group.locator('summary').click()
+        }
+        await step1Group
+          .locator('.summary-row', { hasText: 'Đơn vị hiện đang ở giai đoạn hoạt động nào?' })
+          .locator('button.link')
+          .click()
         await selectQuestionOption(page, 'S04', 'LIVE')
-        await scrollCenterAndClick(page.locator('#sheet-next-btn')) // Step 1 -> Step 2
-        await page.locator('.cal-step-row[data-step="5"]').click()
-        const aiPhaseTab = page.locator('[data-step5-phase="ai"]')
-        if (await aiPhaseTab.count()) await aiPhaseTab.click()
+        await page.locator('#sheet-return-results-btn').click() // jumps to newly missing A13 on Step 5
         await selectQuestionOption(page, 'A13', 'FIRST')
         await page.locator('#sheet-return-results-btn').click()
         await pwExpect(page.locator('.res-overview .page-facts')).toContainText('Đang hoạt động')
@@ -1344,39 +1353,36 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         turnLatenciesMs.push(await measureDomPaintClick(btn))
       }
 
-      // Walk through all 7 steps + branch edits (40+ real DOM branch updates & step evaluations)
-      for (const id of ['S01', 'S02', 'S03', 'S04']) await measureClick(id, t01[id]!)
+      // Walk through all 7 Q1-Q14 adaptive steps + branch edits (40+ real DOM branch updates & step evaluations)
+      for (const id of ['S01', 'S02', 'S03', 'S04', 'P01', 'C01', 'A01', 'N01', 'H01']) await measureClick(id, t01[id]!)
       await measureStepNext()
-      for (const id of ['D01', 'D02', 'D03']) await measureClick(id, t01[id]!)
-      await measureStepNext()
-      for (const id of ['P01', 'P02', 'P03', 'P04', 'P06', 'P07', 'P08', 'P09', 'P10']) await measureClick(id, t01[id]!)
+      for (const id of ['P02', 'P03', 'P04', 'P06', 'P07', 'P08', 'P09', 'P10']) await measureClick(id, t01[id]!)
       await measureStepNext()
       for (const id of ['E01', 'E02', 'E06', 'E07']) await measureClick(id, t01[id]!)
       await measureStepNext()
-      for (const id of ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09']) {
+      for (const id of ['C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09']) {
         await measureClick(id, t01[id]!)
       }
       await measureStepNext()
-      for (const id of ['A01', 'A02', 'A03', 'A04', 'A13', 'A05', 'A06', 'A09', 'A11']) {
+      for (const id of ['A02', 'A03', 'A04', 'A13', 'A05', 'A06', 'A09', 'A11']) {
         await measureClick(id, t01[id]!)
       }
-      // Exercise branch pruning toggle A01 Y->N->Y and re-answer opened branch
+      // Exercise branch pruning toggle A01 Y->N->Y on Step 1 and re-answer opened Step 5 branch
+      await page.locator('.cal-step-row[data-step="1"]').click()
       await measureClick('A01', 'N')
       await measureClick('A01', 'Y')
+      await page.locator('.cal-step-row[data-step="5"]').click()
       for (const id of ['A02', 'A03', 'A04', 'A13', 'A05', 'A06', 'A09', 'A11']) {
         await measureClick(id, t01[id]!)
       }
       await measureStepNext()
-      for (const id of ['X01', 'X02', 'X03', 'X05', 'X06', 'X07']) await measureClick(id, t01[id]!)
+      for (const id of ['D01', 'D02', 'D03', 'X01', 'X02', 'X03', 'X05', 'X06', 'X07']) await measureClick(id, t01[id]!)
       await measureStepNext()
-      for (const id of ['N01', 'N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'H01', 'H02', 'H03', 'H04', 'H05']) {
+      for (const id of ['N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'H02', 'H03', 'H04', 'H05']) {
         await measureClick(id, t01[id]!)
       }
       await measureStepNext()
-
-      const evalLatencyMs = await measureDomPaintClick(page.getByRole('button', { name: 'Xem kết quả rà soát' }).first())
       await pwExpect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
-      turnLatenciesMs.push(evalLatencyMs)
 
       expect(turnLatenciesMs.length).toBeGreaterThanOrEqual(30)
       const turnP95 = percentile(turnLatenciesMs, 95)

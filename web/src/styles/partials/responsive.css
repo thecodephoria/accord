@@ -190,19 +190,32 @@
   .page-facts {
     margin-top: 0;
   }
-  .journey-grid,
+  .d1a-hero {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .d1a-dos-tab {
+    min-height: 44px;
+  }
+  .d1a-flow-strip {
+    grid-template-columns: 1fr;
+  }
+  .d1a-fs-col {
+    padding: 14px 0;
+  }
+  .d1a-fs-col + .d1a-fs-col {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding-left: 0;
+  }
   .info-pillars-grid,
   .status-guide-grid,
   .contact-sheet {
     grid-template-columns: 1fr;
   }
-  .journey-item {
-    padding: 14px 0;
-  }
   .info-pillar-card {
     padding: 16px 20px;
   }
-  .journey-item + .journey-item,
   .info-pillar-card + .info-pillar-card {
     border-left: 0;
     border-top: 1px solid var(--line);
@@ -586,28 +599,36 @@
   .filter-controls {
     gap: 8px;
   }
-  .home-selector,
   .survey-sheet,
   .info-panel {
     padding: 16px 14px;
     overflow-x: clip;
   }
-  .home-selector {
-    gap: 12px;
+  .home-view.d1a-home {
+    padding-top: 18px;
+    gap: 24px;
   }
-  .flow-card {
-    padding: 10px 12px;
-    gap: 4px;
-  }
-  .flow-card-head {
+  .d1a-copy .d1a-h1 {
+    font-size: 1.7rem;
     margin-bottom: 0;
   }
-  .flow-card-desc {
-    font-size: 0.8125rem;
-    line-height: 1.4;
-  }
-  .home-start-cta {
+  .d1a-actions .btn,
+  .home-start-cta,
+  .home-sample-cta {
     width: 100%;
+    justify-content: center;
+  }
+  .d1a-trust-ledger {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .d1a-dos-body {
+    padding: 16px 14px;
+  }
+  .d1a-dos-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
   .contact-main,
   .contact-side {
@@ -624,7 +645,6 @@
   .ac-actions .btn {
     width: 100%;
   }
-  .flow-grid,
   .opt-grid,
   .unknown-grid {
     grid-template-columns: 1fr;
@@ -900,12 +920,6 @@
     transition-duration: 0.01ms !important;
     filter: none !important;
   }
-  .flow-card.is-selected::before,
-  .flow-card.is-selected::after {
-    animation: none !important;
-    clip-path: none !important;
-    opacity: 1 !important;
-  }
   .brand-btn:hover .brand-mark-accent,
   .brand-btn:hover .brand-mark-left,
   .brand-btn:hover .brand-mark-right,
@@ -956,15 +970,11 @@
   .ac-mailto-btn:hover > .icon,
   .ac-pill:hover .ac-pill-icon,
   .ac-pill.is-selected .ac-pill-icon,
-  .flow-card:hover .flow-card-icon,
-  .flow-card.is-selected .flow-card-icon,
   .btn:hover:not(:disabled),
   .btn-primary:hover:not(:disabled),
   .btn.primary:hover:not(:disabled),
-  .flow-card:hover,
   .opt-card:hover,
   .ac-pill:hover,
-  .flow-card:active,
   .opt-card:active,
   .ac-pill:active,
   .btn:active:not(:disabled),
@@ -998,7 +1008,6 @@
   }
   .cal-step-row.is-just-completed .cal-step-stat,
   .cal-jump-missing.is-just-ready,
-  .selected-flow-name.is-swapping,
   .cloze-trigger.is-just-picked,
   .export-status.is-success,
   .export-status.is-success .export-status-check {
