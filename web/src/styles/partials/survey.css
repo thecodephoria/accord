@@ -315,11 +315,15 @@ body.survey-focus-mode .tf-header {
 
 .tf-q-wrap {
   position: relative;
+  padding-left: 36px;
 }
 .tf-q-num-badge {
-  width: 28px;
-  height: 28px;
-  margin-bottom: 10px;
+  position: absolute;
+  left: 0;
+  /* Optical alignment against IBM Plex Sans cap-height/baseline of 1.5rem heading */
+  top: 4px;
+  width: 24px;
+  height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -328,6 +332,7 @@ body.survey-focus-mode .tf-header {
   border-radius: var(--radius);
   font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1313,6 +1318,8 @@ body.survey-focus-mode .tf-header {
   }
   .tf-main { padding: 18px 16px calc(40px + env(safe-area-inset-bottom, 0px)); justify-content: flex-start; }
   .tf-main.is-top-aligned { padding-top: 18px; }
+  .tf-q-wrap { padding-left: 32px; }
+  .tf-q-num-badge { top: 3px; width: 22px; height: 22px; font-size: 0.72rem; }
   .tf-h1 { font-size: 1.25rem; }
   .tf-h1.is-cover { font-size: 1.5rem; }
   .tf-brief-actions { margin-top: 20px; }
