@@ -4,8 +4,8 @@ import type { FlowKind, Step } from '../types'
 import { renderAboutPage, renderContactPage } from './about-contact'
 import { hydrateChecklists, buildOperationalProfile } from '../operational-profile'
 import { UI_COPY } from './copy'
-import { button, el, elClass, scrollBehavior, prefersReducedMotion, observeReveal, tagReveal, raf, withViewTransition } from './dom'
-import { cancelExport, docxReady, pdfReady } from './export'
+import { button, el, elClass, scrollBehavior, prefersReducedMotion, observeReveal, tagReveal, raf, svgIcon, withViewTransition } from './dom'
+import { cancelExport } from './export'
 import { closeGlossaryPopover } from './glossary'
 import { home, type InfoPageId } from './home'
 import { results } from './results'
@@ -409,14 +409,21 @@ function current() {
   return true
 }
 
-function startSurveyFromHome(flow: FlowKind) {
+function startSurveyFromHome(flow: FlowKind, anchor?: HTMLElement | null) {
   if (currentSession?.hasAnswers()) {
-    const heroActions = main.querySelector<HTMLElement>('.page-hero-actions') ?? main.querySelector<HTMLElement>('.home-view')
+    const heroActions =
+      anchor ??
+      main.querySelector<HTMLElement>('.page-hero-actions') ??
+      main.querySelector<HTMLElement>('.sample-preview-banner') ??
+      main.querySelector<HTMLElement>('.home-view')
     if (heroActions && !main.querySelector('.reset-confirm-bar')) {
       const dismissBar = (focusStart = false) => {
         clearResetEscape()
         bar.remove()
-        if (focusStart) main.querySelector<HTMLButtonElement>('#start')?.focus()
+        if (focusStart) {
+          (main.querySelector<HTMLButtonElement>('#start') ??
+            main.querySelector<HTMLButtonElement>('.sample-banner-actions .primary'))?.focus()
+        }
       }
       const resumeBtn = button(UI_COPY.sessionBar.resumeBtn, () => {
         clearResetEscape()
@@ -426,11 +433,15 @@ function startSurveyFromHome(flow: FlowKind) {
         clearResetEscape()
         survey(flow)
       }, 'btn-sm btn-danger reset-confirm-ok')
+      const closeBtn = elClass('button', 'btn-sm btn-ghost reset-confirm-close', svgIcon('close', 'icon icon-xs')) as HTMLButtonElement
+      closeBtn.type = 'button'
+      closeBtn.setAttribute('aria-label', UI_COPY.common.closeLabel)
+      closeBtn.onclick = () => dismissBar(true)
       const bar = elClass(
         'div',
         'reset-confirm-bar is-entering',
         elClass('span', 'reset-confirm-text', 'Đang có phiên khảo sát tạm dừng. Bắt đầu lượt mới sẽ xóa tiến độ hiện tại.'),
-        elClass('div', 'reset-confirm-actions', resumeBtn, overwriteBtn),
+        elClass('div', 'reset-confirm-actions', resumeBtn, overwriteBtn, closeBtn),
       )
       bar.setAttribute('role', 'region')
       bar.setAttribute('aria-label', 'Xác nhận bắt đầu lượt khảo sát mới')
@@ -608,6 +619,7 @@ function openSampleReport(sampleId: SampleCaseId) {
     return btn
   })
 
+  const startOwnBtn = button(UI_COPY.sample.startOwnBtn, () => startSurveyFromHome(sample.flowKind, banner), 'btn-sm primary')
   const banner = elClass(
     'section',
     'sample-preview-banner',
@@ -627,7 +639,7 @@ function openSampleReport(sampleId: SampleCaseId) {
       elClass(
         'div',
         'sample-banner-actions',
-        button(UI_COPY.sample.startOwnBtn, () => startSurveyFromHome(sample.flowKind), 'btn-sm primary'),
+        startOwnBtn,
         button(UI_COPY.sample.backHomeBtn, () => goHomePreservingSession(), 'btn-sm btn-ghost'),
       ),
     ),
@@ -737,7 +749,7 @@ function wireGlobalMotion() {
   onScroll()
 }
 
-const boot = Promise.all([ready, pdfReady, docxReady])
+const boot = ready
 let departed = false
 function startPage() {
   departed = false

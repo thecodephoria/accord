@@ -911,10 +911,12 @@ test('T3 & T4: buildPriorityBrief, Zero-PII Review Handoff, Bottom Action Bar, a
   expect(bottomBar).not.toBeNull()
   expect(bottomBar!.querySelector('.res-bottom-top')).not.toBeNull()
   expect(bottomBar!.querySelector('.res-bottom-head')!.querySelector('.res-sub')!.textContent).toBe(
-    UI_COPY.results.bottomBarSub(true, true),
+    UI_COPY.results.bottomBarSub(true, false),
   )
-  expect(bottomBar!.querySelector('.res-handoff-mailto')).not.toBeNull()
-  const copyHandoffBtn = bottomBar!.querySelector('.res-handoff-copy')!
+  const profileSection = host.querySelector('.d1-profile-section')
+  expect(profileSection).not.toBeNull()
+  expect(profileSection!.querySelector('.res-handoff-mailto')).not.toBeNull()
+  const copyHandoffBtn = profileSection!.querySelector('.res-handoff-copy')!
   expect(copyHandoffBtn).not.toBeNull()
   expect(copyHandoffBtn.textContent).toContain('Sao chép mẫu thư')
   const nextBtn = bottomBar!.querySelector('.res-bottom-next-btn')!
@@ -925,7 +927,7 @@ test('T3 & T4: buildPriorityBrief, Zero-PII Review Handoff, Bottom Action Bar, a
   const readOnlyHost = results(evaluated.report, () => {}, () => true, null, { readOnly: true }) as unknown as FakeNode
   expect(readOnlyHost.querySelector('.res-bottom-next-btn')).toBeNull()
   expect(readOnlyHost.querySelector('.res-bottom-head')!.querySelector('.res-sub')!.textContent).toBe(
-    UI_COPY.results.bottomBarSub(false, true),
+    UI_COPY.results.bottomBarSub(false, false),
   )
   expect(UI_COPY.results.bottomBarSub(false, false)).toBe('Lưu hồ sơ nội bộ.')
   expect(UI_COPY.results.bottomBarSub(true, false)).toBe('Lưu hồ sơ nội bộ hoặc làm khảo sát mới khi thay đổi quy trình.')
@@ -1067,4 +1069,52 @@ test('ADR-005 Results renders Hồ sơ vận hành tự khai tách biệt 49 ngh
   // Placeholder path when no checklist details are available.
   const emptyHost = results(evaluated.report, () => {}, () => true) as unknown as FakeNode
   expect(emptyHost.querySelector('.tf-op-profile')!.textContent).toContain('Chưa tích chi tiết ở Phiếu nhận diện')
+})
+
+test('ADR-005 Focus Canvas review regressions: icons, selected hover, sticky footer, fixed drawer, 44px targets, plain branch copy & anchored notice', () => {
+  const surveyCss = read('web/src/styles/partials/survey.css')
+  const appSrc = readAppSuite()
+  const copySrc = read('web/src/ui/copy.ts')
+
+  // F1: Focus Canvas icon boxes are explicitly sized (no giant/unstyled SVGs)
+  expect(surveyCss).toMatch(/\.ic\s*\{[^}]*width:\s*16px;[^}]*height:\s*16px;[^}]*fill:\s*currentColor;/s)
+  expect(surveyCss).toMatch(/\.ic-sm\s*\{[^}]*width:\s*16px;[^}]*height:\s*16px;/s)
+  expect(surveyCss).toMatch(/\.ic-xs\s*\{[^}]*width:\s*14px;[^}]*height:\s*14px;/s)
+  expect(surveyCss).toContain('.tf-alert-head .ic')
+
+  // F2: selected choice keeps its selected colors on hover
+  expect(surveyCss).toContain('.tf-choice:hover:not(.is-locked):not(.is-selected)')
+  expect(surveyCss).toMatch(/\.tf-choice\.is-selected\s*\{[^}]*border:\s*2px solid var\(--accent\);/s)
+
+  // F4: persistent fixed footer bar carries the primary CTA and stepper
+  expect(surveyCss).toMatch(/\.tf-footer\s*\{[^}]*position:\s*fixed;[^}]*background:\s*var\(--bg\);/s)
+  const footerFn = appSrc.slice(appSrc.indexOf('function renderFooter'), appSrc.indexOf('function buildDrawer'))
+  expect(footerFn).toContain('tf-footer-actions')
+  expect(footerFn).toContain("primaryBtn.id = 'sheet-next-btn'")
+  expect(footerFn).toContain('tf-stepper')
+  expect(appSrc).toContain('renderFooter(seq, idx)')
+
+  // F5: viewport-bound drawer with internal scrolling and background scroll lock
+  expect(surveyCss).toMatch(/\.tf-drawer\s*\{[^}]*position:\s*fixed;[^}]*height:\s*100dvh;[^}]*max-height:\s*100dvh;/s)
+  expect(surveyCss).toMatch(/\.tf-drawer-body\s*\{[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto;[^}]*overscroll-behavior:\s*contain;/s)
+  expect(surveyCss).toContain('body.survey-focus-mode:has(#tf-topic-drawer)')
+
+  // F7: mobile/coarse-pointer controls meet the 44px floor; inline glossary terms stay inline
+  const touchBlock = surveyCss.slice(surveyCss.indexOf('@media (max-width: 960px), (pointer: coarse)'))
+  expect(touchBlock).toContain('min-height: 44px')
+  expect(touchBlock).toMatch(/\.tf-stepper button\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/s)
+  expect(touchBlock).toMatch(/\.tf-drawer-head \.tf-util-btn\s*\{[^}]*min-width:\s*44px;/s)
+  expect(touchBlock).toMatch(/body\.survey-focus-mode \.term-trigger\s*\{[^}]*display:\s*inline;/s)
+
+  // F8: branch-loss alert uses plain question labels, never raw question IDs
+  expect(copySrc).toContain('branchLossBody: (chapters: string, labels: string)')
+  expect(appSrc).toContain("getQuestionShortLabel(id, 'câu đã trả lời')")
+  const branchBody = UI_COPY.survey.branchLossBody('Bảo vệ dữ liệu cá nhân', 'Vai trò xử lý, Giới hạn mục đích')
+  expect(branchBody).toContain('Vai trò xử lý')
+  expect(branchBody).not.toMatch(/\b[A-Z]\d{2}\b/)
+
+  // F11: live notice stays in-flow above the canvas so it never covers choices or the fixed footer
+  const noticeBlock = surveyCss.match(/body\.survey-focus-mode \.live-notice\s*\{[^}]*\}/)?.[0] ?? ''
+  expect(noticeBlock).toContain('position: relative')
+  expect(noticeBlock).not.toContain('position: fixed')
 })

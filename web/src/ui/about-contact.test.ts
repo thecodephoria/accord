@@ -84,6 +84,7 @@ function makeNode(tag?: string, text = ''): FakeNode {
     },
     setAttribute(k, v) {
       this.attrs[k] = v
+      if (k === 'class') this.className = v
     },
     getAttribute(k) {
       return this.attrs[k]
@@ -323,11 +324,12 @@ test('sourceLink uses non-blocking external cue without window.confirm', () => {
   expect(link.getAttribute('aria-label')).toContain('không gửi dữ liệu phiên')
 })
 
-test('home renders minimalist hero with start CTA, sample link, and 3-step journey without 2x2 flow grid', () => {
+test('home renders 1-screen editorial hero, Architectural Dossier Sheet without outer codes, and 4-column hairline trust ledger', () => {
   restoreDoc = installFakeDocument()
   const started: string[] = []
   const samples: string[] = []
-  const root = home(k => started.push(k), () => {}, { onOpenSample: id => samples.push(id) }) as unknown as FakeNode
+  const pages: string[] = []
+  const root = home(k => started.push(k), p => pages.push(p), { onOpenSample: id => samples.push(id) }) as unknown as FakeNode
 
   const flowRadios = findAll(root, n => n.tagName === 'INPUT' && n.type === 'radio')
   expect(flowRadios).toHaveLength(0)
@@ -337,38 +339,43 @@ test('home renders minimalist hero with start CTA, sample link, and 3-step journ
   startBtn.onclick?.()
   expect(started).toEqual(['CONTENT'])
 
-  const sampleBtn = findAll(root, n => n.id === 'open-sample-btn')[0]
-  expect(sampleBtn).toBeDefined()
-  expect(sampleBtn.dataset.sample).toBe('T103')
-  sampleBtn.onclick?.()
-  expect(samples).toEqual(['T103'])
+  // 1-screen layout: Beat 2 (3-step strip) and old chips/badges/codes removed
+  expect(findAll(root, n => n.id === 'open-sample-btn')).toHaveLength(0)
+  expect(findAll(root, n => n.className === 'd1a-adaptive-band')).toHaveLength(0)
+  expect(findAll(root, n => n.className === 'd1a-fs-col')).toHaveLength(0)
+  expect(findAll(root, n => n.className === 'd1a-dos-tab')).toHaveLength(0)
+  expect(findAll(root, n => n.className === 'd1a-dos-code')).toHaveLength(0)
+  expect(findAll(root, n => n.className.includes('d1a-st-badge'))).toHaveLength(0)
+  expect(findAll(root, n => n.className === 'd1a-mono')).toHaveLength(0)
+  expect(findAll(root, n => n.className.includes('d1a-trust-chip'))).toHaveLength(0)
 
-  const tabs = findAll(root, n => n.className === 'd1a-dos-tab')
-  expect(tabs.map(t => t.dataset.sample)).toEqual(['T103', 'T101', 'T01'])
-  expect(tabs[0].getAttribute('aria-selected')).toBe('true')
-  expect(tabs[1].getAttribute('aria-selected')).toBe('false')
-  expect(tabs[0].tabIndex).toBe(0)
-  expect(tabs[1].tabIndex).toBe(-1)
+  // Keep .page-hero-actions anchor + subtle CTA note
+  expect(findAll(root, n => n.className.includes('page-hero-actions'))).toHaveLength(1)
+  const ctaNote = findAll(root, n => n.className.includes('d1a-cta-note'))[0]
+  expect(ctaNote?.textContent).toBe('Miễn phí · Không cần đăng nhập')
 
+  // 4-column hairline trust ledger; legal item links to scope
+  const trustItems = findAll(root, n => n.className.includes('d1a-trust-item'))
+  expect(trustItems).toHaveLength(4)
+  const legalBtn = findAll(root, n => n.className.includes('d1a-trust-link'))[0]
+  expect(legalBtn).toBeDefined()
+  legalBtn.onclick?.()
+  expect(pages).toEqual(['scope'])
+
+  // Architectural Dossier Sheet: no T103/item codes on outer surface, real counts without %, opens T103 sample
   const panel = findAll(root, n => n.id === 'home-dossier-panel')[0]
-  expect(panel.getAttribute('aria-labelledby')).toBe('home-tab-T103')
+  expect(panel).toBeDefined()
+  expect(panel.textContent).toContain('BÁO CÁO MẪU')
+  expect(panel.textContent).toContain('Hộ kinh doanh dùng đám mây & AI')
+  expect(panel.textContent).not.toContain('T103')
+  expect(panel.textContent).not.toContain('%')
+  expect(findAll(panel, n => n.className.includes('d1a-dist-legend'))).toHaveLength(1)
+  expect(findAll(panel, n => n.className.includes('d1a-prio-num')).map(n => n.textContent)).toEqual(['01', '02', '03'])
+  expect(findAll(panel, n => n.className.includes('d1a-st-icon'))).toHaveLength(3)
 
-  tabs[1].onclick?.()
-  expect(tabs[0].getAttribute('aria-selected')).toBe('false')
-  expect(tabs[1].getAttribute('aria-selected')).toBe('true')
-  expect(tabs[1].tabIndex).toBe(0)
-  expect(panel.getAttribute('aria-labelledby')).toBe('home-tab-T101')
-  const openFull101 = findAll(panel, n => n.className.includes('d1a-open-full-btn'))[0]
-  expect(openFull101?.dataset.sample).toBe('T101')
-  openFull101?.onclick?.()
-  expect(samples).toEqual(['T103', 'T101'])
-
-  tabs[1].onkeydown?.({ key: 'ArrowRight', preventDefault: () => {} })
-  expect(tabs[2].getAttribute('aria-selected')).toBe('true')
-  expect(tabs[2].focused).toBe(true)
-  expect(panel.getAttribute('aria-labelledby')).toBe('home-tab-T01')
-
-  tabs[2].onkeydown?.({ key: 'Home', preventDefault: () => {} })
-  expect(tabs[0].getAttribute('aria-selected')).toBe('true')
-  expect(tabs[0].focused).toBe(true)
+  const openFull = findAll(panel, n => n.className.includes('d1a-open-full-btn'))[0]
+  expect(openFull?.textContent).toBe('Xem báo cáo mẫu →')
+  expect(openFull?.dataset.sample).toBe('T103')
+  openFull?.onclick?.()
+  expect(samples).toEqual(['T103'])
 })

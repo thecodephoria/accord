@@ -189,6 +189,8 @@ async function setChecklistItems(page: Page, desired: string[]): Promise<void> {
 
 async function waitAutoAdvanceOrPaused(page: Page, prevScreen: string): Promise<void> {
   if (await page.locator('#tf-branch-confirm').count()) return
+  const reduced = await page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  if (reduced) return
   await page.waitForFunction(
     (prev) => {
       const s = document.querySelector('.tf-shell')
@@ -358,6 +360,13 @@ async function completeSurvey(
       continue
     }
     await waitAutoAdvanceOrPaused(page, screen)
+    const stillHere = (await page.locator('.tf-shell').count()) > 0
+      && (await page.locator('.tf-shell').getAttribute('data-screen')) === screen
+    if (stillHere) {
+      const next = page.locator('#sheet-next-btn')
+      await expect(next).toBeEnabled()
+      await next.click()
+    }
   }
 }
 
@@ -534,8 +543,9 @@ test('core P0 flows T19, T31 (V1 conflict), T03 (OUT), T04 (UNSURE)', async ({ p
   expect(await completeSurvey(page, t03.answers)).toBe('OUT')
   await expect(page.locator('#S01-scope-guide')).toContainText('Ngoài phạm vi rà soát của công cụ này')
   await expect(page.locator('.state-card')).toHaveCount(0)
-  await expect(page.locator('#tf-start-btn')).toBeDisabled()
-  await page.locator('#tf-scope-reconfirm-btn').click()
+  await expect(page.locator('#tf-start-btn')).toBeEnabled()
+  await expect(page.locator('#tf-start-btn')).toHaveText('Chọn lại "Có" để tiếp tục')
+  await page.locator('#tf-start-btn').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S03')
 
@@ -544,7 +554,7 @@ test('core P0 flows T19, T31 (V1 conflict), T03 (OUT), T04 (UNSURE)', async ({ p
   expect(await completeSurvey(page, t04.answers)).toBe('UNSURE')
   await expect(page.locator('#S01-scope-guide')).toContainText('Chưa rõ phạm vi áp dụng')
   await expect(page.locator('.state-card')).toHaveCount(0)
-  await expect(page.locator('#tf-start-btn')).toBeDisabled()
+  await expect(page.locator('#tf-start-btn')).toBeEnabled()
 
   expect(guard.errors).toEqual([])
 })
@@ -565,7 +575,7 @@ test('core P0 flows T30 (SC01 inline alert on S02, slim urgent bar on other scre
   // Moving off S02 shows the slim urgent reminder bar inside Focus Canvas
   await selectQuestionOption(page, 'S03', 'ORG')
   await expect(page.locator('.tf-urgent-bar')).toBeVisible()
-  await expect(page.locator('.tf-urgent-bar')).toContainText('Đang ghi nhận dấu hiệu sự cố khẩn (SC01)')
+  await expect(page.locator('.tf-urgent-bar')).toContainText('Sự cố khẩn: xử lý ngay, không chờ hoàn tất khảo sát.')
   await page.locator('.tf-urgent-bar button').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S02')
 
@@ -683,6 +693,10 @@ test('S03, S04, and parent-branch pruning clears hidden child answers cleanly', 
   await selectQuestionOption(page, 'S04', 'PRE_BETA')
   await expect(page.locator('#tf-branch-confirm')).toBeVisible()
   await expect(page.locator('#tf-branch-confirm')).toContainText('Xác nhận bỏ 2 câu')
+  const branchAlertText = await page.locator('.tf-alert.is-warning').innerText()
+  expect(branchAlertText).toContain('Kỳ đánh giá hằng năm')
+  expect(branchAlertText).toContain('Hoàn thành đánh giá năm')
+  expect(branchAlertText).not.toMatch(/\b[A-Z]\d{2}\b/)
   await page.locator('#tf-branch-confirm').click()
   await expect(page.locator('#notice')).toContainText('Đã ẩn các câu không còn phù hợp')
 
@@ -798,23 +812,27 @@ test('ADR-005 Focus Canvas: Briefing, 4 Phiếu nhận diện mapping, smart aut
   await expect(page.locator('.tf-top-progress')).toHaveAttribute('role', 'progressbar')
   await expect(page.locator('#tf-question-title')).toContainText('Chủ thể nào')
 
-  // Keyboard shortcut A chooses option A and smart auto-advance moves to S04 (~270ms)
+  // Keyboard shortcut A selects option A without auto-advancing (manual advance for keyboard/reduced motion); Enter advances
   await page.keyboard.press('a')
+  await expect(page.locator('.tf-choice[data-choice-key="A"]')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S03')
+  await page.keyboard.press('Enter')
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S04')
   await expect(page.locator('.tf-choices .tf-choice[data-code="ORG"]')).toHaveCount(0)
 
+  // Pointer click auto-advances after ~650ms when reduced motion is not preferred
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await selectQuestionOption(page, 'S04', 'LIVE')
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S02')
   await page.locator('.tf-choices .tf-choice[data-code="N"]').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'CHK_DATA')
   await expect(page.locator('.tf-q-num-badge')).toBeVisible()
 
-  // Phiếu nhận diện thực tế highlights long-form choices and maps transparently into Lean variables
+  // Phiếu nhận diện thực tế highlights long-form choices and summarizes in plain Vietnamese
   await expect(page.locator('.tf-mapping-strip')).toContainText('Chọn ít nhất 1 mục')
   await page.locator('.tf-choice[data-choice-id="basic_contact"]').click()
   await expect(page.locator('.tf-choice[data-choice-id="basic_contact"]')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.tf-mapping-strip')).toContainText('P01 = Có')
-  await expect(page.locator('.tf-mapping-strip')).toContainText('P03 = Không')
+  await expect(page.locator('.tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có dữ liệu cá nhân cơ bản, chưa ghi nhận dữ liệu nhạy cảm.')
   await expect(page.locator('#sheet-next-btn')).toBeEnabled()
 
   // Deselecting all items clears the derived Lean answers and disables confirmation
@@ -827,17 +845,17 @@ test('ADR-005 Focus Canvas: Briefing, 4 Phiếu nhận diện mapping, smart aut
   await page.locator('#sheet-next-btn').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'CHK_CLOUD')
   await page.locator('.tf-choice[data-choice-id="cloud_office"]').click()
-  await expect(page.locator('.tf-mapping-strip')).toContainText('C01 = Có')
+  await expect(page.locator('.tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có dùng dịch vụ đám mây')
   await page.locator('#sheet-next-btn').click()
 
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'CHK_AI')
   await page.locator('.tf-choice[data-choice-id="ai_paste"]').click()
-  await expect(page.locator('.tf-mapping-strip')).toContainText('A01 = Có')
+  await expect(page.locator('.tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có dùng AI xử lý dữ liệu thật')
   await page.locator('#sheet-next-btn').click()
 
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'CHK_ONLINE')
   await page.locator('.tf-choice[data-choice-id="web_portal"]').click()
-  await expect(page.locator('.tf-mapping-strip')).toContainText('N01 = Có')
+  await expect(page.locator('.tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có cung cấp dịch vụ trực tuyến tại Việt Nam.')
   await page.locator('#sheet-next-btn').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'H01')
 
@@ -853,6 +871,168 @@ test('ADR-005 Focus Canvas: Briefing, 4 Phiếu nhận diện mapping, smart aut
   // Explain panel opens in place with legal basis
   await page.locator('#tf-explain-toggle').click()
   await expect(page.locator('#tf-explain-panel')).toContainText('Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15')
+
+  expect(guard.errors).toEqual([])
+})
+
+test('ADR-005 Focus Canvas review fixes: icons, selected hover, sticky footer, fixed drawer, 44px targets & in-flow notice', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await gotoHome(page)
+  await page.locator('#start').click()
+  await expect(page.locator('.tf-brief-item')).toHaveCount(7)
+
+  const assertIconSizes = async (label: string) => {
+    const sizes = await page.locator('.ic').evaluateAll(els => els.map(el => {
+      const r = el.getBoundingClientRect()
+      return { w: r.width, h: r.height }
+    }))
+    expect(sizes.length, label).toBeGreaterThan(0)
+    for (const s of sizes) {
+      expect(s.w, `${label} icon width`).toBeGreaterThanOrEqual(12)
+      expect(s.w, `${label} icon width`).toBeLessThanOrEqual(20)
+      expect(s.h, `${label} icon height`).toBeGreaterThanOrEqual(12)
+      expect(s.h, `${label} icon height`).toBeLessThanOrEqual(20)
+    }
+  }
+
+  const assertTouchTargets = async (label: string) => {
+    const small = await page.evaluate(() => {
+      const els = document.querySelectorAll('.tf-shell button, .tf-shell a, #tf-topic-drawer button, #tf-topic-drawer a')
+      return [...els]
+        .filter(el => {
+          // Inline glossary triggers inside explain prose are exempt from the 44px floor (WCAG 2.5.8; asserted inline in web04.test.ts)
+          if (el.classList.contains('term-trigger')) return false
+          const r = el.getBoundingClientRect()
+          return r.width > 0 && r.height > 0 && (r.width < 44 || r.height < 44) && !el.classList.contains('skip-link')
+        })
+        .map(el => ({
+          text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30),
+          w: Math.round(el.getBoundingClientRect().width),
+          h: Math.round(el.getBoundingClientRect().height),
+          cls: el.className,
+        }))
+    })
+    expect(small, `${label} controls below 44px`).toEqual([])
+  }
+
+  await assertIconSizes('briefing')
+  await assertTouchTargets('briefing')
+
+  await page.locator('#tf-start-btn').click()
+  const shell = page.locator('.tf-shell')
+  await expect(shell).toHaveAttribute('data-screen', 'S03')
+  await assertIconSizes('question')
+
+  // F7 includes annotated inline glossary terms inside the Focus Canvas
+  await page.locator('#tf-explain-toggle').click()
+  await expect(page.locator('#tf-explain-panel .term-trigger').first()).toBeVisible()
+  await assertTouchTargets('question with explain panel')
+  await page.locator('#tf-explain-toggle').click()
+
+  // Reach CHK_DATA (8 options, no auto-advance) via the real flow (manual advance under reduced motion)
+  await page.locator('.tf-choice[data-choice-key="B"]').click()
+  await page.locator('#sheet-next-btn').click()
+  await expect(shell).toHaveAttribute('data-screen', 'S04')
+  await page.locator('.tf-choice[data-choice-key="A"]').click()
+  await page.locator('#sheet-next-btn').click()
+  await expect(shell).toHaveAttribute('data-screen', 'S02')
+  await page.locator('.tf-choice[data-choice-key="B"]').click()
+  await page.locator('#sheet-next-btn').click()
+  await expect(shell).toHaveAttribute('data-screen', 'CHK_DATA')
+
+  // F4: footer + primary confirm CTA stay fixed in the viewport on long checklists
+  const footer = page.locator('.tf-footer')
+  await expect(footer).toBeVisible()
+  expect(await footer.evaluate(el => getComputedStyle(el).position)).toBe('fixed')
+  const ctaInViewport = async () => page.locator('#sheet-next-btn').evaluate(el => {
+    const r = el.getBoundingClientRect()
+    return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight
+  })
+  expect(await ctaInViewport()).toBe(true)
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect(page.locator('#sheet-next-btn')).toBeVisible()
+  expect(await ctaInViewport()).toBe(true)
+  await page.evaluate(() => window.scrollTo(0, 0))
+
+  // F2: selected checklist option keeps its selected border/fill on hover and check icon is visible
+  const selected = page.locator('.tf-choice[data-choice-id="basic_contact"]')
+  await selected.click()
+  await expect(selected).toHaveClass(/is-selected/)
+  const selectedStyle = await selected.evaluate(el => {
+    const c = getComputedStyle(el)
+    const icon = el.querySelector('.tf-choice-check .ic')
+    return {
+      bg: c.backgroundColor,
+      border: c.borderColor,
+      checkW: icon ? icon.getBoundingClientRect().width : 0,
+      checkH: icon ? icon.getBoundingClientRect().height : 0,
+    }
+  })
+  expect(selectedStyle.checkW).toBeGreaterThanOrEqual(12)
+  expect(selectedStyle.checkH).toBeGreaterThanOrEqual(12)
+  await selected.hover()
+  const hoveredStyle = await selected.evaluate(el => {
+    const c = getComputedStyle(el)
+    return { bg: c.backgroundColor, border: c.borderColor }
+  })
+  expect(hoveredStyle).toEqual({ bg: selectedStyle.bg, border: selectedStyle.border })
+
+  // F7: mobile touch targets on checklist + fixed footer
+  await assertTouchTargets('chkdata')
+
+  // F9: notice is in-flow as a top status banner and never covers choices or footer
+  await page.evaluate(() => {
+    const notice = document.querySelector('#notice')
+    if (notice) notice.textContent = 'Đã ẩn các câu không còn phù hợp.'
+  })
+  await expect(page.locator('#notice')).toContainText('Đã ẩn các câu không còn phù hợp.')
+  expect(await page.locator('#notice').evaluate(el => getComputedStyle(el).position)).not.toBe('fixed')
+  const noticeOverlap = await page.evaluate(() => {
+    const overlaps = (a: DOMRect, b: DOMRect) =>
+      !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom)
+    const n = (document.querySelector('#notice') as HTMLElement).getBoundingClientRect()
+    const choices = [...document.querySelectorAll('.tf-choice')].map(el => el.getBoundingClientRect())
+    const f = (document.querySelector('.tf-footer') as HTMLElement).getBoundingClientRect()
+    return choices.some(c => overlaps(n, c)) || overlaps(n, f)
+  })
+  expect(noticeOverlap).toBe(false)
+
+  // F5: drawer is viewport-bound, scrolls internally, locks background scroll, and keeps footer actions reachable
+  await page.locator('#tf-toc-btn').click()
+  await expect(page.locator('#tf-topic-drawer')).toBeVisible()
+  expect(await page.locator('#tf-topic-drawer').evaluate(el => getComputedStyle(el).position)).toBe('fixed')
+  const drawerBox = await page.locator('#tf-topic-drawer').evaluate(el => {
+    const r = el.getBoundingClientRect()
+    return { top: r.top, bottom: r.bottom }
+  })
+  expect(drawerBox.top).toBeGreaterThanOrEqual(0)
+  expect(drawerBox.bottom).toBeLessThanOrEqual(844 + 1)
+  expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe('hidden')
+  expect(await page.locator('#tf-drawer-close').isVisible()).toBe(true)
+  const drawerActionBox = await page.locator('.tf-drawer-actions button').first().boundingBox()
+  expect(drawerActionBox).not.toBeNull()
+  expect(drawerActionBox!.y + drawerActionBox!.height).toBeLessThanOrEqual(844 + 1)
+  const drawerBody = await page.locator('.tf-drawer-body').evaluate(el => ({
+    overflow: getComputedStyle(el).overflowY,
+    clientH: el.clientHeight,
+    scrollH: el.scrollHeight,
+  }))
+  expect(drawerBody.overflow).toBe('auto')
+  expect(drawerBody.clientH).toBeGreaterThan(0)
+  await assertTouchTargets('drawer')
+  await page.locator('#tf-drawer-close').click()
+  await expect(page.locator('#tf-topic-drawer')).toHaveCount(0)
+  expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).not.toBe('hidden')
+
+  // 320px: header/footer fit with zero horizontal overflow and 44px targets
+  await page.setViewportSize({ width: 320, height: 700 })
+  await expect(shell).toHaveAttribute('data-screen', 'CHK_DATA')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  const cta320 = await page.locator('#sheet-next-btn').boundingBox()
+  expect(cta320).not.toBeNull()
+  expect(cta320!.y + cta320!.height).toBeLessThanOrEqual(700 + 1)
+  await assertTouchTargets('chkdata 320')
 
   expect(guard.errors).toEqual([])
 })
@@ -1188,7 +1368,8 @@ test('T3: Results Copy 3 priorities, Bottom Action Bar, and Zero-PII Luật Tân
 
   const bottomBar = page.locator('[data-section="bottom-actions"]')
   await expect(bottomBar).toBeVisible()
-  const mailto = bottomBar.locator('.res-handoff-mailto')
+  const profileSection = page.locator('#res-profile-section')
+  const mailto = profileSection.locator('.res-handoff-mailto')
   await expect(mailto).toBeVisible()
   const href = await mailto.getAttribute('href')
   expect(href).toBeTruthy()
@@ -1203,7 +1384,7 @@ test('T3: Results Copy 3 priorities, Bottom Action Bar, and Zero-PII Luật Tân
   expect(guard.errors).toEqual([])
 })
 
-test('T4: Home 1-click sample preview (T103 default -> T101 -> T01) is read-only, preserves paused survey, and makes 0 network requests', async ({ page, baseURL }) => {
+test('T4: Home single T103 dossier opens read-only sample preview (T103 -> T101 -> T01), preserves paused survey, and makes 0 network requests', async ({ page, baseURL }) => {
   const guard = attachErrorGuards(page)
   const requestsAfterHome: string[] = []
   let tracking = false
@@ -1214,17 +1395,29 @@ test('T4: Home 1-click sample preview (T103 default -> T101 -> T01) is read-only
   })
 
   await gotoHome(page)
-  // Verify 3-tab live dossier switches cleanly by click and keyboard before starting survey
-  await expect(page.locator('#home-tab-T103')).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('#home-dossier-panel')).toHaveAttribute('aria-labelledby', 'home-tab-T103')
-  await page.locator('#home-tab-T101').click()
-  await expect(page.locator('#home-tab-T101')).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('#home-dossier-panel')).toHaveAttribute('aria-labelledby', 'home-tab-T101')
-  await expect(page.locator('.d1a-open-full-btn')).toHaveAttribute('data-sample', 'T101')
-  await page.locator('#home-tab-T101').press('ArrowRight')
-  await expect(page.locator('#home-tab-T01')).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('#home-tab-T01')).toBeFocused()
-  await expect(page.locator('.d1a-open-full-btn')).toHaveAttribute('data-sample', 'T01')
+  // Verify 1-screen homepage: no Beat 2 strip, no T103/item codes on outer dossier, 4-col hairline trust ledger
+  await expect(page.locator('#open-sample-btn')).toHaveCount(0)
+  await expect(page.locator('.d1a-adaptive-band')).toHaveCount(0)
+  await expect(page.locator('.d1a-fs-col')).toHaveCount(0)
+  await expect(page.locator('.d1a-dos-tab')).toHaveCount(0)
+  await expect(page.locator('.d1a-dos-code')).toHaveCount(0)
+  await expect(page.locator('.d1a-st-badge')).toHaveCount(0)
+  await expect(page.locator('.d1a-trust-chip')).toHaveCount(0)
+  await expect(page.locator('.page-hero-actions')).toBeVisible()
+  await expect(page.locator('.d1a-cta-note')).toHaveText('Miễn phí · Không cần đăng nhập')
+  await expect(page.locator('.d1a-trust-item')).toHaveCount(4)
+  await expect(page.locator('.d1a-dist-legend')).toBeVisible()
+  await expect(page.locator('.d1a-prio-num')).toHaveCount(3)
+  await expect(page.locator('#home-dossier-panel')).not.toContainText('T103')
+  await expect(page.locator('#home-dossier-panel')).not.toContainText('%')
+  await expect(page.locator('.d1a-open-full-btn')).toHaveText('Xem báo cáo mẫu →')
+  await expect(page.locator('.d1a-open-full-btn')).toHaveAttribute('data-sample', 'T103')
+
+  // Verify legal item navigates to Scope page
+  await page.locator('.d1a-trust-link').click()
+  await expect(page.locator('.page-h1')).toContainText('Phạm vi')
+  await page.locator('.brand-btn, [aria-label*="Về trang chủ"]').first().click()
+  await expect(page.locator('#start')).toBeVisible()
 
   // Start a real survey and answer Step 1 (S01=Y, S02=N, S03=ORG, S04=LIVE)
   await page.locator('#start').click()
@@ -1238,8 +1431,8 @@ test('T4: Home 1-click sample preview (T103 default -> T101 -> T01) is read-only
   await page.locator('#tf-pause-btn').click()
   await expect(page.locator('#session-bar')).toBeVisible()
 
-  // Open T103 default sample preview
-  await page.locator('#open-sample-btn').click()
+  // Open T103 sample preview from single dossier footer action
+  await page.locator('.d1a-open-full-btn').click()
   await expect(page.locator('.sample-preview-banner')).toBeVisible()
   await expect(page.locator('.sample-preview-banner')).toContainText('Hộ kinh doanh')
   await expect(page.locator('#session-bar')).toBeVisible()
@@ -1253,11 +1446,123 @@ test('T4: Home 1-click sample preview (T103 default -> T101 -> T01) is read-only
   await page.locator('.sample-switch-btn[data-sample="T01"]').click()
   await expect(page.locator('.sample-preview-banner')).toContainText('SaaS')
 
-  // Return to paused real survey via session bar and verify S03=ORG is intact
-  await page.locator('#session-return').click()
+  // F1: Sample CTA must confirm before overwriting paused survey session
+  await page.locator('.sample-banner-actions .primary').click()
+  const confirmBar = page.locator('.reset-confirm-bar')
+  await expect(confirmBar).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(confirmBar).toHaveCount(0)
+  await expect(page.locator('.sample-banner-actions .primary')).toBeFocused()
+  await page.locator('.sample-banner-actions .primary').click()
+  await expect(confirmBar).toBeVisible()
+  await confirmBar.locator('.reset-confirm-cancel').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
   await gotoSurveyScreen(page, 'S03')
   await expect(page.locator('.tf-choice[data-code="ORG"]')).toHaveClass(/is-selected/)
   expect(requestsAfterHome).toEqual([])
+  expect(guard.errors).toEqual([])
+})
+
+test('Critique fixes: F19 mobile nav collapsed, F20 unique view-transition-name, F4 checklist Enter, F3 Results drawer trap + inert, F2 topbar PDF feedback', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+
+  // F19: Collapsed mobile nav must not render or bleed over #session-bar / h1 at 390x844
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.locator('#start')).toBeVisible()
+  const mobileNav = page.locator('.site-nav')
+  expect(await mobileNav.boundingBox()).toBeNull()
+  await expect(mobileNav).toHaveCSS('visibility', 'hidden')
+  await page.locator('#mobile-menu-btn').click()
+  await expect(mobileNav).toHaveClass(/is-open/)
+  await expect(mobileNav).toBeVisible()
+  await page.locator('#mobile-menu-btn').click()
+  await expect(mobileNav).not.toHaveClass(/is-open/)
+  expect(await mobileNav.boundingBox()).toBeNull()
+
+  // F20: Exactly one element carries view-transition-name: site-header on Home and Survey
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const countVtHeaders = () => page.evaluate(() => {
+    const els = Array.from(document.querySelectorAll('.site-header, .tf-header'))
+    return els.filter(el => getComputedStyle(el).viewTransitionName === 'site-header').length
+  })
+  expect(await countVtHeaders()).toBe(1)
+
+  // F4: Checklist Enter advances instead of untoggling when screen is answered
+  await page.locator('#start').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'briefing')
+  expect(await countVtHeaders()).toBe(1)
+  await selectQuestionOption(page, 'S01', 'Y')
+  await selectQuestionOption(page, 'S02', 'N')
+  await selectQuestionOption(page, 'S03', 'ORG')
+  await selectQuestionOption(page, 'S04', 'LIVE')
+  await gotoSurveyScreen(page, 'CHK_DATA')
+  const firstChoice = page.locator('.tf-choice[aria-pressed]').first()
+  await firstChoice.focus()
+  await page.keyboard.press('Space')
+  await expect(firstChoice).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.tf-shell')).not.toHaveAttribute('data-screen', 'CHK_DATA')
+
+  // Return home cleanly (also checks F20 Survey -> Home transition)
+  await page.locator('#tf-pause-btn').click()
+  await expect(page.locator('#start')).toBeVisible()
+  expect(await countVtHeaders()).toBe(1)
+
+  // Open T103 sample report to verify F3 (drawer focus trap + inert) & F2 (topbar PDF feedback)
+  await page.locator('.d1a-open-full-btn').click()
+  await expect(page.locator('.sample-preview-banner')).toBeVisible()
+
+  const opener = page.locator('.d1-quick-read-btn').first()
+  await opener.click()
+  const drawer = page.locator('.d1-drawer')
+  await expect(drawer).toBeVisible()
+  await expect(page.locator('.d1-main')).toHaveAttribute('inert', '')
+  await expect(page.locator('.site-header')).toHaveAttribute('inert', '')
+  await expect(page.locator('.site-footer')).toHaveAttribute('inert', '')
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab')
+    const inside = await page.evaluate(() => Boolean(document.activeElement?.closest('.d1-drawer')))
+    expect(inside).toBe(true)
+  }
+  await page.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+  await expect(page.locator('.d1-main')).not.toHaveAttribute('inert')
+  await expect(page.locator('.site-header')).not.toHaveAttribute('inert')
+  await expect(opener).toBeFocused()
+
+  // F2: Topbar PDF trigger mirrors status to #notice and completes download
+  const [pdfDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.res-hero-pdf-btn').click(),
+  ])
+  expect(pdfDownload.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.pdf$/)
+  await expect(page.locator('#notice')).toContainText(/Đã tạo/)
+
+  // F5: tablet 768x1024 touch targets >= 44px on Results controls
+  await page.setViewportSize({ width: 768, height: 1024 })
+  for (const sel of ['.d1-mobile-tab', '.d1-quick-read-btn']) {
+    const h = await page.locator(sel).first().evaluate(el => el.getBoundingClientRect().height)
+    expect(h).toBeGreaterThanOrEqual(44)
+  }
+  await page.locator('.d1-quick-read-btn').first().click()
+  await expect(page.locator('.d1-drawer')).toBeVisible()
+  for (const sel of ['.d1-drawer-close', '.d1-drawer-step-btn']) {
+    const rect = await page.locator(sel).first().evaluate(el => {
+      const r = el.getBoundingClientRect()
+      return { w: r.width, h: r.height }
+    })
+    expect(rect.w).toBeGreaterThanOrEqual(44)
+    expect(rect.h).toBeGreaterThanOrEqual(44)
+  }
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.d1-drawer')).toBeHidden()
+
+  // F8: UNKNOWN banner scrolls to attention without mutating duties filter
+  await page.setViewportSize({ width: 1280, height: 800 })
+  if (await page.locator('.d1-unknown-banner').count()) {
+    await page.locator('.d1-unknown-banner button').click()
+    await expect(page.locator('[data-filter-chip="ACTIONABLE"]')).toHaveAttribute('aria-pressed', 'true')
+  }
   expect(guard.errors).toEqual([])
 })

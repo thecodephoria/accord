@@ -128,13 +128,13 @@ export const GLOSSARY_TERMS: readonly GlossaryEntry[] = [
     id: 'data-owner',
     term: 'chủ sở hữu dữ liệu',
     aliases: ['chủ sở hữu'],
-    summary: 'Theo Luật Dữ liệu, tổ chức hoặc cá nhân có quyền quyết định đối với dữ liệu của mình. Phân biệt với chủ quản dữ liệu (đơn vị xây dựng, vận hành theo yêu cầu) và vai trò xử lý dữ liệu cá nhân ở Bước 3.',
+    summary: 'Theo Luật Dữ liệu, tổ chức hoặc cá nhân có quyền quyết định đối với dữ liệu của mình. Phân biệt với chủ quản dữ liệu (đơn vị xây dựng, vận hành theo yêu cầu) và vai trò xử lý dữ liệu cá nhân ở chuyên đề Bảo vệ dữ liệu cá nhân.',
     sources: [{ source: 'D', pin: 'Khoản 13–14 Điều 3 Luật 60' }],
   },
   {
     id: 'data-manager',
     term: 'chủ quản dữ liệu',
-    summary: 'Theo Luật Dữ liệu, tổ chức hoặc cá nhân xây dựng, vận hành, quản lý, khai thác dữ liệu theo yêu cầu của chủ sở hữu dữ liệu. Khác với chủ quản hệ thống ở Bước 7.',
+    summary: 'Theo Luật Dữ liệu, tổ chức hoặc cá nhân xây dựng, vận hành, quản lý, khai thác dữ liệu theo yêu cầu của chủ sở hữu dữ liệu. Khác với chủ quản hệ thống ở chuyên đề An ninh mạng & Hệ thống tại VN.',
     sources: [{ source: 'D', pin: 'Khoản 13–14 Điều 3 Luật 60' }],
   },
   {
@@ -160,7 +160,7 @@ export const GLOSSARY_TERMS: readonly GlossaryEntry[] = [
   {
     id: 'system-owner',
     term: 'chủ quản hệ thống',
-    summary: 'Cơ quan, tổ chức có thẩm quyền quản lý trực tiếp đối với hệ thống thông tin (căn cứ quyết định đầu tư, quyền quản lý và thỏa thuận vận hành). Khác với chủ quản dữ liệu ở Bước 2.',
+    summary: 'Cơ quan, tổ chức có thẩm quyền quản lý trực tiếp đối với hệ thống thông tin (căn cứ quyết định đầu tư, quyền quản lý và thỏa thuận vận hành). Khác với chủ quản dữ liệu ở chuyên đề Quản trị dữ liệu & Chuyển ra nước ngoài.',
     sources: [{ source: 'R', pin: 'Điều 2, 20, 31 NĐ 331' }],
   },
   {

@@ -19,6 +19,14 @@ let expiry: number | undefined
 let exportedTimer: number | undefined
 let menuCleanup: (() => void) | undefined
 let menuSeq = 0
+const pdfTriggers = new WeakMap<HTMLElement, (trigger?: HTMLButtonElement) => void>()
+
+export function triggerPdfExport(card: HTMLElement, trigger?: HTMLButtonElement): boolean {
+  const fn = pdfTriggers.get(card)
+  if (!fn) return false
+  fn(trigger)
+  return true
+}
 
 export function cancelExport() {
   generation++
@@ -53,6 +61,8 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   status.setAttribute('aria-live', 'polite')
 
   type StatusTone = 'pending' | 'success' | 'warning' | 'error'
+  let mirrorToNotice = false
+  const flashedButtons = new Set<HTMLButtonElement>()
 
   function setStatus(message: string, tone: StatusTone = 'pending') {
     status.classList.remove('is-pending', 'is-success', 'is-warning', 'is-error')
@@ -68,6 +78,17 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     } else {
       status.replaceChildren(el('span', message))
       status.classList.add('is-pending')
+    }
+    if (mirrorToNotice && typeof document !== 'undefined') {
+      const liveNotice = document.getElementById('notice')
+      if (liveNotice) {
+        const changed = liveNotice.textContent !== message
+        liveNotice.textContent = message
+        if (changed) {
+          liveNotice.classList.remove('is-entering')
+          raf(() => liveNotice.classList.add('is-entering'))
+        }
+      }
     }
   }
 
@@ -91,7 +112,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   const downloadLabel = el('span', UI_COPY.export.downloadPdf)
   const download = elClass('button', 'btn primary export-btn-primary export-split-main', svgIcon('download', 'icon icon-sm'), downloadLabel) as HTMLButtonElement
   download.type = 'button'
-  download.onclick = save
+  download.onclick = () => { void save() }
 
   const menuId = `export-format-menu-${++menuSeq}`
   const splitToggle = elClass('button', 'btn primary export-split-toggle', svgIcon('chevron-down', 'icon icon-xs export-split-chev')) as HTMLButtonElement
@@ -101,7 +122,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   splitToggle.setAttribute('aria-expanded', 'false')
   splitToggle.setAttribute('aria-controls', menuId)
 
-  const menuPdf = makeMenuItem('PDF', 'is-pdf', UI_COPY.export.pdfLabel, UI_COPY.export.pdfDesc, '.pdf', save)
+  const menuPdf = makeMenuItem('PDF', 'is-pdf', UI_COPY.export.pdfLabel, UI_COPY.export.pdfDesc, '.pdf', () => { void save() })
   const menuWord = makeMenuItem('DOC', 'is-doc', UI_COPY.export.downloadDocx, UI_COPY.export.docxDesc, '.docx', saveWord)
   const menuMd = makeMenuItem('MD', 'is-md', UI_COPY.export.downloadMd, UI_COPY.export.mdDesc, '.md', saveMarkdown)
   const menuItems = [menuPdf, menuWord, menuMd]
@@ -220,12 +241,16 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     }
   }
 
-  function flashExported(btn: HTMLButtonElement) {
+  function flashExported(...btns: HTMLButtonElement[]) {
     window.clearTimeout(exportedTimer)
-    for (const b of [download, menuWord, menuMd]) b.classList.remove('is-exported')
-    raf(() => btn.classList.add('is-exported'))
+    for (const b of [download, menuWord, menuMd, ...flashedButtons]) b.classList.remove('is-exported')
+    flashedButtons.clear()
+    for (const b of btns) flashedButtons.add(b)
+    raf(() => {
+      for (const b of btns) b.classList.add('is-exported')
+    })
     exportedTimer = window.setTimeout(() => {
-      btn.classList.remove('is-exported')
+      for (const b of btns) b.classList.remove('is-exported')
     }, 1800)
   }
 
@@ -280,13 +305,19 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     }
   }
 
-  async function save() {
+  async function save(trigger?: HTMLButtonElement) {
     if (download.disabled || !current()) return
     cancelExport()
     const token = generation
+    const extTrigger = trigger && trigger !== download ? trigger : undefined
+    mirrorToNotice = Boolean(extTrigger)
     download.disabled = true
     menuPdf.disabled = true
     setBtnLoading(download, true)
+    if (extTrigger) {
+      extTrigger.disabled = true
+      setBtnLoading(extTrigger, true)
+    }
     open.hidden = true
     open.removeAttribute('href')
     setStatus(UI_COPY.export.creatingPdf, 'pending')
@@ -310,7 +341,8 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.download = filename
       link.click()
       setStatus(UI_COPY.export.createdPdf, 'success')
-      flashExported(download)
+      if (extTrigger) flashExported(download, extTrigger)
+      else flashExported(download)
       downloadLabel.textContent = UI_COPY.export.downloadPdf
     } catch {
       if (generation !== token || !current()) return
@@ -320,6 +352,10 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       setBtnLoading(download, false)
       download.disabled = false
       menuPdf.disabled = false
+      if (extTrigger) {
+        setBtnLoading(extTrigger, false)
+        extTrigger.disabled = false
+      }
     }
   }
 
@@ -408,5 +444,6 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     metaBlock,
   )
   card.setAttribute('aria-label', UI_COPY.export.title)
+  pdfTriggers.set(card, trigger => { void save(trigger) })
   return card
 }

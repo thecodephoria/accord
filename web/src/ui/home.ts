@@ -3,7 +3,7 @@ import { evaluateSampleCase, type SampleCase, type SampleCaseId } from '../sampl
 import type { Finding, FlowKind, Report, Status } from '../types'
 import { UI_COPY } from './copy'
 import { formatPlainTitle } from './display-text'
-import { button, el, elClass, svgIcon } from './dom'
+import { button, el, elClass, svgIcon, type IconName } from './dom'
 import { formatVnDate } from './pages/shared'
 
 export type InfoPageId = 'about' | 'scope' | 'privacy' | 'contact' | 'transparency'
@@ -13,16 +13,8 @@ export interface HomeOptions {
 }
 
 const DEFAULT_FLOW: FlowKind = 'CONTENT'
+const DEFAULT_SAMPLE: SampleCaseId = 'T103'
 const DIST_ORDER: readonly Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT', 'NA']
-const CHIP_ORDER: readonly Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT']
-
-function formatCites(finding: Finding): string {
-  const parts = finding.cites.map(c => {
-    const title = policy.sources[c.source]?.title ?? c.source
-    return [title, c.pin].filter(Boolean).join(' ')
-  })
-  return parts.join(' · ')
-}
 
 function buildFooterNote(report: Report, asOfVn: string): string {
   if (report.counts.EXEMPT > 0) return UI_COPY.home.dossierFootExempt(report.counts.EXEMPT)
@@ -42,49 +34,38 @@ function buildDossierBody(
     'd1a-dos-head',
     elClass(
       'div',
-      '',
-      elClass('h2', 'd1a-dos-title', sample.title),
-      elClass('p', 'd1a-dos-sub', `${sample.badge} · ${UI_COPY.home.dossierObligationsMeta(report.findings.length)}`),
+      'd1a-dos-bar',
+      elClass('p', 'd1a-dos-eyebrow', UI_COPY.home.dossierEyebrow),
+      elClass('span', 'd1a-dos-meta', UI_COPY.home.dossierObligationsMeta(report.findings.length)),
     ),
-    elClass('span', 'd1a-dos-code', UI_COPY.home.dossierCodeLabel(sample.id)),
+    elClass('h2', 'd1a-dos-title', UI_COPY.home.dossierTitle),
   )
 
   const distBar = elClass('div', 'd1a-dist-bar')
-  distBar.setAttribute('role', 'img')
-  distBar.setAttribute('aria-label', UI_COPY.home.dossierDistAria)
+  distBar.setAttribute('aria-hidden', 'true')
+  const distLegend = elClass('ul', 'd1a-dist-legend')
   const total = report.findings.length
   for (const st of DIST_ORDER) {
     const count = report.counts[st]
     if (count <= 0) continue
+    const label = UI_COPY.home.statusShort[st] ?? policy.statusLabels[st] ?? st
     const seg = elClass('span', `d1a-dist-seg ${st}`)
     // CSSOM property keeps 0 inline style="" attributes under strict CSP (matches results.ts).
     if (seg.style) seg.style.flexGrow = String(count)
-    seg.title = `${UI_COPY.home.statusShort[st] ?? policy.statusLabels[st] ?? st}: ${count}/${total}`
+    seg.title = `${label}: ${count}/${total}`
     distBar.append(seg)
-  }
-
-  const chipNodes = CHIP_ORDER
-    .filter(st => report.counts[st] > 0)
-    .map(st =>
+    distLegend.append(
       elClass(
-        'span',
-        'd1a-dc',
-        elClass('span', `d1a-st-dot ${st}`),
-        el('strong', String(report.counts[st])),
-        ` ${UI_COPY.home.statusShort[st] ?? policy.statusLabels[st] ?? st}`,
+        'li',
+        `d1a-dist-item ${st}`,
+        elClass('span', `d1a-dist-dot ${st}`),
+        elClass('span', 'd1a-dist-label', label),
+        elClass('span', 'd1a-dist-count', String(count)),
       ),
     )
-  chipNodes.forEach(chip => {
-    const dot = chip.firstChild as HTMLElement | null
-    if (dot && typeof dot.setAttribute === 'function') dot.setAttribute('aria-hidden', 'true')
-  })
+  }
 
-  const distBlock = elClass(
-    'div',
-    '',
-    distBar,
-    elClass('div', 'd1a-dist-counts', ...chipNodes),
-  )
+  const distBlock = elClass('div', 'd1a-dist-block', distBar, distLegend)
 
   const byId = new Map(report.findings.map(f => [f.id, f]))
   const priorityItems = report.firstThree
@@ -92,19 +73,24 @@ function buildDossierBody(
     .filter((f): f is Finding => Boolean(f))
     .slice(0, 3)
     .map((finding, idx) => {
-      const rank = elClass(
+      const num = elClass('span', 'd1a-prio-num', String(idx + 1).padStart(2, '0'))
+      const statusLabel = UI_COPY.home.statusShort[finding.status] ?? policy.statusLabels[finding.status] ?? finding.status
+      const statusInline = elClass(
         'span',
-        'd1a-prio-rank',
-        `${UI_COPY.results.priorityRank(idx)} · `,
-        elClass('span', 'd1a-mono', finding.id),
+        `d1a-st-inline ${finding.status}`,
+        svgIcon(`status-${finding.status}` as IconName, 'icon d1a-st-icon'),
+        elClass('span', 'd1a-st-label', statusLabel),
       )
-      const badge = elClass('span', `d1a-st-badge ${finding.status}`, policy.statusLabels[finding.status] ?? finding.status)
       return elClass(
         'li',
         'd1a-prio-item',
-        elClass('div', 'd1a-prio-top', rank, badge),
-        elClass('p', 'd1a-prio-name', formatPlainTitle(finding.title)),
-        elClass('p', 'd1a-prio-cite', formatCites(finding)),
+        num,
+        elClass(
+          'div',
+          'd1a-prio-content',
+          elClass('p', 'd1a-prio-name', formatPlainTitle(finding.title)),
+          statusInline,
+        ),
       )
     })
 
@@ -113,7 +99,7 @@ function buildDossierBody(
   const footChildren: (Node | string)[] = [el('span', buildFooterNote(report, asOfVn))]
   if (onOpenSample) {
     const openFullBtn = button(
-      UI_COPY.home.dossierOpenFull(sample.id),
+      UI_COPY.home.dossierOpenFull,
       () => onOpenSample(sample.id),
       'link link-btn d1a-open-full-btn',
     )
@@ -129,12 +115,9 @@ export function home(start: (kind: FlowKind) => void, openPage?: (page: InfoPage
   const root = elClass('div', supportsVt ? 'home-view d1a-home' : 'home-view d1a-home is-view-enter')
 
   const sourceCount = Object.keys(policy.sources).length
-  const ruleCount = policy.rules.length
   const asOfVn = formatVnDate(policy.asOf)
 
-  // =========================================================================
-  // BEAT 1: Editorial Split 6.2/5.8 — Value Prop + Live 3-Case Dossier
-  // =========================================================================
+  // Hero 2-column split: Editorial serif value prop + Architectural Dossier Sheet
   const startBtn = elClass(
     'button',
     'btn btn-primary primary home-start-cta',
@@ -146,40 +129,11 @@ export function home(start: (kind: FlowKind) => void, openPage?: (page: InfoPage
   startBtn.onclick = () => start(DEFAULT_FLOW)
 
   // Keep .page-hero-actions as anchor for .reset-confirm-bar in web/src/ui/app.ts.
-  const actionsWrap = elClass('div', 'd1a-actions page-hero-actions', startBtn)
-  if (opts?.onOpenSample) {
-    const onOpenSample = opts.onOpenSample
-    const sampleBtn = button(
-      UI_COPY.home.samplePreviewCta,
-      () => onOpenSample('T103'),
-      'btn-secondary home-sample-cta',
-    )
-    sampleBtn.id = 'open-sample-btn'
-    sampleBtn.dataset.sample = 'T103'
-    actionsWrap.append(sampleBtn)
-  }
-
-  const trustLedger = elClass(
-    'dl',
-    'd1a-trust-ledger',
-    elClass(
-      'div',
-      'd1a-trust-item',
-      el('dt', svgIcon('lock', 'icon'), UI_COPY.home.trustLocalTitle),
-      el('dd', UI_COPY.home.trustLocalDesc),
-    ),
-    elClass(
-      'div',
-      'd1a-trust-item',
-      el('dt', svgIcon('scale', 'icon'), UI_COPY.home.trustLegalTitle(sourceCount)),
-      el('dd', UI_COPY.home.trustLegalDesc(asOfVn, ruleCount)),
-    ),
-    elClass(
-      'div',
-      'd1a-trust-item',
-      el('dt', svgIcon('file-text', 'icon'), UI_COPY.home.trustNoScoreTitle),
-      el('dd', UI_COPY.home.trustNoScoreDesc),
-    ),
+  const actionsWrap = elClass(
+    'div',
+    'd1a-actions page-hero-actions',
+    startBtn,
+    elClass('span', 'd1a-cta-note', UI_COPY.home.ctaNote),
   )
 
   const copyCol = elClass(
@@ -188,116 +142,66 @@ export function home(start: (kind: FlowKind) => void, openPage?: (page: InfoPage
     elClass('h1', 'd1a-h1 page-h1', UI_COPY.home.headline),
     elClass('p', 'd1a-lead page-lead', UI_COPY.home.subtitle),
     actionsWrap,
-    trustLedger,
   )
 
-  // Evaluate real sample cases once per mount so tab switching is instantaneous.
-  const now = new Date()
-  const evaluatedCache = new Map<SampleCaseId, { sample: SampleCase; report: Report }>()
-  for (const tab of UI_COPY.home.dossierTabs) {
-    evaluatedCache.set(tab.id, evaluateSampleCase(tab.id, now))
-  }
-
-  const dossierPanel = elClass('div', 'd1a-dos-body')
+  const { sample, report } = evaluateSampleCase(DEFAULT_SAMPLE, new Date())
+  const dossierPanel = elClass(
+    'div',
+    'd1a-dos-body',
+    ...buildDossierBody(sample, report, asOfVn, opts?.onOpenSample),
+  )
   dossierPanel.id = 'home-dossier-panel'
-  dossierPanel.setAttribute('role', 'tabpanel')
 
-  const tabButtons: HTMLButtonElement[] = []
-  const activateTab = (targetId: SampleCaseId, focusTab = false) => {
-    const entry = evaluatedCache.get(targetId)
-    if (!entry) return
-    for (const btn of tabButtons) {
-      const selected = btn.dataset.sample === targetId
-      btn.setAttribute('aria-selected', String(selected))
-      btn.tabIndex = selected ? 0 : -1
-      if (selected && focusTab) btn.focus()
-    }
-    dossierPanel.setAttribute('aria-labelledby', `home-tab-${targetId}`)
-    dossierPanel.replaceChildren(...buildDossierBody(entry.sample, entry.report, asOfVn, opts?.onOpenSample))
-  }
-
-  UI_COPY.home.dossierTabs.forEach((tab, idx) => {
-    const btn = el('button', tab.label)
-    btn.type = 'button'
-    btn.id = `home-tab-${tab.id}`
-    btn.className = 'd1a-dos-tab'
-    btn.dataset.sample = tab.id
-    btn.setAttribute('role', 'tab')
-    btn.setAttribute('aria-controls', 'home-dossier-panel')
-    btn.setAttribute('aria-selected', String(idx === 0))
-    btn.tabIndex = idx === 0 ? 0 : -1
-    btn.onclick = () => activateTab(tab.id)
-    btn.onkeydown = (e: KeyboardEvent) => {
-      const count = UI_COPY.home.dossierTabs.length
-      if (e.key === 'ArrowRight') {
-        e.preventDefault()
-        activateTab(UI_COPY.home.dossierTabs[(idx + 1) % count].id, true)
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault()
-        activateTab(UI_COPY.home.dossierTabs[(idx - 1 + count) % count].id, true)
-      } else if (e.key === 'Home') {
-        e.preventDefault()
-        activateTab(UI_COPY.home.dossierTabs[0].id, true)
-      } else if (e.key === 'End') {
-        e.preventDefault()
-        activateTab(UI_COPY.home.dossierTabs[count - 1].id, true)
-      }
-    }
-    tabButtons.push(btn)
-  })
-
-  const tablist = elClass('div', 'd1a-dos-tabs', ...tabButtons)
-  tablist.setAttribute('role', 'tablist')
-  tablist.setAttribute('aria-label', UI_COPY.home.dossierTablistAria)
-
-  const dossier = elClass('aside', 'd1a-dossier', tablist, dossierPanel)
+  const dossier = elClass('aside', 'd1a-dossier', dossierPanel)
   dossier.setAttribute('aria-label', UI_COPY.home.dossierAria)
-
-  activateTab('T103')
 
   root.append(elClass('div', 'd1a-hero', copyCol, dossier))
 
-  // =========================================================================
-  // BEAT 2: Adaptive Flow Band (Q1–Q14)
-  // =========================================================================
-  const flowCols = UI_COPY.home.bandSteps.map(item => {
-    const children: (Node | string)[] = [
-      elClass('span', 'd1a-fs-step', item.step),
-      elClass('p', 'd1a-fs-title', item.title),
-      el('p', item.desc),
-    ]
-    if ('metaLabel' in item && item.metaLabel) {
-      children.push(elClass('p', 'd1a-fs-meta', el('strong', item.metaLabel), item.metaValue))
-    }
-    return elClass('div', 'd1a-fs-col', ...children)
-  })
+  // Full-width 4-column hairline trust ledger below the hero
+  const legalItem = openPage
+    ? (() => {
+        const btn = elClass(
+          'button',
+          'd1a-trust-item d1a-trust-link',
+          svgIcon('scale', 'icon'),
+          el('span', UI_COPY.home.trustLegalTitle(sourceCount)),
+          svgIcon('arrow-right', 'icon arrow-cue'),
+        ) as HTMLButtonElement
+        btn.type = 'button'
+        btn.onclick = () => openPage('scope')
+        return btn
+      })()
+    : elClass(
+        'span',
+        'd1a-trust-item',
+        svgIcon('scale', 'icon'),
+        el('span', UI_COPY.home.trustLegalTitle(sourceCount)),
+      )
 
-  const audienceRight: (Node | string)[] = []
-  if (openPage) {
-    audienceRight.push(
-      button(UI_COPY.home.viewLawsCta(sourceCount), () => openPage('scope'), 'link link-btn'),
-    )
-  }
-
-  const adaptiveBand = elClass(
-    'section',
-    'd1a-adaptive-band',
+  const trustLedger = elClass(
+    'div',
+    'd1a-trust-ledger',
+    legalItem,
     elClass(
-      'div',
-      'd1a-band-head',
-      elClass('h2', 'd1a-band-title', UI_COPY.home.bandTitle),
-      el('p', UI_COPY.home.bandSubBefore, el('code', UI_COPY.home.bandSubCode), UI_COPY.home.bandSubAfter),
+      'span',
+      'd1a-trust-item',
+      svgIcon('lock', 'icon'),
+      el('span', UI_COPY.home.trustLocalTitle),
     ),
-    elClass('div', 'd1a-flow-strip', ...flowCols),
     elClass(
-      'div',
-      'd1a-audience-row',
-      el('span', el('strong', UI_COPY.home.audienceLabel), UI_COPY.home.audienceValue),
-      ...(audienceRight.length ? [el('span', ...audienceRight)] : []),
+      'span',
+      'd1a-trust-item',
+      svgIcon('file-text', 'icon'),
+      el('span', UI_COPY.home.trustExportTitle),
+    ),
+    elClass(
+      'span',
+      'd1a-trust-item',
+      svgIcon('shield', 'icon'),
+      el('span', UI_COPY.home.trustNoScoreTitle),
     ),
   )
-  adaptiveBand.setAttribute('aria-label', UI_COPY.home.bandAria)
-  root.append(adaptiveBand)
+  root.append(trustLedger)
 
   return root
 }

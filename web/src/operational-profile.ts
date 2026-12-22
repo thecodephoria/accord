@@ -8,6 +8,8 @@
 
 export type ChecklistId = 'CHK_DATA' | 'CHK_CLOUD' | 'CHK_AI' | 'CHK_ONLINE'
 
+export const CLOUD_UNSPECIFIED_SELECTION = 'cloud_unspecified'
+
 export interface ChecklistItem {
   id: string
   label: string
@@ -67,7 +69,7 @@ export const CHECKLISTS: Record<ChecklistId, ChecklistDef> = {
       { id: 'sens_health', label: 'Hồ sơ sức khỏe, khám chữa bệnh, đơn thuốc hoặc sinh trắc học', hint: 'Phòng khám, spa trị liệu, chấm công khuôn mặt/vân tay', kind: 'sensitive' },
       { id: 'sens_finance', label: 'Thông tin tài chính, số thẻ / tài khoản ngân hàng, giao dịch thanh toán', hint: 'Lưu thông tin tài khoản khách hoặc đối soát thanh toán', kind: 'sensitive' },
       { id: 'sens_location', label: 'Vị trí địa lý thực tế (GPS giao hàng, chấm công định vị)', hint: 'Theo dõi tọa độ thiết bị của khách hàng hoặc nhân viên', kind: 'sensitive' },
-      { id: 'sens_behavior', label: 'Theo dõi hành vi dùng website/app (Analytics, Pixel, ghi lại phiên)', hint: 'Điểm l khoản 1 Điều 4 NĐ 356 — hay có sẵn trong template web', kind: 'sensitive' },
+      { id: 'sens_behavior', label: 'Theo dõi hành vi dùng website/app (Analytics, Pixel, ghi lại phiên)', hint: 'Theo Điều 4 NĐ 356 — thường có sẵn trong mẫu website', kind: 'sensitive' },
       { id: 'none', label: 'Không lưu bất kỳ thông tin nào nhận diện được cá nhân', hint: 'Chỉ xử lý số liệu sản phẩm, kho hàng hoặc dữ liệu kỹ thuật ẩn danh hoàn toàn', exclusive: true, kind: 'none' },
       { id: 'unsure', label: 'Chưa rõ đơn vị đang lưu những nhóm thông tin nào', hint: 'Ghi nhận Chưa rõ để nhắc kiểm tra lại trên báo cáo', exclusive: true, kind: 'unsure' },
     ],
@@ -79,13 +81,13 @@ export const CHECKLISTS: Record<ChecklistId, ChecklistDef> = {
       return { P01: 'Y', P03: hasSensitive ? 'Y' : 'N' }
     },
     summary(selected) {
-      if (!selected.length) return 'Chọn ít nhất 1 mục thực tế bên trên để hệ thống xác định nhánh dữ liệu phù hợp.'
-      if (selected.includes('none')) return 'Ghi nhận tự khai: Không xử lý dữ liệu cá nhân (P01 = Không) — tự động ẩn toàn bộ chương Dữ liệu cá nhân & Đám mây cá nhân.'
-      if (selected.includes('unsure')) return 'Ghi nhận tự khai: Chưa rõ phạm vi dữ liệu cá nhân (P01 = Chưa rõ) — sẽ nhắc kiểm tra trên trang Kết quả.'
+      if (!selected.length) return 'Chọn ít nhất 1 mục thực tế bên trên để xác định nhóm dữ liệu phù hợp.'
+      if (selected.includes('none')) return 'Ghi nhận tự khai: Không xử lý dữ liệu cá nhân — tự động ẩn toàn bộ chương Dữ liệu cá nhân & Đám mây cá nhân.'
+      if (selected.includes('unsure')) return 'Ghi nhận tự khai: Chưa rõ phạm vi dữ liệu cá nhân — sẽ nhắc kiểm tra trên trang Kết quả.'
       const hasSens = selected.some(id => id.startsWith('sens_'))
       return hasSens
-        ? 'Ghi nhận tự khai: Có dữ liệu cá nhân (P01 = Có) và có dữ liệu nhạy cảm (P03 = Có) — bật nhóm kiểm soát bảo mật riêng.'
-        : 'Ghi nhận tự khai: Có dữ liệu cá nhân cơ bản (P01 = Có) · Chưa ghi nhận dữ liệu nhạy cảm (P03 = Không).'
+        ? 'Ghi nhận tự khai: Có dữ liệu cá nhân và có dữ liệu nhạy cảm — bật nhóm kiểm soát bảo mật riêng.'
+        : 'Ghi nhận tự khai: Có dữ liệu cá nhân cơ bản, chưa ghi nhận dữ liệu nhạy cảm.'
     },
     hydrateFromAnswers(a) {
       if (a.P01 === 'N') return ['none']
@@ -114,24 +116,26 @@ export const CHECKLISTS: Record<ChecklistId, ChecklistDef> = {
       { id: 'cloud_office', label: 'Google Workspace / Google Drive / OneDrive / Dropbox', hint: 'Lưu file danh sách khách, bảng lương, chứng từ trực tuyến', kind: 'cloud' },
       { id: 'cloud_saas', label: 'Phần mềm bán hàng, CRM, kế toán trực tuyến', hint: 'KiotViet, Sapo, Haravan, MISA online, HubSpot, Notion…', kind: 'cloud' },
       { id: 'cloud_infra', label: 'Nền tảng cloud / BaaS nước ngoài (AWS, GCP, Supabase, Vercel, Firebase…)', hint: 'Thường kéo theo nghĩa vụ đánh giá chuyển dữ liệu xuyên biên giới', kind: 'cloud' },
-      { id: 'vn_vps', label: 'Máy chủ / VPS thuê riêng hoặc đặt tại Việt Nam (Viettel, VNPT, FPT…)', hint: 'Có thể liên quan nhóm Hệ thống thông tin tại VN (H01)', kind: 'cloud' },
-      { id: 'none', label: 'Chỉ lưu trên máy tính nội bộ hoặc sổ giấy — không dùng đám mây', hint: 'Tự động ẩn toàn bộ chuyên đề Dịch vụ đám mây (C02–C09)', exclusive: true, kind: 'none' },
+      { id: 'vn_vps', label: 'Máy chủ / VPS thuê riêng hoặc đặt tại Việt Nam (Viettel, VNPT, FPT…)', hint: 'Có thể liên quan nhóm Hệ thống thông tin tại Việt Nam', kind: 'cloud' },
+      { id: 'none', label: 'Chỉ lưu trên máy tính nội bộ hoặc sổ giấy — không dùng đám mây', hint: 'Tự động ẩn toàn bộ chuyên đề Dịch vụ đám mây', exclusive: true, kind: 'none' },
       { id: 'unsure', label: 'Chưa rõ phần mềm đang lưu dữ liệu trên đám mây hay máy cục bộ', hint: 'Ghi nhận Chưa rõ để rà lại cùng đơn vị cung cấp phần mềm', exclusive: true, kind: 'unsure' },
     ],
     derive(selected): Record<string, string> | null {
       if (!selected.length) return null
+      if (selected.includes('cloud_unspecified')) return { C01: 'Y' }
       if (selected.includes('none')) return { C01: 'N' }
       if (selected.includes('unsure')) return { C01: 'U' }
       return { C01: 'Y' }
     },
     summary(selected) {
       if (!selected.length) return 'Chọn hạ tầng đang dùng để mở đúng chuyên đề Đám mây.'
-      if (selected.includes('none')) return 'Ghi nhận tự khai: Không dùng dịch vụ đám mây (C01 = Không) — ẩn toàn bộ 8 câu Đám mây.'
-      if (selected.includes('unsure')) return 'Ghi nhận tự khai: Chưa rõ việc dùng đám mây (C01 = Chưa rõ).'
+      if (selected.includes('cloud_unspecified')) return 'Ghi nhận tự khai: Có dùng dịch vụ đám mây (chưa xác định nhà cung cấp cụ thể).'
+      if (selected.includes('none')) return 'Ghi nhận tự khai: Không dùng dịch vụ đám mây — ẩn toàn bộ 8 câu Đám mây.'
+      if (selected.includes('unsure')) return 'Ghi nhận tự khai: Chưa rõ việc dùng đám mây.'
       const hasForeign = selected.includes('cloud_office') || selected.includes('cloud_infra')
       return hasForeign
-        ? 'Ghi nhận tự khai: Có dùng dịch vụ đám mây (C01 = Có) · Lưu ý hạ tầng nước ngoài sẽ được đối chiếu tiếp ở chuyên đề Chuyển ra nước ngoài.'
-        : 'Ghi nhận tự khai: Có dùng dịch vụ đám mây (C01 = Có) — sẽ mở chuyên đề Dịch vụ đám mây.'
+        ? 'Ghi nhận tự khai: Có dùng dịch vụ đám mây — lưu ý hạ tầng nước ngoài sẽ được đối chiếu tiếp ở chuyên đề Chuyển ra nước ngoài.'
+        : 'Ghi nhận tự khai: Có dùng dịch vụ đám mây — sẽ mở chuyên đề Dịch vụ đám mây.'
     },
     hydrateFromAnswers(a) {
       if (a.C01 === 'N') return ['none']
@@ -169,10 +173,10 @@ export const CHECKLISTS: Record<ChecklistId, ChecklistDef> = {
     },
     summary(selected) {
       if (!selected.length) return 'Chọn tình huống đúng nhất với cách đơn vị đang dùng AI.'
-      if (selected.includes('ai_build_only')) return 'Ghi nhận tự khai: Chỉ dùng AI hỗ trợ viết mã/soạn nháp trên dữ liệu giả (A01 = Không) — ẩn chuyên đề AI. Lưu ý không dán dữ liệu khách thật vào công cụ coding AI.'
-      if (selected.includes('none')) return 'Ghi nhận tự khai: Không dùng AI (A01 = Không) — tự động ẩn toàn bộ chuyên đề Trí tuệ nhân tạo.'
-      if (selected.includes('unsure')) return 'Ghi nhận tự khai: Chưa rõ mức độ dùng AI (A01 = Chưa rõ).'
-      return 'Ghi nhận tự khai: Có dùng AI xử lý dữ liệu thật (A01 = Có) — mở chuyên đề Trí tuệ nhân tạo (AI).'
+      if (selected.includes('ai_build_only')) return 'Ghi nhận tự khai: Chỉ dùng AI hỗ trợ viết mã/soạn nháp trên dữ liệu giả — ẩn chuyên đề AI. Lưu ý không dán dữ liệu khách thật vào công cụ coding AI.'
+      if (selected.includes('none')) return 'Ghi nhận tự khai: Không dùng AI — tự động ẩn toàn bộ chuyên đề Trí tuệ nhân tạo.'
+      if (selected.includes('unsure')) return 'Ghi nhận tự khai: Chưa rõ mức độ dùng AI.'
+      return 'Ghi nhận tự khai: Có dùng AI xử lý dữ liệu thật — mở chuyên đề Trí tuệ nhân tạo (AI).'
     },
     hydrateFromAnswers(a) {
       if (a.A01 === 'N') return ['none']
@@ -198,7 +202,7 @@ export const CHECKLISTS: Record<ChecklistId, ChecklistDef> = {
       { id: 'web_portal', label: 'Website bán hàng, giới thiệu có biểu mẫu hoặc tài khoản khách', hint: 'Bao gồm trang đặt lịch, nhận tư vấn hoặc đăng ký dịch vụ', kind: 'online' },
       { id: 'app_saas', label: 'Ứng dụng di động, phần mềm SaaS hoặc cổng dịch vụ trực tuyến', hint: 'Người dùng tại Việt Nam đăng nhập và sử dụng trực tiếp', kind: 'online' },
       { id: 'commerce_log', label: 'Hệ thống có lưu lịch sử giao dịch, thanh toán hoặc địa chỉ IP người dùng', hint: 'Liên quan danh mục lưu trữ khoản 1 Điều 19 NĐ 333', kind: 'online' },
-      { id: 'none', label: 'Không tự vận hành website/app — chỉ giao dịch trực tiếp hoặc qua kênh mạng xã hội sẵn có', hint: 'Không kích hoạt nhóm Dịch vụ trực tuyến (N01 = Không)', exclusive: true, kind: 'none' },
+      { id: 'none', label: 'Không tự vận hành website/app — chỉ giao dịch trực tiếp hoặc qua kênh mạng xã hội sẵn có', hint: 'Không kích hoạt nhóm Dịch vụ trực tuyến', exclusive: true, kind: 'none' },
       { id: 'unsure', label: 'Chưa rõ kênh hiện tại có tính là dịch vụ trực tuyến không', hint: 'Ghi nhận Chưa rõ để đối chiếu sau', exclusive: true, kind: 'unsure' },
     ],
     derive(selected): Record<string, string> | null {
@@ -209,9 +213,9 @@ export const CHECKLISTS: Record<ChecklistId, ChecklistDef> = {
     },
     summary(selected) {
       if (!selected.length) return 'Chọn kênh trực tuyến đơn vị đang trực tiếp vận hành.'
-      if (selected.includes('none')) return 'Ghi nhận tự khai: Không vận hành dịch vụ trực tuyến riêng (N01 = Không).'
-      if (selected.includes('unsure')) return 'Ghi nhận tự khai: Chưa rõ phạm vi dịch vụ trực tuyến (N01 = Chưa rõ).'
-      return 'Ghi nhận tự khai: Có cung cấp dịch vụ trực tuyến tại Việt Nam (N01 = Có).'
+      if (selected.includes('none')) return 'Ghi nhận tự khai: Không vận hành dịch vụ trực tuyến riêng.'
+      if (selected.includes('unsure')) return 'Ghi nhận tự khai: Chưa rõ phạm vi dịch vụ trực tuyến.'
+      return 'Ghi nhận tự khai: Có cung cấp dịch vụ trực tuyến tại Việt Nam.'
     },
     hydrateFromAnswers(a) {
       if (a.N01 === 'N') return ['none']

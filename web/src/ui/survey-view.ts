@@ -20,7 +20,7 @@ import { evaluate } from '../report'
 import { changeMany, disallowedOptions, issues, normalize, question, randomize, startClock } from '../session'
 import type { FlowKind, Report, Step } from '../types'
 import { UI_COPY } from './copy'
-import { button, el, elClass, prefersReducedMotion, svgIcon } from './dom'
+import { button, el, elClass, prefersReducedMotion, svgIcon, withViewTransition } from './dom'
 import { cancelExport } from './export'
 import { annotateText, closeGlossaryPopover } from './glossary'
 import type { InfoPageId } from './home'
@@ -257,8 +257,9 @@ export function runSurveySession(
     }
   }
 
-  function show(body: HTMLElement, keepPosition = false): void {
+  function show(body: HTMLElement, keepPosition = false, afterMount?: () => void): void {
     if (!current()) return
+    const enteringFocus = viewKind === 'FORM' && !document.body.classList.contains('survey-focus-mode')
     if (viewKind !== 'FORM') clearFormShortcuts()
     closeGlossaryPopover()
     clearResetEscape()
@@ -267,18 +268,23 @@ export function runSurveySession(
     updateSessionBar()
     syncUrgentVisibility(viewKind)
     renderNotice()
-    document.body.classList.toggle('survey-focus-mode', viewKind === 'FORM')
-    if (!keepPosition && viewKind !== 'FORM') {
-      if (enterDirection === 'next') body.classList.add('is-view-enter-next')
-      else if (enterDirection === 'prev') body.classList.add('is-view-enter-prev')
-      else body.classList.add('is-view-enter')
-      enterDirection = 'none'
+    const mount = () => {
+      document.body.classList.toggle('survey-focus-mode', viewKind === 'FORM')
+      if (!keepPosition && viewKind !== 'FORM') {
+        if (enterDirection === 'next') body.classList.add('is-view-enter-next')
+        else if (enterDirection === 'prev') body.classList.add('is-view-enter-prev')
+        else body.classList.add('is-view-enter')
+        enterDirection = 'none'
+      }
+      main.replaceChildren(body)
+      if (!keepPosition) {
+        if (viewKind !== 'FORM') main.focus({ preventScroll: true })
+        window.scrollTo(0, 0)
+      }
+      afterMount?.()
     }
-    main.replaceChildren(body)
-    if (!keepPosition) {
-      if (viewKind !== 'FORM') main.focus({ preventScroll: true })
-      window.scrollTo(0, 0)
-    }
+    if (enteringFocus) withViewTransition(mount)
+    else mount()
   }
 
   function applyScopeCode(code: 'N' | 'U'): void {
@@ -375,6 +381,7 @@ export function runSurveySession(
       explainOpen = false
       drawerOpen = false
       mode = 'briefing'
+      animDir = 'prev'
       renderForm({ keepScroll: false, focus: 'heading' })
       return
     }
@@ -423,8 +430,9 @@ export function runSurveySession(
     }
     for (const target of def.targets) delete raw[target]
     const after = normalize(raw)
+    const targetSet = new Set(def.targets)
     const droppedAnswered = state.visible.filter(
-      qid => !after.visible.includes(qid) && Boolean(state.answers[qid]),
+      qid => !targetSet.has(qid) && !after.visible.includes(qid) && Boolean(state.answers[qid]),
     )
     if (droppedAnswered.length >= 1) {
       const droppedChapters = droppedChaptersFor(droppedAnswered)
@@ -517,7 +525,7 @@ export function runSurveySession(
     renderNotice(noticeText)
 
     const pauseForUrgent = key === 'S02' && patch?.S02 === 'Y'
-    if (autoAdvance && !pauseForUrgent && !(key in CHECKLISTS) && !prefersReducedMotion()) {
+    if (autoAdvance && !pauseForUrgent && added.length === 0 && !(key in CHECKLISTS) && !prefersReducedMotion()) {
       const settledKey = currentKey
       autoTimer = window.setTimeout(() => {
         autoTimer = undefined
@@ -883,7 +891,9 @@ export function runSurveySession(
       return
     }
 
-    if (e.key === 'Enter' && tag !== 'button' && tag !== 'a') {
+    const isCheckedRadio = activeEl?.getAttribute('role') === 'radio' && activeEl.getAttribute('aria-checked') === 'true'
+    const isChecklistChoice = Boolean(activeEl?.classList.contains('tf-choice') && activeEl.hasAttribute('aria-pressed'))
+    if (e.key === 'Enter' && ((tag !== 'button' && tag !== 'a') || isCheckedRadio || (isChecklistChoice && screenAnswered(currentKey)))) {
       if (mode === 'briefing') {
         if (state.answers.S01 !== 'N' && state.answers.S01 !== 'U') {
           e.preventDefault()
@@ -926,8 +936,13 @@ export function runSurveySession(
     }
   }
 
-  function renderBriefing(): HTMLElement {
-    const col = elClass('div', 'tf-column is-briefing tf-anim-next')
+  function renderBriefing(animate: boolean): HTMLElement {
+    const supportsVt = typeof (document as Document & { startViewTransition?: unknown }).startViewTransition === 'function'
+    const enteringFocus = !document.body.classList.contains('survey-focus-mode')
+    const animClass = animate && !(enteringFocus && supportsVt)
+      ? (animDir === 'prev' ? ' tf-anim-prev' : ' tf-anim-next')
+      : ''
+    const col = elClass('div', `tf-column is-briefing${animClass}`)
 
     const intro = elClass('div', 'tf-brief-intro')
     const h1 = elClass('h1', 'tf-h1 is-cover')
@@ -1318,6 +1333,7 @@ export function runSurveySession(
     explainToggle.setAttribute('aria-expanded', String(explainOpen))
     if (explainOpen) explainToggle.setAttribute('aria-controls', 'tf-explain-panel')
     explainToggle.onclick = () => {
+      clearAuto()
       explainOpen = !explainOpen
       renderForm({ keepScroll: true, focus: 'explain' })
     }
@@ -1396,8 +1412,11 @@ export function runSurveySession(
       }
       right.append(tocBtn, pauseBtn)
     } else {
-      right.append(elClass('span', 'tf-foot-meta', UI_COPY.survey.localMeta))
-      const homeBtn = mkBtn('tf-util-btn is-ghost', UI_COPY.survey.homeBtn)
+      const homeBtn = mkBtn(
+        'tf-util-btn is-ghost tf-home-back-btn',
+        svgIcon('arrow-left', 'ic ic-xs'),
+        el('span', UI_COPY.survey.homeBtn),
+      )
       homeBtn.id = 'tf-home-btn'
       homeBtn.onclick = () => pauseToHome()
       right.append(homeBtn)
@@ -1594,11 +1613,16 @@ export function runSurveySession(
     const header = renderHeader(seq, idx)
     const urgentBar = renderUrgentTopBar()
     const animate = !opts.keepScroll
-    const bodyNode = mode === 'briefing' ? renderBriefing() : renderQuestionScreen(idx, animate)
+    const bodyNode = mode === 'briefing' ? renderBriefing(animate) : renderQuestionScreen(idx, animate)
     const topAligned = mode === 'question' && (currentKey in CHECKLISTS)
     const mainEl = elClass('div', topAligned ? 'tf-main is-top-aligned' : 'tf-main', bodyNode)
     const footer = renderFooter(seq, idx)
     const shell = elClass('div', 'form-workbench tf-shell', topProg, header)
+    const cancelAutoOnInspect = (e: Event) => {
+      if ((e.target as HTMLElement | null)?.closest?.('.term-trigger')) clearAuto()
+    }
+    shell.addEventListener('pointerdown', cancelAutoOnInspect, true)
+    shell.addEventListener('click', cancelAutoOnInspect, true)
     shell.dataset.mode = mode
     shell.dataset.screen = mode === 'briefing' ? 'briefing' : currentKey
     if (urgentBar) shell.append(urgentBar)
@@ -1614,39 +1638,42 @@ export function runSurveySession(
       }
     }
 
-    clearFormShortcuts()
-    show(shell, opts.keepScroll ?? false)
-    if (opts.keepScroll) {
-      // keep position; avoid re-render scroll jump
-    } else {
-      window.scrollTo(0, 0)
+    const applyFocus = () => {
+      if (opts.focus === 'choice' && opts.focusChoice) {
+        const choice = shell.querySelector<HTMLElement>(`[data-choice-key="${CSS.escape(opts.focusChoice)}"]`)
+        if (choice) choice.focus({ preventScroll: true })
+        else shell.querySelector<HTMLElement>('#tf-question-title')?.focus({ preventScroll: true })
+      } else if (opts.focus === 'branch') {
+        const alert = shell.querySelector<HTMLElement>('.tf-alert.is-warning')
+        if (alert) {
+          alert.focus({ preventScroll: true })
+          if (typeof alert.scrollIntoView === 'function') alert.scrollIntoView({ block: 'nearest' })
+        }
+      } else if (opts.focus === 'toc') {
+        shell.querySelector<HTMLElement>('#tf-toc-btn')?.focus({ preventScroll: true })
+      } else if (opts.focus === 'drawer') {
+        shell.querySelector<HTMLElement>('#tf-drawer-close')?.focus({ preventScroll: true })
+      } else if (opts.focus === 'explain') {
+        shell.querySelector<HTMLElement>('#tf-explain-toggle')?.focus({ preventScroll: true })
+        if (explainOpen) {
+          const panel = shell.querySelector<HTMLElement>('#tf-explain-panel')
+          if (panel && typeof panel.scrollIntoView === 'function') {
+            panel.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+          }
+        }
+      } else if (opts.focus === 'scope') {
+        shell.querySelector<HTMLElement>('#tf-scope-alt-btn')?.focus({ preventScroll: true })
+      } else if (opts.focus === 'start') {
+        shell.querySelector<HTMLElement>('#tf-start-btn')?.focus({ preventScroll: true })
+      } else if (opts.focus === 'heading') {
+        shell.querySelector<HTMLElement>('#tf-question-title, #tf-briefing-title')?.focus({ preventScroll: true })
+      }
     }
+
+    clearFormShortcuts()
+    show(shell, opts.keepScroll ?? false, applyFocus)
     formKeyboardHandler = handleKeydown
     setFormShortcutHandler(formKeyboardHandler)
-
-    if (opts.focus === 'choice' && opts.focusChoice) {
-      const choice = shell.querySelector<HTMLElement>(`[data-choice-key="${CSS.escape(opts.focusChoice)}"]`)
-      if (choice) choice.focus({ preventScroll: true })
-      else shell.querySelector<HTMLElement>('#tf-question-title')?.focus({ preventScroll: true })
-    } else if (opts.focus === 'branch') {
-      const alert = shell.querySelector<HTMLElement>('.tf-alert.is-warning')
-      if (alert) {
-        alert.focus({ preventScroll: true })
-        if (typeof alert.scrollIntoView === 'function') alert.scrollIntoView({ block: 'nearest' })
-      }
-    } else if (opts.focus === 'toc') {
-      shell.querySelector<HTMLElement>('#tf-toc-btn')?.focus({ preventScroll: true })
-    } else if (opts.focus === 'drawer') {
-      shell.querySelector<HTMLElement>('#tf-drawer-close')?.focus({ preventScroll: true })
-    } else if (opts.focus === 'explain') {
-      shell.querySelector<HTMLElement>('#tf-explain-toggle')?.focus({ preventScroll: true })
-    } else if (opts.focus === 'scope') {
-      shell.querySelector<HTMLElement>('#tf-scope-alt-btn')?.focus({ preventScroll: true })
-    } else if (opts.focus === 'start') {
-      shell.querySelector<HTMLElement>('#tf-start-btn')?.focus({ preventScroll: true })
-    } else if (opts.focus === 'heading') {
-      shell.querySelector<HTMLElement>('#tf-question-title, #tf-briefing-title')?.focus({ preventScroll: true })
-    }
   }
 
   // Initial paint: Briefing (xác nhận phạm vi trước khi vào Focus Canvas).

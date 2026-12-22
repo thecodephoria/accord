@@ -495,6 +495,8 @@ async function setChecklistItems(page: Page, desired: string[]): Promise<void> {
 
 async function waitAutoAdvanceOrPaused(page: Page, prevScreen: string): Promise<void> {
   if (await page.locator('#tf-branch-confirm').count()) return
+  const reduced = await page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  if (reduced) return
   await page.waitForFunction(
     (prev) => {
       const s = document.querySelector('.tf-shell')
@@ -655,6 +657,13 @@ async function completeSurvey(
       continue
     }
     await waitAutoAdvanceOrPaused(page, screen)
+    const stillHere = (await page.locator('.tf-shell').count()) > 0
+      && (await page.locator('.tf-shell').getAttribute('data-screen')) === screen
+    if (stillHere) {
+      const next = page.locator('#sheet-next-btn')
+      await pwExpect(next).toBeEnabled()
+      await next.click()
+    }
   }
 }
 
@@ -1482,6 +1491,8 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         )
 
       const waitAdvance = async (prev: string) => {
+        const reduced = await page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        if (reduced) return
         await page.waitForFunction(
           (p) => {
             const s = document.querySelector('.tf-shell')
@@ -1547,6 +1558,11 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         }
         if (await page.locator('.tf-shell').count() && (await page.locator('.tf-shell').getAttribute('data-screen')) === screen) {
           await waitAdvance(screen)
+          if (await page.locator('.tf-shell').count() && (await page.locator('.tf-shell').getAttribute('data-screen')) === screen) {
+            const next = page.locator('#sheet-next-btn')
+            await pwExpect(next).toBeEnabled()
+            turnLatenciesMs.push(await measureDomPaintClick(next))
+          }
         }
       }
       await pwExpect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()

@@ -13,9 +13,14 @@
   --surface-hover: #E5E8EC;
   --ink: #141414;
   --ink-2: #333333;
+  --ink-hover: #2C2C2C;
   --muted: #4A4A4A;
   --subtle: #595959;
   --on-accent: #FFFFFF;
+  --overlay-scrim: rgba(15, 23, 42, 0.24);
+  --shadow-drawer:
+    -8px 0 28px -8px rgba(15, 23, 42, 0.14),
+    -1px 0 0 rgba(15, 23, 42, 0.08);
 
   /* Architectural Neutral Hairlines */
   --line: #E0E3E7;
@@ -440,8 +445,11 @@ a {
   z-index: 90;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
-  view-transition-name: site-header;
   transition: box-shadow var(--dur-moderate-02) var(--ease-productive-standard);
+}
+
+body:not(.survey-focus-mode) .site-header {
+  view-transition-name: site-header;
 }
 
 .header-bar {
