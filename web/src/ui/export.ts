@@ -2,6 +2,7 @@ import '../styles/print.css'
 import { guidance } from '../gate'
 import { makeMarkdown } from '../markdown'
 import { openFindings } from '../report'
+import type { OperationalProfile } from '../operational-profile'
 import type { Report } from '../types'
 import { UI_COPY } from './copy'
 import { details, el, elClass, raf, svgIcon } from './dom'
@@ -34,7 +35,7 @@ export function cancelExport() {
   mdUrl = undefined
 }
 
-export function exportControls(report: Report, current: () => boolean, printAll: () => void) {
+export function exportControls(report: Report, current: () => boolean, printAll: () => void, operationalProfile?: OperationalProfile) {
   const dateStamp = report.generatedAt.slice(0, 10)
   const baseName = 'tu-ra-soat-' + dateStamp
   const filename = baseName + '.pdf'
@@ -234,7 +235,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     menuMd.disabled = true
     setStatus(UI_COPY.export.creatingMd, 'pending')
     try {
-      const text = await makeMarkdown(report)
+      const text = await makeMarkdown(report, operationalProfile)
       if (generation !== token || !current()) return
       if (mdUrl) URL.revokeObjectURL(mdUrl)
       mdUrl = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
@@ -261,7 +262,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       const makeDocx = await docxReady
       if (generation !== token) return
       if (!makeDocx) throw new Error('Không tải được thư viện Word')
-      const blob = await makeDocx(report)
+      const blob = await makeDocx(report, operationalProfile)
       if (generation !== token || !current()) return
       if (docxUrl) URL.revokeObjectURL(docxUrl)
       docxUrl = URL.createObjectURL(blob)
@@ -293,7 +294,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       const makePdf = await pdfReady
       if (generation !== token) return
       if (!makePdf) throw new Error('Không tải được thư viện PDF')
-      const bytes = await makePdf(report)
+      const bytes = await makePdf(report, operationalProfile)
       if (generation !== token || !current()) return
       url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }))
       open.href = url

@@ -7,6 +7,7 @@ import { policy, ready } from '../web/src/gate'
 import { makeDocx } from '../web/src/docx'
 import { buildReportDoc } from '../web/src/report-doc'
 import { evaluate } from '../web/src/report'
+import { buildOperationalProfile, hydrateChecklists } from '../web/src/operational-profile'
 import type { Answers, Report } from '../web/src/types'
 import { readZip, xmlText, zipText } from './zip-helper'
 
@@ -256,4 +257,26 @@ test('DOCX tôn trọng cấu hình core 44 mã, full 49 mã và không mutate r
     for (const f of res.report.findings) expect(flat).toContain(f.id)
     for (const item of buildReportDoc(res.report).open) expect(item.action)
   }
+})
+
+test('ADR-005 DOCX xuất Hồ sơ vận hành tự khai từ 4 Phiếu nhận diện, không sửa report', async () => {
+  expect(await ready).toBe(true)
+  const now = new Date(sample.generatedAt)
+  const res = evaluate(fullCases.cases[0].answers as Answers, now, 'CONTENT', 'full')
+  expect(res.mode).toBe('REPORT')
+  if (res.mode !== 'REPORT') return
+  const profile = buildOperationalProfile(hydrateChecklists(fullCases.cases[0].answers as Answers))
+  const before = structuredClone(res.report)
+  const blob = await makeDocx(res.report, profile)
+  expect(res.report).toEqual(before)
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  const zip = readZip(bytes)
+  const documentXml = zipText(zip, 'word/document.xml')
+  const flat = decodeEntities(xmlText(documentXml))
+  expect(flat).toContain('Hồ sơ vận hành tự khai (từ Phiếu nhận diện thực tế)')
+  for (const group of profile.groups) {
+    expect(flat).toContain(group.label)
+    for (const item of group.items) expect(flat).toContain(item)
+  }
+  for (const f of res.report.findings) expect(flat).toContain(f.id)
 })

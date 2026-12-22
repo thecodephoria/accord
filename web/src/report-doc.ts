@@ -1,6 +1,7 @@
 import { dossierLabel } from './guidance'
 import { guidance, policy, profiles } from './gate'
 import { openFindings } from './report'
+import type { OperationalProfile } from './operational-profile'
 import type { Finding, Reference, Report, Status } from './types'
 
 export const TOPIC_LABELS: Record<string, string> = {
@@ -100,6 +101,7 @@ export interface ReportDoc {
   stageLabel: string
   profileItems: ProfileItem[]
   profileSummary: string
+  operationalProfile?: OperationalProfile
   incident?: Finding
   pendingCount: number
   diagnosis: string
@@ -119,7 +121,7 @@ export interface ReportDoc {
   sources: SourceItem[]
 }
 
-export function buildReportDoc(report: Report): ReportDoc {
+export function buildReportDoc(report: Report, operationalProfile?: OperationalProfile): ReportDoc {
   const { findings, stage, entityKind, edition, counts } = report
   const labels = policy.statusLabels
   const byTopic = new Map(policy.rules.map(r => [r.id, r.topic]))
@@ -282,6 +284,7 @@ export function buildReportDoc(report: Report): ReportDoc {
     stageLabel,
     profileItems,
     profileSummary,
+    operationalProfile,
     incident,
     pendingCount,
     diagnosis,
