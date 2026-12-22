@@ -2,6 +2,7 @@ import { allowed, edition, gate, localTime, manifest, policy, ready, sessionMaxA
 import { evaluateSampleCase, SAMPLE_CASES, type SampleCaseId } from '../sample-cases'
 import type { FlowKind, Step } from '../types'
 import { renderAboutPage, renderContactPage } from './about-contact'
+import { hydrateChecklists, buildOperationalProfile } from '../operational-profile'
 import { UI_COPY } from './copy'
 import { button, el, elClass, scrollBehavior, prefersReducedMotion, observeReveal, tagReveal, raf, withViewTransition } from './dom'
 import { cancelExport, docxReady, pdfReady } from './export'
@@ -163,49 +164,6 @@ if (typeof ResizeObserver !== 'undefined') {
   window.addEventListener('resize', syncStickyMetrics, { passive: true })
 }
 
-let formScrollHandler: (() => void) | null = null
-function setFormScrollSpy(handler: (() => void) | null) {
-  if (formScrollHandler) window.removeEventListener('scroll', formScrollHandler)
-  if (handler) {
-    let scheduled = false
-    formScrollHandler = () => {
-      if (scheduled) return
-      scheduled = true
-      raf(() => {
-        scheduled = false
-        handler()
-      })
-    }
-    window.addEventListener('scroll', formScrollHandler, { passive: true })
-  } else {
-    formScrollHandler = null
-  }
-}
-
-// Track currently open custom cloze dropdown so clicking outside or Escape closes it cleanly.
-let activeClozeClose: (() => void) | null = null
-function closeActiveCloze() {
-  if (activeClozeClose) {
-    const fn = activeClozeClose
-    activeClozeClose = null
-    fn()
-  }
-}
-
-document.addEventListener('pointerdown', e => {
-  if (!activeClozeClose) return
-  const target = e.target as HTMLElement | null
-  if (target?.closest('.cloze-control')) return
-  closeActiveCloze()
-})
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && activeClozeClose) {
-    e.preventDefault()
-    closeActiveCloze()
-  }
-})
-
 let expiry: number | undefined
 let expiryWarning: number | undefined
 let expiryWarned = false
@@ -293,7 +251,7 @@ function updateNavActive(pageId: InfoPageId | null) {
 }
 
 function updateSessionBar() {
-  if (currentSession && (activeInfoPage !== null || activeHomeView || activeSampleView)) {
+  if (currentSession && currentSession.hasAnswers() && (activeInfoPage !== null || activeHomeView || activeSampleView)) {
     const [stagePart, ...restParts] = currentSession.label().split(' · ')
     const flowPart = restParts.join(' · ')
     const sep1 = elClass('span', 'session-bar-sep', ' · ')
@@ -320,10 +278,10 @@ function updateSessionBar() {
 }
 
 function clear() {
-  setFormScrollSpy(null)
+  document.body.classList.remove('survey-focus-mode')
+  clearFormShortcuts()
   setBeforeUnload(false)
   clearResetEscape()
-  closeActiveCloze()
   closeGlossaryPopover()
   cancelExport()
   cleanupInfoPage?.()
@@ -505,9 +463,8 @@ function syncRoute(route: 'home' | InfoPageId, historyMode: HistorySyncMode = 'p
 
 function openHome(historyMode: HistorySyncMode = 'push') {
   if (!current()) return
-  setFormScrollSpy(null)
+  document.body.classList.remove('survey-focus-mode')
   clearFormShortcuts()
-  closeActiveCloze()
   closeGlossaryPopover()
   cancelExport()
   cleanupInfoPage?.()
@@ -535,9 +492,8 @@ function openHome(historyMode: HistorySyncMode = 'push') {
 
 function openInfoPage(pageId: InfoPageId, historyMode: HistorySyncMode = 'push') {
   if (!current()) return
-  setFormScrollSpy(null)
+  document.body.classList.remove('survey-focus-mode')
   clearFormShortcuts()
-  closeActiveCloze()
   closeGlossaryPopover()
   clearResetEscape()
   activeInfoPage = pageId
@@ -628,9 +584,8 @@ function begin(initialRoute: 'home' | InfoPageId = 'home', historyMode: HistoryS
 
 function openSampleReport(sampleId: SampleCaseId) {
   if (!current()) return
-  setFormScrollSpy(null)
+  document.body.classList.remove('survey-focus-mode')
   clearFormShortcuts()
-  closeActiveCloze()
   closeGlossaryPopover()
   cancelExport()
   cleanupInfoPage?.()
@@ -680,7 +635,8 @@ function openSampleReport(sampleId: SampleCaseId) {
   banner.setAttribute('role', 'region')
   banner.setAttribute('aria-label', UI_COPY.sample.eyebrow)
 
-  const reportEl = results(report, () => {}, current, null, { readOnly: true })
+  const sampleProfile = buildOperationalProfile(hydrateChecklists(sample.answers))
+  const reportEl = results(report, () => {}, current, null, { readOnly: true, operationalProfile: sampleProfile })
   const sampleView = elClass('div', 'sample-view', banner, reportEl)
   tagReveal(sampleView)
   withViewTransition(() => {
@@ -694,16 +650,15 @@ function openSampleReport(sampleId: SampleCaseId) {
 function survey(flow: FlowKind) {
   runSurveySession(flow, {
     main,
-    urgent,
     current,
     begin,
+    pauseToHome: () => { openHome() },
     blocked,
     resolveBlockedReason,
     renderNotice,
     syncUrgentVisibility,
     updateNavActive,
     updateSessionBar,
-    setFormScrollSpy,
     clearFormShortcuts,
     setFormShortcutHandler: handler => {
       formShortcutHandler = handler
@@ -715,9 +670,6 @@ function survey(flow: FlowKind) {
       resetEscapeHandler = handler
       document.addEventListener('keydown', handler)
     },
-    getActiveClozeClose: () => activeClozeClose,
-    setActiveClozeClose: fn => { activeClozeClose = fn },
-    closeActiveCloze,
     setActiveSession: session => { currentSession = session },
     setNavigationState: ({ activeHomeView: homeFlag, activeInfoPage: infoPage }) => {
       activeHomeView = homeFlag

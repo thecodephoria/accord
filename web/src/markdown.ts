@@ -1,5 +1,6 @@
 import { policy, ready } from './gate'
 import { buildReportDoc, STATUS_ORDER } from './report-doc'
+import type { OperationalProfile } from './operational-profile'
 import type { Report, Status } from './types'
 
 const STATUS_MARK: Record<Status, string> = {
@@ -19,9 +20,9 @@ function findingAnchor(id: string): string {
   return 'chi-tiet-' + id.toLocaleLowerCase('vi-VN')
 }
 
-export function formatMarkdown(report: Report): string {
+export function formatMarkdown(report: Report, operationalProfile?: OperationalProfile): string {
   if (report.release !== policy.release) throw new Error('Không khớp phiên bản báo cáo')
-  const d = buildReportDoc(report)
+  const d = buildReportDoc(report, operationalProfile)
   const { counts, findings } = report
   const out: string[] = []
 
@@ -80,6 +81,16 @@ export function formatMarkdown(report: Report): string {
     out.push(`| ${STATUS_MARK[st]} **${escCell(d.labels[st])}** | \`${st}\` | **${counts[st]}** |`)
   }
   out.push('')
+  if (d.operationalProfile?.groups.length) {
+    out.push('### Hồ sơ vận hành tự khai (từ Phiếu nhận diện thực tế)')
+    out.push('')
+    out.push('_Bối cảnh hoạt động thực tế đã tích chọn — hiển thị tách biệt với các kết luận nghĩa vụ pháp lý Lean 4 bên dưới._')
+    out.push('')
+    for (const group of d.operationalProfile.groups) {
+      out.push(`- **${escCell(group.label)}:** ${group.items.map(escCell).join(' · ')}`)
+    }
+    out.push('')
+  }
 
   // Top 3 Priorities
   out.push('<a id="muc-2"></a>')
@@ -288,7 +299,7 @@ export function formatMarkdown(report: Report): string {
   return out.join('\n')
 }
 
-export async function makeMarkdown(report: Report): Promise<string> {
+export async function makeMarkdown(report: Report, operationalProfile?: OperationalProfile): Promise<string> {
   if (!await ready || report.release !== policy.release) throw new Error('Không khớp phiên bản báo cáo')
-  return formatMarkdown(report)
+  return formatMarkdown(report, operationalProfile)
 }

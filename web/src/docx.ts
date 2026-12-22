@@ -26,6 +26,7 @@ import sansBoldUrl from './assets/fonts/IBMPlexSans-Bold.ttf?inline'
 import serifMediumUrl from './assets/fonts/IBMPlexSerif-Medium.ttf?inline'
 import { policy, ready } from './gate'
 import { buildReportDoc, STATUS_ORDER } from './report-doc'
+import type { OperationalProfile } from './operational-profile'
 import type { Finding, Report, Status } from './types'
 
 const FONT_SANS = 'IBM Plex Sans'
@@ -201,9 +202,9 @@ function citeRuns(f: Finding, size = 19): TextRun[] {
   return out
 }
 
-export async function makeDocx(report: Report): Promise<Blob> {
+export async function makeDocx(report: Report, operationalProfile?: OperationalProfile): Promise<Blob> {
   if (!await ready || report.release !== policy.release) throw new Error('Không khớp phiên bản báo cáo')
-  const d = buildReportDoc(report)
+  const d = buildReportDoc(report, operationalProfile)
   const { findings, counts } = report
   const children: (Paragraph | Table)[] = []
 
@@ -255,6 +256,22 @@ export async function makeDocx(report: Report): Promise<Blob> {
     })),
   ]
   children.push(table(profileRows, [2800, CONTENT_W - 2800]))
+
+  // ---- Hồ sơ vận hành tự khai (tách biệt kết luận pháp lý) ---------------
+  if (d.operationalProfile?.groups.length) {
+    children.push(heading3('Hồ sơ vận hành tự khai (từ Phiếu nhận diện thực tế)', COLORS.accentStrong))
+    children.push(body('Bối cảnh hoạt động thực tế đã tích chọn — hiển thị tách biệt với các kết luận nghĩa vụ pháp lý Lean 4 bên dưới.', { size: 19, color: COLORS.muted, italics: true }))
+    for (const group of d.operationalProfile.groups) {
+      children.push(new Paragraph({
+        children: [run(`${group.label}: `, { size: 19, bold: true, color: COLORS.ink })],
+        spacing: { before: 100, after: 30, line: 326, lineRule: LineRuleType.AT_LEAST },
+        keepNext: true,
+      }))
+      for (const item of group.items) {
+        children.push(body(`• ${item}`, { size: 19, color: COLORS.ink2, after: 30, indentLeft: 260 }))
+      }
+    }
+  }
 
   // ---- H1 Tổng quan ------------------------------------------------------
   children.push(heading1('Tổng quan'))

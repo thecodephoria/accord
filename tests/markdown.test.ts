@@ -7,6 +7,7 @@ import { policy, ready } from '../web/src/gate'
 import { makeMarkdown } from '../web/src/markdown'
 import { buildReportDoc } from '../web/src/report-doc'
 import { evaluate } from '../web/src/report'
+import { buildOperationalProfile, hydrateChecklists } from '../web/src/operational-profile'
 import type { Answers, Report } from '../web/src/types'
 
 test('Markdown có mục lục anchor hợp lệ, phân cấp rõ và giữ toàn bộ nội dung theo report-doc', async () => {
@@ -150,4 +151,25 @@ test('Markdown SC01 caution và checklist hồ sơ cho ca có sự cố', async 
   expect(md).toContain('> [!CAUTION]')
   expect(md).toContain('KHẨN · `SC01`')
   expect(md).toContain('## Mục lục')
+})
+
+test('ADR-005 Markdown xuất Hồ sơ vận hành tự khai tách biệt 49 nghĩa vụ khi có Phiếu nhận diện', async () => {
+  expect(await ready).toBe(true)
+  const answers = fullCases.cases[0].answers as Answers
+  const res = evaluate(answers, new Date(sample.generatedAt), 'CONTENT', 'full')
+  expect(res.mode).toBe('REPORT')
+  if (res.mode !== 'REPORT') return
+  const profile = buildOperationalProfile(hydrateChecklists(answers))
+  const before = structuredClone(res.report)
+  const md = await makeMarkdown(res.report, profile)
+  expect(res.report).toEqual(before)
+  expect(md).toContain('### Hồ sơ vận hành tự khai (từ Phiếu nhận diện thực tế)')
+  for (const group of profile.groups) {
+    expect(md).toContain(group.label)
+    for (const item of group.items) expect(md).toContain(item)
+  }
+  // Existing legal conclusions remain intact and separate.
+  for (const f of res.report.findings) expect(md).toContain(f.id)
+  const noProfileMd = await makeMarkdown(res.report)
+  expect(noProfileMd).not.toContain('Hồ sơ vận hành tự khai')
 })

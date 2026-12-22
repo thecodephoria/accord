@@ -5,6 +5,7 @@ import fullCases from '../../../data/cases.json'
 import sampleReport from '../../../fixtures/report.T01.json'
 import { edition, policy, ready } from '../gate'
 import { evaluate, openFindings } from '../report'
+import { normalize } from '../session'
 import { formatPlainNote, formatPlainWhy, formatSourceNote, normalizeSearchText } from './display-text'
 import {
   annotateText,
@@ -16,7 +17,8 @@ import {
 } from './glossary'
 import { buildReviewHandoffPayload } from './about-contact'
 import { UI_COPY } from './copy'
-import { CLOZE_TEMPLATES, getQuestionDisplayTitle, QUESTION_DISPLAY_TITLES, QUESTION_SHORT_LABELS } from './question-ui'
+import { buildSurveySequence, getQuestionDisplayTitle, QUESTION_DISPLAY_TITLES, QUESTION_SHORT_LABELS, SURVEY_CHAPTERS } from './question-ui'
+import { CHECKLISTS, buildOperationalProfile, hydrateChecklists } from '../operational-profile'
 import { buildPriorityBrief, results } from './results'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
@@ -417,6 +419,7 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
   const uiFiles = [
     'web/src/ui/app.ts',
     'web/src/ui/survey-view.ts',
+    'web/src/operational-profile.ts',
     'web/src/ui/summary-view.ts',
     'web/src/ui/dom.ts',
     'web/src/ui/home.ts',
@@ -473,12 +476,12 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
     '@media (prefers-reduced-motion: reduce)',
     'grid-template-rows: subgrid',
     '.form-workbench',
-    '.progress-ruler',
-    '.survey-sheet',
-    '.cloze-trigger',
-    '.seg-group',
-    '.opt-grid',
-    '.q-help-body',
+    '.tf-shell',
+    '.tf-top-progress',
+    '.tf-choices',
+    '.tf-mapping-strip',
+    '.tf-drawer',
+    '.tf-op-profile',
   ]) {
     expect(css.includes(token), `app.css missing ${token}`).toBe(true)
   }
@@ -486,12 +489,12 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
   expect(css.includes('--ease-spring')).toBe(false)
 
   const resultsSrc = read('web/src/ui/results.ts')
-  expect(resultsSrc.includes('exportControls(report, current, printAll)')).toBe(true)
+  expect(resultsSrc.includes('exportControls(report, current, printAll, operationalProfile)')).toBe(true)
   expect(resultsSrc.includes('dataset.section')).toBe(true)
 
   const appSrc = readAppSuite()
   expect(appSrc.includes('./pages/index.ts')).toBe(true)
-  expect(appSrc.includes('Câu ${pos}/${total}')).toBe(true)
+  expect(appSrc.includes('Câu ${pos}/')).toBe(true)
   expect(appSrc.includes('UI_COPY.survey.missingField')).toBe(true)
   expect(/\bconfirm\s*\(/.test(appSrc)).toBe(false)
 })
@@ -676,15 +679,15 @@ test('WEB04 F3/F5/F6/F7/F8/F10/F11/F12/F17/F18/F19/F20/F23 app.ts structural & b
   expect(appSrc.includes('activeHomeView')).toBe(true)
   expect(appSrc.includes('if (currentSession) openHome()')).toBe(true)
 
-  // Selective inline cloze dropdowns + semantic option tones + odd unsure row + full-width help
-  expect(appSrc.includes('CLOZE_TEMPLATES')).toBe(true)
-  expect(appSrc.includes('getOptionTone')).toBe(true)
-  expect(appSrc.includes('is-unsure-row')).toBe(true)
-  expect(appSrc.includes('q-help-body')).toBe(true)
-
-  // Mobile 1-row collapsible step-drawer
-  expect(appSrc.includes('cal-mobile-step-btn')).toBe(true)
-  expect(appSrc.includes('cal-mobile-drawer')).toBe(true)
+  // ADR-005 Focus Canvas + 4 Phiếu nhận diện thực tế (no Cloze dropdown / 268px sidebar)
+  expect(appSrc.includes('CHECKLISTS')).toBe(true)
+  expect(appSrc.includes('CHECKLIST_IDS')).toBe(true)
+  expect(appSrc.includes('buildSurveySequence')).toBe(true)
+  expect(appSrc.includes('tf-top-progress')).toBe(true)
+  expect(appSrc.includes('tf-drawer')).toBe(true)
+  expect(appSrc.includes('tf-stepper')).toBe(true)
+  expect(appSrc.includes('CLOZE_TEMPLATES')).toBe(false)
+  expect(appSrc.includes('progress-ruler')).toBe(false)
 
   // Lifecycle, fail-closed gates, and Step 1 inline-only S02 urgent alert
   expect(appSrc.includes('beforeunload')).toBe(true)
@@ -710,21 +713,57 @@ test('WEB04 results renders attention urgent warning card when SC01 is REVIEW', 
   expect(warn!.textContent).toContain('SC01')
 })
 
-test('question-ui covers concise sidebar labels for all catalog questions and valid cloze mappings', () => {
+test('ADR-005 question-ui chapters + 4 Phiếu nhận diện ánh xạ minh bạch vào 74 biến Lean 4', () => {
   for (const q of policy.questions) {
     const shortLabel = QUESTION_SHORT_LABELS[q.id]
     expect(shortLabel, `Missing short label for ${q.id}`).toBeTruthy()
     expect(shortLabel.length, `Short label too long for ${q.id}: ${shortLabel}`).toBeLessThanOrEqual(32)
     expect(shortLabel.startsWith('Câu ')).toBe(false)
   }
+  expect(SURVEY_CHAPTERS).toHaveLength(7)
+  expect(Object.keys(CHECKLISTS)).toEqual(['CHK_DATA', 'CHK_CLOUD', 'CHK_AI', 'CHK_ONLINE'])
 
-  for (const [id, spec] of Object.entries(CLOZE_TEMPLATES)) {
-    const q = policy.questions.find(item => item.id === id)
-    expect(q, `Unknown cloze question ${id}`).toBeTruthy()
-    for (const opt of q!.options) {
-      expect(spec.labels[opt.code], `Missing cloze label ${id}.${opt.code}`).toBeTruthy()
+  // All 74 Lean 4 variables are covered exactly once (S01 in Briefing; 5 mapped via 4 checklists).
+  const covered = new Set<string>(['S01'])
+  for (const chapter of SURVEY_CHAPTERS) {
+    for (const item of chapter.items) {
+      if (item in CHECKLISTS) {
+        for (const target of CHECKLISTS[item as keyof typeof CHECKLISTS].targets) {
+          expect(covered.has(target), `Duplicate variable ${target}`).toBe(false)
+          covered.add(target)
+        }
+      } else {
+        expect(covered.has(item), `Duplicate variable ${item}`).toBe(false)
+        covered.add(item)
+      }
     }
   }
+  expect(covered.size).toBe(74)
+  for (const q of policy.questions) expect(covered.has(q.id), `Missing variable ${q.id}`).toBe(true)
+
+  const base = { S01: 'Y', S03: 'ORG', S04: 'LIVE', P01: 'Y', P03: 'N', C01: 'Y', A01: 'Y', N01: 'Y', H01: 'N' }
+  const seq = buildSurveySequence(normalize(base).visible, base)
+  expect(seq.activeChapters).toHaveLength(7)
+  expect(seq.screens.map(s => s.key)).toEqual(expect.arrayContaining(['CHK_DATA', 'CHK_CLOUD', 'CHK_AI', 'CHK_ONLINE', 'S03', 'S04', 'S02', 'H01']))
+  // Mapped Lean questions are answered inside checklists, never duplicated as raw screens.
+  for (const mapped of ['S01', 'P01', 'P03', 'C01', 'A01', 'N01']) {
+    expect(seq.screens.some(s => s.key === mapped)).toBe(false)
+  }
+
+  expect(CHECKLISTS.CHK_DATA.derive(['basic_contact'])).toEqual({ P01: 'Y', P03: 'N' })
+  expect(CHECKLISTS.CHK_DATA.derive(['basic_contact', 'sens_health'])).toEqual({ P01: 'Y', P03: 'Y' })
+  expect(CHECKLISTS.CHK_DATA.derive(['none'])).toEqual({ P01: 'N' })
+  expect(CHECKLISTS.CHK_DATA.derive(['unsure'])).toEqual({ P01: 'U' })
+  expect(CHECKLISTS.CHK_CLOUD.derive(['cloud_infra'])).toEqual({ C01: 'Y' })
+  expect(CHECKLISTS.CHK_AI.derive(['ai_build_only'])).toEqual({ A01: 'N' })
+  expect(CHECKLISTS.CHK_ONLINE.derive(['web_portal'])).toEqual({ N01: 'Y' })
+
+  const profile = buildOperationalProfile(hydrateChecklists(base))
+  expect(profile.groups.length).toBeGreaterThanOrEqual(4)
+  expect(profile.itemLabels.join(' ')).toContain('Họ tên')
+  expect(profile.itemLabels.join(' ')).toContain('Google Workspace')
+  expect(profile.itemLabels.join(' ')).toContain('ChatGPT')
+  expect(profile.itemLabels.join(' ')).toContain('Website bán hàng')
 })
 
 test('Carbon motion system tokens, exit transitions, directional step fix, warm glossary, and results bar hold', () => {
@@ -755,10 +794,10 @@ test('Carbon motion system tokens, exit transitions, directional step fix, warm 
   expect(css.includes('.criteria-list:not(.is-flipping)')).toBe(false)
   expect(css.includes('.opt-card.is-selected::before')).toBe(false)
 
-  // Directional step jump compares s > step BEFORE mutating step
+  // ADR-005 focus navigation sets direction before rendering the target screen
   const appSrc = readAppSuite()
-  expect(appSrc).toMatch(/enterDirection = s > step \? 'next' : 'prev'\s+step = s/)
-  expect(appSrc.includes('withViewTransition')).toBe(true)
+  expect(appSrc).toContain('animDir = dir')
+  expect(appSrc).toContain('withViewTransition')
   expect(appSrc.includes('syncNavIndicator')).toBe(true)
 
   // Results renders proportional 6-status hairline without scores/percentages and without .is-flipping flash
@@ -801,12 +840,12 @@ test('ADR-004 v4 UI: locked option styling + 1-tap cloud unlock, zero CONFLICT w
 
   expect(appSrc).toContain('disallowedOptions')
   expect(appSrc).toContain('unlockCloudAndSelect')
-  expect(appSrc).toContain('opt-unlock-btn')
+  expect(appSrc).toContain('tf-unlock-btn')
   expect(appSrc).not.toContain("mode === 'CONFLICT'")
   expect(copySrc).not.toContain('mâu thuẫn')
   expect(copySrc).toContain('Lựa chọn tạm khóa')
-  expect(css).toContain('.opt-card.is-locked')
-  expect(css).toContain('.opt-unlock-btn')
+  expect(css).toContain('.tf-choice.is-locked')
+  expect(css).toContain('.tf-unlock-btn')
 })
 
 test('Co-brand lockup micro-craft, isometric mark facets, and step/export feedback invariants hold', () => {
@@ -950,10 +989,11 @@ test('Q1–Q11 glossary expansion: option labels, context questionId, no standal
   expect(prevented).toBe(true)
   expect(stopped).toBe(true)
 
-  // survey-view annotates opt-text/seg-label (including locked); summary-view stays plain text
+  // Focus Canvas annotates heading/subtitle/explanation (not nested buttons); summary-view stays plain text
   const surveySrc = read('web/src/ui/survey-view.ts')
-  expect(surveySrc).toContain("elClass('span', 'seg-label', annotateText(optLabel, { questionId: id }))")
-  expect((surveySrc.match(/elClass\('span', 'opt-text', annotateText\(optLabel, \{ questionId: id \}\)\)/g) ?? []).length).toBe(2)
+  expect(surveySrc).toContain("annotateText(title, { questionId: key })")
+  expect(surveySrc).toContain("annotateText(subtitle, { questionId: key })")
+  expect(surveySrc).toContain("annotateText(q!.help, { questionId: key })")
   const summarySrc = read('web/src/ui/summary-view.ts')
   expect(summarySrc).not.toContain('annotateText')
 })
@@ -1007,4 +1047,24 @@ test('Glossary tooltip regression guard: split concepts never share an entry acr
 
   const c05 = policy.questions.find(q => q.id === 'C05')!
   expect(extractGlossaryEntries(c05.help, { questionId: 'C05' }).map(e => e.id)).toEqual(['electronic-terms', 'dpa'])
+})
+
+test('ADR-005 Results renders Hồ sơ vận hành tự khai tách biệt 49 nghĩa vụ pháp lý', () => {
+  restoreDoc = installFakeDocument()
+  const evaluated = evaluate(fullCases.cases[0].answers, new Date(sampleReport.generatedAt), 'CONTENT', edition)
+  expect(evaluated.mode).toBe('REPORT')
+  if (evaluated.mode !== 'REPORT') return
+  const profile = buildOperationalProfile(hydrateChecklists(fullCases.cases[0].answers))
+  const host = results(evaluated.report, () => {}, () => true, null, { operationalProfile: profile }) as unknown as FakeNode
+  const card = host.querySelector('.tf-op-profile')
+  expect(card).not.toBeNull()
+  expect(card!.textContent).toContain('Hồ sơ vận hành tự khai')
+  expect(card!.textContent).toContain('tách biệt với các kết luận nghĩa vụ pháp lý')
+  for (const group of profile.groups) {
+    expect(card!.textContent).toContain(group.label)
+    for (const item of group.items) expect(card!.textContent).toContain(item)
+  }
+  // Placeholder path when no checklist details are available.
+  const emptyHost = results(evaluated.report, () => {}, () => true) as unknown as FakeNode
+  expect(emptyHost.querySelector('.tf-op-profile')!.textContent).toContain('Chưa tích chi tiết ở Phiếu nhận diện')
 })

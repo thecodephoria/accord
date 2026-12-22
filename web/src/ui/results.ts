@@ -2,6 +2,7 @@ import { guidance, policy, profiles } from '../gate'
 import { dossierLabel } from '../guidance'
 import { openFindings } from '../report'
 import { question } from '../session'
+import type { OperationalProfile } from '../operational-profile'
 import type { Finding, Report, Status } from '../types'
 import { UI_COPY } from './copy'
 import { buildReviewHandoffPayload, copyPlainText } from './about-contact'
@@ -21,6 +22,7 @@ export interface ResultsOptions {
   readOnly?: boolean
   onStartAnother?: () => void
   onOpenSummary?: () => void
+  operationalProfile?: OperationalProfile
 }
 
 export function buildPriorityBrief(report: Report): string {
@@ -196,6 +198,36 @@ function renderCriterionCard(
   return box
 }
 
+function renderOperationalProfileCard(profile?: OperationalProfile): HTMLElement {
+  const card = elClass('section', 'tf-op-profile')
+  card.setAttribute('aria-label', UI_COPY.results.opTitle)
+  card.append(
+    elClass('h2', 'tf-op-title', UI_COPY.results.opTitle),
+    elClass('p', 'tf-op-note', UI_COPY.results.opNote),
+  )
+  if (!profile?.groups.length) {
+    card.append(elClass('div', 'tf-op-tags', elClass('span', 'tf-op-tag', UI_COPY.results.opEmpty)))
+    return card
+  }
+  const groups = elClass('div', 'tf-op-groups')
+  for (const group of profile.groups) {
+    groups.append(
+      elClass(
+        'div',
+        'tf-op-group',
+        elClass('span', 'tf-op-group-label', group.label),
+        elClass(
+          'div',
+          'tf-op-tags',
+          ...group.items.map(item => elClass('span', 'tf-op-tag', item)),
+        ),
+      ),
+    )
+  }
+  card.append(groups)
+  return card
+}
+
 export function results(
   report: Report,
   edit: (id: string, opts?: EditQuestionOptions) => void,
@@ -204,6 +236,7 @@ export function results(
   opts?: ResultsOptions,
 ) {
   const readOnly = Boolean(opts?.readOnly)
+  const operationalProfile = opts?.operationalProfile
   const { findings, counts, firstThree, stage } = report
   const created = new Date(report.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
 
@@ -327,7 +360,7 @@ export function results(
   )
   searchField.setAttribute('role', 'search')
 
-  // Editorial Topic Dropdown (sibling of survey cloze-menu)
+  // Editorial Topic Dropdown
   const topicValSpan = elClass('span', 'ed-select-val', UI_COPY.results.filterAllOption)
   const topicTrigger = elClass(
     'button',
@@ -811,11 +844,12 @@ export function results(
       )
     : null
 
-  const exportDock = exportControls(report, current, printAll)
+  const exportDock = exportControls(report, current, printAll, operationalProfile)
   const overviewPanel = elClass(
     'section',
     'res-section res-overview',
     resultsHero,
+    renderOperationalProfileCard(operationalProfile),
     ...(sc01Card ? [sc01Card] : []),
     elClass('div', 'overview-panel', countsGrid, ...(distBar.children.length ? [distBar] : [])),
     exportDock,

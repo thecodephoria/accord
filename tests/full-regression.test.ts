@@ -419,6 +419,7 @@ async function gotoHome(page: Page, baseUrl: string): Promise<void> {
   }
   page.on('dialog', onDialog)
   try {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     const res = await page.goto(`${baseUrl}/`)
     expect(res?.status()).toBe(200)
     await pwExpect(page.locator('#start')).toBeVisible()
@@ -432,23 +433,146 @@ async function scrollCenterAndClick(locator: Locator): Promise<void> {
   await locator.click()
 }
 
-async function selectQuestionOption(page: Page, qId: string, code: string): Promise<void> {
-  const row = page.locator(`.q-row#${qId}`)
-  await pwExpect(row).toBeAttached()
-  await pwExpect(row).toBeVisible()
-  const input = row.locator(`input[name="${qId}"][value="${code}"]`)
-  if (!(await input.isChecked())) {
-    const trigger = row.locator('.cloze-trigger')
-    if (await trigger.count()) {
-      await scrollCenterAndClick(trigger)
-      await row.locator(`.cloze-opt[data-code="${code}"]`).click()
-    } else {
-      const label = row.locator(`label:has(input[name="${qId}"][value="${code}"])`)
-      const dot = label.locator('.radio-dot')
-      await scrollCenterAndClick((await dot.count()) ? dot : label)
-    }
+const CHECKLIST_TARGET: Record<string, string> = {
+  P01: 'CHK_DATA',
+  P03: 'CHK_DATA',
+  C01: 'CHK_CLOUD',
+  A01: 'CHK_AI',
+  N01: 'CHK_ONLINE',
+}
+
+function desiredChecklistItems(screen: string, answers: Record<string, string | undefined>): string[] {
+  if (screen === 'CHK_DATA') {
+    if (answers.P01 === 'N') return ['none']
+    if (answers.P01 === 'U') return ['unsure']
+    if (answers.P03 === 'Y') return ['basic_contact', 'sens_health']
+    return ['basic_contact']
   }
-  if (!(qId === 'S01' && code !== 'Y')) await pwExpect(input).toBeChecked()
+  if (screen === 'CHK_CLOUD') return answers.C01 === 'N' ? ['none'] : answers.C01 === 'U' ? ['unsure'] : ['cloud_office']
+  if (screen === 'CHK_AI') return answers.A01 === 'N' ? ['none'] : answers.A01 === 'U' ? ['unsure'] : ['ai_paste']
+  if (screen === 'CHK_ONLINE') return answers.N01 === 'N' ? ['none'] : answers.N01 === 'U' ? ['unsure'] : ['web_portal']
+  return []
+}
+
+async function ensureSurveyStarted(page: Page): Promise<void> {
+  const shell = page.locator('.tf-shell')
+  if ((await shell.count()) === 0) {
+    await page.locator('#start').click()
+    await shell.waitFor({ state: 'visible' })
+  }
+  if ((await shell.getAttribute('data-mode')) === 'briefing') {
+    const startBtn = page.locator('#tf-start-btn')
+    await pwExpect(startBtn).toBeEnabled()
+    await startBtn.click()
+    await pwExpect(shell).toHaveAttribute('data-mode', 'question')
+  }
+}
+
+async function gotoSurveyScreen(page: Page, target: string): Promise<void> {
+  await ensureSurveyStarted(page)
+  const shell = page.locator('.tf-shell')
+  if ((await shell.getAttribute('data-screen')) === target) return
+  const toc = page.locator('#tf-toc-btn')
+  if ((await toc.getAttribute('aria-expanded')) !== 'true') await toc.click()
+  const btn = page.locator(`.tf-drawer-q[data-screen-key="${target}"]`)
+  await pwExpect(btn).toHaveCount(1)
+  await btn.click()
+  await pwExpect(shell).toHaveAttribute('data-screen', target)
+}
+
+async function setChecklistItems(page: Page, desired: string[]): Promise<void> {
+  const buttons = page.locator('.tf-choices .tf-choice[data-choice-id]')
+  const count = await buttons.count()
+  for (let i = 0; i < count; i++) {
+    const btn = buttons.nth(i)
+    const id = await btn.getAttribute('data-choice-id')
+    const pressed = (await btn.getAttribute('aria-pressed')) === 'true'
+    const want = desired.includes(id ?? '')
+    if (pressed !== want) await btn.click()
+    if (await page.locator('#tf-branch-confirm').count()) await page.locator('#tf-branch-confirm').click()
+  }
+}
+
+async function waitAutoAdvanceOrPaused(page: Page, prevScreen: string): Promise<void> {
+  if (await page.locator('#tf-branch-confirm').count()) return
+  await page.waitForFunction(
+    (prev) => {
+      const s = document.querySelector('.tf-shell')
+      return !s || s.getAttribute('data-screen') !== prev
+    },
+    prevScreen,
+    { timeout: 1200 },
+  ).catch(() => {})
+}
+
+async function selectQuestionOption(page: Page, qId: string, code: string): Promise<void> {
+  if (qId === 'S01') {
+    if ((await page.locator('.tf-shell').count()) === 0) {
+      await page.locator('#start').click()
+      await page.locator('.tf-shell').waitFor({ state: 'visible' })
+    }
+    const shell = page.locator('.tf-shell')
+    if ((await shell.getAttribute('data-mode')) !== 'briefing') {
+      await page.locator('.tf-brand').click()
+      await pwExpect(shell).toHaveAttribute('data-mode', 'briefing')
+    }
+    if (code === 'Y') {
+      await page.locator('#tf-start-btn').click()
+      await pwExpect(shell).toHaveAttribute('data-mode', 'question')
+    } else {
+      await page.locator('#tf-scope-alt-btn').click()
+      await page.locator(code === 'N' ? '#tf-scope-out-btn' : '#tf-scope-unsure-btn').click()
+      await pwExpect(page.locator('#S01-scope-guide')).toBeVisible()
+    }
+    return
+  }
+
+  await ensureSurveyStarted(page)
+  if (qId in CHECKLIST_TARGET) {
+    const screen = CHECKLIST_TARGET[qId]
+    await gotoSurveyScreen(page, screen)
+    if (screen === 'CHK_DATA') {
+      if (qId === 'P01') {
+        if (code === 'N') await setChecklistItems(page, ['none'])
+        else if (code === 'U') await setChecklistItems(page, ['unsure'])
+        else {
+          const cur = await page.locator('.tf-choices .tf-choice[aria-pressed="true"]').evaluateAll(els =>
+            els.map(e => (e as HTMLElement).dataset.choiceId ?? ''),
+          )
+          const sens = cur.filter(id => id.startsWith('sens_'))
+          await setChecklistItems(page, ['basic_contact', ...sens])
+        }
+      } else if (code === 'Y') {
+        const cur = await page.locator('.tf-choices .tf-choice[aria-pressed="true"]').evaluateAll(els =>
+          els.map(e => (e as HTMLElement).dataset.choiceId ?? ''),
+        )
+        const basics = cur.filter(id => id.startsWith('basic_'))
+        await setChecklistItems(page, [...(basics.length ? basics : ['basic_contact']), 'sens_health'])
+      } else {
+        const cur = await page.locator('.tf-choices .tf-choice[aria-pressed="true"]').evaluateAll(els =>
+          els.map(e => (e as HTMLElement).dataset.choiceId ?? ''),
+        )
+        const basics = cur.filter(id => id.startsWith('basic_'))
+        await setChecklistItems(page, basics.length ? basics : ['basic_contact'])
+      }
+    } else if (screen === 'CHK_CLOUD') {
+      await setChecklistItems(page, code === 'Y' ? ['cloud_office'] : code === 'N' ? ['none'] : ['unsure'])
+    } else if (screen === 'CHK_AI') {
+      await setChecklistItems(page, code === 'Y' ? ['ai_paste'] : code === 'N' ? ['none'] : ['unsure'])
+    } else {
+      await setChecklistItems(page, code === 'Y' ? ['web_portal'] : code === 'N' ? ['none'] : ['unsure'])
+    }
+    return
+  }
+
+  await gotoSurveyScreen(page, qId)
+  const prev = (await page.locator('.tf-shell').getAttribute('data-screen')) ?? ''
+  const btn = page.locator(`.tf-choices .tf-choice[data-code="${code}"]`)
+  await pwExpect(btn).toBeVisible()
+  await scrollCenterAndClick(btn)
+  if (qId === 'S02' && code === 'Y') return
+  if (await page.locator('#tf-branch-confirm').count()) return
+  await waitAutoAdvanceOrPaused(page, prev)
 }
 
 async function completeSurvey(
@@ -457,55 +581,13 @@ async function completeSurvey(
   _flow: FlowKind = 'CONTENT',
 ): Promise<'REPORT' | 'OUT' | 'UNSURE'> {
   await page.locator('#start').click()
+  await page.locator('.tf-shell').waitFor({ state: 'visible' })
+  const ans = answers as Record<string, string | undefined>
 
   while (true) {
     if (await page.locator('h1', { hasText: 'Kết quả tự rà soát' }).count()) {
       return 'REPORT'
     }
-    if (await page.locator('.form-workbench').count()) {
-      const earlyExit = await page.evaluate((ans: Answers) => {
-        for (let guard = 0; guard < 220; guard++) {
-          if (!document.querySelector('.form-workbench')) break
-          const rows = Array.from(document.querySelectorAll<HTMLElement>('.q-row'))
-          let clickedAny = false
-          for (const row of rows) {
-            const id = row.id
-            const code = ans[id]
-            if (!code) continue
-            const input = row.querySelector<HTMLInputElement>(`input[name="${id}"][value="${code}"]`)
-            if (!input || input.checked) continue
-            const trigger = row.querySelector<HTMLButtonElement>('.cloze-trigger')
-            if (trigger) {
-              trigger.click()
-              const optBtn = row.querySelector<HTMLElement>(`.cloze-opt[data-code="${code}"]`)
-              if (optBtn) {
-                optBtn.click()
-                clickedAny = true
-                if (id === 'S01' && code !== 'Y') {
-                  return code === 'N' ? ('OUT' as const) : ('UNSURE' as const)
-                }
-                break
-              }
-            }
-            const label = row.querySelector<HTMLLabelElement>(`label:has(input[name="${id}"][value="${code}"])`)
-            if (!label) continue
-            label.click()
-            clickedAny = true
-            if (id === 'S01' && code !== 'Y') {
-              return code === 'N' ? ('OUT' as const) : ('UNSURE' as const)
-            }
-            break
-          }
-          if (!clickedAny) break
-        }
-        return null
-      }, answers)
-
-      if (earlyExit) return earlyExit
-      await scrollCenterAndClick(page.locator('#sheet-next-btn'))
-      continue
-    }
-
     if (await page.locator('h1.step-title', { hasText: 'Xem lại & sửa câu trả lời' }).count()) {
       const viewBtn = page.getByRole('button', { name: 'Quay lại kết quả' }).first()
       await pwExpect(viewBtn).toBeEnabled()
@@ -513,7 +595,66 @@ async function completeSurvey(
       await pwExpect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
       return 'REPORT'
     }
-    throw new Error('Unexpected view state while completing survey')
+    const shell = page.locator('.tf-shell')
+    await shell.waitFor({ state: 'visible' })
+    if ((await shell.getAttribute('data-mode')) === 'briefing') {
+      if (ans.S01 === 'N') {
+        await page.locator('#tf-scope-alt-btn').click()
+        await page.locator('#tf-scope-out-btn').click()
+        await pwExpect(page.locator('#S01-scope-guide')).toContainText('Ngoài phạm vi')
+        return 'OUT'
+      }
+      if (ans.S01 === 'U') {
+        await page.locator('#tf-scope-alt-btn').click()
+        await page.locator('#tf-scope-unsure-btn').click()
+        await pwExpect(page.locator('#S01-scope-guide')).toContainText('Chưa rõ phạm vi')
+        return 'UNSURE'
+      }
+      await page.locator('#tf-start-btn').click()
+      await pwExpect(shell).toHaveAttribute('data-mode', 'question')
+      continue
+    }
+    const screen = await shell.getAttribute('data-screen')
+    if (!screen) throw new Error('Missing survey screen key')
+    if (screen.startsWith('CHK_')) {
+      await setChecklistItems(page, desiredChecklistItems(screen, ans))
+      const next = page.locator('#sheet-next-btn')
+      await pwExpect(next).toBeEnabled()
+      await next.click()
+      continue
+    }
+    const code = ans[screen]
+    if (!code) {
+      const next = page.locator('#sheet-next-btn')
+      if (await next.isEnabled()) await next.click()
+      else {
+        await page.locator('#tf-toc-btn').click()
+        const items = page.locator('.tf-drawer-q')
+        const n = await items.count()
+        const curIdx = await items.evaluateAll((els, key) => els.findIndex(e => (e as HTMLElement).dataset.screenKey === key), screen)
+        if (curIdx >= 0 && curIdx + 1 < n) await items.nth(curIdx + 1).click()
+        else throw new Error(`No answer for visible question ${screen}`)
+      }
+      continue
+    }
+    const btn = page.locator(`.tf-choices .tf-choice[data-code="${code}"]`)
+    if (!(await btn.count())) {
+      const unlock = page.locator(`[data-unlock-option="${screen}:${code}"]`)
+      if (await unlock.count()) await unlock.click()
+      else throw new Error(`Option ${screen}=${code} unavailable`)
+    } else {
+      await btn.click()
+    }
+    if (await page.locator('#tf-branch-confirm').count()) {
+      await page.locator('#tf-branch-confirm').click()
+    }
+    if (screen === 'S02' && code === 'Y') {
+      const next = page.locator('#sheet-next-btn')
+      await pwExpect(next).toBeEnabled()
+      await next.click()
+      continue
+    }
+    await waitAutoAdvanceOrPaused(page, screen)
   }
 }
 
@@ -1052,15 +1193,19 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
       // Verify P1 AI questions visible in T60 appear in Step 5 on full (no 5a/5b split)
       await fullPage.getByRole('button', { name: 'Xem lại & sửa câu trả lời' }).click()
-      const aiGroup = fullPage.locator('details.summary-group', { hasText: 'Trí tuệ nhân tạo (AI)' })
+      const aiGroup = fullPage.locator('details.summary-group').filter({ has: fullPage.locator('.summary-group-title', { hasText: 'Trí tuệ nhân tạo (AI)' }) })
       if (!(await aiGroup.evaluate((el) => (el as HTMLDetailsElement).open))) {
         await aiGroup.locator('summary').click()
       }
       await aiGroup.locator('.summary-row button.link').first().click()
+      await pwExpect(fullPage.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
       await pwExpect(fullPage.locator('[data-step5-phase]')).toHaveCount(0)
+      await fullPage.locator('#tf-toc-btn').click()
+      await pwExpect(fullPage.locator('.tf-drawer-q[data-screen-key^="A"]').first()).toBeVisible()
       for (const qId of ['A05', 'A06', 'A07', 'A08', 'A09']) {
-        await pwExpect(fullPage.locator(`#${qId}`)).toBeVisible()
+        await pwExpect(fullPage.locator(`.tf-drawer-q[data-screen-key="${qId}"]`)).toHaveCount(1)
       }
+      await fullPage.locator('#tf-drawer-close').click()
 
       // QA18 T63 across core & full
       const t63Full = fullCases.cases[62]
@@ -1224,7 +1369,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
         // Edit S04 -> LIVE offline and verify recalculation works
         await page.getByRole('button', { name: 'Xem lại & sửa câu trả lời' }).click()
-        const step1Group = page.locator('details.summary-group', { hasText: 'Bức tranh đơn vị' })
+        const step1Group = page.locator('details.summary-group').filter({ has: page.locator('.summary-group-title', { hasText: 'Bối cảnh & nhận diện đơn vị' }) })
         if (!(await step1Group.evaluate((el) => (el as HTMLDetailsElement).open))) {
           await step1Group.locator('summary').click()
         }
@@ -1320,6 +1465,8 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
     try {
       await gotoHome(page, fullSrv.url)
       await page.locator('#start').click()
+      await page.locator('#tf-start-btn').click()
+      await pwExpect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
 
       const t01 = fullCases.cases[0].answers as Answers
       const turnLatenciesMs: number[] = []
@@ -1334,54 +1481,74 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
             }),
         )
 
-      const measureClick = async (qId: string, code: string) => {
-        const row = page.locator(`.q-row#${qId}`)
-        const trigger = row.locator('.cloze-trigger')
-        const target = (await trigger.count())
-          ? (await scrollCenterAndClick(trigger), row.locator(`.cloze-opt[data-code="${code}"]`))
-          : row.locator(`label:has(input[name="${qId}"][value="${code}"])`)
-        await target.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-        // Measure true in-browser branch update + DOM commit latency to next paint frame (excluding CDP IPC overhead)
-        const latencyMs = await measureDomPaintClick(target)
-        await pwExpect(row.locator(`input[name="${qId}"][value="${code}"]`)).toBeChecked()
-        turnLatenciesMs.push(latencyMs)
+      const waitAdvance = async (prev: string) => {
+        await page.waitForFunction(
+          (p) => {
+            const s = document.querySelector('.tf-shell')
+            return !s || s.getAttribute('data-screen') !== p
+          },
+          prev,
+          { timeout: 1000 },
+        ).catch(() => {})
       }
 
-      const measureStepNext = async () => {
-        const btn = page.locator('#sheet-next-btn')
-        await btn.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-        turnLatenciesMs.push(await measureDomPaintClick(btn))
+      // Walk through the actual Focus Canvas flow (all visible questions + 4 Phiếu nhận diện)
+      let guardTurns = 0
+      while (guardTurns++ < 200 && (await page.locator('.tf-shell').count())) {
+        const shell = page.locator('.tf-shell')
+        const screen = await shell.getAttribute('data-screen')
+        if (!screen) break
+        if (screen.startsWith('CHK_')) {
+          const desired = desiredChecklistItems(screen, t01 as Record<string, string | undefined>)
+          const buttons = page.locator('.tf-choices .tf-choice[data-choice-id]')
+          const count = await buttons.count()
+          for (let i = 0; i < count; i++) {
+            const b = buttons.nth(i)
+            const id = await b.getAttribute('data-choice-id')
+            const pressed = (await b.getAttribute('aria-pressed')) === 'true'
+            if (pressed !== desired.includes(id ?? '')) {
+              await b.scrollIntoViewIfNeeded()
+              turnLatenciesMs.push(await measureDomPaintClick(b))
+              if (await page.locator('#tf-branch-confirm').count()) await page.locator('#tf-branch-confirm').click()
+            }
+          }
+          const next = page.locator('#sheet-next-btn')
+          await pwExpect(next).toBeEnabled()
+          turnLatenciesMs.push(await measureDomPaintClick(next))
+          continue
+        }
+        const code = (t01 as Record<string, string | undefined>)[screen]
+        if (!code) {
+          const next = page.locator('#sheet-next-btn')
+          if (await next.isEnabled()) await next.click()
+          else break
+          continue
+        }
+        const btn = page.locator(`.tf-choices .tf-choice[data-code="${code}"]`)
+        if (!(await btn.count())) {
+          const unlock = page.locator(`[data-unlock-option="${screen}:${code}"]`)
+          if (await unlock.count()) {
+            turnLatenciesMs.push(await measureDomPaintClick(unlock))
+          } else {
+            break
+          }
+        } else {
+          await btn.scrollIntoViewIfNeeded()
+          turnLatenciesMs.push(await measureDomPaintClick(btn))
+        }
+        if (await page.locator('#tf-branch-confirm').count()) {
+          await page.locator('#tf-branch-confirm').click()
+        }
+        if (screen === 'S02' && code === 'Y') {
+          const next = page.locator('#sheet-next-btn')
+          await pwExpect(next).toBeEnabled()
+          turnLatenciesMs.push(await measureDomPaintClick(next))
+          continue
+        }
+        if (await page.locator('.tf-shell').count() && (await page.locator('.tf-shell').getAttribute('data-screen')) === screen) {
+          await waitAdvance(screen)
+        }
       }
-
-      // Walk through all 7 Q1-Q14 adaptive steps + branch edits (40+ real DOM branch updates & step evaluations)
-      for (const id of ['S01', 'S02', 'S03', 'S04', 'P01', 'C01', 'A01', 'N01', 'H01']) await measureClick(id, t01[id]!)
-      await measureStepNext()
-      for (const id of ['P02', 'P03', 'P04', 'P06', 'P07', 'P08', 'P09', 'P10']) await measureClick(id, t01[id]!)
-      await measureStepNext()
-      for (const id of ['E01', 'E02', 'E06', 'E07']) await measureClick(id, t01[id]!)
-      await measureStepNext()
-      for (const id of ['C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09']) {
-        await measureClick(id, t01[id]!)
-      }
-      await measureStepNext()
-      for (const id of ['A02', 'A03', 'A04', 'A13', 'A05', 'A06', 'A09', 'A11']) {
-        await measureClick(id, t01[id]!)
-      }
-      // Exercise branch pruning toggle A01 Y->N->Y on Step 1 and re-answer opened Step 5 branch
-      await page.locator('.cal-step-row[data-step="1"]').click()
-      await measureClick('A01', 'N')
-      await measureClick('A01', 'Y')
-      await page.locator('.cal-step-row[data-step="5"]').click()
-      for (const id of ['A02', 'A03', 'A04', 'A13', 'A05', 'A06', 'A09', 'A11']) {
-        await measureClick(id, t01[id]!)
-      }
-      await measureStepNext()
-      for (const id of ['D01', 'D02', 'D03', 'X01', 'X02', 'X03', 'X05', 'X06', 'X07']) await measureClick(id, t01[id]!)
-      await measureStepNext()
-      for (const id of ['N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'H02', 'H03', 'H04', 'H05']) {
-        await measureClick(id, t01[id]!)
-      }
-      await measureStepNext()
       await pwExpect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
 
       expect(turnLatenciesMs.length).toBeGreaterThanOrEqual(30)

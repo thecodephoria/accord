@@ -18,6 +18,7 @@ import sansBold from './assets/fonts/IBMPlexSans-Bold.ttf?inline'
 import serifMedium from './assets/fonts/IBMPlexSerif-Medium.ttf?inline'
 import { policy, ready } from './gate'
 import { buildReportDoc, STATUS_ORDER, type OpenItem } from './report-doc'
+import type { OperationalProfile } from './operational-profile'
 import type { Report, Status } from './types'
 
 const [width, height] = PageSizes.A4
@@ -158,7 +159,7 @@ const moduleWidthCache: Record<FaceKey, Map<string, number>> = {
   serif: new Map(),
 }
 
-export async function makePdf(report: Report): Promise<Uint8Array> {
+export async function makePdf(report: Report, operationalProfile?: OperationalProfile): Promise<Uint8Array> {
   if (!await ready || report.release !== policy.release) throw new Error('Không khớp phiên bản báo cáo')
   const doc = await PDFDocument.create({ updateMetadata: false })
   doc.registerFontkit(fontkit)
@@ -174,7 +175,7 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     [bold, 'bold'],
     [serif, 'serif'],
   ])
-  const d = buildReportDoc(report)
+  const d = buildReportDoc(report, operationalProfile)
   const { findings, counts } = report
   const labels = d.labels
 
@@ -1075,6 +1076,30 @@ export async function makePdf(report: Report): Promise<Uint8Array> {
     }
     rule(y, C.hairline)
     y += 20
+  }
+
+  // Hồ sơ vận hành tự khai (tách biệt 49 kết luận pháp lý)
+  if (d.operationalProfile?.groups.length) {
+    drawLabel('Hồ sơ vận hành tự khai', 13, C.accentStrong, C.accent)
+    flowLines(
+      wrap('Bối cảnh hoạt động thực tế đã tích chọn — hiển thị tách biệt với các kết luận nghĩa vụ pháp lý Lean 4 bên dưới.', 9, span, font),
+      9,
+      13.3,
+      font,
+      C.muted,
+    )
+    y += 6
+    for (const group of d.operationalProfile.groups) {
+      const labelLines = wrap(group.label, 9.5, span, semi)
+      if (y + labelLines.length * 14 + 8 > bottom) breakPage()
+      flowLines(labelLines, 9.5, 14, semi, C.ink)
+      for (const item of group.items) {
+        flowLines(wrap(`• ${item}`, 9, span - 10, font), 9, 13.3, font, C.ink2, mainX + 8)
+      }
+      y += 6
+    }
+    rule(y, C.hairline)
+    y += 18
   }
 
   // SC01 emergency strip

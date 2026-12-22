@@ -21,6 +21,7 @@ import { makeMarkdown } from '../web/src/markdown'
 import { makePdf } from '../web/src/pdf'
 import { buildReportDoc } from '../web/src/report-doc'
 import { evaluate } from '../web/src/report'
+import { buildOperationalProfile, hydrateChecklists } from '../web/src/operational-profile'
 import type { Answers, Report } from '../web/src/types'
 import { cancelExport, exportControls } from '../web/src/ui/export'
 
@@ -478,4 +479,22 @@ test('makeMarkdown xuất đầy đủ cấu trúc đồng bộ PDF, ẩn chế 
     expect(scMd).toContain('> [!CAUTION]')
     expect(scMd).toContain('KHẨN · `SC01`')
   }
+})
+
+test('ADR-005 PDF xuất Hồ sơ vận hành tự khai hợp lệ A4, bảo toàn liên kết nội bộ và không sửa report', async () => {
+  expect(await ready).toBe(true)
+  const now = new Date(sample.generatedAt)
+  const res = evaluate(fullCases.cases[0].answers as Answers, now, 'CONTENT', 'full')
+  expect(res.mode).toBe('REPORT')
+  if (res.mode !== 'REPORT') return
+  const profile = buildOperationalProfile(hydrateChecklists(fullCases.cases[0].answers as Answers))
+  expect(profile.groups.length).toBeGreaterThan(0)
+  const before = structuredClone(res.report)
+  const bytes = await makePdf(res.report, profile)
+  expect(res.report).toEqual(before)
+  expect(String.fromCharCode(...bytes.subarray(0, 5))).toBe('%PDF-')
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false })
+  assertSpec6Geometry(doc)
+  assertEmbeddedVietnameseFonts(doc)
+  assertInternalLinksAndOutlines(doc, res.report)
 })

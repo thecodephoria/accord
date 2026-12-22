@@ -19,7 +19,7 @@ _Avoid_: Bản thử nội bộ, bản dự thảo, bản preview
 ## Chủ thể và ngôi xưng khảo sát
 
 **Đơn vị của tôi** *(hoặc **Đơn vị**)*:
-Cách gọi thống nhất cho tổ chức, doanh nghiệp, hộ kinh doanh hoặc cá nhân đang tự khai khảo sát, dùng ở ngôi thứ nhất hoặc dạng trung tính trong các câu khẳng định lồng dropdown.
+Cách gọi thống nhất cho tổ chức, doanh nghiệp, hộ kinh doanh hoặc cá nhân đang tự khai khảo sát, dùng ở ngôi thứ nhất hoặc dạng trung tính trong toàn bộ luồng câu hỏi.
 _Avoid_: Đơn vị của bạn, chủ thể vận hành (ở giao diện chính)
 
 **Đang hoạt động**:
@@ -36,7 +36,15 @@ _Avoid_: Sắp mở beta (ở nhãn chính), pre-beta
 Phạm vi đánh giá mặc định của một lượt rà soát hợp nhất. Người dùng trả lời theo nguyên tắc thận trọng toàn đơn vị: nếu bất kỳ luồng công việc nào đang có hoặc sử dụng, chọn `Có`.
 
 **Khảo sát thích ứng (Triage-first)**:
-Luồng khảo sát tối đa 7 bước chuyên đề (`Bức tranh đơn vị` → `Dữ liệu cá nhân` → `Quy mô & miễn trừ` → `Dịch vụ đám mây` → `Trí tuệ nhân tạo (AI)` → `Quản trị dữ liệu & Chuyển ra nước ngoài` → `An ninh mạng & Hệ thống tại VN`), tự ẩn bước không áp dụng và tự đánh số liên tục `1/N … N/N`.
+Luồng khảo sát từng quyết định một theo tối đa 7 chuyên đề (`Bối cảnh đơn vị` → `Dữ liệu cá nhân` → `Quy mô & miễn trừ` → `Dịch vụ đám mây` → `Trí tuệ nhân tạo (AI)` → `Quản trị dữ liệu & Chuyển ra nước ngoài` → `An ninh mạng & Hệ thống tại VN`), tự ẩn chuyên đề không áp dụng và hiển thị bản đồ chuyên đề ngay từ màn mở đầu.
+
+**Phiếu nhận diện thực tế**:
+Các màn hình chọn nhiều mục mô tả loại dữ liệu, hạ tầng đám mây, cách dùng AI và kênh dịch vụ đời thường, ánh xạ minh bạch vào các câu công tắc pháp lý tương ứng để tăng độ chính xác tự khai mà không hỏi lặp lại.
+_Avoid_: Câu hỏi phụ trợ, khảo sát sơ bộ, pre-survey
+
+**Hồ sơ vận hành tự khai**:
+Bản tóm tắt bối cảnh hoạt động thực tế được tổng hợp từ các mục người dùng chọn ở Phiếu nhận diện thực tế, hiển thị tách biệt với 49 kết luận nghĩa vụ pháp lý trên trang Kết quả và báo cáo xuất.
+_Avoid_: Hồ sơ pháp lý, kết quả chấm điểm
 
 **Xem lại & sửa câu trả lời (theo yêu cầu)**:
 Màn hình tổng hợp tùy chọn mở từ trang Kết quả để rà nhanh theo từng bước thích ứng hoặc lọc riêng các câu `Chưa rõ`. Không còn là chốt chặn bắt buộc trước khi xem Kết quả.
