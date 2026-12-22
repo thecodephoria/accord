@@ -1,40 +1,40 @@
 /* ============================================================================
    TUÂN THỦ SỐ — CARBON WHITE EDITORIAL DESIGN SYSTEM
-   Ground: #FFFFFF · Soft Surface: #F4F5F6 · Ink: #141414 · Crisp Azure Cobalt: #0A58E5
+   Ground: #FFFFFF · Soft Surface: #F1F4F9 · Ink: #0F172A · Crisp Azure Cobalt: #0A58E5
    ============================================================================ */
 
 :root {
-  /* Core Surfaces & Ink */
+  /* Core Surfaces & Ink (whisper-cool slate undertone paired with Azure Cobalt) */
   --bg: #FFFFFF;
   --surface: #FFFFFF;
-  --surface-subtle: #F8F9FA;
-  --surface-soft: #F4F5F6;
-  --surface-muted: #ECEEF1;
-  --surface-hover: #E5E8EC;
-  --ink: #141414;
-  --ink-2: #333333;
-  --ink-hover: #2C2C2C;
-  --muted: #4A4A4A;
-  --subtle: #595959;
+  --surface-subtle: #F7F9FC;
+  --surface-soft: #F1F4F9;
+  --surface-muted: #E7ECF4;
+  --surface-hover: #DCE4F0;
+  --ink: #0F172A;
+  --ink-2: #293548;
+  --ink-hover: #1E293B;
+  --muted: #475569;
+  --subtle: #57657A;
   --on-accent: #FFFFFF;
   --overlay-scrim: rgba(15, 23, 42, 0.24);
   --shadow-drawer:
     -8px 0 28px -8px rgba(15, 23, 42, 0.14),
     -1px 0 0 rgba(15, 23, 42, 0.08);
 
-  /* Architectural Neutral Hairlines */
-  --line: #E0E3E7;
-  --line-subtle: #EAECEF;
-  --line-strong: #C4CAD2;
-  --line-dark: #767676;
-  --border-popover: #DCDCDC;
+  /* Architectural Cool-Slate Hairlines */
+  --line: #DCE3EE;
+  --line-subtle: #E8EDF5;
+  --line-strong: #BDC7D8;
+  --line-dark: #64748B;
+  --border-popover: #CBD5E1;
 
   /* Crisp Azure Cobalt Identity (WCAG AA 5.93:1 on #FFFFFF) */
   --accent: #0A58E5;
   --accent-hover: #0744B8;
   --accent-strong: #0849C4;
-  --accent-soft: #F2F3F5;
-  --accent-border: #C4CAD2;
+  --accent-soft: #EDF3FF;
+  --accent-border: #B4CCF8;
   --link-visited: #4F35A6;
 
   /* 6 Vivid High-Contrast Status Tokens (WCAG AA >= 4.5:1) */

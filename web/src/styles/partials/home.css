@@ -312,8 +312,8 @@
   display: grid;
   gap: 5px;
   padding: 16px 20px 14px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--accent-border);
 }
 
 .d1a-dos-bar {
@@ -330,7 +330,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--subtle);
+  color: var(--accent-strong);
 }
 
 .d1a-dos-title {

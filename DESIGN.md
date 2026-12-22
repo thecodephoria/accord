@@ -24,25 +24,25 @@ All colors outside `:root` in `web/src/styles/app.css` reference semantic CSS cu
 | :--- | :--- | :--- | :--- |
 | Ground (Pure White) | `--bg` | `#FFFFFF` | Page canvas (clean white) |
 | Primary Surface | `--surface` | `#FFFFFF` | Header, cards, survey sheet, overview panel, tables |
-| Subtle Surface | `--surface-subtle` | `#F8F9FA` | Segmented tracks, radio cards, export dock, `NA` KPI tile |
-| Soft Surface (Silver Neutral Gray) | `--surface-soft` | `#F4F5F6` | Sticky progress rail, help boxes, chips, table headers, footer |
-| Muted Surface | `--surface-muted` | `#ECEEF1` | Neutral cloze fill, tab count badges, secondary co-brand wash |
-| Hover Surface | `--surface-hover` | `#E5E8EC` | Button & row hover states |
-| Primary Ink | `--ink` | `#141414` | Primary text, headings, high-contrast labels (`18.42:1` on `#FFFFFF`) |
-| Secondary Ink | `--ink-2` | `#333333` | Body prose and explanations (`12.63:1`) |
-| Muted Ink | `--muted` | `#4A4A4A` | Helper text, metadata, captions (`8.86:1`) |
-| Subtle Ink | `--subtle` | `#595959` | Reference codes, footer metadata (`7.00:1` on `#FFFFFF`, `6.43:1` on `#F4F5F6`) |
+| Subtle Surface | `--surface-subtle` | `#F7F9FC` | Segmented tracks, radio cards, export dock, `NA` KPI tile |
+| Soft Surface (Cool Ice Slate) | `--surface-soft` | `#F1F4F9` | Sticky progress rail, help boxes, chips, table headers, footer |
+| Muted Surface | `--surface-muted` | `#E7ECF4` | Neutral cloze fill, tab count badges, secondary co-brand wash |
+| Hover Surface | `--surface-hover` | `#DCE4F0` | Button & row hover states |
+| Primary Ink | `--ink` | `#0F172A` | Primary text, headings, high-contrast labels (`17.85:1` on `#FFFFFF`) |
+| Secondary Ink | `--ink-2` | `#293548` | Body prose and explanations (`12.1:1`) |
+| Muted Ink | `--muted` | `#475569` | Helper text, metadata, captions (`7.58:1`) |
+| Subtle Ink | `--subtle` | `#57657A` | Reference codes, footer metadata (`5.98:1` on `#FFFFFF`, `5.44:1` on `#F1F4F9`) |
 | Inverse / On-Accent Ink | `--on-accent` | `#FFFFFF` | Primary & danger button labels, active filter chips |
-| Hairline Border | `--line` | `#E0E3E7` | Structural 1px neutral dividers |
-| Subtle Border | `--line-subtle` | `#EAECEF` | Recessed zero-count KPI top rule |
-| Strong Border | `--line-strong` | `#C4CAD2` | Interactive inputs, filter chips, footer pipes & `scrollbar-color` thumb |
-| Dark Border | `--line-dark` | `#767676` | Secondary button borders, radio dots (`4.54:1` UI contrast) |
-| Popover Border | `--border-popover` | `#DCDCDC` | Cloze menu, `.ed-select-menu`, glossary popover |
+| Hairline Border | `--line` | `#DCE3EE` | Structural 1px cool-slate dividers |
+| Subtle Border | `--line-subtle` | `#E8EDF5` | Recessed zero-count KPI top rule |
+| Strong Border | `--line-strong` | `#BDC7D8` | Interactive inputs, filter chips, footer pipes & `scrollbar-color` thumb |
+| Dark Border | `--line-dark` | `#64748B` | Secondary button borders, radio dots (`4.76:1` UI contrast) |
+| Popover Border | `--border-popover` | `#CBD5E1` | Cloze menu, `.ed-select-menu`, glossary popover |
 | Brand Primary (Crisp Azure Cobalt) | `--accent` | `#0A58E5` | Primary CTA buttons, active filter chips, active nav underline, progress bar, border trace, `×` mark (`5.93:1` AA) |
 | Primary Hover | `--accent-hover` | `#0744B8` | Primary CTA hover fill (`8.20:1`) |
-| Strong Accent | `--accent-strong` | `#0849C4` | Links, section labels, footer `.fa-chip` ink, accessible Cobalt ink (`6.76:1` on `#F2F3F5`) |
-| Soft Neutral Wash | `--accent-soft` | `#F2F3F5` | Empty cloze fill, session return bar, guardrails, text selection |
-| Soft Neutral Border | `--accent-border` | `#C4CAD2` | Empty cloze border, session bar bottom rule, branch divider |
+| Strong Accent | `--accent-strong` | `#0849C4` | Links, section labels, dossier eyebrow, footer `.fa-chip` ink (`6.8:1` on `#EDF3FF`) |
+| Soft Cobalt Wash | `--accent-soft` | `#EDF3FF` | Dossier header, empty cloze fill, session return bar, guardrails, text selection |
+| Soft Cobalt Border | `--accent-border` | `#B4CCF8` | Dossier header rule, empty cloze border, session bar bottom rule, branch divider |
 | Visited External Link | `--link-visited` | `#4F35A6` | `:visited` state on `.source-link`, `.info-ext-link`, `.scope-supp-link` (WCAG AA `>= 5.5:1` on `#FFFFFF`) |
 
 ### 6 Vivid Accessible Status Tokens (WCAG AA >= 4.5:1)
