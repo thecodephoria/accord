@@ -80,7 +80,7 @@ function setMobileMenuOpen(open: boolean, returnFocus = false, focusFirstItem = 
   if ('inert' in sessionBar) sessionBar.inert = open
   if (siteFooter && 'inert' in siteFooter) siteFooter.inert = open
   mobileMenuBtn.setAttribute('aria-expanded', String(open))
-  mobileMenuBtn.setAttribute('aria-label', open ? 'Đóng trình đơn điều hướng' : 'Mở trình đơn điều hướng')
+  mobileMenuBtn.setAttribute('aria-label', open ? 'Đóng trình đơn điều hướng' : 'Menu – mở trình đơn điều hướng')
   const lbl = mobileMenuBtn.querySelector<HTMLElement>('.mobile-menu-label')
   if (lbl) lbl.textContent = open ? 'Đóng' : 'Menu'
   if (open && focusFirstItem) {
@@ -737,7 +737,7 @@ function wireGlobalMotion() {
   onScroll()
 }
 
-const LOADER_MIN_MS = 850
+const LOADER_MIN_MS = 0
 const LOADER_EXIT_MS = 340
 const appLoader = document.getElementById('app-loader')
 const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now())

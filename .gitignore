@@ -15,6 +15,7 @@ node_modules/
 dist/
 build/
 .lake/
+.cloudflare/
 
 # Test & design artifacts
 test-results/

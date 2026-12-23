@@ -1176,7 +1176,7 @@ test('2-stage survey progress math (30%/70%), chapter dividers, and motion contr
   expect(motionCss).toContain('data-stagger="4"')
   expect(surveyCss).toContain('.tf-stage-pane.is-ghost')
   expect(surveyCss).toContain('scale(0.985)')
-  expect(appSrc).toContain('LOADER_MIN_MS = 850')
+  expect(appSrc).toContain('LOADER_MIN_MS = 0')
   expect(appSrc).toContain('dismissLoader')
   expect(surveySrc).not.toContain('is-tri-row')
   expect(surveySrc).not.toContain('tf-keycap')

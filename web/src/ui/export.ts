@@ -7,9 +7,17 @@ import type { Report } from '../types'
 import { UI_COPY } from './copy'
 import { details, el, elClass, raf, svgIcon } from './dom'
 
-// Load once during BOOT so a missing PDF/DOCX module still leaves local printing available.
-export const pdfReady = import('../pdf').then(module => module.makePdf, () => undefined)
-export const docxReady = import('../docx').then(module => module.makeDocx, () => undefined)
+// Load on first export so PDF/DOCX libraries stay out of the initial page bundle.
+let pdfReady: Promise<typeof import('../pdf').makePdf | undefined> | undefined
+let docxReady: Promise<typeof import('../docx').makeDocx | undefined> | undefined
+function loadPdf() {
+  pdfReady ??= import('../pdf').then(module => module.makePdf, () => undefined)
+  return pdfReady
+}
+function loadDocx() {
+  docxReady ??= import('../docx').then(module => module.makeDocx, () => undefined)
+  return docxReady
+}
 
 let generation = 0
 let url: string | undefined
@@ -284,7 +292,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     menuWord.disabled = true
     setStatus(UI_COPY.export.creatingDocx, 'pending')
     try {
-      const makeDocx = await docxReady
+      const makeDocx = await loadDocx()
       if (generation !== token) return
       if (!makeDocx) throw new Error('Không tải được thư viện Word')
       const blob = await makeDocx(report, operationalProfile)
@@ -322,7 +330,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     open.removeAttribute('href')
     setStatus(UI_COPY.export.creatingPdf, 'pending')
     try {
-      const makePdf = await pdfReady
+      const makePdf = await loadPdf()
       if (generation !== token) return
       if (!makePdf) throw new Error('Không tải được thư viện PDF')
       const bytes = await makePdf(report, operationalProfile)
