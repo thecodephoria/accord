@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://tuanthuso.qoreveil.com">
-    <img src="web/public/og-image.png" alt="Tuân thủ số — Tự kiểm tra nghĩa vụ pháp lý về dữ liệu trong 10 phút (Qoreveil × Luật Tân Sơn)" width="100%">
+    <img src="docs/assets/readme-showcase.gif" alt="Tuân thủ số — slideshow: Trang chủ, câu hỏi khảo sát và kết quả mẫu (Qoreveil × Luật Tân Sơn)" width="100%">
   </a>
 </p>
 
