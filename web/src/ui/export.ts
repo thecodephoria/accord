@@ -11,11 +11,21 @@ import { details, el, elClass, raf, svgIcon } from './dom'
 let pdfReady: Promise<typeof import('../pdf').makePdf | undefined> | undefined
 let docxReady: Promise<typeof import('../docx').makeDocx | undefined> | undefined
 function loadPdf() {
-  pdfReady ??= import('../pdf').then(module => module.makePdf, () => undefined)
+  pdfReady ??= import('../pdf')
+    .then(module => module.makePdf)
+    .catch(() => {
+      pdfReady = undefined
+      return undefined
+    })
   return pdfReady
 }
 function loadDocx() {
-  docxReady ??= import('../docx').then(module => module.makeDocx, () => undefined)
+  docxReady ??= import('../docx')
+    .then(module => module.makeDocx)
+    .catch(() => {
+      docxReady = undefined
+      return undefined
+    })
   return docxReady
 }
 export function warmExportLibs() {
