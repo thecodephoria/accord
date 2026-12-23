@@ -777,16 +777,55 @@ function dismissLoader() {
   }, wait)
 }
 
+type LcpEntry = PerformanceEntry & { element?: Element | null }
+
+function warmExportAfterHomePaint() {
+  // Warm export chunks after the home LCP paint so they don't compete for bandwidth/main thread.
+  // Reduced motion paints immediately, so warming can start right away there.
+  const start = () => {
+    if (!departed) void warmExportLibs()
+  }
+  if (prefersReducedMotion() || typeof PerformanceObserver === 'undefined') {
+    start()
+    return
+  }
+  let observer: PerformanceObserver | undefined
+  let fallback = 0
+  let done = false
+  const finish = () => {
+    if (done) return
+    done = true
+    observer?.disconnect()
+    window.clearTimeout(fallback)
+    start()
+  }
+  try {
+    observer = new PerformanceObserver(list => {
+      for (const entry of list.getEntries() as LcpEntry[]) {
+        if (entry.element && main.contains(entry.element)) {
+          finish()
+          return
+        }
+      }
+    })
+    observer.observe({ type: 'largest-contentful-paint', buffered: false })
+    fallback = window.setTimeout(finish, LOADER_EXIT_MS + 800)
+  } catch {
+    finish()
+  }
+}
+
 const boot = ready
 let departed = false
 function startPage() {
   departed = false
   const initialRoute = resolveRouteFromPath(window.location.pathname)
-  void Promise.all([boot, warmExportLibs()])
+  void boot
     .then(() => {
       if (departed) return
       begin(initialRoute, 'replace')
       dismissLoader()
+      warmExportAfterHomePaint()
     })
     .catch(() => {
       if (departed) return
