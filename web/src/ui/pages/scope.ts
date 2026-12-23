@@ -398,7 +398,6 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
     'section',
     'info-section',
     elClass('h2', 'info-h2', UI_COPY.scopePage.statusesHeading),
-    elClass('p', 'info-section-lead', UI_COPY.scopePage.statusesLead),
     statusCards,
   )
 

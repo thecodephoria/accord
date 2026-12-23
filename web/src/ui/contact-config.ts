@@ -3,9 +3,11 @@ export const CONTACT_CONFIG = {
   siteUrl: 'https://tuanthuso.qoreveil.com',
   // Public contact inbox configured for Tuân thủ số.
   email: 'contact@qoreveil.com',
+  repoUrl: 'https://github.com/thecodephoria/accord',
   isPlaceholder: false,
   partners: {
     qoreveilName: 'Qoreveil',
+    qoreveilUrl: 'https://qoreveil.com',
     tanSonName: 'Công ty TNHH Luật Tân Sơn',
     tanSonTaxId: '0109413968',
     tanSonUrl: 'https://thuvienphapluat.vn/ma-so-thue/cong-ty-tnhh-luat-tan-son-mst-0109413968.html',

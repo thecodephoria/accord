@@ -577,13 +577,6 @@ body.survey-focus-mode .tf-header {
   text-transform: uppercase;
   color: var(--accent-strong);
 }
-.tf-brief-map-sub {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--subtle);
-  text-align: right;
-  white-space: nowrap;
-}
 .tf-brief-list {
   list-style: none;
   margin: 0;

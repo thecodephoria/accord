@@ -182,7 +182,13 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
         'div',
         'info-dl-row',
         el('dt', UI_COPY.aboutPage.partnerTechLabel),
-        el('dd', el('strong', CONTACT_CONFIG.partners.qoreveilName), ' · Xây dựng công cụ chạy trực tiếp trên thiết bị, không lưu dữ liệu'),
+        el(
+          'dd',
+          externalLink(CONTACT_CONFIG.partners.qoreveilName, CONTACT_CONFIG.partners.qoreveilUrl),
+          ' (',
+          externalLink(CONTACT_CONFIG.author.name, CONTACT_CONFIG.author.linkedinUrl),
+          ') · Chạy trực tiếp trên thiết bị, không lưu dữ liệu',
+        ),
       ),
       elClass(
         'div',
@@ -198,8 +204,8 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
       elClass(
         'div',
         'info-dl-row',
-        el('dt', UI_COPY.aboutPage.partnerAuthorLabel),
-        el('dd', externalLink(CONTACT_CONFIG.author.name, CONTACT_CONFIG.author.linkedinUrl)),
+        el('dt', UI_COPY.aboutPage.partnerSourceLabel),
+        el('dd', externalLink('github.com/thecodephoria/accord', CONTACT_CONFIG.repoUrl)),
       ),
     ),
   )
@@ -518,7 +524,6 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
       'ac-direct-block',
       elClass('h2', 'ac-rail-title', UI_COPY.contactPage.directHeading),
       elClass('div', 'ac-email-card', directEmailLink, directCopyBtn),
-      elClass('p', 'ac-rail-note', UI_COPY.contactPage.directNote),
     ),
     elClass(
       'div',

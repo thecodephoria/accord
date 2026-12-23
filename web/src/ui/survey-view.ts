@@ -1290,7 +1290,6 @@ export function runSurveySession(
         'div',
         'tf-brief-map-head',
         elClass('span', 'tf-brief-map-title', UI_COPY.survey.briefingMapHeading),
-        elClass('span', 'tf-brief-map-sub', UI_COPY.survey.briefingAdaptiveHeading),
       ),
     )
     const list = elClass('ol', 'tf-brief-list')
@@ -1339,10 +1338,9 @@ export function runSurveySession(
     const h1 = elClass('h1', 'tf-h1', UI_COPY.survey.roadmapTitle(stage2Count))
     h1.id = 'tf-question-title'
     h1.tabIndex = -1
-    const sub = elClass('p', 'tf-subtitle', UI_COPY.survey.roadmapLead(stage2Chaps.length))
     const mins = Math.max(1, Math.round(stage2Count * 0.2))
     const meta = elClass('p', 'tf-roadmap-meta', svgIcon('clock', 'ic ic-sm'), el('span', UI_COPY.survey.roadmapDuration(mins)))
-    head.append(h1, sub, meta)
+    head.append(h1, meta)
 
     const list = elClass('ol', 'tf-roadmap-list')
     stage2Chaps.forEach((chap, idx) => {

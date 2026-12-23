@@ -51,13 +51,12 @@ export function renderSummaryView({
     pageHero({
       meta: flowLabel,
       title: UI_COPY.summary.title,
-      lead: UI_COPY.summary.lead,
       titleClass: 'page-h1 step-title',
       actions: [viewBtnTop],
       facts: [
-        { label: 'Đã trả lời', icon: 'list-checks', value: [factStrong(`${answeredScreens}/${screens.length} mục`), ` thuộc ${totalSteps} chuyên đề áp dụng`] },
-        { label: 'Chọn Chưa rõ', icon: 'alert', value: [factStrong(`${unknownCount} mục`), unknownCount ? ' đang chọn Chưa rõ' : ' · đã trả lời đủ'] },
-        { label: 'Tình trạng', icon: 'check', value: [factStrong(UI_COPY.summary.readyStatus), UI_COPY.summary.readyStatusDetail] },
+        { label: 'Đã trả lời', icon: 'list-checks', value: [factStrong(`${answeredScreens}/${screens.length} mục`), ` · ${totalSteps} chuyên đề`] },
+        { label: 'Chọn Chưa rõ', icon: 'alert', value: [factStrong(`${unknownCount} mục`)] },
+        { label: 'Tình trạng', icon: 'check', value: [factStrong(UI_COPY.summary.readyStatus)] },
       ],
     }),
   )

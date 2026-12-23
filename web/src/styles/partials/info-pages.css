@@ -35,12 +35,6 @@
   font-weight: 600;
 }
 
-.info-section-lead {
-  margin: -6px 0 0;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
 .info-prose {
   margin: 0;
   font-size: 0.9rem;
@@ -752,13 +746,6 @@
   border-color: var(--st-ok-bd);
   background: var(--st-ok-bg);
   color: var(--st-ok-ink);
-}
-
-.ac-rail-note {
-  margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.6;
-  color: var(--muted);
 }
 
 .ac-tips {

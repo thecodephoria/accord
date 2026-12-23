@@ -1212,8 +1212,6 @@ export function results(
           'div',
           'hero-eyebrow',
           el('span', 'Báo cáo tự rà soát pháp lý'),
-          elClass('span', 'meta-quiet', 'Xử lý 100% tại máy'),
-          elClass('span', 'meta-quiet', 'Không chấm điểm %'),
         ),
         elClass('h1', 'hero-h1', UI_COPY.results.title),
         elClass('div', 'hero-meta-line', heroFacts, heroReleaseMeta),
@@ -1303,7 +1301,6 @@ export function results(
           'div',
           'd1-unknown-banner-copy',
           elClass('strong', '', UI_COPY.results.unknownBannerTitle(counts.UNKNOWN)),
-          elClass('p', '', UI_COPY.results.unknownBannerBody),
         ),
         unknownBannerBtn,
       )
@@ -1368,7 +1365,7 @@ export function results(
 
     const remainingOpen = Math.max(0, open.length - firstThree.length)
     const footText = remainingOpen > 0
-      ? el('span', 'Còn ', elClass('strong', 'tnum prio-foot-num', String(remainingOpen)), ' nghĩa vụ khác cần xử lý trong danh mục bên dưới')
+      ? el('span', 'Còn ', elClass('strong', 'tnum prio-foot-num', String(remainingOpen)), ' mục cần xử lý khác')
       : el('span', 'Toàn bộ nghĩa vụ cần xử lý đã hiển thị ở trên')
     const jumpRegisterBtn = button('Xem danh mục ↓', () => {
       dutiesSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
@@ -1440,7 +1437,6 @@ export function results(
         'div',
         'v3-domain-head-copy',
         elClass('h2', 'panel-title', 'Phân bổ theo 9 lĩnh vực pháp lý'),
-        elClass('span', 'panel-sub', 'Bấm vào lĩnh vực để lọc bảng dưới'),
       ),
       topicFilterPillSlot,
     ),
@@ -1455,7 +1451,7 @@ export function results(
     'aside',
     'lawyer-card',
     el('h3', 'Hồ sơ vận hành & Tham vấn Luật Tân Sơn'),
-    el('p', 'Xuất trọn bộ hồ sơ đối chiếu (PDF A4 / Word) hoặc sao chép bản tóm tắt 3 ưu tiên gửi luật sư soát xét.'),
+    el('p', 'Liên hệ luật sư để tư vấn.'),
     elClass('div', 'lawyer-card-actions', lawyerBtn, profileBtn),
   )
 
