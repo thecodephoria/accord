@@ -56,6 +56,9 @@ export interface Report {
 export type Outcome = {mode:'OUT'|'UNSURE'|'BLOCKED'}
   | {mode:'INCOMPLETE', errors:string[]}
   | {mode:'REPORT', report:Report}
+export interface ReportExportOptions {
+  sample?: boolean
+}
 export declare function normalize(a:Answers): {visible:string[], answers:Answers}
 export declare function evaluate(a:Answers, now:Date, flow:FlowKind): Outcome
-export declare function makePdf(report:Report): Promise<Uint8Array>
+export declare function makePdf(report:Report, options?: ReportExportOptions): Promise<Uint8Array>

@@ -340,6 +340,70 @@ test('Hiệu năng tạo PDF dài nhất (T34 mở rộng) <= 4 giây', async ()
   assertInternalLinksAndOutlines(doc, t34)
 })
 
+test('PDF báo cáo mẫu có watermark trên mọi trang, báo cáo thật không có', async () => {
+  expect(await ready).toBe(true)
+  const report = sample as unknown as Report
+  const marker = 'BÁO CÁO MẪU — KHÔNG PHẢI KẾT QUẢ CỦA ĐƠN VỊ'
+
+  function decodeCMap(raw: string): Map<string, string> {
+    const map = new Map<string, string>()
+    for (const match of raw.matchAll(/<([0-9A-Fa-f]{4})>\s*<([0-9A-Fa-f]{4})>/g)) {
+      const code = match[1].toUpperCase()
+      const unit = parseInt(match[2], 16)
+      map.set(code, String.fromCharCode(unit))
+    }
+    return map
+  }
+
+  function extractTexts(doc: PDFDocument): string[] {
+    return doc.getPages().map(page => {
+      const fontDict = page.node.Resources()?.lookup(PDFName.of('Font'), PDFDict)
+      const fontMaps = new Map<string, Map<string, string>>()
+      if (fontDict instanceof PDFDict) {
+        for (const [name, ref] of fontDict.entries()) {
+          const resolved = ref instanceof PDFRef ? doc.context.lookup(ref) : ref
+          if (!(resolved instanceof PDFDict)) continue
+          const toUnicode = resolved.get(PDFName.of('ToUnicode'))
+          const obj = toUnicode instanceof PDFRef ? doc.context.lookup(toUnicode) : toUnicode
+          if (!(obj instanceof PDFRawStream)) continue
+          let raw = ''
+          try { raw = inflateSync(obj.contents).toString('latin1') } catch { raw = Buffer.from(obj.contents).toString('latin1') }
+          fontMaps.set(name.toString(), decodeCMap(raw))
+        }
+      }
+      const contents = page.node.get(PDFName.of('Contents'))
+      const refs: PDFRef[] = []
+      if (contents instanceof PDFRef) refs.push(contents)
+      else if (contents instanceof PDFArray) {
+        for (const item of contents.asArray()) if (item instanceof PDFRef) refs.push(item)
+      }
+      const stream = refs.map(ref => {
+        const obj = doc.context.lookup(ref)
+        return obj instanceof PDFRawStream ? inflateSync(obj.contents).toString('latin1') : ''
+      }).join('\n')
+      let current = new Map<string, string>()
+      let text = ''
+      const tokenRe = /\/([^\s]+)\s+[\d.]+\s+Tf|<([0-9A-Fa-f]+)>\s*Tj/g
+      for (const m of stream.matchAll(tokenRe)) {
+        if (m[1]) current = fontMaps.get('/' + m[1]) ?? current
+        else if (m[2]) {
+          const hex = m[2].toUpperCase()
+          for (let i = 0; i < hex.length; i += 4) text += current.get(hex.slice(i, i + 4)) ?? ''
+        }
+      }
+      return text
+    })
+  }
+
+  const sampleDoc = await PDFDocument.load(await makePdf(report, undefined, { sample: true }), { updateMetadata: false })
+  const sampleTexts = extractTexts(sampleDoc)
+  expect(sampleTexts.length).toBe(sampleDoc.getPageCount())
+  for (const text of sampleTexts) expect(text).toContain(marker)
+
+  const liveDoc = await PDFDocument.load(await makePdf(report), { updateMetadata: false })
+  for (const text of extractTexts(liveDoc)) expect(text).not.toContain(marker)
+})
+
 test('exportControls giữ hợp đồng WEB06, thêm Word theo thứ tự PDF → Word → Markdown → In, preview cấu trúc và FR08 1 chạm', () => {
   const prevDoc = (globalThis as { document?: unknown }).document
   const prevWin = (globalThis as { window?: unknown }).window
@@ -424,6 +488,17 @@ test('exportControls giữ hợp đồng WEB06, thêm Word theo thứ tự PDF �
     const printBtn = nodes.find(n => n.tagName === 'BUTTON' && n.textContent === 'In')
     printBtn?.onclick?.()
     expect(printed).toBe(true)
+
+    // Sample-mode export controls: sample filenames, labels, watermark wording.
+    const sampleCard = exportControls(sample as Report, () => true, () => {}, undefined, { sample: true }) as unknown as NodeStub
+    expect(sampleCard.textContent).toContain('bao-cao-mau-2026-12-18.pdf')
+    expect(sampleCard.textContent).toContain('bao-cao-mau-2026-12-18.docx')
+    expect(sampleCard.textContent).toContain('bao-cao-mau-2026-12-18.md')
+    expect(sampleCard.textContent).toContain('Tải báo cáo mẫu (PDF)')
+    expect(sampleCard.textContent).toContain('Tải báo cáo mẫu (Word)')
+    expect(sampleCard.textContent).toContain('Tải báo cáo mẫu (Markdown)')
+    expect(sampleCard.textContent).toContain('In báo cáo mẫu')
+    expect(sampleCard.textContent).not.toContain('tu-ra-soat-2026-12-18')
     cancelExport()
   } finally {
     if (prevDoc === undefined) delete (globalThis as { document?: unknown }).document

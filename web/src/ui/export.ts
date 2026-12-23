@@ -3,7 +3,7 @@ import { guidance } from '../gate'
 import { makeMarkdown } from '../markdown'
 import { openFindings } from '../report'
 import type { OperationalProfile } from '../operational-profile'
-import type { Report } from '../types'
+import type { Report, ReportExportOptions } from '../types'
 import { UI_COPY } from './copy'
 import { details, el, elClass, raf, svgIcon } from './dom'
 
@@ -64,12 +64,29 @@ export function cancelExport() {
   mdUrl = undefined
 }
 
-export function exportControls(report: Report, current: () => boolean, printAll: () => void, operationalProfile?: OperationalProfile) {
+export function exportControls(report: Report, current: () => boolean, printAll: () => void, operationalProfile?: OperationalProfile, opts?: ReportExportOptions) {
+  const isSample = Boolean(opts?.sample)
   const dateStamp = report.generatedAt.slice(0, 10)
-  const baseName = 'tu-ra-soat-' + dateStamp
+  const baseName = (isSample ? 'bao-cao-mau-' : 'tu-ra-soat-') + dateStamp
   const filename = baseName + '.pdf'
   const docxFilename = baseName + '.docx'
   const mdFilename = baseName + '.md'
+  const statusCopy = isSample ? UI_COPY.sample.exportStatus : UI_COPY.export
+  const exportCopy = isSample
+    ? {
+        primary: UI_COPY.sample.exportPdf,
+        pdf: UI_COPY.sample.exportPdf,
+        word: UI_COPY.sample.exportWord,
+        markdown: UI_COPY.sample.exportMarkdown,
+        print: UI_COPY.sample.exportPrint,
+      }
+    : {
+        primary: UI_COPY.export.downloadPdf,
+        pdf: UI_COPY.export.pdfLabel,
+        word: UI_COPY.export.downloadDocx,
+        markdown: UI_COPY.export.downloadMd,
+        print: UI_COPY.export.printPdf,
+      }
   const openCount = openFindings(report.findings).length
   const priorityCount = report.firstThree.length
   const flowLabel = guidance.flows.find(f => f.id === report.flowKind)?.label ?? 'Hoạt động đang xét'
@@ -130,7 +147,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     return item
   }
 
-  const downloadLabel = el('span', UI_COPY.export.downloadPdf)
+  const downloadLabel = el('span', exportCopy.primary)
   const download = elClass('button', 'btn primary export-btn-primary export-split-main', svgIcon('download', 'icon icon-sm'), downloadLabel) as HTMLButtonElement
   download.type = 'button'
   download.onclick = () => { void save() }
@@ -143,9 +160,9 @@ export function exportControls(report: Report, current: () => boolean, printAll:
   splitToggle.setAttribute('aria-expanded', 'false')
   splitToggle.setAttribute('aria-controls', menuId)
 
-  const menuPdf = makeMenuItem('PDF', 'is-pdf', UI_COPY.export.pdfLabel, UI_COPY.export.pdfDesc, '.pdf', () => { void save() })
-  const menuWord = makeMenuItem('DOC', 'is-doc', UI_COPY.export.downloadDocx, UI_COPY.export.docxDesc, '.docx', saveWord)
-  const menuMd = makeMenuItem('MD', 'is-md', UI_COPY.export.downloadMd, UI_COPY.export.mdDesc, '.md', saveMarkdown)
+  const menuPdf = makeMenuItem('PDF', 'is-pdf', exportCopy.pdf, UI_COPY.export.pdfDesc, '.pdf', () => { void save() })
+  const menuWord = makeMenuItem('DOC', 'is-doc', exportCopy.word, UI_COPY.export.docxDesc, '.docx', saveWord)
+  const menuMd = makeMenuItem('MD', 'is-md', exportCopy.markdown, UI_COPY.export.mdDesc, '.md', saveMarkdown)
   const menuItems = [menuPdf, menuWord, menuMd]
 
   const splitMenu = elClass('div', 'export-split-menu', ...menuItems)
@@ -234,7 +251,7 @@ export function exportControls(report: Report, current: () => boolean, printAll:
 
   const splitWrap = elClass('div', 'export-split-wrap', download, splitToggle, splitMenu)
 
-  const print = elClass('button', 'btn export-btn-sec export-btn-print', svgIcon('printer', 'icon icon-sm'), el('span', UI_COPY.export.printPdf)) as HTMLButtonElement
+  const print = elClass('button', 'btn export-btn-sec export-btn-print', svgIcon('printer', 'icon icon-sm'), el('span', exportCopy.print)) as HTMLButtonElement
   print.type = 'button'
   print.onclick = () => { if (current()) printAll() }
 
@@ -279,9 +296,9 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     if (menuMd.disabled || !current()) return
     const token = generation
     menuMd.disabled = true
-    setStatus(UI_COPY.export.creatingMd, 'pending')
+    setStatus(statusCopy.creatingMd, 'pending')
     try {
-      const text = await makeMarkdown(report, operationalProfile)
+      const text = await makeMarkdown(report, operationalProfile, { sample: isSample })
       if (generation !== token || !current()) return
       if (mdUrl) URL.revokeObjectURL(mdUrl)
       mdUrl = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
@@ -289,11 +306,11 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.href = mdUrl
       link.download = mdFilename
       link.click()
-      setStatus(UI_COPY.export.createdMd(mdFilename), 'success')
+      setStatus(statusCopy.createdMd(mdFilename), 'success')
       flashExported(menuMd)
     } catch {
       if (generation !== token || !current()) return
-      setStatus(UI_COPY.export.mdError, 'error')
+      setStatus(statusCopy.mdError, 'error')
     } finally {
       menuMd.disabled = false
     }
@@ -303,12 +320,12 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     if (menuWord.disabled || !current()) return
     const token = generation
     menuWord.disabled = true
-    setStatus(UI_COPY.export.creatingDocx, 'pending')
+    setStatus(statusCopy.creatingDocx, 'pending')
     try {
       const makeDocx = await loadDocx()
       if (generation !== token) return
       if (!makeDocx) throw new Error('Không tải được thư viện Word')
-      const blob = await makeDocx(report, operationalProfile)
+      const blob = await makeDocx(report, operationalProfile, { sample: isSample })
       if (generation !== token || !current()) return
       if (docxUrl) URL.revokeObjectURL(docxUrl)
       docxUrl = URL.createObjectURL(blob)
@@ -316,11 +333,11 @@ export function exportControls(report: Report, current: () => boolean, printAll:
       link.href = docxUrl
       link.download = docxFilename
       link.click()
-      setStatus(UI_COPY.export.createdDocx(docxFilename), 'success')
+      setStatus(statusCopy.createdDocx(docxFilename), 'success')
       flashExported(menuWord)
     } catch {
       if (generation !== token || !current()) return
-      setStatus(UI_COPY.export.docxError, 'error')
+      setStatus(statusCopy.docxError, 'error')
     } finally {
       menuWord.disabled = false
     }
@@ -341,12 +358,12 @@ export function exportControls(report: Report, current: () => boolean, printAll:
     }
     open.hidden = true
     open.removeAttribute('href')
-    setStatus(UI_COPY.export.creatingPdf, 'pending')
+    setStatus(statusCopy.creatingPdf, 'pending')
     try {
       const makePdf = await loadPdf()
       if (generation !== token) return
       if (!makePdf) throw new Error('Không tải được thư viện PDF')
-      const bytes = await makePdf(report, operationalProfile)
+      const bytes = await makePdf(report, operationalProfile, { sample: isSample })
       if (generation !== token || !current()) return
       url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }))
       open.href = url
@@ -355,20 +372,20 @@ export function exportControls(report: Report, current: () => boolean, printAll:
         cancelExport()
         open.hidden = true
         open.removeAttribute('href')
-        setStatus(UI_COPY.export.pdfExpired, 'warning')
+        setStatus(statusCopy.pdfExpired, 'warning')
       }, 60_000)
       const link = el('a')
       link.href = url
       link.download = filename
       link.click()
-      setStatus(UI_COPY.export.createdPdf, 'success')
+      setStatus(statusCopy.createdPdf, 'success')
       if (extTrigger) flashExported(download, extTrigger)
       else flashExported(download)
-      downloadLabel.textContent = UI_COPY.export.downloadPdf
+      downloadLabel.textContent = exportCopy.primary
     } catch {
       if (generation !== token || !current()) return
-      setStatus(open.hidden ? UI_COPY.export.pdfError : UI_COPY.export.pdfPopupError, 'error')
-      downloadLabel.textContent = UI_COPY.export.retryPdf
+      setStatus(open.hidden ? statusCopy.pdfError : statusCopy.pdfPopupError, 'error')
+      downloadLabel.textContent = statusCopy.retryPdf
     } finally {
       setBtnLoading(download, false)
       download.disabled = false

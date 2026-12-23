@@ -19,6 +19,8 @@ export interface EditQuestionOptions {
 
 export interface ResultsOptions {
   readOnly?: boolean
+  sample?: boolean
+  pausedSession?: { returnLabel: () => string } | null
   onStartAnother?: () => void
   onStartOwn?: () => void
   onOpenSummary?: () => void
@@ -184,6 +186,8 @@ export function results(
   opts?: ResultsOptions,
 ) {
   const readOnly = Boolean(opts?.readOnly)
+  const isSample = Boolean(opts?.sample)
+  const pausedSession = isSample ? opts?.pausedSession ?? null : null
   const operationalProfile = opts?.operationalProfile
   const { findings, counts, firstThree, stage } = report
   const created = new Date(report.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
@@ -200,6 +204,7 @@ export function results(
   const sourceCount = new Set(findings.flatMap(f => f.cites.map(c => c.source))).size
 
   const shell = elClass('div', 'results-shell d1-shell')
+  if (isSample) shell.classList.add('is-sample-shell')
 
   // Count-up animation lifecycle
   const countUpTimers: number[] = []
@@ -289,7 +294,7 @@ export function results(
   let drawerOpener: HTMLElement | null = null
   const drawerInertRestore: { el: HTMLElement; hadAttr: boolean; prevProp: boolean }[] = []
 
-  const exportDock = exportControls(report, current, printAll, operationalProfile)
+  const exportDock = exportControls(report, current, printAll, operationalProfile, { sample: isSample })
   if (typeof MutationObserver !== 'undefined') {
     const dockStatus = exportDock.querySelector('.export-status')
     if (dockStatus) {
@@ -1153,8 +1158,12 @@ export function results(
 
   const startOwnTopBtn = elClass(
     'button',
-    'btn-ghost-link res-hero-start-btn',
-    el('span', UI_COPY.sample.startOwnBtn),
+    isSample
+      ? (pausedSession
+          ? 'btn res-hero-start-btn res-hero-start-secondary'
+          : 'btn btn-primary primary res-hero-start-btn res-hero-start-primary')
+      : 'btn-ghost-link res-hero-start-btn',
+    el('span', pausedSession ? UI_COPY.sample.startNewBtn : UI_COPY.sample.startOwnBtn),
     svgIcon('arrow-right', 'icon icon-xs'),
   ) as HTMLButtonElement
   startOwnTopBtn.type = 'button'
@@ -1162,9 +1171,11 @@ export function results(
 
   const heroPdfBtn = elClass(
     'button',
-    'btn btn-primary primary export-btn-primary export-split-main res-hero-pdf-btn',
+    isSample
+      ? 'btn export-btn-primary export-split-main res-hero-pdf-btn res-hero-pdf-btn--secondary'
+      : 'btn btn-primary primary export-btn-primary export-split-main res-hero-pdf-btn',
     svgIcon('download', 'icon icon-sm'),
-    el('span', UI_COPY.results.heroPdfBtn),
+    el('span', isSample ? UI_COPY.sample.exportPdf : UI_COPY.results.heroPdfBtn),
   ) as HTMLButtonElement
   heroPdfBtn.type = 'button'
   heroPdfBtn.onclick = () => {
@@ -1188,7 +1199,9 @@ export function results(
 
   const heroMoreBtn = elClass(
     'button',
-    'btn btn-primary primary export-split-toggle res-hero-more-btn',
+    isSample
+      ? 'btn export-split-toggle res-hero-more-btn res-hero-more-btn--secondary'
+      : 'btn btn-primary primary export-split-toggle res-hero-more-btn',
     svgIcon('chevron-down', 'icon icon-xs export-split-chev'),
   ) as HTMLButtonElement
   heroMoreBtn.type = 'button'
@@ -1226,33 +1239,34 @@ export function results(
   const heroWordBtn = makeHeroExportItem(
     'res-hero-word-btn',
     elClass('span', 'export-split-ext is-doc', 'DOC'),
-    UI_COPY.export.downloadDocx,
+    isSample ? UI_COPY.sample.exportWord : UI_COPY.export.downloadDocx,
     UI_COPY.export.docxDesc,
     '.docx',
-    'Xuất Word (.docx)',
+    isSample ? UI_COPY.sample.exportWord : 'Xuất Word (.docx)',
     triggerWordExport,
   )
 
   const heroMdBtn = makeHeroExportItem(
     'res-hero-md-btn',
     elClass('span', 'export-split-ext is-md', 'MD'),
-    UI_COPY.export.downloadMd,
+    isSample ? UI_COPY.sample.exportMarkdown : UI_COPY.export.downloadMd,
     UI_COPY.export.mdDesc,
     '.md',
-    'Xuất Markdown (.md)',
+    isSample ? UI_COPY.sample.exportMarkdown : 'Xuất Markdown (.md)',
     triggerMdExport,
   )
 
   const heroMenuDivider = elClass('div', 'export-split-divider')
   heroMenuDivider.setAttribute('role', 'separator')
 
+  const heroPrintLabel = isSample ? UI_COPY.sample.exportPrint : 'In báo cáo A4'
   const heroPrintBtn = makeHeroExportItem(
     'res-hero-print-btn',
     elClass('span', 'export-split-ext is-print', svgIcon('printer', 'icon icon-xs')),
-    'In báo cáo A4',
-    'Mở hộp thoại in của trình duyệt',
+    heroPrintLabel,
+    isSample ? UI_COPY.sample.exportPrintDesc : 'Mở hộp thoại in của trình duyệt',
     '',
-    'In báo cáo A4',
+    heroPrintLabel,
     () => { if (current()) printAll() },
   )
 
@@ -1306,11 +1320,13 @@ export function results(
     }
   }
 
-  const heroExportGroup = elClass('div', 'export-split-wrap hero-export-group', heroPdfBtn, heroMoreBtn, heroExportMenu)
-
-  const heroTrailingLink = readOnly
-    ? (opts?.onStartOwn ? [startOwnTopBtn] : [])
-    : [editTopBtn]
+  const heroExportGroup = elClass(
+    'div',
+    `export-split-wrap hero-export-group${isSample ? ' is-sample-export' : ''}`,
+    heroPdfBtn,
+    heroMoreBtn,
+    heroExportMenu,
+  )
 
   document.addEventListener('click', e => {
     if (!checkMounted()) return
@@ -1338,6 +1354,15 @@ export function results(
     elClass('span', 'hero-release-time', created),
   )
 
+  const heroActionsChildren: HTMLElement[] = []
+  if (isSample) {
+    if (opts?.onStartOwn) heroActionsChildren.push(startOwnTopBtn)
+    heroActionsChildren.push(heroExportGroup)
+  } else {
+    heroActionsChildren.push(heroExportGroup)
+    heroActionsChildren.push(elClass('div', 'hero-actions-sub', editTopBtn))
+  }
+
   const heroBand = elClass(
     'header',
     'r1-hero-band hero-band',
@@ -1350,16 +1375,15 @@ export function results(
         elClass(
           'div',
           'hero-eyebrow',
-          el('span', 'Báo cáo tự rà soát pháp lý'),
+          el('span', isSample ? UI_COPY.sample.eyebrow : 'Báo cáo tự rà soát pháp lý'),
         ),
         elClass('h1', 'hero-h1', UI_COPY.results.title),
         elClass('div', 'hero-meta-line', heroFacts, heroReleaseMeta),
       ),
       elClass(
         'div',
-        'hero-actions',
-        heroExportGroup,
-        ...(heroTrailingLink.length ? [elClass('div', 'hero-actions-sub', ...heroTrailingLink)] : []),
+        `hero-actions${isSample ? ' hero-actions-sample' : ''}`,
+        ...heroActionsChildren,
       ),
     ),
   )
@@ -1756,7 +1780,14 @@ export function results(
     printState.length = 0
   }, { signal: docAc.signal })
 
-  const mainCol = elClass('div', 'd1-main d1-body', overviewPanel, execGrid, dutiesSection, footnote)
+  const mainCol = elClass(
+    'div',
+    'd1-main d1-body',
+    overviewPanel,
+    execGrid,
+    dutiesSection,
+    footnote,
+  )
   shell.append(mainCol, drawerScrim, drawerPanel)
   renderRegister()
 

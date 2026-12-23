@@ -1,7 +1,8 @@
 import { policy, ready } from './gate'
 import { buildReportDoc, STATUS_ORDER } from './report-doc'
 import type { OperationalProfile } from './operational-profile'
-import type { Report, Status } from './types'
+import type { Report, ReportExportOptions, Status } from './types'
+import { UI_COPY } from './ui/copy'
 
 const STATUS_MARK: Record<Status, string> = {
   GAP: '🔴',
@@ -20,7 +21,7 @@ function findingAnchor(id: string): string {
   return 'chi-tiet-' + id.toLocaleLowerCase('vi-VN')
 }
 
-export function formatMarkdown(report: Report, operationalProfile?: OperationalProfile): string {
+export function formatMarkdown(report: Report, operationalProfile?: OperationalProfile, opts?: ReportExportOptions): string {
   if (report.release !== policy.release) throw new Error('Không khớp phiên bản báo cáo')
   const d = buildReportDoc(report, operationalProfile)
   const { counts, findings } = report
@@ -29,6 +30,11 @@ export function formatMarkdown(report: Report, operationalProfile?: OperationalP
   // Header & Executive Spec Table
   out.push(`# Tuân thủ số · ${d.flowLabel}`)
   out.push('')
+  if (opts?.sample) {
+    out.push('> [!WARNING]')
+    out.push(`> **${UI_COPY.sample.watermark}**`)
+    out.push('')
+  }
   out.push(`> **Báo cáo tự rà soát (Qoreveil × Luật Tân Sơn)** · ${d.created} (giờ Việt Nam) · Mốc quy định \`${report.asOf}\` · \`${report.release}\` · ${d.editionLabel} · **${findings.length} nghĩa vụ**`)
   out.push('')
   out.push('| Thông số đánh giá | Giá trị |')
@@ -299,7 +305,7 @@ export function formatMarkdown(report: Report, operationalProfile?: OperationalP
   return out.join('\n')
 }
 
-export async function makeMarkdown(report: Report, operationalProfile?: OperationalProfile): Promise<string> {
+export async function makeMarkdown(report: Report, operationalProfile?: OperationalProfile, opts?: ReportExportOptions): Promise<string> {
   if (!await ready || report.release !== policy.release) throw new Error('Không khớp phiên bản báo cáo')
-  return formatMarkdown(report, operationalProfile)
+  return formatMarkdown(report, operationalProfile, opts)
 }
