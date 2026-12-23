@@ -1601,10 +1601,16 @@ test('Critique fixes: F19 mobile nav collapsed, F20 unique view-transition-name,
 
   // F5: tablet 768x1024 touch targets >= 44px on Results controls
   await page.setViewportSize({ width: 768, height: 1024 })
-  for (const sel of ['.kpi-tile', '.res-hero-pdf-btn', '.res-hero-word-btn', '.res-hero-md-btn', '.res-hero-print-btn']) {
+  for (const sel of ['.kpi-tile', '.res-hero-pdf-btn', '.res-hero-more-btn']) {
     const h = await page.locator(sel).first().evaluate(el => el.getBoundingClientRect().height)
     expect(h).toBeGreaterThanOrEqual(44)
   }
+  await page.locator('.res-hero-more-btn').click()
+  for (const sel of ['.res-hero-word-btn', '.res-hero-md-btn', '.res-hero-print-btn']) {
+    const h = await page.locator(sel).first().evaluate(el => el.getBoundingClientRect().height)
+    expect(h).toBeGreaterThanOrEqual(44)
+  }
+  await page.keyboard.press('Escape')
   await page.locator('.priority-card .btn-jump-rule').first().click()
   await expect(page.locator('.d1-drawer')).toBeVisible()
   for (const sel of ['.d1-drawer-close', '.d1-drawer-step-btn']) {

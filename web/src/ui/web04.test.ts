@@ -777,7 +777,6 @@ test('Carbon motion system tokens, exit transitions, directional step fix, warm 
     '@starting-style',
     'allow-discrete',
     '.home-view .page-hero-main .page-h1',
-    'animation-timeline: scroll(root block)',
     'view-transition-name: site-header',
     '.nav-indicator',
     '.ac-copy-icon-stack',
@@ -786,6 +785,8 @@ test('Carbon motion system tokens, exit transitions, directional step fix, warm 
     expect(css.includes(token), `app.css missing ${token}`).toBe(true)
   }
   expect(css.includes('@keyframes radioPop')).toBe(false)
+  expect(css.includes('readingDepth')).toBe(false)
+  expect(css.includes('animation-timeline: scroll(root block)')).toBe(false)
   expect(css.includes('.criteria-list:not(.is-flipping)')).toBe(false)
   expect(css.includes('.opt-card.is-selected::before')).toBe(false)
 

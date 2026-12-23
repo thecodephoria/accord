@@ -4,7 +4,7 @@ import type { Status } from '../../types'
 import type { InfoPageContext } from '../app'
 import { UI_COPY } from '../copy'
 import { formatSourceNote, normalizeSearchText } from '../display-text'
-import { button, el, elClass, statusBadge, svgIcon } from '../dom'
+import { button, el, elClass, statusBadge, svgIcon, type IconName } from '../dom'
 import { factStrong, formatVnDate, pageHero } from './shared'
 
 type LawGroup = 'ALL' | 'PERSONAL' | 'DATA' | 'CYBER' | 'AI' | 'SANCTION' | 'PENDING'
@@ -97,6 +97,31 @@ function buildSourceRows(activeSourceIds: string[]): SourceRowData[] {
   return rows
 }
 
+interface ExcludedMeta {
+  icon: IconName
+  title: string
+  pending?: boolean
+}
+
+function classifyExclusion(text: string): ExcludedMeta {
+  if (/39\/2026|chưa tính vào kết quả/i.test(text)) {
+    return { icon: 'clock', title: 'Văn bản sắp hiệu lực', pending: true }
+  }
+  if (/đăng ký kinh doanh|thuế/i.test(text)) {
+    return { icon: 'scale', title: 'Kinh doanh & thuế' }
+  }
+  if (/bản quyền|mã nguồn ai/i.test(text)) {
+    return { icon: 'sparkle', title: 'Bản quyền AI' }
+  }
+  if (/chuyên ngành/i.test(text)) {
+    return { icon: 'shield', title: 'Giấy phép chuyên ngành' }
+  }
+  if (/quét lỗ hổng|mã nguồn tự động/i.test(text)) {
+    return { icon: 'bug', title: 'Kiểm tra kỹ thuật' }
+  }
+  return { icon: 'info', title: 'Nội dung khác' }
+}
+
 export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
   const activeProfile = profiles[edition]
   const activeSourceIds: string[] = activeProfile?.sources ?? Object.keys(policy.sources)
@@ -136,9 +161,23 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
     )
   }
 
-  const filterBar = elClass('div', 'scope-filter-bar')
+  const filterBar = elClass('div', 'scope-filter-bar tab-rail')
   filterBar.setAttribute('role', 'group')
   filterBar.setAttribute('aria-label', UI_COPY.scopePage.filterAria)
+  filterBar.onkeydown = e => {
+    const idx = filterButtons.indexOf(document.activeElement as HTMLButtonElement)
+    if (idx < 0) return
+    let next = -1
+    if (e.key === 'ArrowRight') next = (idx + 1) % filterButtons.length
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + filterButtons.length) % filterButtons.length
+    else if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = filterButtons.length - 1
+    if (next >= 0) {
+      e.preventDefault()
+      filterButtons[next].focus()
+      filterButtons[next].click()
+    }
+  }
 
   const searchInput = el('input') as HTMLInputElement
   searchInput.type = 'search'
@@ -185,7 +224,7 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
 
   const searchField = elClass(
     'div',
-    'search-field scope-search-field',
+    'search-field',
     svgIcon('search', 'icon icon-xs search-field-icon'),
     searchInput,
     searchKbd,
@@ -324,9 +363,9 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
     const count = countByGroup(group)
     const btn = elClass(
       'button',
-      group === activeFilter ? 'filter-chip is-active' : 'filter-chip',
+      group === activeFilter ? 'filter-chip tab-btn is-active' : 'filter-chip tab-btn',
       elClass('span', 'filter-chip-label', UI_COPY.scopePage.lawGroups[group]),
-      elClass('span', 'filter-chip-count', String(count)),
+      elClass('span', 'cnt', String(count)),
     ) as HTMLButtonElement
     btn.type = 'button'
     btn.dataset.filter = group
@@ -362,17 +401,24 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
     tbody,
   )
 
+  const lawsPanelHead = elClass(
+    'div',
+    'scope-panel-head',
+    elClass('h2', 'info-h2', UI_COPY.scopePage.lawsHeading),
+    scopeCountStatus,
+  )
+
   const scopeToolbar = elClass(
     'div',
     'scope-toolbar',
     filterBar,
-    elClass('div', 'scope-search-row', searchField, scopeCountStatus),
+    searchField,
   )
 
   const lawsPanel = elClass(
     'section',
     'info-panel',
-    elClass('h2', 'info-h2', UI_COPY.scopePage.lawsHeading),
+    lawsPanelHead,
     scopeToolbar,
     zBanner,
     elClass('div', 'info-table-wrap', table),
@@ -402,13 +448,64 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
   )
 
   // =========================================================================
-  // 3. Excluded Scope + Bottom Navigation
+  // 3. Excluded Scope (2-Column Hairline Ledger + Pending Law Z Strip)
   // =========================================================================
+  const classifiedExclusions = guidance.excludedFromPhase1.map(text => ({
+    text,
+    ...classifyExclusion(text),
+  }))
+  const regularExclusions = classifiedExclusions.filter(item => !item.pending)
+  const pendingExclusions = classifiedExclusions.filter(item => item.pending)
+
+  const excludedHead = elClass('h2', 'info-h2 scope-excluded-h2', UI_COPY.scopePage.excludedHeading)
+
+  const excludedGrid = elClass(
+    'div',
+    'scope-excluded-grid',
+    ...regularExclusions.map(item =>
+      elClass(
+        'div',
+        'scope-excluded-item',
+        elClass(
+          'div',
+          'scope-excluded-item-head',
+          svgIcon(item.icon, 'icon scope-excluded-icon'),
+          elClass('h3', 'scope-excluded-title', item.title),
+        ),
+        elClass('p', 'scope-excluded-desc', item.text),
+      ),
+    ),
+  )
+
+  const pendingStrips = pendingExclusions.map(item =>
+    elClass(
+      'div',
+      'scope-excluded-pending',
+      elClass(
+        'div',
+        'scope-excluded-pending-head',
+        elClass(
+          'div',
+          'scope-excluded-item-head',
+          svgIcon(item.icon, 'icon scope-excluded-icon is-pending'),
+          elClass('strong', 'scope-excluded-title', item.title),
+        ),
+        elClass(
+          'span',
+          'scope-group-tag group-pending',
+          `${UI_COPY.scopePage.lawGroups.PENDING} · ${formatVnDate(scheduleZ.effectiveDate)}`,
+        ),
+      ),
+      elClass('p', 'scope-excluded-pending-desc', item.text),
+    ),
+  )
+
   const excludedSection = elClass(
     'section',
-    'info-panel',
-    elClass('h2', 'info-h2', UI_COPY.scopePage.excludedHeading),
-    elClass('ul', 'info-list', ...guidance.excludedFromPhase1.map(item => el('li', item))),
+    'info-panel scope-excluded-panel',
+    excludedHead,
+    excludedGrid,
+    ...pendingStrips,
   )
 
   page.append(head, lawsPanel, statusSection, excludedSection)

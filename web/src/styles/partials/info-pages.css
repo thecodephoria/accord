@@ -282,6 +282,103 @@
   color: var(--subtle);
 }
 
+/* Excluded Scope Matrix (2-Column Hairline Ledger + Pending Law Strip) */
+.scope-excluded-panel {
+  gap: 0;
+}
+
+.scope-excluded-h2 {
+  padding-bottom: 16px;
+}
+
+.scope-excluded-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+
+.scope-excluded-item {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 18px 24px 18px 0;
+}
+
+.scope-excluded-item:nth-child(2n) {
+  padding: 18px 0 18px 24px;
+  border-left: 1px solid var(--line);
+}
+
+.scope-excluded-item:nth-child(n + 3) {
+  border-top: 1px solid var(--line);
+}
+
+.scope-excluded-item:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  padding-right: 0;
+}
+
+.scope-excluded-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scope-excluded-icon {
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.scope-excluded-icon.is-pending {
+  color: var(--st-review-ink);
+}
+
+.scope-excluded-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.scope-excluded-desc {
+  margin: 0;
+  padding-left: 25px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.scope-excluded-pending {
+  margin-top: 8px;
+  padding: 14px 18px;
+  background: var(--st-review-bg);
+  border: 1px solid var(--st-review-bd);
+  border-radius: var(--r-sm);
+  display: grid;
+  gap: 6px;
+}
+
+.scope-excluded-pending-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.scope-excluded-pending-desc {
+  margin: 0;
+  padding-left: 25px;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
 /* 6 Vivid Status Guide Cards on Scope Page (3px Colored Top Carbon Rule) */
 .status-guide-grid {
   display: grid;
@@ -376,14 +473,33 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   padding: 16px 24px;
-  font-size: 0.9375rem;
-  font-weight: 600;
   color: var(--ink);
   cursor: pointer;
   list-style: none;
   transition: background-color var(--dur-fast-02) var(--ease-out), color var(--dur-fast-02) var(--ease-out);
+}
+
+.tech-summary-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tech-summary-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  transition: color var(--dur-fast-02) var(--ease-out);
+}
+
+.tech-summary-meta {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--muted);
 }
 
 .tech-drawer > summary::-webkit-details-marker {
@@ -392,12 +508,17 @@
 
 .tech-drawer > summary:hover {
   background: var(--surface-soft);
+}
+
+.tech-drawer > summary:hover .tech-summary-title {
   color: var(--accent-strong);
 }
 
 .tech-drawer > summary .chevron {
   width: 16px;
   height: 16px;
+  color: var(--muted);
+  flex-shrink: 0;
 }
 
 .tech-drawer[open] > summary .chevron {
@@ -405,10 +526,267 @@
 }
 
 .tech-drawer-body {
-  padding: 0 24px 24px;
+  padding: 20px 24px 24px;
   border-top: 1px solid var(--line);
   display: grid;
-  gap: 14px;
+  gap: 20px;
+}
+
+/* Quick-glance hairline facts strip */
+.tech-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+
+.tech-facts.is-3col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tech-fact-cell {
+  padding: 12px 16px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+}
+
+.tech-fact-cell + .tech-fact-cell {
+  border-left: 1px solid var(--line);
+}
+
+.tech-fact-cell dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--subtle);
+}
+
+.tech-fact-cell dd {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tech-fact-val {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.tech-fact-val.is-mono {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+.tech-fact-val.is-ok {
+  color: var(--st-ok-ink);
+}
+
+.tech-fact-sub {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Metadata dl inside drawer (avoids double top border with drawer body) */
+.tech-dl {
+  border-top: 0;
+}
+
+.tech-dl .info-dl-row {
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 20px;
+  padding: 10px 0;
+  font-size: 0.875rem;
+}
+
+.tech-dl .info-dl-row:first-child {
+  padding-top: 0;
+}
+
+/* Scannable drawer sections */
+.tech-section {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+}
+
+.tech-section:first-of-type {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.tech-facts + .tech-section,
+.tech-dl + .tech-section {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.tech-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.tech-section-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  color: var(--ink);
+}
+
+.tech-section-meta {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Theorem proof & IT verify tables */
+.tech-theorem-table th:first-child,
+.tech-col-range {
+  width: 96px;
+  white-space: nowrap;
+}
+
+.tech-theorem-table th:nth-child(2),
+.tech-col-title {
+  width: 30%;
+}
+
+.tech-col-title strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tech-col-summary {
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.tech-range-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tech-verify-table th:first-child,
+.tech-verify-label {
+  width: 170px;
+  white-space: nowrap;
+}
+
+.tech-verify-table th:nth-child(2),
+.tech-verify-action {
+  width: 36%;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+.tech-verify-expected {
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+/* Version history timeline */
+.tech-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+
+.tech-timeline-item {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 8px 20px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tech-timeline-item:first-child {
+  padding-top: 2px;
+}
+
+.tech-timeline-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.tech-timeline-ver {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tech-current-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--r-xs);
+  color: var(--accent-strong);
+  white-space: nowrap;
+}
+
+.tech-timeline-desc {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.tech-timeline-item.is-current .tech-timeline-desc {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Two-column operational caveats */
+.tech-notes-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 28px;
+}
+
+.tech-note-col {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.tech-note-col + .tech-note-col {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+}
+
+.tech-note-col .info-list,
+.tech-note-col .info-prose {
+  font-size: 0.85rem;
+  line-height: 1.55;
 }
 
 /* Contact Page — Unified 2-Step Carbon Sheet (Zero Nested Cards) */

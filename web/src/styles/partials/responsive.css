@@ -53,6 +53,7 @@
   .export-split-toggle,
   .export-btn-sec,
   .filter-chip,
+  .tab-rail .tab-btn,
   .duty-tab,
   .actionable-sub-btn,
   .ed-select-trigger,
@@ -74,9 +75,6 @@
   }
   .site-header {
     position: relative;
-  }
-  .site-header::after {
-    display: none !important;
   }
   .nav-indicator {
     display: none !important;
@@ -126,6 +124,7 @@
   .export-split-toggle,
   .export-btn-sec,
   .filter-chip,
+  .tab-rail .tab-btn,
   .duty-tab,
   .actionable-sub-btn,
   .ed-select-trigger,
@@ -136,10 +135,17 @@
   .footer-links button {
     min-height: 44px;
   }
-  .search-field {
+  .tab-rail .tab-btn {
+    height: auto;
+  }
+  .search-field,
+  .scope-toolbar .search-field {
     height: 46px;
     max-width: 100%;
     flex-basis: 100%;
+  }
+  .scope-toolbar .search-input {
+    height: 100%;
   }
   .search-input {
     min-height: 44px;
@@ -228,8 +234,48 @@
   }
   .info-pillars-grid,
   .status-guide-grid,
+  .scope-excluded-grid,
   .contact-sheet {
     grid-template-columns: 1fr;
+  }
+  .scope-excluded-item,
+  .scope-excluded-item:nth-child(2n) {
+    padding: 16px 0;
+    border-left: 0;
+  }
+  .scope-excluded-item:nth-child(n + 2) {
+    border-top: 1px solid var(--line);
+  }
+  .scope-excluded-desc,
+  .scope-excluded-pending-desc {
+    padding-left: 0;
+  }
+  .tech-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tech-facts.is-3col {
+    grid-template-columns: 1fr;
+  }
+  .tech-fact-cell:nth-child(3) {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .tech-fact-cell:nth-child(4) {
+    border-top: 1px solid var(--line);
+  }
+  .tech-facts.is-3col .tech-fact-cell + .tech-fact-cell {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .tech-notes-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .tech-note-col + .tech-note-col {
+    padding-left: 0;
+    padding-top: 16px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
   .info-pillar-card {
     padding: 16px 20px;
@@ -438,23 +484,31 @@
       opacity: 0;
     }
   }
-  .scope-filter-bar {
+  .scope-toolbar .search-field {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .tab-rail {
     flex-wrap: nowrap;
-    gap: 6px;
+    max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
+    gap: 4px;
+    border-bottom: 0;
     padding: 2px 18px 4px 0;
     -webkit-overflow-scrolling: touch;
     mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
   }
-  .scope-filter-bar::-webkit-scrollbar {
+  .tab-rail::-webkit-scrollbar {
     display: none;
   }
-  .scope-filter-bar .filter-chip {
+  .tab-rail .tab-btn {
     flex-shrink: 0;
     min-height: 44px;
-    padding: 0 10px;
+    height: auto;
+    padding: 0 11px;
     gap: 6px;
   }
   .site-nav button {
@@ -490,7 +544,7 @@
     pointer-events: none;
     white-space: nowrap;
   }
-  .duty-tab-rail {
+  .duty-tab-rail:not(.tab-rail) {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
@@ -501,7 +555,7 @@
     mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
   }
-  .duty-tab {
+  .duty-tab:not(.tab-btn) {
     flex-shrink: 0;
     padding: 8px 10px;
     font-size: 0.83rem;
@@ -512,12 +566,12 @@
   .duty-tab-indicator {
     display: none !important;
   }
-  .duty-tab.is-active {
+  .duty-tab:not(.tab-btn).is-active {
     background: var(--accent-soft);
     border-color: var(--accent);
     color: var(--accent-strong);
   }
-  .duty-tab-rail:not(.has-indicator) .duty-tab.is-active::after {
+  .duty-tab-rail:not(.has-indicator):not(.tab-rail) .duty-tab.is-active::after {
     display: none;
   }
   .actionable-subfilter {
@@ -755,8 +809,36 @@
     font-weight: 600;
     color: var(--muted);
   }
-  .info-table td.scope-col-title[data-label]::before {
+  .info-table td.scope-col-title[data-label]::before,
+  .tech-theorem-table td.tech-col-range[data-label]::before,
+  .tech-theorem-table td.tech-col-title[data-label]::before,
+  .tech-verify-table td.tech-verify-label[data-label]::before {
     display: none;
+  }
+  .tech-drawer > summary,
+  .tech-drawer-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .tech-facts,
+  .tech-facts.is-3col {
+    grid-template-columns: 1fr;
+  }
+  .tech-fact-cell + .tech-fact-cell {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .tech-dl .info-dl-row,
+  .tech-timeline-item {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .tech-col-range,
+  .tech-col-title,
+  .tech-verify-label,
+  .tech-verify-action {
+    width: auto;
+    white-space: normal;
   }
   .scope-kv-row {
     grid-template-columns: 1fr;
@@ -779,9 +861,6 @@
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none !important;
-  }
-  .site-header::after {
-    display: none !important;
   }
   details::details-content,
   details[open]::details-content {
@@ -897,6 +976,7 @@
   .btn-primary:active:not(:disabled),
   .btn.primary:active:not(:disabled),
   .filter-chip:active:not(:disabled),
+  .tab-btn:active:not(:disabled),
   .actionable-sub-btn:active,
   .step5-subtab:active,
   .ed-select-trigger:active,

@@ -82,16 +82,82 @@ export function renderPrivacyPage(_ctx: InfoPageContext): HTMLElement {
   )
 
   // Collapsible Technical Verification Details
-  const verifyItems = [
-    ...UI_COPY.privacyPage.verifyItems,
-    `Thời hạn bộ nhớ tạm tự xóa: tối đa ${sessionMaxAgeMinutes} phút (${sessionHours} giờ) theo cấu hình phiên bản ${release}.`,
-  ]
+  const verifyFacts = elClass(
+    'dl',
+    'tech-facts is-3col',
+    elClass(
+      'div',
+      'tech-fact-cell',
+      el('dt', 'Kết nối mạng'),
+      el('dd', elClass('span', 'tech-fact-val is-ok', '0 kết nối gửi đi'), elClass('span', 'tech-fact-sub', "CSP connect-src 'none'")),
+    ),
+    elClass(
+      'div',
+      'tech-fact-cell',
+      el('dt', 'Lưu trữ trình duyệt'),
+      el('dd', elClass('span', 'tech-fact-val is-ok', '0 cookie · 0 Storage'), elClass('span', 'tech-fact-sub', 'Không cơ sở dữ liệu cục bộ')),
+    ),
+    elClass(
+      'div',
+      'tech-fact-cell',
+      el('dt', 'Bộ nhớ phiên RAM'),
+      el('dd', elClass('span', 'tech-fact-val', `Tối đa ${sessionMaxAgeMinutes} phút`), elClass('span', 'tech-fact-sub', `${sessionHours} giờ · cấu hình ${release}`)),
+    ),
+  )
+
+  const verifyHeaders = UI_COPY.privacyPage.verifyTableHeaders
+  const verifyTbody = el('tbody')
+  for (const row of UI_COPY.privacyPage.verifyRows) {
+    const tdLabel = elClass('td', 'tech-verify-label', el('strong', row.label))
+    tdLabel.dataset.label = verifyHeaders[0]
+    const tdAction = elClass('td', 'tech-verify-action', row.action)
+    tdAction.dataset.label = verifyHeaders[1]
+    const tdExpected = elClass('td', 'tech-verify-expected', row.expected)
+    if (row.code) {
+      tdExpected.append(elClass('span', 'info-code', row.code), '.')
+    }
+    tdExpected.dataset.label = verifyHeaders[2]
+    verifyTbody.append(el('tr', tdLabel, tdAction, tdExpected))
+  }
+  const tdTtlLabel = elClass('td', 'tech-verify-label', el('strong', 'Thời hạn tự xóa'))
+  tdTtlLabel.dataset.label = verifyHeaders[0]
+  const tdTtlAction = elClass('td', 'tech-verify-action', 'Đóng tab, tải lại trang hoặc để yên quá thời hạn.')
+  tdTtlAction.dataset.label = verifyHeaders[1]
+  const tdTtlExpected = elClass(
+    'td',
+    'tech-verify-expected',
+    `Bộ nhớ tạm tự xóa tối đa ${sessionMaxAgeMinutes} phút (${sessionHours} giờ) theo cấu hình phiên bản `,
+    elClass('span', 'info-code', release),
+    '.',
+  )
+  tdTtlExpected.dataset.label = verifyHeaders[2]
+  verifyTbody.append(el('tr', tdTtlLabel, tdTtlAction, tdTtlExpected))
+
+  const verifyTable = elClass(
+    'table',
+    'info-table tech-verify-table',
+    el('thead', el('tr', ...verifyHeaders.map(h => el('th', h)))),
+    verifyTbody,
+  )
+
+  const verifySummaryNode = elClass(
+    'span',
+    'tech-summary-text',
+    elClass('span', 'tech-summary-title', UI_COPY.privacyPage.verifyHeading),
+    elClass('span', 'tech-summary-meta', UI_COPY.privacyPage.verifySummaryMeta),
+  )
   const techVerify = details(
-    UI_COPY.privacyPage.verifyHeading,
+    verifySummaryNode,
     elClass(
       'div',
       'tech-drawer-body',
-      elClass('ul', 'info-list', ...verifyItems.map(item => el('li', item))),
+      verifyFacts,
+      elClass(
+        'section',
+        'tech-section',
+        elClass('h3', 'tech-section-title', UI_COPY.privacyPage.verifyTableHeading),
+        elClass('div', 'info-table-wrap', verifyTable),
+      ),
     ),
   )
   techVerify.className = 'tech-drawer'

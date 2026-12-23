@@ -331,10 +331,15 @@ export function results(
   searchClearBtn.setAttribute('aria-label', UI_COPY.results.searchClearAria)
   searchClearBtn.hidden = true
 
+  const searchKbd = elClass('kbd', 'search-kbd', '/')
+  searchKbd.setAttribute('aria-hidden', 'true')
+
   function setSearchQuery(next: string) {
     searchQuery = next
     if (searchInput.value !== next) searchInput.value = next
-    searchClearBtn.hidden = !next.trim()
+    const hasText = Boolean(next.trim())
+    searchClearBtn.hidden = !hasText
+    searchKbd.hidden = hasText
     renderRegister()
   }
   searchInput.addEventListener('input', () => setSearchQuery(searchInput.value))
@@ -353,7 +358,14 @@ export function results(
     searchInput.focus()
   }
 
-  const searchField = elClass('div', 'search-field', searchInput, searchClearBtn)
+  const searchField = elClass(
+    'div',
+    'search-field',
+    svgIcon('search', 'icon icon-xs search-field-icon'),
+    searchInput,
+    searchKbd,
+    searchClearBtn,
+  )
   searchField.setAttribute('role', 'search')
 
   // -------------------------------------------------------------------------
@@ -1073,6 +1085,7 @@ export function results(
         searchQuery = ''
         searchInput.value = ''
         searchClearBtn.hidden = true
+        searchKbd.hidden = false
         renderRegister()
       }, 'btn-sm')
       listContainer.replaceChildren(elClass('div', 'criteria-empty-state', el('p', msg), elClass('div', 'criteria-empty-actions', resetBtn)))
@@ -1090,6 +1103,7 @@ export function results(
       searchQuery = ''
       searchInput.value = ''
       searchClearBtn.hidden = true
+      searchKbd.hidden = false
       renderRegister(ruleId)
       target = listContainer.querySelector<HTMLDetailsElement>(`[data-rule="${ruleId}"]`)
     }
@@ -1125,22 +1139,30 @@ export function results(
   }
 
   // =========================================================================
-  // BLOCK 1: HERO BAND (2-COL 1fr auto) + DIRECT 1-CLICK EXPORT CONTROLS
+  // BLOCK 1: HERO BAND (2-COL 1fr auto) + UNIFIED SPLIT EXPORT CONTROL
   // =========================================================================
-  const editArrow = el('span', '← ')
-  editArrow.setAttribute('aria-hidden', 'true')
-  const editTopBtn = elClass('button', 'btn-ghost-link res-hero-edit-btn', editArrow, el('span', 'Sửa câu trả lời')) as HTMLButtonElement
+  const editTopBtn = elClass(
+    'button',
+    'btn-ghost-link res-hero-edit-btn',
+    svgIcon('arrow-left', 'icon icon-xs'),
+    el('span', 'Sửa câu trả lời'),
+  ) as HTMLButtonElement
   editTopBtn.type = 'button'
   editTopBtn.setAttribute('aria-label', 'Sửa câu trả lời')
   editTopBtn.onclick = opts?.onOpenSummary ? opts.onOpenSummary : () => edit('S01', { fromResults: true })
 
-  const startOwnTopBtn = elClass('button', 'btn-ghost-link res-hero-start-btn', el('span', UI_COPY.sample.startOwnBtn)) as HTMLButtonElement
+  const startOwnTopBtn = elClass(
+    'button',
+    'btn-ghost-link res-hero-start-btn',
+    el('span', UI_COPY.sample.startOwnBtn),
+    svgIcon('arrow-right', 'icon icon-xs'),
+  ) as HTMLButtonElement
   startOwnTopBtn.type = 'button'
   startOwnTopBtn.onclick = () => opts?.onStartOwn?.()
 
   const heroPdfBtn = elClass(
     'button',
-    'btn btn-primary primary res-hero-pdf-btn',
+    'btn btn-primary primary export-btn-primary export-split-main res-hero-pdf-btn',
     svgIcon('download', 'icon icon-sm'),
     el('span', UI_COPY.results.heroPdfBtn),
   ) as HTMLButtonElement
@@ -1151,34 +1173,151 @@ export function results(
     }
   }
 
-  const heroWordBtn = elClass('button', 'btn btn-ghost res-hero-word-btn', el('span', 'Word')) as HTMLButtonElement
-  heroWordBtn.type = 'button'
-  heroWordBtn.setAttribute('aria-label', 'Xuất Word')
-  heroWordBtn.title = 'Xuất Word (.docx)'
-  heroWordBtn.onclick = triggerWordExport
+  const heroMenuId = 'hero-export-format-menu'
+  const heroExportMenu = elClass('div', 'export-split-menu hero-export-menu')
+  heroExportMenu.id = heroMenuId
+  heroExportMenu.setAttribute('role', 'menu')
+  heroExportMenu.hidden = true
 
-  const heroMdBtn = elClass('button', 'btn btn-ghost res-hero-md-btn', el('span', 'Markdown')) as HTMLButtonElement
-  heroMdBtn.type = 'button'
-  heroMdBtn.setAttribute('aria-label', 'Xuất Markdown (.md)')
-  heroMdBtn.title = 'Xuất Markdown (.md)'
-  heroMdBtn.onclick = triggerMdExport
+  const closeExportMenu = (returnFocus = false) => {
+    if (heroExportMenu.hidden) return
+    heroExportMenu.hidden = true
+    heroMoreBtn.setAttribute('aria-expanded', 'false')
+    if (returnFocus) heroMoreBtn.focus?.()
+  }
 
-  const heroPrintBtn = elClass(
+  const heroMoreBtn = elClass(
     'button',
-    'btn btn-ghost res-hero-print-btn',
-    svgIcon('printer', 'icon icon-sm'),
-    el('span', 'In'),
+    'btn btn-primary primary export-split-toggle res-hero-more-btn',
+    svgIcon('chevron-down', 'icon icon-xs export-split-chev'),
   ) as HTMLButtonElement
-  heroPrintBtn.type = 'button'
-  heroPrintBtn.setAttribute('aria-label', 'In báo cáo A4')
-  heroPrintBtn.title = 'In báo cáo A4'
-  heroPrintBtn.onclick = () => { if (current()) printAll() }
+  heroMoreBtn.type = 'button'
+  heroMoreBtn.setAttribute('aria-label', UI_COPY.export.moreFormatsAria)
+  heroMoreBtn.setAttribute('aria-haspopup', 'menu')
+  heroMoreBtn.setAttribute('aria-expanded', 'false')
+  heroMoreBtn.setAttribute('aria-controls', heroMenuId)
 
-  const heroExportGroup = elClass('div', 'hero-export-group', heroPdfBtn, heroWordBtn, heroMdBtn, heroPrintBtn)
+  const makeHeroExportItem = (
+    cls: string,
+    lead: Node,
+    label: string,
+    desc: string,
+    ext: string,
+    ariaLabel: string,
+    onSelect: () => void,
+  ) => {
+    const btn = elClass(
+      'button',
+      `export-split-item hero-export-item ${cls}`,
+      lead,
+      elClass('span', 'export-split-text', el('strong', label), el('span', desc)),
+      elClass('span', 'export-split-ext-dot export-mono', ext),
+    ) as HTMLButtonElement
+    btn.type = 'button'
+    btn.setAttribute('role', 'menuitem')
+    btn.setAttribute('aria-label', ariaLabel)
+    btn.onclick = () => {
+      closeExportMenu()
+      onSelect()
+    }
+    return btn
+  }
+
+  const heroWordBtn = makeHeroExportItem(
+    'res-hero-word-btn',
+    elClass('span', 'export-split-ext is-doc', 'DOC'),
+    UI_COPY.export.downloadDocx,
+    UI_COPY.export.docxDesc,
+    '.docx',
+    'Xuất Word (.docx)',
+    triggerWordExport,
+  )
+
+  const heroMdBtn = makeHeroExportItem(
+    'res-hero-md-btn',
+    elClass('span', 'export-split-ext is-md', 'MD'),
+    UI_COPY.export.downloadMd,
+    UI_COPY.export.mdDesc,
+    '.md',
+    'Xuất Markdown (.md)',
+    triggerMdExport,
+  )
+
+  const heroMenuDivider = elClass('div', 'export-split-divider')
+  heroMenuDivider.setAttribute('role', 'separator')
+
+  const heroPrintBtn = makeHeroExportItem(
+    'res-hero-print-btn',
+    elClass('span', 'export-split-ext is-print', svgIcon('printer', 'icon icon-xs')),
+    'In báo cáo A4',
+    'Mở hộp thoại in của trình duyệt',
+    '',
+    'In báo cáo A4',
+    () => { if (current()) printAll() },
+  )
+
+  const heroMenuItems = [heroWordBtn, heroMdBtn, heroPrintBtn]
+  heroExportMenu.append(heroWordBtn, heroMdBtn, heroMenuDivider, heroPrintBtn)
+
+  const openExportMenu = (focusTarget?: 'first' | 'last') => {
+    if (!heroExportMenu.hidden) return
+    heroExportMenu.hidden = false
+    heroMoreBtn.setAttribute('aria-expanded', 'true')
+    if (focusTarget === 'first') heroMenuItems[0].focus?.()
+    else if (focusTarget === 'last') heroMenuItems[heroMenuItems.length - 1].focus?.()
+  }
+
+  heroMoreBtn.onclick = e => {
+    e.stopPropagation()
+    if (heroExportMenu.hidden) openExportMenu()
+    else closeExportMenu()
+  }
+
+  heroMoreBtn.onkeydown = e => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      openExportMenu('first')
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      openExportMenu('last')
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      if (heroExportMenu.hidden) openExportMenu('first')
+      else closeExportMenu()
+    }
+  }
+
+  heroExportMenu.onkeydown = e => {
+    const idx = heroMenuItems.indexOf(document.activeElement as HTMLButtonElement)
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      heroMenuItems[(idx + 1 + heroMenuItems.length) % heroMenuItems.length].focus?.()
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      heroMenuItems[(idx - 1 + heroMenuItems.length) % heroMenuItems.length].focus?.()
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      heroMenuItems[0].focus?.()
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      heroMenuItems[heroMenuItems.length - 1].focus?.()
+    } else if (e.key === 'Tab') {
+      closeExportMenu()
+    }
+  }
+
+  const heroExportGroup = elClass('div', 'export-split-wrap hero-export-group', heroPdfBtn, heroMoreBtn, heroExportMenu)
 
   const heroTrailingLink = readOnly
     ? (opts?.onStartOwn ? [startOwnTopBtn] : [])
     : [editTopBtn]
+
+  document.addEventListener('click', e => {
+    if (!checkMounted()) return
+    if (!heroExportMenu.hidden && !heroExportGroup.contains(e.target as Node)) {
+      closeExportMenu()
+    }
+  }, { signal: docAc.signal })
 
   const heroFacts = elClass(
     'div',
@@ -1328,9 +1467,16 @@ export function results(
       const primaryCite = f.cites[0]
       const citeLabel = primaryCite ? `${SHORT_CITE_LABELS[primaryCite.source] ?? primaryCite.source}${primaryCite.pin ? ` · ${primaryCite.pin}` : ''}` : ''
 
-      const detailBtn = button('Xem chi tiết →', () => {
+      const detailBtn = elClass(
+        'button',
+        'link-cta btn-jump-rule',
+        el('span', UI_COPY.results.priorityDetailBtn),
+        svgIcon('arrow-right', 'icon icon-xs prio-cta-arrow'),
+      ) as HTMLButtonElement
+      detailBtn.type = 'button'
+      detailBtn.onclick = () => {
         openFindingDrawer(id, openForList.length ? openForList : ordered, detailBtn)
-      }, 'link-cta btn-jump-rule')
+      }
 
       const pCard = elClass(
         'article',
@@ -1352,8 +1498,8 @@ export function results(
         elClass(
           'div',
           'priority-owner prio-meta',
-          el('span', `${UI_COPY.results.priorityOwnerLabel} `, el('strong', f.owner)),
-          ...(citeLabel ? [el('span', citeLabel)] : []),
+          elClass('span', 'prio-meta-owner', `${UI_COPY.results.priorityOwnerLabel} `, el('strong', f.owner)),
+          ...(citeLabel ? [elClass('span', 'prio-meta-cite', citeLabel)] : []),
           ...(!readOnly && f.status === 'UNKNOWN' && f.trace.missing.length
             ? [button('Trả lời câu còn thiếu', () => edit(f.trace.missing[0], { fromResults: true, returnRuleId: id }), 'link-cta btn-unknown-fix')]
             : []),
@@ -1538,6 +1684,11 @@ export function results(
     const tag = activeEl?.tagName
     const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl?.isContentEditable
     if (e.key === 'Escape') {
+      if (!heroExportMenu.hidden) {
+        e.preventDefault()
+        closeExportMenu(true)
+        return
+      }
       if (drawerMode) {
         e.preventDefault()
         closeDrawer()

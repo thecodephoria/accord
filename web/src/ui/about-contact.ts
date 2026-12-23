@@ -225,33 +225,87 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
   )
 
   // Expandable Secondary Layer: Technical Verification, Lean 4, 118-Row Ledger & Version History
-  const theoremRows = THEOREM_GROUPS.map(g =>
-    el(
-      'tr',
-      elClass('td', 'col-code', codeSpan(g.range)),
-      el('td', el('strong', g.title)),
-      el('td', g.summary),
+  const techFacts = elClass(
+    'dl',
+    'tech-facts',
+    elClass(
+      'div',
+      'tech-fact-cell',
+      el('dt', 'Bản phát hành'),
+      el('dd', elClass('span', 'tech-fact-val is-mono', release), elClass('span', 'tech-fact-sub', `Từ ${validFromVn} đến trước ${validUntilVn}`)),
+    ),
+    elClass(
+      'div',
+      'tech-fact-cell',
+      el('dt', 'Sổ rà pháp lý'),
+      el(
+        'dd',
+        elClass('span', 'tech-fact-val is-ok', `${reviewSummary.totalRows}/${reviewSummary.totalRows} dòng`),
+        elClass('span', 'tech-fact-sub', `${reviewSummary.criterionRows} tiêu chí · ${reviewSummary.sanctionRows} xử phạt · ${reviewSummary.scheduledRows} lịch trình`),
+      ),
+    ),
+    elClass(
+      'div',
+      'tech-fact-cell',
+      el('dt', 'Chứng minh Lean 4'),
+      el('dd', elClass('span', 'tech-fact-val', '19 định lý (L1–L19)'), elClass('span', 'tech-fact-sub', '81 tổ hợp · 120 tình huống chuẩn')),
+    ),
+    elClass(
+      'div',
+      'tech-fact-cell',
+      el('dt', 'Toàn vẹn dữ liệu'),
+      el('dd', elClass('span', 'tech-fact-val is-mono', 'SHA-256'), elClass('span', 'tech-fact-sub', 'Đối chiếu trong RAM khi mở')),
     ),
   )
+
+  const theoremHeaders = ['Nhóm', 'Nội dung chứng minh', 'Ý nghĩa đảm bảo']
+  const theoremRows = THEOREM_GROUPS.map(g => {
+    const tdRange = elClass('td', 'tech-col-range', elClass('span', 'tech-range-tag', g.range))
+    tdRange.dataset.label = theoremHeaders[0]
+    const tdTitle = elClass('td', 'tech-col-title', el('strong', g.title))
+    tdTitle.dataset.label = theoremHeaders[1]
+    const tdSummary = elClass('td', 'tech-col-summary', g.summary)
+    tdSummary.dataset.label = theoremHeaders[2]
+    return el('tr', tdRange, tdTitle, tdSummary)
+  })
   const theoremTable = elClass(
     'table',
-    'info-table',
-    el('thead', el('tr', el('th', 'Nhóm'), el('th', 'Nội dung chứng minh'), el('th', 'Ý nghĩa đảm bảo'))),
+    'info-table tech-theorem-table',
+    el('thead', el('tr', ...theoremHeaders.map(h => el('th', h)))),
     el('tbody', ...theoremRows),
+  )
+
+  const timelineList = elClass(
+    'ol',
+    'tech-timeline',
+    ...UI_COPY.aboutPage.techHistoryItems.map(item =>
+      elClass(
+        'li',
+        item.current ? 'tech-timeline-item is-current' : 'tech-timeline-item',
+        elClass(
+          'div',
+          'tech-timeline-ver',
+          codeSpan(item.version),
+          ...(item.current ? [elClass('span', 'tech-current-tag', 'Hiện hành')] : []),
+        ),
+        elClass('p', 'tech-timeline-desc', item.summary),
+      ),
+    ),
   )
 
   const techBody = elClass(
     'div',
     'tech-drawer-body',
     elClass('h2', 'sr-only', 'Chi tiết kiểm chứng kỹ thuật'),
+    techFacts,
     elClass(
       'dl',
-      'info-dl',
+      'info-dl tech-dl',
       elClass(
         'div',
         'info-dl-row',
         el('dt', UI_COPY.aboutPage.techReleaseLabel),
-        el('dd', codeSpan(release), ` · hiệu lực ${validFromVn} đến trước ${validUntilVn} (múi giờ ${policy?.timezone ?? 'Asia/Ho_Chi_Minh'}, phiên tối đa ${sessionMaxAgeMinutes} phút).`),
+        el('dd', codeSpan(release), ` · hiệu lực ${validFromVn} đến trước ${validUntilVn} · múi giờ ${policy?.timezone ?? 'Asia/Ho_Chi_Minh'} · phiên RAM tối đa ${sessionMaxAgeMinutes} phút.`),
       ),
       elClass(
         'div',
@@ -270,22 +324,54 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
         el('dt', UI_COPY.aboutPage.techIntegrityLabel),
         el('dd', 'Trình duyệt tự đối chiếu mã băm ', codeSpan('SHA-256'), ' của bộ quy tắc và hướng dẫn ngay trong RAM khi mở trang; chặn chạy nếu có sai khác (', codeSpan('INTEGRITY_MISMATCH'), ').'),
       ),
+    ),
+    elClass(
+      'section',
+      'tech-section',
       elClass(
         'div',
-        'info-dl-row',
-        el('dt', UI_COPY.aboutPage.techHistoryLabel),
-        el('dd', UI_COPY.aboutPage.techHistoryBody),
+        'tech-section-head',
+        elClass('h3', 'tech-section-title', UI_COPY.aboutPage.techLeanLabel),
+        elClass('span', 'tech-section-meta', UI_COPY.aboutPage.techLeanMeta),
+      ),
+      elClass('div', 'info-table-wrap', theoremTable),
+    ),
+    elClass(
+      'section',
+      'tech-section',
+      elClass(
+        'div',
+        'tech-section-head',
+        elClass('h3', 'tech-section-title', UI_COPY.aboutPage.techHistoryLabel),
+        elClass('span', 'tech-section-meta', 'Mới nhất ở trên'),
+      ),
+      timelineList,
+    ),
+    elClass(
+      'section',
+      'tech-section tech-notes-grid',
+      elClass(
+        'div',
+        'tech-note-col',
+        elClass('h3', 'tech-section-title', UI_COPY.aboutPage.techLimitsHeading),
+        elClass('ul', 'info-list', ...UI_COPY.aboutPage.techLimits.map(item => el('li', item))),
+      ),
+      elClass(
+        'div',
+        'tech-note-col',
+        elClass('h3', 'tech-section-title', UI_COPY.aboutPage.recallHeading),
+        elClass('p', 'info-prose', UI_COPY.aboutPage.recallBody),
       ),
     ),
-    elClass('h3', 'info-h3', UI_COPY.aboutPage.techLeanLabel),
-    elClass('div', 'info-table-wrap', theoremTable),
-    elClass('h3', 'info-h3', UI_COPY.aboutPage.techLimitsHeading),
-    elClass('ul', 'info-list', ...UI_COPY.aboutPage.techLimits.map(item => el('li', item))),
-    elClass('h3', 'info-h3', UI_COPY.aboutPage.recallHeading),
-    elClass('p', 'info-prose', UI_COPY.aboutPage.recallBody),
   )
 
-  const techDrawer = details(UI_COPY.aboutPage.techDrawerSummary, techBody)
+  const techSummaryNode = elClass(
+    'span',
+    'tech-summary-text',
+    elClass('span', 'tech-summary-title', UI_COPY.aboutPage.techDrawerSummary),
+    elClass('span', 'tech-summary-meta', UI_COPY.aboutPage.techDrawerMeta),
+  )
+  const techDrawer = details(techSummaryNode, techBody)
   techDrawer.id = 'tech-verification'
   techDrawer.className = 'tech-drawer'
   techDrawer.open = Boolean(opts.openTech)

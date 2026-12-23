@@ -108,7 +108,7 @@ All colors outside `:root` in `web/src/styles/app.css` reference semantic CSS cu
 
 - **Curves & Durations:** Unified physical curves `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`, `--ease-glide: cubic-bezier(0.32, 0.72, 0, 1)`, `--ease-exit: cubic-bezier(0.4, 0, 1, 1)` paired with IBM Carbon durations (`70ms`–`700ms`). Zero layout-property animations (`width`/`height`/`top`/`left`).
 - **Homepage Motion:** Entrance-only settle (`riseIn`, `180ms`, `transform`/`opacity` only) across hero copy and the Dossier Sheet (`40ms` delay); disabled (`animation: none; opacity: 1; transform: none;`) under `@media (prefers-reduced-motion: reduce)`.
-- **Progressive Web Platform & Micro-Interactions:** View Transitions (`withViewTransition`), `interpolate-size: allow-keywords` + `@starting-style` for drawers/popovers, reading-depth hairline, and `@media (hover: hover) and (pointer: fine)` gating on interactive hover transforms (zero hover lift/shadow/icon-scale on static cards).
+- **Progressive Web Platform & Micro-Interactions:** View Transitions (`withViewTransition`), `interpolate-size: allow-keywords` + `@starting-style` for drawers/popovers, and `@media (hover: hover) and (pointer: fine)` gating on interactive hover transforms (zero hover lift/shadow/icon-scale on static cards).
 - **Reduced Motion:** `@media (prefers-reduced-motion: reduce)` instantaneously settles transitions and renders full static borders (`animation: none; clip-path: none;`).
 - **Accessibility & Touch Floor:**
   - `>= 44px` touch targets on `@media (max-width: 960px), (pointer: coarse)` including `.opt-unlock-btn`, `.rule-edit-link`, `.summary-row .link`, `.unknown-duty-link`, and `.rule-section ul li .source-link`.
