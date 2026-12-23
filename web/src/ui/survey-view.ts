@@ -2208,12 +2208,6 @@ export function runSurveySession(
     const prog = computeSurveyProgress(seq, mode, currentKey)
     const nextStageId = mode === 'briefing' ? 'briefing' : mode === 'roadmap' ? 'roadmap' : currentKey
 
-    renderHeader(prog)
-    updateProgressBar(prog, Boolean(opts.explicitBack))
-
-    const urgentBar = renderUrgentTopBarNode()
-    urgentSlot!.setOpen(Boolean(urgentBar), urgentBar, !renderedStageId)
-
     const buildPane = () => {
       lastBranchContentKey = ''
       if (mode === 'briefing') return buildBriefingPane()
@@ -2231,7 +2225,13 @@ export function runSurveySession(
     const wantFocusMode = viewKind === 'FORM' && mode !== 'briefing'
     const focusModeChanged = document.body.classList.contains('survey-focus-mode') !== wantFocusMode
     const skipGhost = renderedStageId === 'briefing' || nextStageId === 'briefing' || focusModeChanged
+    const hasNativeVT = typeof (document as Document & { startViewTransition?: unknown }).startViewTransition === 'function'
     const afterShellMount = () => {
+      renderHeader(prog)
+      updateProgressBar(prog, Boolean(opts.explicitBack))
+      const urgentBar = renderUrgentTopBarNode()
+      urgentSlot!.setOpen(Boolean(urgentBar), urgentBar, !renderedStageId)
+
       if (isSameStage) {
         shell!.dataset.mode = mode
         shell!.dataset.screen = nextStageId
@@ -2267,7 +2267,8 @@ export function runSurveySession(
       }
 
       if (!renderedStageId || !activePane || !stageEl!.contains(activePane) || skipGhost || prefersReducedMotion() || opts.keepScroll) {
-        mountNextPane(false, false)
+        const fallbackEnter = Boolean(renderedStageId) && skipGhost && !hasNativeVT && !opts.keepScroll
+        mountNextPane(fallbackEnter, false)
       } else {
         if (!drawerOpen) syncDrawer(seq)
         const outgoing = activePane

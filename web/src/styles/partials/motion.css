@@ -174,19 +174,19 @@
 .is-view-enter-next { animation: viewEnterNext var(--dur-calm-med) var(--ease-optical) backwards; }
 .is-view-enter-prev { animation: viewEnterPrev var(--dur-calm-med) var(--ease-optical) backwards; }
 
-/* Native View Transitions API (optical focus-pull ~320ms; header stays pinned) */
+/* Native View Transitions API (sequential optical focus-pull: clean exit then calm enter, no ghost overlap) */
 ::view-transition-old(root) {
-  animation: vtFocusPullOut 220ms var(--ease-exit) both;
+  animation: vtFocusPullOut 160ms var(--ease-exit) both;
 }
 ::view-transition-new(root) {
-  animation: vtFocusPullIn var(--dur-calm-med) var(--ease-optical) both;
+  animation: vtFocusPullIn 380ms var(--ease-optical) 140ms both;
 }
 @keyframes vtFocusPullOut {
   from { opacity: 1; transform: translateY(0); filter: blur(0); }
   to { opacity: 0; transform: translateY(-8px); filter: blur(2px); }
 }
 @keyframes vtFocusPullIn {
-  from { opacity: 0; transform: translateY(10px); filter: blur(2px); }
+  from { opacity: 0; transform: translateY(14px); filter: blur(2px); }
   to { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
 @keyframes fadeOut {

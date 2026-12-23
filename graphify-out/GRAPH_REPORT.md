@@ -1,18 +1,18 @@
 # Graph Report - tuanthuso  (2026-12-23)
 
 ## Corpus Check
-- 101 files · ~349,325 words
+- 101 files · ~349,349 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 51 file(s) not represented in the graph (top: .lean 15, (none) 10, .woff2 9)
 - WARNING: 51 of 211 files seen (24%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1283 nodes · 3132 edges · 72 communities (70 shown, 2 thin omitted)
+- 1283 nodes · 3131 edges · 72 communities (70 shown, 2 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 71 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `608cfecc`
+- Built from commit: `0df5e72a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -59,11 +59,12 @@
 - types.ts
 - pdf.test.ts
 - pdf.ts
-- ref_node_fs
+- scripts
 - check-axioms.mjs
 - makePdf
 - pdf.ts
 - 2. Ranh giới mô-đun và trạng thái
+- pdf-lib
 - runSurveySession
 - LAW01 · Biên bản đối chiếu chuyên sâu cụm chuyển dữ liệu và giao thoa (`XB01`, `DL06`, `DL07`, `AN03`)
 - ADR-002 · Mở rộng Phase 1 sang cá nhân, hộ kinh doanh và nhóm nhỏ làm sản phẩm bằng vibe coding
@@ -75,17 +76,16 @@
 - OPS01 · Phiếu tự kiểm toán website Tuân thủ số
 - ADR-003.md
 - Tự đánh giá tuân thủ số (`tuanthuso`)
+- ref_node_path
 - question-ui.ts
 - web04.test.ts
 - about-contact.ts
 - package.json
 - build-release.mjs
 - svgIcon
-- scripts
 - scope.test.ts
 - transparency.test.ts
 - privacy.test.ts
-- pdf-lib
 - elClass
 
 ## God Nodes (most connected - your core abstractions)
@@ -207,7 +207,7 @@ Nodes (4): Ca mẫu mở rộng T101 (Cá nhân làm sản phẩm bằng vibe co
 
 ### Community 24 - "survey-view.ts"
 Cohesion: 0.12
-Nodes (16): ChecklistId, startClock(), EditQuestionOptions, ActiveSession, brandMarkSvg(), CHECKLIST_IDS, DetourState, firstSentence() (+8 more)
+Nodes (17): ADR-0005, ChecklistId, startClock(), EditQuestionOptions, ActiveSession, brandMarkSvg(), CHECKLIST_IDS, DetourState (+9 more)
 
 ### Community 25 - "report.ts"
 Cohesion: 0.12
@@ -255,7 +255,7 @@ Nodes (9): CHECKLIST_FOR_QUESTION, ChecklistDef, ChecklistItem, ChecklistNormVie
 
 ### Community 36 - "browser-p0.spec.ts"
 Cohesion: 0.11
-Nodes (18): ADR-0005, CaseExpected, CHECKLIST_TARGET, completeSurvey(), CORE_CASES, CoreCase, currentScreen(), desiredChecklistItems() (+10 more)
+Nodes (17): CaseExpected, CHECKLIST_TARGET, completeSurvey(), CORE_CASES, CoreCase, currentScreen(), desiredChecklistItems(), ensureSurveyStarted() (+9 more)
 
 ### Community 37 - "glossary.ts"
 Cohesion: 0.14
@@ -285,9 +285,9 @@ Nodes (13): asDict(), assertInternalLinksAndOutlines(), assertSpec6Geometry(), a
 Cohesion: 0.18
 Nodes (19): body(), bookmarkId(), border(), cell(), cellText(), citeRuns(), COLORS, decodeDataUrl() (+11 more)
 
-### Community 44 - "ref_node_fs"
-Cohesion: 0.29
-Nodes (3): encodedBootstrap, executablePath, PORT
+### Community 44 - "scripts"
+Cohesion: 0.18
+Nodes (11): scripts, build, build:release, dev, preview, test, test:browser, test:parity (+3 more)
 
 ### Community 45 - "check-axioms.mjs"
 Cohesion: 0.23
@@ -304,6 +304,10 @@ Nodes (16): C, dateFormatter, decodeDataUrl(), decodedFonts, FaceKey, moduleWidt
 ### Community 48 - "2. Ranh giới mô-đun và trạng thái"
 Cohesion: 0.67
 Nodes (3): 2. Ranh giới mô-đun và trạng thái, Chữ ký giao tiếp trong trình duyệt, Máy trạng thái
+
+### Community 49 - "pdf-lib"
+Cohesion: 0.29
+Nodes (7): dependencies, docx@9.18.0, pdf-lib@1.17.1, @pdf-lib/fontkit@1.1.1, docx, pdf-lib, @pdf-lib/fontkit
 
 ### Community 50 - "runSurveySession"
 Cohesion: 0.09
@@ -349,6 +353,10 @@ Nodes (3): ADR-003 · Định vị đại chúng ngoài ngành IT, phát hành P
 Cohesion: 0.50
 Nodes (4): Cấu trúc thư mục, Danh mục tài liệu, Kiểm tra nhanh, Tự đánh giá tuân thủ số (`tuanthuso`)
 
+### Community 61 - "ref_node_path"
+Cohesion: 0.29
+Nodes (3): encodedBootstrap, executablePath, PORT
+
 ### Community 62 - "question-ui.ts"
 Cohesion: 0.13
 Nodes (17): ActiveSurveyChapter, AnswerPolarity, AnswerTone, chapterNumOfScreen(), chapterOfScreen(), getOptionTone(), getQuestionPolarity(), ProgressTick (+9 more)
@@ -373,10 +381,6 @@ Nodes (53): ADR-0001, RFC-8259, APPROVED_SOURCE_URLS, APPROVED_SUPPLEMENTARY_URL
 Cohesion: 0.14
 Nodes (27): `WEB05` · Xây dựng bộ 5 trang Thông tin, Giới thiệu dự án (Lean 4), Minh bạch & Liên hệ (`mailto:`), renderAboutPage(), InfoPageContext, formatSourceNote(), details(), IconName, svgIcon(), InfoPageId (+19 more)
 
-### Community 73 - "scripts"
-Cohesion: 0.18
-Nodes (11): scripts, build, build:release, dev, preview, test, test:browser, test:parity (+3 more)
-
 ### Community 74 - "scope.test.ts"
 Cohesion: 0.13
 Nodes (12): edition, evaluateSampleCase(), SAMPLE_CASES, SampleCase, SampleCaseId, FlowKind, HomeOptions, FakeElement (+4 more)
@@ -389,32 +393,28 @@ Nodes (5): FakeElement, findAll(), installFakeDom(), makeFakeElement(), repoRoot
 Cohesion: 0.25
 Nodes (5): FakeElement, findAll(), installFakeDom(), makeFakeElement(), repoRoot
 
-### Community 77 - "pdf-lib"
-Cohesion: 0.29
-Nodes (7): dependencies, docx@9.18.0, pdf-lib@1.17.1, @pdf-lib/fontkit@1.1.1, docx, pdf-lib, @pdf-lib/fontkit
-
 ### Community 78 - "elClass"
 Cohesion: 0.20
 Nodes (20): codeSpan(), button(), coBrandLockup(), el(), elClass(), ICON_PATHS, radio(), source() (+12 more)
 
 ## Knowledge Gaps
-- **6 isolated node(s):** `ADR-0005`, `dependencies`, `ADR-0005`, `ADR-0005`, `ADR-0001` (+1 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 564 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **7 isolated node(s):** `ADR-0005`, `ADR-0005`, `dependencies`, `ADR-0005`, `ADR-0005` (+2 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 565 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` connect `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` to `Phụ lục C · Nội dung câu hỏi và điều kiện hiện`, `Phụ lục D · Ma trận quy tắc và hành động`, `6. Giải thích, xếp việc và PDF`, `2. Ranh giới mô-đun và trạng thái`, `1. Bắt đầu từ một ca chạy được`, `3. Kiểu dữ liệu, nhánh và kiểm tra hợp lệ`, `5. Kiểm chứng bằng Lean 4`, `SPEC-Tuan-thu-so.md`, `7. Quyền riêng tư, an toàn và khả năng tiếp cận`, `8. Pháp lý, phiên bản và quản trị thay đổi`, `Phụ lục E · Ca chuẩn và trạng thái kiểm tra`?**
-  _High betweenness centrality (0.063) - this node is a cross-community bridge._
+  _High betweenness centrality (0.099) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `runSurveySession()` (e.g. with `edit()` and `hasAnyAnswer()`) actually correct?**
   _`runSurveySession()` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `ADR-0005`, `dependencies`, `ADR-0005` to the rest of the system?**
-  _6 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `ADR-0005`, `ADR-0005`, `dependencies` to the rest of the system?**
+  _7 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `app.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.07594381035996488 - nodes in this community are weakly interconnected._
 - **Why does `makePdf()` connect `makePdf` to `report-doc.ts`, `4. Chi tiết bàn giao từng Task (17 Thẻ giao việc)`, `types.ts`, `pdf.test.ts`, `pdf.ts`?**
-  _High betweenness centrality (0.055) - this node is a cross-community bridge._
+  _High betweenness centrality (0.082) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `results()` (e.g. with `printAll()` and `triggerMdExport()`) actually correct?**
   _`results()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `PRD · Website tự đánh giá tuân thủ số cho sản phẩm công nghệ tại Việt Nam` be split into smaller, more focused modules?**
