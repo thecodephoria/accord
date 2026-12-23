@@ -18,6 +18,9 @@ function loadDocx() {
   docxReady ??= import('../docx').then(module => module.makeDocx, () => undefined)
   return docxReady
 }
+export function warmExportLibs() {
+  return Promise.all([loadPdf(), loadDocx()])
+}
 
 let generation = 0
 let url: string | undefined

@@ -5,7 +5,7 @@ import { renderAboutPage, renderContactPage } from './about-contact'
 import { hydrateChecklists, buildOperationalProfile } from '../operational-profile'
 import { UI_COPY } from './copy'
 import { button, el, elClass, scrollBehavior, prefersReducedMotion, observeReveal, tagReveal, raf, svgIcon, withViewTransition } from './dom'
-import { cancelExport } from './export'
+import { cancelExport, warmExportLibs } from './export'
 import { closeGlossaryPopover } from './glossary'
 import { home, type InfoPageId } from './home'
 import { results } from './results'
@@ -782,7 +782,7 @@ let departed = false
 function startPage() {
   departed = false
   const initialRoute = resolveRouteFromPath(window.location.pathname)
-  void boot
+  void Promise.all([boot, warmExportLibs()])
     .then(() => {
       if (departed) return
       begin(initialRoute, 'replace')
