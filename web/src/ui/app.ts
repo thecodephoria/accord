@@ -1,5 +1,5 @@
 import { allowed, edition, gate, localTime, manifest, policy, ready, sessionMaxAgeMinutes } from '../gate'
-import { evaluateSampleCase, SAMPLE_CASES, type SampleCaseId } from '../sample-cases'
+import { evaluateSampleCase, type SampleCaseId } from '../sample-cases'
 import type { FlowKind, Step } from '../types'
 import { renderAboutPage, renderContactPage } from './about-contact'
 import { hydrateChecklists, buildOperationalProfile } from '../operational-profile'
@@ -434,7 +434,7 @@ function startSurveyFromHome(flow: FlowKind, anchor?: HTMLElement | null) {
     const heroActions =
       anchor ??
       main.querySelector<HTMLElement>('.page-hero-actions') ??
-      main.querySelector<HTMLElement>('.sample-preview-banner') ??
+      main.querySelector<HTMLElement>('.r1-hero-band') ??
       main.querySelector<HTMLElement>('.home-view')
     if (heroActions && !main.querySelector('.reset-confirm-bar')) {
       const dismissBar = (focusStart = false) => {
@@ -442,7 +442,7 @@ function startSurveyFromHome(flow: FlowKind, anchor?: HTMLElement | null) {
         bar.remove()
         if (focusStart) {
           (main.querySelector<HTMLButtonElement>('#start') ??
-            main.querySelector<HTMLButtonElement>('.sample-banner-actions .primary'))?.focus()
+            main.querySelector<HTMLButtonElement>('.res-hero-start-btn'))?.focus()
         }
       }
       const resumeBtn = button(UI_COPY.sessionBar.resumeBtn, () => {
@@ -632,51 +632,18 @@ function openSampleReport(sampleId: SampleCaseId) {
 
   const { sample, report } = evaluateSampleCase(sampleId, new Date())
   if (typeof document !== 'undefined') document.title = `Báo cáo mẫu ${sampleId} · Tuân thủ số`
-  const switchButtons = (['T103', 'T101', 'T01'] as SampleCaseId[]).map(id => {
-    const item = SAMPLE_CASES[id]
-    const btn = button(item.badge, () => openSampleReport(id), `btn-sm sample-switch-btn${id === sampleId ? ' is-active' : ''}`)
-    btn.dataset.sample = id
-    btn.setAttribute('aria-pressed', String(id === sampleId))
-    return btn
-  })
-
-  const startOwnBtn = button(UI_COPY.sample.startOwnBtn, () => startSurveyFromHome(sample.flowKind, banner), 'btn-sm primary')
-  const banner = elClass(
-    'section',
-    'sample-preview-banner',
-    elClass(
-      'div',
-      'sample-banner-copy',
-      elClass('span', 'sample-banner-eyebrow', UI_COPY.sample.eyebrow),
-      elClass('p', 'sample-banner-title', sample.title),
-      ...(currentSession?.hasAnswers()
-        ? [elClass('p', 'sample-banner-note', UI_COPY.sample.preservedNote)]
-        : []),
-    ),
-    elClass(
-      'div',
-      'sample-banner-controls',
-      elClass('div', 'sample-switch-group', ...switchButtons),
-      elClass(
-        'div',
-        'sample-banner-actions',
-        startOwnBtn,
-        button(UI_COPY.sample.backHomeBtn, () => goHomePreservingSession(), 'btn-sm btn-ghost'),
-      ),
-    ),
-  )
-  banner.setAttribute('role', 'region')
-  banner.setAttribute('aria-label', UI_COPY.sample.eyebrow)
-
   const sampleProfile = buildOperationalProfile(hydrateChecklists(sample.answers))
-  const reportEl = results(report, () => {}, current, null, { readOnly: true, operationalProfile: sampleProfile })
-  const sampleView = elClass('div', 'sample-view', banner, reportEl)
-  tagReveal(sampleView)
+  const reportEl = results(report, () => {}, current, null, {
+    readOnly: true,
+    operationalProfile: sampleProfile,
+    onStartOwn: () => startSurveyFromHome(sample.flowKind, main.querySelector<HTMLElement>('.r1-hero-band')),
+  })
+  tagReveal(reportEl)
   withViewTransition(() => {
-    main.replaceChildren(sampleView)
+    main.replaceChildren(reportEl)
     window.scrollTo(0, 0)
   })
-  raf(() => observeReveal(sampleView))
+  raf(() => observeReveal(reportEl))
   main.focus({ preventScroll: true })
 }
 

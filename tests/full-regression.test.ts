@@ -480,7 +480,7 @@ async function gotoSurveyScreen(page: Page, target: string): Promise<void> {
   await pwExpect(shell).toHaveAttribute('data-screen', target)
 }
 
-async function setChecklistItems(page: Page, desired: string[]): Promise<void> {
+async function setChecklistItems(page: Page, desired: string[], commit = false): Promise<void> {
   const buttons = page.locator('.tf-choices .tf-choice[data-choice-id]')
   const count = await buttons.count()
   for (let i = 0; i < count; i++) {
@@ -489,7 +489,23 @@ async function setChecklistItems(page: Page, desired: string[]): Promise<void> {
     const pressed = (await btn.getAttribute('aria-pressed')) === 'true'
     const want = desired.includes(id ?? '')
     if (pressed !== want) await btn.click()
+  }
+  if (commit) {
+    const prevScreen = await page.locator('.tf-shell').getAttribute('data-screen')
+    const next = page.locator('#sheet-next-btn')
+    await pwExpect(next).toBeEnabled()
+    await next.click()
     if (await page.locator('#tf-branch-confirm').count()) await page.locator('#tf-branch-confirm').click()
+    if (prevScreen) {
+      await page.waitForFunction(
+        (prev) => {
+          const s = document.querySelector('.tf-shell')
+          return !s || s.getAttribute('data-screen') !== prev
+        },
+        prevScreen,
+        { timeout: 5000 },
+      )
+    }
   }
 }
 
@@ -535,34 +551,34 @@ async function selectQuestionOption(page: Page, qId: string, code: string): Prom
     await gotoSurveyScreen(page, screen)
     if (screen === 'CHK_DATA') {
       if (qId === 'P01') {
-        if (code === 'N') await setChecklistItems(page, ['none'])
-        else if (code === 'U') await setChecklistItems(page, ['unsure'])
+        if (code === 'N') await setChecklistItems(page, ['none'], true)
+        else if (code === 'U') await setChecklistItems(page, ['unsure'], true)
         else {
           const cur = await page.locator('.tf-choices .tf-choice[aria-pressed="true"]').evaluateAll(els =>
             els.map(e => (e as HTMLElement).dataset.choiceId ?? ''),
           )
           const sens = cur.filter(id => id.startsWith('sens_'))
-          await setChecklistItems(page, ['basic_contact', ...sens])
+          await setChecklistItems(page, ['basic_contact', ...sens], true)
         }
       } else if (code === 'Y') {
         const cur = await page.locator('.tf-choices .tf-choice[aria-pressed="true"]').evaluateAll(els =>
           els.map(e => (e as HTMLElement).dataset.choiceId ?? ''),
         )
         const basics = cur.filter(id => id.startsWith('basic_'))
-        await setChecklistItems(page, [...(basics.length ? basics : ['basic_contact']), 'sens_health'])
+        await setChecklistItems(page, [...(basics.length ? basics : ['basic_contact']), 'sens_health'], true)
       } else {
         const cur = await page.locator('.tf-choices .tf-choice[aria-pressed="true"]').evaluateAll(els =>
           els.map(e => (e as HTMLElement).dataset.choiceId ?? ''),
         )
         const basics = cur.filter(id => id.startsWith('basic_'))
-        await setChecklistItems(page, basics.length ? basics : ['basic_contact'])
+        await setChecklistItems(page, basics.length ? basics : ['basic_contact'], true)
       }
     } else if (screen === 'CHK_CLOUD') {
-      await setChecklistItems(page, code === 'Y' ? ['cloud_office'] : code === 'N' ? ['none'] : ['unsure'])
+      await setChecklistItems(page, code === 'Y' ? ['cloud_office'] : code === 'N' ? ['none'] : ['unsure'], true)
     } else if (screen === 'CHK_AI') {
-      await setChecklistItems(page, code === 'Y' ? ['ai_paste'] : code === 'N' ? ['none'] : ['unsure'])
+      await setChecklistItems(page, code === 'Y' ? ['ai_paste'] : code === 'N' ? ['none'] : ['unsure'], true)
     } else {
-      await setChecklistItems(page, code === 'Y' ? ['web_portal'] : code === 'N' ? ['none'] : ['unsure'])
+      await setChecklistItems(page, code === 'Y' ? ['web_portal'] : code === 'N' ? ['none'] : ['unsure'], true)
     }
     return
   }
@@ -616,13 +632,15 @@ async function completeSurvey(
       await pwExpect(shell).toHaveAttribute('data-mode', 'question')
       continue
     }
+    if ((await shell.getAttribute('data-mode')) === 'roadmap') {
+      await page.locator('#sheet-next-btn').click()
+      await pwExpect(shell).toHaveAttribute('data-mode', 'question')
+      continue
+    }
     const screen = await shell.getAttribute('data-screen')
     if (!screen) throw new Error('Missing survey screen key')
     if (screen.startsWith('CHK_')) {
-      await setChecklistItems(page, desiredChecklistItems(screen, ans))
-      const next = page.locator('#sheet-next-btn')
-      await pwExpect(next).toBeEnabled()
-      await next.click()
+      await setChecklistItems(page, desiredChecklistItems(screen, ans), true)
       continue
     }
     const code = ans[screen]
@@ -1201,7 +1219,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       await assertReportMatchesExpected(fullPage, t60Full.expected as never, 49)
 
       // Verify P1 AI questions visible in T60 appear in Step 5 on full (no 5a/5b split)
-      await fullPage.getByRole('button', { name: 'Xem lại & sửa câu trả lời' }).click()
+      await fullPage.getByRole('button', { name: 'Sửa câu trả lời' }).click()
       const aiGroup = fullPage.locator('details.summary-group').filter({ has: fullPage.locator('.summary-group-title', { hasText: 'Trí tuệ nhân tạo (AI)' }) })
       if (!(await aiGroup.evaluate((el) => (el as HTMLDetailsElement).open))) {
         await aiGroup.locator('summary').click()
@@ -1240,16 +1258,15 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
           w.__printedOpenCount = document.querySelectorAll('details.rule-card[open]').length
         }
       })
-      await fullPage.locator('.export-card').getByRole('button', { name: 'In', exact: true }).click()
+      await fullPage.getByRole('button', { name: 'In báo cáo A4' }).click()
       const printed49 = await fullPage.evaluate(
         () => (window as unknown as { __printedOpenCount?: number }).__printedOpenCount ?? 0,
       )
       expect(printed49).toBe(49)
 
-      await fullPage.locator('.export-card').getByRole('button', { name: 'Chọn định dạng khác' }).click()
       const [mdDownload] = await Promise.all([
         fullPage.waitForEvent('download'),
-        fullPage.locator('.export-card').getByRole('menuitem', { name: /Markdown/ }).click(),
+        fullPage.getByRole('button', { name: 'Xuất Markdown (.md)' }).click(),
       ])
       const mdText = fs.readFileSync((await mdDownload.path())!, 'utf8')
       expect(mdText).toContain('49 nghĩa vụ')
@@ -1257,7 +1274,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
       const [t101PdfDl] = await Promise.all([
         fullPage.waitForEvent('download'),
-        fullPage.getByRole('button', { name: 'Tải PDF' }).click(),
+        fullPage.getByRole('button', { name: 'Xuất PDF A4' }).click(),
       ])
       const t101PdfBytes = fs.readFileSync((await t101PdfDl.path())!)
       expect(t101PdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
@@ -1268,10 +1285,9 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       expect(extractPdfGoToCount(t101PdfDoc)).toBeGreaterThan(t101PdfDoc.getPageCount() * 5)
       expect(t101PdfDoc.catalog.has(PDFName.of('Outlines'))).toBe(true)
 
-      await fullPage.locator('.export-card').getByRole('button', { name: 'Chọn định dạng khác' }).click()
       const [t101DocxDl] = await Promise.all([
         fullPage.waitForEvent('download'),
-        fullPage.locator('.export-card').getByRole('menuitem', { name: /Word/ }).click(),
+        fullPage.getByRole('button', { name: 'Xuất Word' }).click(),
       ])
       expect(t101DocxDl.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx$/)
       const t101DocxBytes = new Uint8Array(fs.readFileSync((await t101DocxDl.path())!))
@@ -1377,7 +1393,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         await assertReportMatchesExpected(page, c.expected as never, expectedRules)
 
         // Edit S04 -> LIVE offline and verify recalculation works
-        await page.getByRole('button', { name: 'Xem lại & sửa câu trả lời' }).click()
+        await page.getByRole('button', { name: 'Sửa câu trả lời' }).click()
         const step1Group = page.locator('details.summary-group').filter({ has: page.locator('.summary-group-title', { hasText: 'Bối cảnh & nhận diện đơn vị' }) })
         if (!(await step1Group.evaluate((el) => (el as HTMLDetailsElement).open))) {
           await step1Group.locator('summary').click()
@@ -1394,24 +1410,22 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
         const [pdfDl] = await Promise.all([
           page.waitForEvent('download'),
-          page.getByRole('button', { name: 'Tải PDF' }).click(),
+          page.getByRole('button', { name: 'Xuất PDF A4' }).click(),
         ])
         const pdfBytes = fs.readFileSync((await pdfDl.path())!)
         expect(pdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
 
-        await page.locator('.export-card').getByRole('button', { name: 'Chọn định dạng khác' }).click()
         const [mdDl] = await Promise.all([
           page.waitForEvent('download'),
-          page.locator('.export-card').getByRole('menuitem', { name: /Markdown/ }).click(),
+          page.getByRole('button', { name: 'Xuất Markdown (.md)' }).click(),
         ])
         const mdText = fs.readFileSync((await mdDl.path())!, 'utf8')
         expect(mdText).toContain(`${expectedRules} nghĩa vụ`)
         expect(mdText).toContain('## Mục lục')
 
-        await page.locator('.export-card').getByRole('button', { name: 'Chọn định dạng khác' }).click()
         const [docxDl] = await Promise.all([
           page.waitForEvent('download'),
-          page.locator('.export-card').getByRole('menuitem', { name: /Word/ }).click(),
+          page.getByRole('button', { name: 'Xuất Word' }).click(),
         ])
         expect(docxDl.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx$/)
         const docxBytes = new Uint8Array(fs.readFileSync((await docxDl.path())!))
@@ -1585,14 +1599,14 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         const t0 = performance.now()
         const [dl] = await Promise.all([
           page.waitForEvent('download'),
-          page.getByRole('button', { name: 'Tải PDF' }).click(),
+          page.getByRole('button', { name: 'Xuất PDF A4' }).click(),
         ])
         pdfLatenciesMs.push(performance.now() - t0)
         if (run === 0) {
           const bytes = fs.readFileSync((await dl.path())!)
           expect(bytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
         }
-        await pwExpect(page.locator('.export-status')).toContainText('Đã tạo PDF A4')
+        await pwExpect(page.locator('#notice')).toContainText('Đã tạo PDF A4')
       }
       const pdfP95 = percentile(pdfLatenciesMs, 95)
       console.log(
@@ -1663,7 +1677,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         )
         const [dl] = await Promise.all([
           mPage.waitForEvent('download'),
-          mPage.getByRole('button', { name: 'Tải PDF' }).click(),
+          mPage.getByRole('button', { name: 'Xuất PDF A4' }).click(),
         ])
         expect(fs.readFileSync((await dl.path())!).subarray(0, 5).toString('ascii')).toBe('%PDF-')
         expect(mGuard.errors).toEqual([])
@@ -1699,7 +1713,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
             await assertReportMatchesExpected(page, caseData.expected as never, expectedRules)
             const [dl] = await Promise.all([
               page.waitForEvent('download'),
-              page.getByRole('button', { name: 'Tải PDF' }).click(),
+              page.getByRole('button', { name: 'Xuất PDF A4' }).click(),
             ])
             const pdfBytes = fs.readFileSync((await dl.path())!)
             expect(pdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
@@ -1882,7 +1896,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
 
         const [dl] = await Promise.all([
           publicPage.waitForEvent('download'),
-          publicPage.getByRole('button', { name: 'Tải PDF' }).click(),
+          publicPage.getByRole('button', { name: 'Xuất PDF A4' }).click(),
         ])
         expect(fs.readFileSync((await dl.path())!).subarray(0, 5).toString('ascii')).toBe('%PDF-')
         expect(publicGuard.errors).toEqual([])

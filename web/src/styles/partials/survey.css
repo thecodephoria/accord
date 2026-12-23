@@ -362,7 +362,8 @@ body.survey-focus-mode .tf-header {
 }
 .tf-main.is-briefing {
   justify-content: center;
-  padding-top: 24px;
+  padding-top: clamp(64px, 11vh, 112px);
+  padding-bottom: clamp(32px, 5vh, 56px);
   padding-inline: 0;
 }
 .tf-main.is-top-aligned {
@@ -386,7 +387,8 @@ body.survey-focus-mode .tf-header {
   max-width: 1060px;
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  gap: 80px;
+  column-gap: 80px;
+  row-gap: clamp(56px, 8vh, 84px);
   align-items: center;
 }
 
@@ -436,10 +438,11 @@ body.survey-focus-mode .tf-header {
 .tf-h1:focus { outline: none; }
 .tf-h1.is-cover {
   font-family: var(--font-serif);
-  font-size: clamp(1.75rem, 2.9vw, 2.25rem);
+  font-size: clamp(2rem, 3.1vw, 2.55rem);
   font-weight: 600;
-  line-height: 1.18;
-  letter-spacing: -0.022em;
+  line-height: 1.14;
+  letter-spacing: -0.024em;
+  text-wrap: balance;
 }
 
 .tf-subtitle {
@@ -523,21 +526,25 @@ body.survey-focus-mode .tf-header {
   text-decoration-color: var(--ink);
 }
 .tf-brief-facts {
+  grid-column: 1 / -1;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 36px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line-subtle);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 32px;
+  margin-top: 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
   width: 100%;
   font-size: 0.84rem;
+  font-weight: 500;
   color: var(--muted);
 }
 .tf-brief-fact {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  line-height: 1.45;
+  padding: 8px 0;
+  line-height: 1.35;
 }
 .tf-brief-fact .ic {
   color: var(--subtle);
@@ -545,11 +552,14 @@ body.survey-focus-mode .tf-header {
 }
 
 .tf-brief-map {
-  background: var(--surface-subtle);
-  border: 1px solid var(--line);
+  background: var(--surface);
+  border: 1px solid var(--line-subtle);
   border-top: 2px solid var(--accent);
-  border-radius: var(--radius);
-  padding: 18px 20px 10px;
+  border-radius: var(--r-md);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.02),
+    0 12px 32px -20px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
   min-width: 0;
 }
 .tf-brief-map-head {
@@ -557,24 +567,27 @@ body.survey-focus-mode .tf-header {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 16px;
+  padding: 20px 28px 16px;
   border-bottom: 1px solid var(--line-subtle);
 }
 .tf-brief-map-title {
-  font-size: 0.84rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.005em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
 }
 .tf-brief-map-sub {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--subtle);
   text-align: right;
+  white-space: nowrap;
 }
 .tf-brief-list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 4px 28px 10px;
 }
 .tf-brief-item {
   display: grid;
@@ -1445,6 +1458,9 @@ body.survey-focus-mode .tf-header {
 }
 
 @media (max-width: 860px) {
+  .tf-main.is-briefing {
+    padding-top: 32px;
+  }
   .tf-column.is-briefing {
     max-width: 600px;
     grid-template-columns: 1fr;
@@ -1469,16 +1485,17 @@ body.survey-focus-mode .tf-header {
     line-height: 1.25;
   }
   .tf-main { padding: 20px 16px calc(40px + env(safe-area-inset-bottom, 0px)); justify-content: flex-start; }
-  .tf-main.is-briefing { justify-content: flex-start; padding-top: 20px; }
+  .tf-main.is-briefing { justify-content: flex-start; padding-top: 18px; padding-inline: 0; }
   .tf-main.is-top-aligned { padding-top: 20px; }
   .tf-toc-chap { max-width: 112px; }
   .tf-q-wrap { padding-left: 32px; }
   .tf-q-num-badge { top: 3px; width: 22px; height: 22px; font-size: 0.75rem; }
   .tf-h1 { font-size: 1.25rem; }
-  .tf-h1.is-cover { font-size: 1.5rem; }
+  .tf-h1.is-cover { font-size: 1.75rem; line-height: 1.15; }
   .tf-brief-actions { margin-top: 24px; }
-  .tf-brief-facts { margin-top: 24px; padding-top: 16px; }
-  .tf-brief-map { padding: 16px 16px 8px; }
+  .tf-brief-facts { padding-top: 16px; gap: 8px 20px; }
+  .tf-brief-map-head { padding: 18px 18px 14px; }
+  .tf-brief-list { padding: 4px 18px 8px; }
   body.survey-focus-mode .live-notice {
     left: 16px;
     right: 16px;
@@ -1551,7 +1568,7 @@ body.survey-focus-mode .tf-header {
   .tf-brief-item { padding: 10px 0; }
   .tf-h1.is-cover { font-size: 1.75rem; }
   .tf-brief-actions { margin-top: 24px; }
-  .tf-brief-facts { margin-top: 24px; padding-top: 16px; }
+  .tf-brief-facts { padding-top: 16px; gap: 8px 20px; }
 }
 
 @media (max-width: 960px), (pointer: coarse) {

@@ -531,3 +531,80 @@ details[open] > summary .chevron {
 
 /* --- Sticky header scroll shadow --- */
 .site-header.is-scrolled { box-shadow: 0 1px 0 var(--line), 0 6px 20px -8px rgba(15, 23, 42, 0.10); }
+
+/* --- Survey Focus Canvas 2-phase Y-axis stage transition (100ms exit -> 220ms stagger 4 beats, cap 5 cards) --- */
+@keyframes tfStageExitNext {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-10px); }
+}
+@keyframes tfStageExitPrev {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(10px); }
+}
+@keyframes tfStageEnterNext {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tfStageEnterPrev {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.tf-stage-pane.is-exiting-next {
+  animation: tfStageExitNext 100ms var(--ease-exit) forwards;
+  pointer-events: none;
+}
+.tf-stage-pane.is-exiting-prev {
+  animation: tfStageExitPrev 100ms var(--ease-exit) forwards;
+  pointer-events: none;
+}
+
+.tf-stage-pane.is-entering-next .tf-stage-head,
+.tf-stage-pane.is-entering-next .tf-stage-nav,
+.tf-stage-pane.is-entering-next .tf-brief-intro,
+.tf-stage-pane.is-entering-next .tf-brief-map,
+.tf-stage-pane.is-entering-next .tf-choice,
+.tf-stage-pane.is-entering-next .tf-roadmap-item {
+  animation: tfStageEnterNext 220ms var(--ease-out) backwards;
+}
+.tf-stage-pane.is-entering-prev .tf-stage-head,
+.tf-stage-pane.is-entering-prev .tf-stage-nav,
+.tf-stage-pane.is-entering-prev .tf-brief-intro,
+.tf-stage-pane.is-entering-prev .tf-brief-map,
+.tf-stage-pane.is-entering-prev .tf-choice,
+.tf-stage-pane.is-entering-prev .tf-roadmap-item {
+  animation: tfStageEnterPrev 220ms var(--ease-out) backwards;
+}
+
+.tf-stage-pane [data-stagger="0"] { animation-delay: 0ms; }
+.tf-stage-pane [data-stagger="1"] { animation-delay: 35ms; }
+.tf-stage-pane [data-stagger="2"] { animation-delay: 70ms; }
+.tf-stage-pane [data-stagger="3"] { animation-delay: 105ms; }
+.tf-stage-pane [data-stagger="4"] { animation-delay: 140ms; }
+.tf-stage-pane.is-entering-next .tf-stage-nav,
+.tf-stage-pane.is-entering-prev .tf-stage-nav,
+.tf-stage-pane.is-entering-next .tf-brief-map,
+.tf-stage-pane.is-entering-prev .tf-brief-map {
+  animation-delay: 140ms;
+}
+
+/* --- Grid 0fr -> 1fr accordion reveal for explain panels & alerts --- */
+.tf-expand {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--dur-moderate-02) var(--ease-glide),
+    opacity var(--dur-moderate-01) var(--ease-out);
+}
+.tf-expand.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.tf-expand-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.tf-expand:not(.is-open) > .tf-expand-inner {
+  visibility: hidden;
+}

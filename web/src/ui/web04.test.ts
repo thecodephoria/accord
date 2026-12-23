@@ -17,7 +17,7 @@ import {
 } from './glossary'
 import { buildReviewHandoffPayload } from './about-contact'
 import { UI_COPY } from './copy'
-import { buildSurveySequence, getQuestionDisplayTitle, QUESTION_DISPLAY_TITLES, QUESTION_SHORT_LABELS, SURVEY_CHAPTERS } from './question-ui'
+import { buildSurveySequence, computeSurveyProgress, getQuestionDisplayTitle, QUESTION_DISPLAY_TITLES, QUESTION_SHORT_LABELS, SURVEY_CHAPTERS } from './question-ui'
 import { CHECKLISTS, buildOperationalProfile, hydrateChecklists } from '../operational-profile'
 import { buildPriorityBrief, results } from './results'
 
@@ -550,8 +550,10 @@ test('WEB04 F13 results syncs unified 1-1 KPI/tab/subfilter model, resets cleanl
     expect(c.getAttribute('aria-pressed')).toBe('false')
   }
 
-  // No detached .active-kpi-pill exists
+  // No detached .active-kpi-pill or legacy subfilter/dropdown rows exist
   expect(host.querySelector('.active-kpi-pill')).toBeNull()
+  expect(host.querySelector('.actionable-subfilter')).toBeNull()
+  expect(host.querySelector('.criteria-controls-row')).toBeNull()
 
   const tabs = host.querySelectorAll('.duty-tab')
   expect(tabs).toHaveLength(5)
@@ -560,33 +562,26 @@ test('WEB04 F13 results syncs unified 1-1 KPI/tab/subfilter model, resets cleanl
   expect(actionableTab.classList.contains('is-active')).toBe(true)
   expect(actionableTab.getAttribute('aria-pressed')).toBe('true')
 
-  const clearBtn = host.querySelector('.clear-filters-btn')!
-  expect(clearBtn.textContent).toBe('Xóa lọc')
-  expect(clearBtn.hidden).toBe(true)
-
-  // Click GAP card -> KPI, parent ACTIONABLE tab, and GAP sub-filter all sync 1-1
+  // Click GAP card -> KPI isolates GAP, chip appears, only GAP rules render
   const gapCard = cards.find(c => c.dataset.statusCard === 'GAP')!
   gapCard.click()
   expect(gapCard.classList.contains('is-active')).toBe(true)
   expect(gapCard.getAttribute('aria-pressed')).toBe('true')
-  expect(actionableTab.classList.contains('is-active')).toBe(true)
-  expect(actionableTab.getAttribute('aria-pressed')).toBe('true')
-  const gapSubBtn = host.querySelectorAll('.actionable-sub-btn').find(b => b.dataset.subFilter === 'GAP')!
-  expect(gapSubBtn.classList.contains('is-active')).toBe(true)
-  expect(gapSubBtn.getAttribute('aria-pressed')).toBe('true')
-  expect(clearBtn.hidden).toBe(false)
+  expect(actionableTab.classList.contains('is-active')).toBe(false)
+  const chipsSlot = host.querySelector('.reg-active-chips')!
+  expect(chipsSlot.querySelectorAll('.filter-chip').length).toBe(1)
   expect(host.querySelectorAll('.rule-card').every(c => c.dataset.status === 'GAP')).toBe(true)
 
-  // Click "Xóa lọc" -> restores default ACTIONABLE view and hides clear button
-  clearBtn.click()
+  // Click chip remove button -> restores default ACTIONABLE view
+  chipsSlot.querySelector('button')!.click()
   expect(gapCard.classList.contains('is-active')).toBe(false)
   expect(gapCard.getAttribute('aria-pressed')).toBe('false')
   expect(actionableTab.classList.contains('is-active')).toBe(true)
-  expect(clearBtn.hidden).toBe(true)
+  expect(chipsSlot.hidden).toBe(true)
   const expectedOpen = openFindings(evaluated.report.findings).length
   expect(host.querySelectorAll('.rule-card').length).toBe(expectedOpen)
 
-  // Click "Tất cả mục" tab -> renders all findings including NA with .is-na-preview
+  // Click "Tất cả" tab -> renders all findings including NA with .is-na-preview
   allTab.click()
   expect(allTab.classList.contains('is-active')).toBe(true)
   expect(host.querySelectorAll('.rule-card').length).toBe(evaluated.report.findings.length)
@@ -906,33 +901,30 @@ test('T3 & T4: buildPriorityBrief, Zero-PII Review Handoff, Bottom Action Bar, a
   const host = results(evaluated.report, () => {}, () => true, null, {
     onStartAnother: () => { restarted = true },
   }) as unknown as FakeNode
-  expect(host.querySelector('.res-copy-brief-btn')).not.toBeNull()
-  const bottomBar = host.querySelector('.res-bottom-bar')
-  expect(bottomBar).not.toBeNull()
-  expect(bottomBar!.querySelector('.res-bottom-top')).not.toBeNull()
-  expect(bottomBar!.querySelector('.res-bottom-head')!.querySelector('.res-sub')!.textContent).toBe(
-    UI_COPY.results.bottomBarSub(true, false),
-  )
-  const profileSection = host.querySelector('.d1-profile-section')
-  expect(profileSection).not.toBeNull()
-  expect(profileSection!.querySelector('.res-handoff-mailto')).not.toBeNull()
-  const copyHandoffBtn = profileSection!.querySelector('.res-handoff-copy')!
+  const lawyerCard = host.querySelector('.lawyer-card')!
+  expect(lawyerCard).not.toBeNull()
+  // Open lawyer drawer via primary button on .lawyer-card
+  lawyerCard.querySelector('.btn-primary')!.click()
+  const drawer = host.querySelector('.d1-drawer')!
+  expect(drawer.querySelector('.res-copy-brief-btn')).not.toBeNull()
+  expect(drawer.querySelector('.res-handoff-mailto')).not.toBeNull()
+  const copyHandoffBtn = drawer.querySelector('.res-handoff-copy')!
   expect(copyHandoffBtn).not.toBeNull()
   expect(copyHandoffBtn.textContent).toContain('Sao chép mẫu thư')
-  const nextBtn = bottomBar!.querySelector('.res-bottom-next-btn')!
+  const nextBtn = host.querySelector('.reg-new-survey-btn')!
   expect(nextBtn).not.toBeNull()
   nextBtn.click()
   expect(restarted).toBe(true)
 
   const readOnlyHost = results(evaluated.report, () => {}, () => true, null, { readOnly: true }) as unknown as FakeNode
-  expect(readOnlyHost.querySelector('.res-bottom-next-btn')).toBeNull()
-  expect(readOnlyHost.querySelector('.res-bottom-head')!.querySelector('.res-sub')!.textContent).toBe(
-    UI_COPY.results.bottomBarSub(false, false),
-  )
-  expect(UI_COPY.results.bottomBarSub(false, false)).toBe('Lưu hồ sơ nội bộ.')
-  expect(UI_COPY.results.bottomBarSub(true, false)).toBe('Lưu hồ sơ nội bộ hoặc làm khảo sát mới khi thay đổi quy trình.')
+  expect(readOnlyHost.querySelector('.reg-new-survey-btn')).toBeNull()
   expect(readOnlyHost.querySelector('.rule-edit-link')).toBeNull()
-  expect(readOnlyHost.querySelector('.unknown-card button')).toBeNull()
+  const roUnknownBanner = readOnlyHost.querySelector('.d1-unknown-banner')
+  if (roUnknownBanner) {
+    roUnknownBanner.querySelector('button')!.click()
+    const roDrawer = readOnlyHost.querySelector('.d1-drawer')!
+    expect(roDrawer.querySelector('.unknown-card')?.querySelector('.btn-sm') ?? null).toBeNull()
+  }
 })
 
 test('Q1–Q11 glossary expansion: option labels, context questionId, no standalone "loại trừ", label click guard, and NĐ 13 sources', () => {
@@ -1058,7 +1050,11 @@ test('ADR-005 Results renders Hồ sơ vận hành tự khai tách biệt 49 ngh
   if (evaluated.mode !== 'REPORT') return
   const profile = buildOperationalProfile(hydrateChecklists(fullCases.cases[0].answers))
   const host = results(evaluated.report, () => {}, () => true, null, { operationalProfile: profile }) as unknown as FakeNode
-  const card = host.querySelector('.tf-op-profile')
+  // Open operational profile drawer via secondary button on .lawyer-card
+  const openProfileBtn = host.querySelector('.lawyer-card')!.querySelectorAll('button').find(b => b.textContent.includes('Xem hồ sơ vận hành'))!
+  openProfileBtn.click()
+  const drawer = host.querySelector('.d1-drawer')!
+  const card = drawer.querySelector('.tf-op-profile')
   expect(card).not.toBeNull()
   expect(card!.textContent).toContain('Hồ sơ vận hành tự khai')
   expect(card!.textContent).toContain('tách biệt với các kết luận nghĩa vụ pháp lý')
@@ -1068,7 +1064,8 @@ test('ADR-005 Results renders Hồ sơ vận hành tự khai tách biệt 49 ngh
   }
   // Placeholder path when no checklist details are available.
   const emptyHost = results(evaluated.report, () => {}, () => true) as unknown as FakeNode
-  expect(emptyHost.querySelector('.tf-op-profile')!.textContent).toContain('Chưa tích chi tiết ở Phiếu nhận diện')
+  emptyHost.querySelector('.lawyer-card')!.querySelectorAll('button').find(b => b.textContent.includes('Xem hồ sơ vận hành'))!.click()
+  expect(emptyHost.querySelector('.d1-drawer')!.querySelector('.tf-op-profile')!.textContent).toContain('Chưa tích chi tiết ở Phiếu nhận diện')
 })
 
 test('ADR-005 Focus Canvas review regressions: icons, selected hover, sticky footer, fixed drawer, 44px targets, plain branch copy & anchored notice', () => {
@@ -1082,21 +1079,22 @@ test('ADR-005 Focus Canvas review regressions: icons, selected hover, sticky foo
   expect(surveyCss).toMatch(/\.ic-xs\s*\{[^}]*width:\s*14px;[^}]*height:\s*14px;/s)
   expect(surveyCss).toContain('.tf-alert-head .ic')
 
-  // F2: selected choice keeps its selected colors on hover
+  // F2: selected choice keeps its selected colors on hover and uses zero-shift inset 2px border
   expect(surveyCss).toContain('.tf-choice:hover:not(.is-locked):not(.is-selected)')
-  expect(surveyCss).toMatch(/\.tf-choice\.is-selected\s*\{[^}]*border:\s*2px solid var\(--accent\);/s)
+  expect(surveyCss).toMatch(/\.tf-choice\.is-selected\s*\{[^}]*border-color:\s*var\(--accent\);[^}]*box-shadow:\s*inset 0 0 0 1px var\(--accent\);/s)
+  expect(surveyCss).not.toContain('.is-tri-row')
 
   // F4: unified in-flow navigation bar pairs explain toggle, prev button, and primary CTA beneath choices
   const questionFn = appSrc.slice(appSrc.indexOf('function renderQuestionScreen'), appSrc.indexOf('function renderHeader'))
-  expect(questionFn).toContain("prevBtn.id = 'sheet-prev-btn'")
-  expect(questionFn).toContain("primaryBtn.id = 'sheet-next-btn'")
+  expect(questionFn).toContain("prevBtnEl.id = 'sheet-prev-btn'")
+  expect(questionFn).toContain("nextBtnEl.id = 'sheet-next-btn'")
   expect(questionFn).toContain('tf-action-row tf-q-nav')
   expect(surveyCss).toMatch(/\.tf-action-row\.tf-q-nav\s*\{[^}]*border-top:\s*1px solid var\(--line-subtle\);/s)
 
   // F5: viewport-bound drawer with internal scrolling and background scroll lock
   expect(surveyCss).toMatch(/\.tf-drawer\s*\{[^}]*position:\s*fixed;[^}]*height:\s*100dvh;[^}]*max-height:\s*100dvh;/s)
   expect(surveyCss).toMatch(/\.tf-drawer-body\s*\{[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto;[^}]*overscroll-behavior:\s*contain;/s)
-  expect(surveyCss).toContain('body.survey-focus-mode:has(#tf-topic-drawer)')
+  expect(surveyCss).toContain('body.survey-focus-mode:has(#tf-topic-drawer.is-open)')
 
   // F7: mobile/coarse-pointer controls meet the 44px floor; inline glossary terms stay inline
   const touchBlock = surveyCss.slice(surveyCss.indexOf('@media (max-width: 960px), (pointer: coarse)'))
@@ -1116,4 +1114,46 @@ test('ADR-005 Focus Canvas review regressions: icons, selected hover, sticky foo
   const noticeBlock = surveyCss.match(/body\.survey-focus-mode \.live-notice\s*\{[^}]*\}/)?.[0] ?? ''
   expect(noticeBlock).toContain('position: fixed')
   expect(noticeBlock).toContain('bottom:')
+})
+
+test('2-stage survey progress math (30%/70%), chapter dividers, and motion contracts', () => {
+  const answers = { S01: 'Y', S03: 'ORG', S04: 'LIVE', P01: 'Y', P03: 'N', C01: 'Y', A01: 'Y', N01: 'Y', H01: 'N' }
+  const seq = buildSurveySequence(normalize(answers).visible, answers)
+
+  const briefProg = computeSurveyProgress(seq, 'briefing', '')
+  expect(briefProg.rawRatio).toBeCloseTo(0.03, 2)
+
+  const firstS1 = computeSurveyProgress(seq, 'question', 'S03')
+  expect(firstS1.stage).toBe(1)
+  expect(firstS1.chapterScreenPos).toBe(1)
+  expect(firstS1.chapterScreenTotal).toBe(firstS1.stage1Screens.length)
+  expect(firstS1.ticks.some(t => t.isStageBoundary && Math.abs(t.position - 0.3) < 0.001)).toBe(true)
+
+  const h01Prog = computeSurveyProgress(seq, 'question', 'H01')
+  expect(h01Prog.stage).toBe(1)
+  expect(h01Prog.rawRatio).toBeCloseTo(0.3, 2)
+
+  const roadProg = computeSurveyProgress(seq, 'roadmap', 'H01')
+  expect(roadProg.stage).toBe(2)
+  expect(roadProg.rawRatio).toBeCloseTo(0.3, 2)
+  expect(roadProg.stage2Chapters.length).toBeGreaterThan(0)
+
+  const lastKey = seq.screens[seq.screens.length - 1].key
+  const lastProg = computeSurveyProgress(seq, 'question', lastKey)
+  expect(lastProg.stage).toBe(2)
+  expect(lastProg.rawRatio).toBeLessThanOrEqual(0.98)
+  expect(lastProg.rawRatio).toBeGreaterThan(0.9)
+
+  // Verify stage 2-phase Y motion & grid 0fr -> 1fr accordion contracts exist and no keycaps/tri-row remain
+  const motionCss = read('web/src/styles/partials/motion.css')
+  const surveySrc = read('web/src/ui/survey-view.ts')
+  expect(motionCss).toContain('tfStageExitNext')
+  expect(motionCss).toContain('tfStageEnterNext')
+  expect(motionCss).toContain('grid-template-rows: 0fr')
+  expect(motionCss).toContain('grid-template-rows: 1fr')
+  expect(motionCss).toContain('data-stagger="4"')
+  expect(surveySrc).not.toContain('is-tri-row')
+  expect(surveySrc).not.toContain('tf-keycap')
+  expect(surveySrc).toContain('AUTO_ADVANCE_MS = 300')
+  expect(surveySrc).toContain('WHISPER_MS = 1800')
 })

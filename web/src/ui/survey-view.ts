@@ -1276,13 +1276,11 @@ export function runSurveySession(
     const scopeBox = elClass('div', 'tf-scope-alt', scopeLine, scopeSlot.root)
     intro.append(scopeBox)
 
-    intro.append(
-      elClass(
-        'div',
-        'tf-brief-facts',
-        elClass('span', 'tf-brief-fact', svgIcon('clock', 'ic ic-sm'), UI_COPY.survey.briefingDuration),
-        elClass('span', 'tf-brief-fact', svgIcon('lock', 'ic ic-sm'), UI_COPY.survey.briefingPrivacy),
-      ),
+    const facts = elClass(
+      'div',
+      'tf-brief-facts',
+      elClass('span', 'tf-brief-fact', svgIcon('clock', 'ic ic-sm'), UI_COPY.survey.briefingDuration),
+      elClass('span', 'tf-brief-fact', svgIcon('lock', 'ic ic-sm'), UI_COPY.survey.briefingPrivacy),
     )
 
     const map = elClass('aside', 'tf-brief-map')
@@ -1308,7 +1306,7 @@ export function runSurveySession(
       list.append(item)
     })
     map.append(list)
-    col.append(intro, map)
+    col.append(intro, map, facts)
     return elClass('div', 'tf-stage-pane', col)
   }
 

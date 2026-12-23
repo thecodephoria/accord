@@ -10,7 +10,6 @@ import { formatPlainAction, formatPlainNote, formatPlainTitle, formatPlainWhy, n
 import { button, details, el, elClass, scrollBehavior, source, sourceLink, statusBadge, svgIcon, animateCount, observeReveal, tagReveal, prefersReducedMotion, raf, type IconName } from './dom'
 import { exportControls, triggerPdfExport } from './export'
 import { annotateText } from './glossary'
-import { factStrong } from './pages/shared'
 import { getQuestionDisplayTitle, getQuestionShortLabel } from './question-ui'
 
 export interface EditQuestionOptions {
@@ -21,8 +20,54 @@ export interface EditQuestionOptions {
 export interface ResultsOptions {
   readOnly?: boolean
   onStartAnother?: () => void
+  onStartOwn?: () => void
   onOpenSummary?: () => void
   operationalProfile?: OperationalProfile
+}
+
+export function parseProfileEntry(raw: string): { label: string; value: string; note: string } {
+  const text = raw.trim()
+  const colonIdx = text.indexOf(':')
+  const label = colonIdx === -1 ? '' : text.slice(0, colonIdx).trim()
+  const rest = (colonIdx === -1 ? text : text.slice(colonIdx + 1)).trim()
+  if (rest.endsWith(')')) {
+    let depth = 0
+    for (let i = rest.length - 1; i >= 0; i--) {
+      if (rest[i] === ')') depth++
+      else if (rest[i] === '(') {
+        depth--
+        if (depth === 0) {
+          const main = rest.slice(0, i).trim()
+          const note = rest.slice(i + 1, -1).trim()
+          if (main && note) return { label, value: main, note }
+          break
+        }
+      }
+    }
+  }
+  return { label, value: rest, note: '' }
+}
+
+export function splitNoteLeadIn(raw: string): { lead: string; rest: string } {
+  const text = raw.trim()
+  const maxIdx = Math.min(text.length, 72)
+  const colonIdx = text.indexOf(': ')
+  if (colonIdx >= 6 && colonIdx < maxIdx) {
+    return { lead: text.slice(0, colonIdx + 1), rest: text.slice(colonIdx + 1) }
+  }
+  const candidates: number[] = []
+  const commaIdx = text.indexOf(', ')
+  if (commaIdx >= 8 && commaIdx < maxIdx) candidates.push(commaIdx)
+  const parenIdx = text.indexOf(' (')
+  if (parenIdx >= 8 && parenIdx < maxIdx) candidates.push(parenIdx)
+  if (candidates.length > 0) {
+    const idx = Math.min(...candidates)
+    return { lead: text.slice(0, idx), rest: text.slice(idx) }
+  }
+  const words = text.split(/\s+/)
+  if (words.length <= 6) return { lead: text, rest: '' }
+  const lead = words.slice(0, 6).join(' ')
+  return { lead, rest: text.slice(lead.length) }
 }
 
 export function buildPriorityBrief(report: Report): string {
@@ -48,8 +93,26 @@ export function buildPriorityBrief(report: Report): string {
 const STATUS_ORDER: Status[] = ['GAP', 'REVIEW', 'UNKNOWN', 'OK', 'EXEMPT', 'NA']
 const ACTIONABLE_STATUSES: Status[] = ['GAP', 'REVIEW', 'UNKNOWN']
 
-type DutyChipFilter = 'ACTIONABLE' | 'OK' | 'EXEMPT' | 'NA' | 'ALL' | 'GAP' | 'REVIEW' | 'UNKNOWN'
-type SidebarNavKey = 'overview' | 'actionable' | 'all' | 'profile'
+type RegisterTab = 'ACTIONABLE' | 'OK' | 'EXEMPT' | 'NA' | 'ALL'
+type DrawerMode = 'finding' | 'unknowns' | 'lawyer' | 'profile'
+
+const KPI_SHORT_LABELS: Record<Status, string> = {
+  GAP: 'Cần làm',
+  REVIEW: 'Cần xem xét',
+  UNKNOWN: 'Thiếu thông tin',
+  OK: 'Đã có',
+  EXEMPT: 'Được miễn',
+  NA: 'Không áp dụng',
+}
+
+const KPI_HINTS: Record<Status, string> = {
+  GAP: 'Ưu tiên',
+  REVIEW: 'Soát bối cảnh',
+  UNKNOWN: 'Cần xác minh',
+  OK: 'Lưu minh chứng',
+  EXEMPT: 'Theo quy mô',
+  NA: 'Ngoài phạm vi',
+}
 
 const SHORT_CITE_LABELS: Record<string, string> = {
   P: 'Luật 91/2025/QH15',
@@ -59,13 +122,7 @@ const SHORT_CITE_LABELS: Record<string, string> = {
   R: 'NĐ 331/2026/NĐ-CP',
 }
 
-function splitStatusLabel(fullLabel: string): { main: string; sub: string } {
-  const match = /^(.+?)\s*\((.+)\)$/.exec(fullLabel)
-  if (match) return { main: match[1].trim(), sub: match[2].trim() }
-  return { main: fullLabel, sub: '' }
-}
-
-function actionSummaryText(f: Finding) {
+function actionSummaryText(f: Finding): string {
   let text: string
   if (f.status === 'OK') text = `${UI_COPY.results.ruleKeepEvidencePrefix} ${f.evidence}`
   else if (f.status === 'NA' || f.status === 'EXEMPT') text = formatPlainWhy(f, id => question(id).title)
@@ -89,133 +146,15 @@ function renderActionBlock(f: Finding) {
   )
 }
 
-function renderCriterionCard(
-  f: Finding,
-  edit: (id: string, opts?: EditQuestionOptions) => void,
-  expandedByDefault = false,
-  readOnly = false,
-) {
-  const summaryTop = elClass(
-    'div',
-    'rule-summary-top',
-    elClass('div', 'rule-badge-col', statusBadge(f.status)),
-    elClass(
-      'div',
-      'rule-text-col',
-      elClass('strong', 'rule-title', formatPlainTitle(f.title)),
-      elClass('span', f.status === 'NA' ? 'rule-preview is-na-preview' : 'rule-preview', actionSummaryText(f)),
-    ),
-  )
-
-  const summary = elClass(
-    'summary',
-    'rule-summary',
-    summaryTop,
-    svgIcon('chevron-down', 'icon chevron'),
-  )
-
-  const body = elClass('div', 'rule-body')
-
-  body.append(
-    elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleWhy), el('p', annotateText(formatPlainWhy(f, id => question(id).title)))),
-    elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleCites), el('ul', ...f.cites.map(c => source(c.source, c.pin)))),
-  )
-
-  if (f.reference) {
-    body.append(
-      elClass(
-        'div',
-        'rule-section',
-        el('h3', UI_COPY.results.ruleSanction),
-        el('p', annotateText(f.reference.guide)),
-        el('ul', source(f.reference.source, f.reference.pin)),
-      ),
-    )
-  }
-
-  if (f.status !== 'NA' && f.status !== 'EXEMPT') {
-    const actionHeading = f.status === 'GAP'
-      ? UI_COPY.results.ruleActionGap
-      : f.status === 'OK'
-        ? UI_COPY.results.ruleActionOk
-        : UI_COPY.results.ruleActionOther
-    body.append(
-      elClass(
-        'div',
-        'rule-section',
-        el('h3', actionHeading),
-        f.status === 'OK' ? el('p', `${UI_COPY.results.ruleKeepEvidencePrefix} `, annotateText(f.evidence)) : renderActionBlock(f),
-      ),
-      elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleDoneWhen), el('p', annotateText(f.completion))),
-    )
-
-    if (f.dossier) {
-      const dossierBox = details(
-        f.dossier.kind,
-        el('p', dossierLabel(f)),
-        el('p', annotateText(f.dossier.trigger)),
-        el('ul', ...f.dossier.attachments.map(s => el('li', s))),
-        el('p', f.dossier.pins.join(' · ')),
-      )
-      dossierBox.className = 'rule-subdetails'
-      body.append(elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleDossier), dossierBox))
-    }
-
-    const tips = guidance.operationalTips.filter(t => f.tipIds.includes(t.id))
-    if (tips.length) {
-      const tipNodes = tips.map(tip => {
-        const d = details(`${tip.label} · ${tip.title}`, el('p', annotateText(tip.body)))
-        d.className = 'rule-subdetails'
-        return d
-      })
-      body.append(elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleTips), ...tipNodes))
-    }
-  }
-
-  if (f.note) {
-    body.append(elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleNote), el('p', annotateText(formatPlainNote(f.note)))))
-  }
-
-  const ids = f.trace.missing.length ? f.trace.missing : f.trace.decisive
-  const footNodes: HTMLElement[] = []
-  if (!readOnly) {
-    const editDetails = details(
-      UI_COPY.results.ruleEditSummary,
-      ...ids.map(id => {
-        const btn = elClass(
-          'button',
-          'link rule-edit-link',
-          elClass('span', 'rule-edit-q', getQuestionDisplayTitle(id, question(id).title)),
-          elClass('span', 'rule-edit-cta', UI_COPY.summary.editBtn),
-        ) as HTMLButtonElement
-        btn.type = 'button'
-        btn.dataset.questionId = id
-        btn.onclick = () => edit(id, { fromResults: true, returnRuleId: f.id })
-        return btn
-      }),
-    )
-    editDetails.className = 'rule-subdetails'
-    footNodes.push(editDetails)
-  }
-  footNodes.push(elClass('span', 'rule-ref-code', `${UI_COPY.results.ruleCodePrefix}: ${f.id}`))
-  body.append(elClass('div', 'rule-section rule-foot-meta', ...footNodes))
-
-  const box = elClass('details', 'rule-card', summary, body)
-  box.dataset.rule = f.id
-  box.dataset.status = f.status
-  box.open = expandedByDefault
-  return box
+function countStatuses(list: Finding[]): Record<Status, number> {
+  const out: Record<Status, number> = { GAP: 0, REVIEW: 0, UNKNOWN: 0, OK: 0, EXEMPT: 0, NA: 0 }
+  for (const f of list) out[f.status] += 1
+  return out
 }
 
 function renderOperationalProfileCard(profile?: OperationalProfile): HTMLElement {
-  const card = elClass('details', 'tf-op-profile d1-op-panel')
-  card.open = true
-  const summary = elClass(
-    'summary',
-    'tf-op-summary',
-    elClass('span', 'tf-op-title', UI_COPY.results.opTitle),
-    svgIcon('chevron-down', 'icon chevron'),
-  )
+  const card = elClass('div', 'tf-op-profile d1-op-panel')
+  const head = elClass('div', 'tf-op-summary', elClass('span', 'tf-op-title', UI_COPY.results.opTitle))
   const body = elClass('div', 'tf-op-body', elClass('p', 'tf-op-note', UI_COPY.results.opNote))
   if (!profile?.groups.length) {
     body.append(elClass('div', 'tf-op-tags', elClass('span', 'tf-op-tag', UI_COPY.results.opEmpty)))
@@ -227,33 +166,14 @@ function renderOperationalProfileCard(profile?: OperationalProfile): HTMLElement
           'div',
           'tf-op-group',
           elClass('span', 'tf-op-group-label', group.label),
-          elClass(
-            'div',
-            'tf-op-tags',
-            ...group.items.map(item => elClass('span', 'tf-op-tag', item)),
-          ),
+          elClass('div', 'tf-op-tags', ...group.items.map(item => elClass('span', 'tf-op-tag', item))),
         ),
       )
     }
     body.append(groups)
   }
-  card.append(summary, body)
+  card.append(head, body)
   return card
-}
-
-function countStatuses(list: Finding[]): Record<Status, number> {
-  const out: Record<Status, number> = { GAP: 0, REVIEW: 0, UNKNOWN: 0, OK: 0, EXEMPT: 0, NA: 0 }
-  for (const f of list) out[f.status] += 1
-  return out
-}
-
-function dominantTopicStatus(c: Record<Status, number>): Status {
-  if (c.GAP > 0) return 'GAP'
-  if (c.REVIEW > 0) return 'REVIEW'
-  if (c.UNKNOWN > 0) return 'UNKNOWN'
-  if (c.OK > 0) return 'OK'
-  if (c.EXEMPT > 0) return 'EXEMPT'
-  return 'NA'
 }
 
 export function results(
@@ -270,16 +190,18 @@ export function results(
 
   const byTopic = new Map(policy.rules.map(r => [r.id, r.topic]))
   const open = openFindings(findings)
-  // Present confirmed GAP and REVIEW rows before UNKNOWN so SME users see concrete gaps immediately.
   const openForList = [...open].sort((a, b) =>
     ACTIONABLE_STATUSES.indexOf(a.status) - ACTIONABLE_STATUSES.indexOf(b.status) ||
     a.priority - b.priority ||
     (a.id < b.id ? -1 : 1),
   )
   const ordered = [...openForList, ...findings.filter(f => !open.includes(f))]
+  const reviewFindings = findings.filter(f => f.status === 'REVIEW')
+  const sourceCount = new Set(findings.flatMap(f => f.cites.map(c => c.source))).size
 
   const shell = elClass('div', 'results-shell d1-shell')
 
+  // Count-up animation lifecycle
   const countUpTimers: number[] = []
   const countUpCancels: (() => void)[] = []
   const settleCounts = () => {
@@ -290,7 +212,6 @@ export function results(
       if (Number.isFinite(t)) node.textContent = String(t)
     })
   }
-
   const runCountUp = () => {
     const isPrint = typeof window.matchMedia === 'function' && window.matchMedia('print').matches
     if (prefersReducedMotion() || isPrint) {
@@ -308,14 +229,12 @@ export function results(
     })
   }
 
-  const defaultFilter: DutyChipFilter = open.length > 0 ? 'ACTIONABLE' : 'ALL'
-  const populatedActionableKinds = ACTIONABLE_STATUSES.filter(st => counts[st] > 0).length
-  let activeFilter: DutyChipFilter = defaultFilter
+  // Register state (R1 model: tab + isolatedStatus + domain + RAM search)
+  const defaultTab: RegisterTab = open.length > 0 ? 'ACTIONABLE' : 'ALL'
+  let activeTab: RegisterTab = defaultTab
+  let isolatedStatus: Status | null = null
   let activeTopic = ''
-  let activeNav: SidebarNavKey = 'overview'
   let searchQuery = ''
-  let topicMenuOpen = false
-  let allExpanded = false
 
   // Topic stats (9 legal domains)
   const topicOrder = Object.keys(UI_COPY.results.topics)
@@ -329,40 +248,76 @@ export function results(
   const topicStats = topicOrder.map(code => {
     const list = findingsByTopic.get(code) ?? []
     const c = countStatuses(list)
-    const work = c.GAP + c.REVIEW + c.UNKNOWN
     return {
       code,
       name: UI_COPY.results.topics[code] ?? code,
       total: list.length,
-      work,
+      work: c.GAP + c.REVIEW + c.UNKNOWN,
       counts: c,
-      dotStatus: dominantTopicStatus(c),
     }
   })
 
+  const topicStatsMap = new Map(topicStats.map(t => [t.code, t]))
+  const topicFilterPillSlot = elClass('div', 'v3-domain-filter-pill')
+  topicFilterPillSlot.hidden = true
+
+  // Accent-insensitive RAM search index
   const searchIndex = new Map<string, string>()
   for (const f of findings) {
+    const topicCode = byTopic.get(f.id) ?? f.id.slice(0, 2)
+    const topicName = UI_COPY.results.topics[topicCode] ?? topicCode
     const citeText = f.cites.map(c => `${policy.sources[c.source]?.title ?? ''} ${SHORT_CITE_LABELS[c.source] ?? ''} ${c.pin}`).join(' ')
     const plainWhy = formatPlainWhy(f, id => question(id).title)
     searchIndex.set(
       f.id,
-      normalizeSearchText([f.id, f.title, f.action, f.why, plainWhy, f.evidence, f.owner, f.note, citeText].filter(Boolean).join(' ')),
+      normalizeSearchText([f.id, f.title, f.action, f.why, plainWhy, f.evidence, f.owner, f.note, topicName, citeText].filter(Boolean).join(' ')),
     )
   }
 
   const countButtons: HTMLButtonElement[] = []
-  const chipButtons: { id: DutyChipFilter; btn: HTMLButtonElement }[] = []
-  const subFilterButtons: { id: DutyChipFilter; btn: HTMLButtonElement }[] = []
-  const sidebarNavButtons = new Map<SidebarNavKey, HTMLButtonElement>()
-  const mobileTabButtons = new Map<SidebarNavKey, HTMLButtonElement>()
-  const sidebarTopicButtons = new Map<string, HTMLButtonElement>()
-  const chartTopicButtons = new Map<string, HTMLButtonElement>()
-  const cardsContainer = elClass('div', 'criteria-list')
-  cardsContainer.dataset.cards = ''
-  const countStatus = elClass('p', 'criteria-count-status')
-  countStatus.setAttribute('role', 'status')
+  const tabButtons: { id: RegisterTab; btn: HTMLButtonElement }[] = []
+  const domainButtons = new Map<string, HTMLButtonElement>()
+  const activeChipsSlot = elClass('div', 'reg-active-chips')
+  activeChipsSlot.hidden = true
+  const listContainer = elClass('div', 'criteria-list')
+  listContainer.dataset.cards = ''
 
-  // Instant 100% RAM Search (no <form> tag)
+  // Headless export controller (keeps single source of truth for PDF/DOCX/MD/Print without mounting duplicate dock)
+  let drawerMode: DrawerMode | null = null
+  let drawerRuleId: string | null = null
+  let drawerList: Finding[] = []
+  let drawerOpener: HTMLElement | null = null
+  const drawerInertRestore: { el: HTMLElement; hadAttr: boolean; prevProp: boolean }[] = []
+
+  const exportDock = exportControls(report, current, printAll, operationalProfile)
+  if (typeof MutationObserver !== 'undefined') {
+    const dockStatus = exportDock.querySelector('.export-status')
+    if (dockStatus) {
+      const mo = new MutationObserver(() => {
+        if (typeof document === 'undefined') return
+        const liveNotice = document.getElementById('notice')
+        const msg = dockStatus.textContent?.trim() ?? ''
+        if (liveNotice && msg && liveNotice.textContent !== msg) {
+          liveNotice.textContent = msg
+        }
+      })
+      mo.observe(dockStatus, { childList: true, characterData: true, subtree: true })
+    }
+  }
+
+  function triggerWordExport() {
+    const wordBtn = Array.from(exportDock.querySelectorAll<HTMLButtonElement>('.export-split-item'))
+      .find(item => Boolean(item.querySelector('.is-doc')))
+    wordBtn?.click()
+  }
+
+  function triggerMdExport() {
+    const mdBtn = Array.from(exportDock.querySelectorAll<HTMLButtonElement>('.export-split-item'))
+      .find(item => Boolean(item.querySelector('.is-md')))
+    mdBtn?.click()
+  }
+
+  // RAM search input (no <form>)
   const searchInput = el('input') as HTMLInputElement
   searchInput.type = 'search'
   searchInput.id = 'results-search'
@@ -376,21 +331,13 @@ export function results(
   searchClearBtn.setAttribute('aria-label', UI_COPY.results.searchClearAria)
   searchClearBtn.hidden = true
 
-  const searchKbd = elClass('kbd', 'search-kbd', '/')
-  searchKbd.setAttribute('aria-hidden', 'true')
-
   function setSearchQuery(next: string) {
     searchQuery = next
     if (searchInput.value !== next) searchInput.value = next
-    const hasText = Boolean(next.trim())
-    searchClearBtn.hidden = !hasText
-    searchKbd.hidden = hasText
-    renderFilteredList(undefined, true)
+    searchClearBtn.hidden = !next.trim()
+    renderRegister()
   }
-
-  searchInput.addEventListener('input', () => {
-    setSearchQuery(searchInput.value)
-  })
+  searchInput.addEventListener('input', () => setSearchQuery(searchInput.value))
   searchInput.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (searchInput.value) {
@@ -406,117 +353,52 @@ export function results(
     searchInput.focus()
   }
 
-  const searchField = elClass(
-    'div',
-    'search-field',
-    svgIcon('search', 'icon icon-xs search-field-icon'),
-    searchInput,
-    searchKbd,
-    searchClearBtn,
-  )
+  const searchField = elClass('div', 'search-field', searchInput, searchClearBtn)
   searchField.setAttribute('role', 'search')
 
-  // Editorial Topic Dropdown
-  const topicValSpan = elClass('span', 'ed-select-val', UI_COPY.results.filterAllOption)
-  const topicTrigger = elClass(
-    'button',
-    'ed-select-trigger',
-    elClass('span', 'ed-select-prefix', UI_COPY.results.filterTopicLabel),
-    topicValSpan,
-    svgIcon('chevron-down', 'icon ed-select-chev'),
-  ) as HTMLButtonElement
-  topicTrigger.id = 'results-topic-trigger'
-  topicTrigger.type = 'button'
-  topicTrigger.setAttribute('aria-haspopup', 'listbox')
-  topicTrigger.setAttribute('aria-expanded', 'false')
-
-  const topicMenu = elClass('div', 'ed-select-menu')
-  topicMenu.id = 'results-topic-menu'
-  topicMenu.setAttribute('role', 'listbox')
-  topicMenu.setAttribute('aria-labelledby', topicTrigger.id)
-  topicMenu.hidden = true
-  topicTrigger.setAttribute('aria-controls', topicMenu.id)
-
-  const topicDropdown = elClass('div', 'ed-select', topicTrigger, topicMenu)
-
-  function setTopicMenuOpen(next: boolean) {
-    topicMenuOpen = next
-    topicMenu.hidden = !next
-    if (next) {
-      const rect = topicTrigger.getBoundingClientRect()
-      const spaceBelow = window.innerHeight - rect.bottom
-      const spaceAbove = rect.top
-      const upward = spaceBelow < 260 && spaceAbove > spaceBelow
-      topicMenu.classList.toggle('is-upward', upward)
-      const avail = (upward ? spaceAbove : spaceBelow) - 18
-      topicMenu.style.maxHeight = `${Math.max(180, Math.min(360, Math.floor(avail)))}px`
-    } else {
-      topicMenu.classList.remove('is-upward')
-      topicMenu.style.maxHeight = ''
-    }
-    topicTrigger.classList.toggle('is-open', next)
-    topicTrigger.setAttribute('aria-expanded', String(next))
-  }
-
-  topicTrigger.onclick = e => {
-    e.stopPropagation()
-    setTopicMenuOpen(!topicMenuOpen)
-  }
-
-  topicTrigger.addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault()
-      if (!topicMenuOpen) setTopicMenuOpen(true)
-      const opts = [...topicMenu.querySelectorAll<HTMLButtonElement>('[role="option"]')]
-      if (!opts.length) return
-      const target = e.key === 'ArrowDown' ? opts[0] : opts[opts.length - 1]
-      target.focus()
-    }
-  })
-
-  topicMenu.addEventListener('keydown', e => {
-    const opts = [...topicMenu.querySelectorAll<HTMLButtonElement>('[role="option"]')]
-    if (!opts.length) return
-    const idx = opts.indexOf(document.activeElement as HTMLButtonElement)
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      opts[(idx + 1) % opts.length].focus()
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      opts[(idx - 1 + opts.length) % opts.length].focus()
-    } else if (e.key === 'Home') {
-      e.preventDefault()
-      opts[0].focus()
-    } else if (e.key === 'End') {
-      e.preventDefault()
-      opts[opts.length - 1].focus()
-    } else if (e.key === 'Tab') {
-      setTopicMenuOpen(false)
-    }
-  })
-
   // -------------------------------------------------------------------------
-  // SLIDE-OVER READING DRAWER (PURE DOM, KEYBOARD ←/→/Esc)
+  // SHARED SLIDE-OVER DRAWER (4 modes: finding | unknowns | lawyer | profile)
   // -------------------------------------------------------------------------
-  let drawerRuleId: string | null = null
-  let drawerList: Finding[] = []
-  let drawerOpener: HTMLElement | null = null
-  const drawerInertRestore: { el: HTMLElement; hadAttr: boolean; prevProp: boolean }[] = []
+  const drawerScrim = elClass('div', 'd1-scrim')
+  drawerScrim.hidden = true
 
-  function drawerFocusables(drawer: HTMLElement): HTMLElement[] {
+  const drawerPrevBtn = elClass('button', 'btn btn-sm d1-drawer-step-btn', svgIcon('arrow-left', 'icon icon-xs')) as HTMLButtonElement
+  drawerPrevBtn.type = 'button'
+  drawerPrevBtn.setAttribute('aria-label', UI_COPY.results.drawerPrevAria)
+  const drawerNextBtn = elClass('button', 'btn btn-sm d1-drawer-step-btn', svgIcon('arrow-right', 'icon icon-xs')) as HTMLButtonElement
+  drawerNextBtn.type = 'button'
+  drawerNextBtn.setAttribute('aria-label', UI_COPY.results.drawerNextAria)
+  const drawerPosLabel = elClass('span', 'd1-drawer-pos tabular')
+  const drawerCodeLabel = elClass('span', 'd1-drawer-code mono-code')
+  const drawerCloseBtn = elClass('button', 'btn btn-sm btn-ghost d1-drawer-close', svgIcon('close', 'icon icon-sm')) as HTMLButtonElement
+  drawerCloseBtn.type = 'button'
+  drawerCloseBtn.setAttribute('aria-label', UI_COPY.results.drawerCloseAria)
+
+  const drawerStepWrap = elClass('div', 'd1-drawer-step', drawerPrevBtn, drawerPosLabel, drawerNextBtn, drawerCodeLabel)
+  const drawerHead = elClass('div', 'd1-drawer-head', drawerStepWrap, drawerCloseBtn)
+  const drawerBody = elClass('div', 'd1-drawer-body')
+  const drawerFoot = elClass('div', 'd1-drawer-foot')
+  const drawerPanel = elClass('aside', 'd1-drawer', drawerHead, drawerBody, drawerFoot)
+  drawerPanel.setAttribute('role', 'dialog')
+  drawerPanel.setAttribute('aria-modal', 'true')
+  drawerPanel.setAttribute('aria-label', UI_COPY.results.drawerAria)
+  drawerPanel.tabIndex = -1
+  drawerPanel.hidden = true
+
+  function drawerFocusables(): HTMLElement[] {
     return Array.from(
-      drawer.querySelectorAll<HTMLElement>('button:not(:disabled), [href], [tabindex]:not([tabindex="-1"])'),
+      drawerPanel.querySelectorAll<HTMLElement>('button:not(:disabled), [href], [tabindex]:not([tabindex="-1"])'),
     ).filter(node => !node.hasAttribute('hidden') && !node.closest?.('[hidden]'))
   }
 
-  function setDrawerBackgroundInert(open: boolean) {
-    if (open) {
+  function setDrawerBackgroundInert(openState: boolean) {
+    if (openState) {
       if (drawerInertRestore.length) return
       const targets: (HTMLElement | null)[] = [
         ...Array.from(shell.children) as HTMLElement[],
-        document.querySelector<HTMLElement>('.site-header'),
-        document.querySelector<HTMLElement>('.site-footer'),
-        document.querySelector<HTMLElement>('#session-bar'),
+        document.querySelector?.<HTMLElement>('.site-header') ?? null,
+        document.querySelector?.<HTMLElement>('.site-footer') ?? null,
+        document.querySelector?.<HTMLElement>('#session-bar') ?? null,
       ]
       const seen = new Set<HTMLElement>()
       for (const node of targets) {
@@ -536,38 +418,50 @@ export function results(
     }
   }
 
-  const drawerScrim = elClass('div', 'd1-scrim')
-  drawerScrim.hidden = true
+  function showDrawer(mode: DrawerMode, opener?: HTMLElement | null) {
+    drawerMode = mode
+    drawerOpener = opener ?? (document.activeElement as HTMLElement | null)
+    renderDrawerContent()
+    drawerScrim.hidden = false
+    drawerPanel.hidden = false
+    drawerScrim.classList.add('is-open')
+    drawerPanel.classList.add('is-open')
+    setDrawerBackgroundInert(true)
+    document.body?.classList?.add('d1-drawer-open')
+    raf(() => drawerCloseBtn.focus?.())
+  }
 
-  const drawerPrevBtn = elClass('button', 'btn btn-sm d1-drawer-step-btn', svgIcon('arrow-left', 'icon icon-xs')) as HTMLButtonElement
-  drawerPrevBtn.type = 'button'
-  drawerPrevBtn.setAttribute('aria-label', UI_COPY.results.drawerPrevAria)
-  const drawerNextBtn = elClass('button', 'btn btn-sm d1-drawer-step-btn', svgIcon('arrow-right', 'icon icon-xs')) as HTMLButtonElement
-  drawerNextBtn.type = 'button'
-  drawerNextBtn.setAttribute('aria-label', UI_COPY.results.drawerNextAria)
-  const drawerPosLabel = elClass('span', 'd1-drawer-pos tabular')
-  const drawerCodeLabel = elClass('span', 'd1-drawer-code mono-code')
-  const drawerCloseBtn = elClass('button', 'btn btn-sm btn-ghost d1-drawer-close', svgIcon('close', 'icon icon-sm')) as HTMLButtonElement
-  drawerCloseBtn.type = 'button'
-  drawerCloseBtn.setAttribute('aria-label', UI_COPY.results.drawerCloseAria)
+  function openFindingDrawer(ruleId: string, sourceList?: Finding[], opener?: HTMLElement | null) {
+    drawerRuleId = ruleId
+    drawerList = sourceList?.length ? sourceList : ordered
+    showDrawer('finding', opener)
+  }
 
-  const drawerHead = elClass(
-    'div',
-    'd1-drawer-head',
-    elClass('div', 'd1-drawer-step', drawerPrevBtn, drawerPosLabel, drawerNextBtn, drawerCodeLabel),
-    drawerCloseBtn,
-  )
-  const drawerBody = elClass('div', 'd1-drawer-body')
-  const drawerFoot = elClass('div', 'd1-drawer-foot')
-  const drawerPanel = elClass('aside', 'd1-drawer', drawerHead, drawerBody, drawerFoot)
-  drawerPanel.setAttribute('role', 'dialog')
-  drawerPanel.setAttribute('aria-modal', 'true')
-  drawerPanel.setAttribute('aria-label', UI_COPY.results.drawerAria)
-  drawerPanel.tabIndex = -1
-  drawerPanel.hidden = true
+  function closeDrawer() {
+    if (!drawerMode) return
+    drawerMode = null
+    drawerRuleId = null
+    drawerScrim.classList.remove('is-open')
+    drawerPanel.classList.remove('is-open')
+    drawerScrim.hidden = true
+    drawerPanel.hidden = true
+    setDrawerBackgroundInert(false)
+    document.body?.classList?.remove('d1-drawer-open')
+    const opener = drawerOpener
+    drawerOpener = null
+    opener?.focus?.()
+  }
 
-  function renderDrawerContent() {
-    if (!drawerRuleId) return
+  function stepDrawer(delta: number) {
+    if (drawerMode !== 'finding' || !drawerRuleId || drawerList.length <= 1) return
+    const idx = drawerList.findIndex(f => f.id === drawerRuleId)
+    if (idx < 0) return
+    const nextIdx = (idx + delta + drawerList.length) % drawerList.length
+    drawerRuleId = drawerList[nextIdx].id
+    renderDrawerContent()
+  }
+
+  function renderFindingDrawer() {
     const f = findings.find(item => item.id === drawerRuleId)
     if (!f) {
       closeDrawer()
@@ -576,17 +470,21 @@ export function results(
     const idx = drawerList.findIndex(item => item.id === f.id)
     const topicCode = byTopic.get(f.id) ?? f.id.slice(0, 2)
     const topicName = UI_COPY.results.topics[topicCode] ?? topicCode
+    drawerPrevBtn.hidden = false
+    drawerNextBtn.hidden = false
+    drawerPosLabel.hidden = false
     drawerPosLabel.textContent = idx >= 0 ? `${idx + 1} / ${drawerList.length}` : f.id
     drawerCodeLabel.textContent = `${topicName} · ${f.id}`
     const disableStep = drawerList.length <= 1
     drawerPrevBtn.disabled = disableStep
     drawerNextBtn.disabled = disableStep
+    drawerPanel.setAttribute('aria-label', UI_COPY.results.drawerAria)
 
     const bodyNodes: HTMLElement[] = [
       elClass(
         'div',
         'd1-drawer-heading',
-        statusBadge(f.status),
+        statusBadge(f.status, KPI_SHORT_LABELS[f.status]),
         elClass('h2', 'd1-drawer-title', formatPlainTitle(f.title)),
       ),
     ]
@@ -594,38 +492,34 @@ export function results(
     if (f.status !== 'NA' && f.status !== 'EXEMPT') {
       const plainAction = formatPlainAction(f.action)
       const actionText = f.status === 'UNKNOWN' ? UI_COPY.results.ruleUnknownPrefix + plainAction : plainAction
-      const box = elClass(
-        'div',
-        `d1-action-box is-${f.status}`,
+      bodyNodes.push(
         elClass(
           'div',
-          'd1-action-lead',
-          elClass('h3', 'd1-sec-label', f.status === 'OK' ? UI_COPY.results.ruleActionOk : UI_COPY.results.ruleActionGap),
-          elClass('p', 'd1-prose', f.status === 'OK' ? `${UI_COPY.results.ruleKeepEvidencePrefix} ` : '', annotateText(f.status === 'OK' ? f.evidence : actionText)),
-        ),
-        elClass(
-          'div',
-          'd1-kv-grid',
-          elClass('div', '', elClass('h4', 'd1-sec-label', UI_COPY.results.ruleOwner.replace(/:$/, '')), elClass('p', 'd1-prose', f.owner)),
-          elClass('div', '', elClass('h4', 'd1-sec-label', UI_COPY.results.ruleEvidence.replace(/:$/, '')), elClass('p', 'd1-prose', annotateText(f.evidence))),
-        ),
-        elClass(
-          'div',
-          '',
-          elClass('h4', 'd1-sec-label', UI_COPY.results.ruleDoneWhen),
-          elClass('p', 'd1-prose', annotateText(f.completion)),
+          `d1-action-box is-${f.status}`,
+          elClass(
+            'div',
+            'd1-action-lead',
+            elClass('h3', 'd1-sec-label', f.status === 'OK' ? UI_COPY.results.ruleActionOk : UI_COPY.results.ruleActionGap),
+            elClass('p', 'd1-prose', f.status === 'OK' ? `${UI_COPY.results.ruleKeepEvidencePrefix} ` : '', annotateText(f.status === 'OK' ? f.evidence : actionText)),
+          ),
+          elClass(
+            'div',
+            'd1-kv-grid',
+            elClass('div', '', elClass('h4', 'd1-sec-label', UI_COPY.results.ruleOwner.replace(/:$/, '')), elClass('p', 'd1-prose', f.owner)),
+            elClass('div', '', elClass('h4', 'd1-sec-label', UI_COPY.results.ruleEvidence.replace(/:$/, '')), elClass('p', 'd1-prose', annotateText(f.evidence))),
+          ),
+          elClass(
+            'div',
+            '',
+            elClass('h4', 'd1-sec-label', UI_COPY.results.ruleDoneWhen),
+            elClass('p', 'd1-prose', annotateText(f.completion)),
+          ),
         ),
       )
-      bodyNodes.push(box)
     }
 
     bodyNodes.push(
-      elClass(
-        'div',
-        'd1-drawer-sec',
-        elClass('h3', 'd1-sec-label', UI_COPY.results.ruleWhy),
-        elClass('p', 'd1-prose', annotateText(formatPlainWhy(f, id => question(id).title))),
-      ),
+      elClass('div', 'd1-drawer-sec', elClass('h3', 'd1-sec-label', UI_COPY.results.ruleWhy), elClass('p', 'd1-prose', annotateText(formatPlainWhy(f, id => question(id).title)))),
       elClass(
         'div',
         'd1-drawer-sec',
@@ -633,14 +527,7 @@ export function results(
         elClass(
           'ul',
           'd1-cite-list',
-          ...f.cites.map(c =>
-            elClass(
-              'li',
-              'd1-cite-item',
-              sourceLink(c.source, c.pin),
-              elClass('span', 'mono-code', c.source),
-            ),
-          ),
+          ...f.cites.map(c => elClass('li', 'd1-cite-item', sourceLink(c.source, c.pin), elClass('span', 'mono-code', c.source))),
         ),
       ),
     )
@@ -681,14 +568,7 @@ export function results(
           elClass(
             'div',
             'd1-tip-stack',
-            ...tips.map(tip =>
-              elClass(
-                'div',
-                'd1-tip-card',
-                elClass('strong', 'd1-tip-title', `${tip.label} · ${tip.title}`),
-                elClass('p', 'd1-prose', annotateText(tip.body)),
-              ),
-            ),
+            ...tips.map(tip => elClass('div', 'd1-tip-card', elClass('strong', 'd1-tip-title', `${tip.label} · ${tip.title}`), elClass('p', 'd1-prose', annotateText(tip.body)))),
           ),
         ),
       )
@@ -696,12 +576,7 @@ export function results(
 
     if (f.note) {
       bodyNodes.push(
-        elClass(
-          'div',
-          'd1-drawer-sec',
-          elClass('h3', 'd1-sec-label', UI_COPY.results.ruleNote),
-          elClass('p', 'd1-prose', annotateText(formatPlainNote(f.note))),
-        ),
+        elClass('div', 'd1-drawer-sec', elClass('h3', 'd1-sec-label', UI_COPY.results.ruleNote), elClass('p', 'd1-prose', annotateText(formatPlainNote(f.note)))),
       )
     }
 
@@ -714,23 +589,24 @@ export function results(
       const editWrap = elClass('div', 'd1-drawer-edit-group')
       if (relatedIds.length === 1) {
         const qId = relatedIds[0]
-        const btn = button(UI_COPY.results.drawerEditRelated, () => {
+        editWrap.append(button(UI_COPY.results.drawerEditRelated, () => {
           closeDrawer()
           edit(qId, { fromResults: true, returnRuleId: f.id })
-        }, 'btn-sm')
-        editWrap.append(btn)
+        }, 'btn-sm'))
       } else {
-        const editList = elClass(
-          'div',
-          'd1-drawer-q-btns',
-          ...relatedIds.slice(0, 3).map(qId =>
-            button(getQuestionShortLabel(qId, qId), () => {
-              closeDrawer()
-              edit(qId, { fromResults: true, returnRuleId: f.id })
-            }, 'btn-sm'),
+        editWrap.append(
+          elClass('span', 'd1-drawer-q-prefix', UI_COPY.results.drawerRelatedPrefix),
+          elClass(
+            'div',
+            'd1-drawer-q-btns',
+            ...relatedIds.slice(0, 3).map(qId =>
+              button(getQuestionShortLabel(qId, qId), () => {
+                closeDrawer()
+                edit(qId, { fromResults: true, returnRuleId: f.id })
+              }, 'btn-sm'),
+            ),
           ),
         )
-        editWrap.append(elClass('span', 'd1-drawer-q-prefix', UI_COPY.results.drawerRelatedPrefix), editList)
       }
       drawerFoot.replaceChildren(footLeft, editWrap)
     } else {
@@ -738,41 +614,222 @@ export function results(
     }
   }
 
-  function openDrawer(ruleId: string, sourceList?: Finding[], opener?: HTMLElement | null) {
-    drawerRuleId = ruleId
-    drawerList = sourceList?.length ? sourceList : ordered
-    drawerOpener = opener ?? (document.activeElement as HTMLElement | null)
-    renderDrawerContent()
-    drawerScrim.hidden = false
-    drawerPanel.hidden = false
-    drawerScrim.classList.add('is-open')
-    drawerPanel.classList.add('is-open')
-    setDrawerBackgroundInert(true)
-    document.body?.classList?.add('d1-drawer-open')
-    raf(() => drawerCloseBtn.focus?.())
+  function renderUnknownsDrawer() {
+    drawerPrevBtn.hidden = true
+    drawerNextBtn.hidden = true
+    drawerPosLabel.hidden = true
+    drawerCodeLabel.textContent = 'Bổ sung câu chưa rõ'
+    drawerPanel.setAttribute('aria-label', 'Bổ sung câu chưa rõ')
+
+    const cards: HTMLElement[] = []
+    for (const q of policy.questions) {
+      const affected = findings.filter(f => f.trace.missing.includes(q.id))
+      if (!affected.length) continue
+      const affectedList = elClass(
+        'ul',
+        'unknown-affected-list',
+        ...affected.map(f => el('li', button(formatPlainTitle(f.title), () => {
+          closeDrawer()
+          jumpToRule(f.id)
+        }, 'link unknown-duty-link'))),
+      )
+      cards.push(
+        elClass(
+          'article',
+          'unknown-card',
+          el('h4', getQuestionDisplayTitle(q.id, q.title)),
+          el('p', annotateText(q.help)),
+          elClass(
+            'div',
+            'unknown-affected',
+            elClass('p', 'unknown-affected-summary', el('strong', `${UI_COPY.results.unknownAffectedPrefix} `), `${affected.length} nghĩa vụ`),
+            affectedList,
+          ),
+          ...(readOnly ? [] : [button(UI_COPY.results.unknownFixBtn, () => {
+            closeDrawer()
+            edit(q.id, { fromResults: true, returnRuleId: affected[0]?.id })
+          }, 'btn-sm')]),
+        ),
+      )
+    }
+    drawerBody.replaceChildren(
+      elClass(
+        'div',
+        'd1-drawer-heading',
+        elClass('h2', 'd1-drawer-title', UI_COPY.results.unknownHeading(cards.length, counts.UNKNOWN)),
+        elClass('p', 'd1-prose', UI_COPY.results.unknownBannerBody),
+      ),
+      elClass('div', 'unknown-grid is-drawer', ...cards),
+    )
+    drawerBody.scrollTop = 0
+    drawerFoot.replaceChildren(elClass('span', 'd1-drawer-hint mono-code', 'Esc đóng'), el('span', `${counts.UNKNOWN} mục bị ảnh hưởng`))
   }
 
-  function closeDrawer() {
-    if (!drawerRuleId) return
-    drawerRuleId = null
-    drawerScrim.classList.remove('is-open')
-    drawerPanel.classList.remove('is-open')
-    drawerScrim.hidden = true
-    drawerPanel.hidden = true
-    setDrawerBackgroundInert(false)
-    document.body?.classList?.remove('d1-drawer-open')
-    const opener = drawerOpener
-    drawerOpener = null
-    opener?.focus?.()
+  function renderLawyerDrawer() {
+    drawerPrevBtn.hidden = true
+    drawerNextBtn.hidden = true
+    drawerPosLabel.hidden = true
+    drawerCodeLabel.textContent = 'Tham vấn Luật Tân Sơn'
+    drawerPanel.setAttribute('aria-label', 'Tóm tắt gửi Luật Tân Sơn')
+
+    const briefStatus = elClass('span', 'res-brief-status')
+    briefStatus.setAttribute('role', 'status')
+    briefStatus.setAttribute('aria-live', 'polite')
+    const copyBriefBtn = elClass(
+      'button',
+      'btn btn-sm res-copy-brief-btn',
+      svgIcon('copy', 'icon icon-xs'),
+      el('span', UI_COPY.results.copyPrioritiesBtn),
+    ) as HTMLButtonElement
+    copyBriefBtn.type = 'button'
+    copyBriefBtn.onclick = async () => {
+      const ok = await copyPlainText(buildPriorityBrief(report))
+      briefStatus.textContent = ok ? UI_COPY.results.copiedPrioritiesStatus : UI_COPY.results.copyFailStatus
+      copyBriefBtn.classList.toggle('is-copied', ok)
+    }
+
+    const bodyNodes: HTMLElement[] = [
+      elClass(
+        'div',
+        'd1-drawer-heading',
+        elClass('h2', 'd1-drawer-title', 'Tóm tắt gửi Luật Tân Sơn'),
+        elClass('p', 'd1-prose', 'Bản tóm tắt chỉ gồm mã nghĩa vụ, nhóm đơn vị và việc ưu tiên — tuyệt đối không chứa dữ liệu cá nhân hay đính kèm PDF.'),
+      ),
+      elClass(
+        'div',
+        'd1-drawer-sec',
+        elClass('h3', 'd1-sec-label', '3 ưu tiên xử lý trước'),
+        elClass('pre', 'drawer-brief-pre', buildPriorityBrief(report)),
+        elClass('div', 'lawyer-card-actions', copyBriefBtn, briefStatus),
+      ),
+    ]
+
+    if (reviewFindings.length > 0) {
+      const handoff = buildReviewHandoffPayload(report)
+      const handoffStatus = elClass('span', 'res-handoff-status')
+      handoffStatus.setAttribute('role', 'status')
+      handoffStatus.setAttribute('aria-live', 'polite')
+      const mailtoBtn = el('a', svgIcon('mail', 'icon icon-sm'), el('span', UI_COPY.results.handoffMailtoBtn(reviewFindings.length)))
+      mailtoBtn.className = 'btn btn-primary primary res-handoff-mailto'
+      mailtoBtn.href = handoff.href
+
+      const copyHandoffBtn = elClass(
+        'button',
+        'btn btn-ghost res-handoff-copy',
+        svgIcon('copy', 'icon icon-xs'),
+        el('span', UI_COPY.results.handoffCopyBtn),
+      ) as HTMLButtonElement
+      copyHandoffBtn.type = 'button'
+      copyHandoffBtn.onclick = async () => {
+        const ok = await copyPlainText(handoff.copyText)
+        handoffStatus.textContent = ok
+          ? UI_COPY.results.handoffCopiedStatus(handoff.copyText.split('\n')[0] ?? '')
+          : UI_COPY.results.copyFailStatus
+        copyHandoffBtn.classList.toggle('is-copied', ok)
+      }
+
+      bodyNodes.push(
+        elClass(
+          'div',
+          'res-handoff-box',
+          elClass('p', 'res-handoff-note', svgIcon('shield', 'icon icon-xs'), el('span', UI_COPY.results.handoffGuardrail)),
+          elClass('div', 'res-handoff-actions', mailtoBtn, copyHandoffBtn, handoffStatus),
+        ),
+      )
+    }
+
+    drawerBody.replaceChildren(...bodyNodes)
+    drawerBody.scrollTop = 0
+    drawerFoot.replaceChildren(elClass('span', 'd1-drawer-hint mono-code', 'Esc đóng'), el('span', 'Zero-PII handoff'))
   }
 
-  function stepDrawer(delta: number) {
-    if (!drawerRuleId || drawerList.length <= 1) return
-    const idx = drawerList.findIndex(f => f.id === drawerRuleId)
-    if (idx < 0) return
-    const nextIdx = (idx + delta + drawerList.length) % drawerList.length
-    drawerRuleId = drawerList[nextIdx].id
-    renderDrawerContent()
+  function renderProfileDrawer() {
+    drawerPrevBtn.hidden = true
+    drawerNextBtn.hidden = true
+    drawerPosLabel.hidden = true
+    drawerCodeLabel.textContent = 'Hồ sơ & phạm vi'
+    drawerPanel.setAttribute('aria-label', 'Hồ sơ vận hành và lưu ý phạm vi')
+
+    const callouts = elClass('div', 'callout-stack')
+    const addCallout = (title: string, body: string | ReturnType<typeof annotateText>, tone?: 'caution' | 'ok') => {
+      callouts.append(elClass('div', tone ? `context-callout is-${tone}` : 'context-callout', elClass('h3', 'context-callout-title', title), el('p', body)))
+    }
+    if (stage !== 'LIVE') addCallout(UI_COPY.results.calloutTitles.preBetaSanction, annotateText(guidance.preBetaSanctionNote), 'caution')
+    const roleNote = guidance.smallTeamRoleNote
+    if (roleNote.appliesToEntities.includes(report.entityKind)) addCallout(roleNote.title, annotateText(roleNote.body))
+    if (report.edition === 'core') addCallout(UI_COPY.results.calloutTitles.coreDisclosure, profiles.core.disclosure)
+    if (counts.NA === findings.length) addCallout(UI_COPY.results.calloutTitles.emptyNa, UI_COPY.results.emptyNaNote, 'caution')
+    else if (open.length === 0) addCallout(UI_COPY.results.calloutTitles.calmOk, UI_COPY.results.calmOkNote, 'ok')
+
+    const profileCard = elClass(
+      'section',
+      'scope-profile-card',
+      elClass('h3', 'scope-profile-card-title', UI_COPY.results.scopeProfileHeading),
+      elClass(
+        'dl',
+        'scope-kv-list',
+        ...report.profile.map(entry => {
+          const { label, value, note } = parseProfileEntry(entry)
+          return elClass(
+            'div',
+            'scope-kv-row',
+            elClass('dt', 'scope-kv-label', label || 'Thông tin'),
+            elClass(
+              'dd',
+              'scope-kv-val',
+              elClass('span', 'scope-kv-main', value),
+              ...(note ? [elClass('span', 'scope-kv-note', note)] : []),
+            ),
+          )
+        }),
+      ),
+    )
+
+    const buildNoteAccordion = (heading: string, items: readonly string[]) => {
+      const badge = elClass('span', 'scope-count-badge', String(items.length))
+      badge.setAttribute('aria-label', `${items.length} mục`)
+      const summaryTitle = elClass('span', 'scope-accordion-title', el('span', heading), badge)
+      const list = elClass(
+        'ul',
+        'scope-note-list',
+        ...items.map(s => {
+          const { lead, rest } = splitNoteLeadIn(s)
+          return elClass(
+            'li',
+            'scope-note-item',
+            elClass('strong', 'scope-note-lead', lead),
+            ...(rest ? [rest] : []),
+          )
+        }),
+      )
+      const accordion = details(summaryTitle, list)
+      accordion.className = 'scope-accordion'
+      return accordion
+    }
+
+    const scopeSection = elClass(
+      'div',
+      'scope-profile-section',
+      profileCard,
+      buildNoteAccordion(UI_COPY.results.scopeBoundaryHeading, UI_COPY.results.boundaryNotes),
+      buildNoteAccordion(UI_COPY.results.scopeExcludedHeading, guidance.excludedFromPhase1),
+    )
+
+    drawerBody.replaceChildren(
+      elClass('div', 'd1-drawer-heading', elClass('h2', 'd1-drawer-title', 'Hồ sơ vận hành & Phạm vi')),
+      renderOperationalProfileCard(operationalProfile),
+      ...(callouts.childElementCount ? [callouts] : []),
+      scopeSection,
+    )
+    drawerBody.scrollTop = 0
+    drawerFoot.replaceChildren(elClass('span', 'd1-drawer-hint mono-code', 'Esc đóng'), el('span', `Phát hành ${report.release}`))
+  }
+
+  function renderDrawerContent() {
+    if (drawerMode === 'finding') renderFindingDrawer()
+    else if (drawerMode === 'unknowns') renderUnknownsDrawer()
+    else if (drawerMode === 'lawyer') renderLawyerDrawer()
+    else if (drawerMode === 'profile') renderProfileDrawer()
   }
 
   drawerPrevBtn.onclick = () => stepDrawer(-1)
@@ -780,6 +837,7 @@ export function results(
   drawerCloseBtn.onclick = closeDrawer
   drawerScrim.onclick = closeDrawer
 
+  // Document listeners with automatic cleanup when unmounted
   const docAc = new AbortController()
   docAc.signal.addEventListener('abort', () => {
     setDrawerBackgroundInert(false)
@@ -794,396 +852,264 @@ export function results(
     if (wasMounted) docAc.abort()
     return false
   }
-  document.addEventListener('click', e => {
-    if (!checkMounted()) return
-    if (topicMenuOpen && !topicDropdown.contains(e.target as Node)) setTopicMenuOpen(false)
-  }, { signal: docAc.signal })
-  document.addEventListener('keydown', e => {
-    if (!checkMounted()) return
-    const activeEl = document.activeElement as HTMLElement | null
-    const tag = activeEl?.tagName
-    const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl?.isContentEditable
-    if (e.key === 'Escape') {
-      if (drawerRuleId) {
-        e.preventDefault()
-        closeDrawer()
-        return
-      }
-      if (topicMenuOpen) {
-        setTopicMenuOpen(false)
-        topicTrigger.focus()
-        return
-      }
-    }
-    if (e.key === 'Tab' && drawerRuleId) {
-      const focusables = drawerFocusables(drawerPanel)
-      if (!focusables.length) {
-        e.preventDefault()
-        drawerPanel.focus?.()
-        return
-      }
-      const first = focusables[0]
-      const last = focusables[focusables.length - 1]
-      const inside = Boolean(activeEl && drawerPanel.contains(activeEl))
-      if (!inside) {
-        e.preventDefault()
-        ;(e.shiftKey ? last : first).focus?.()
-      } else if (e.shiftKey && activeEl === first) {
-        e.preventDefault()
-        last.focus?.()
-      } else if (!e.shiftKey && activeEl === last) {
-        e.preventDefault()
-        first.focus?.()
-      }
-      return
-    }
-    if (drawerRuleId && !inField) {
-      if (e.key === 'ArrowRight' || e.key === 'j') {
-        e.preventDefault()
-        stepDrawer(1)
-        return
-      }
-      if (e.key === 'ArrowLeft' || e.key === 'k') {
-        e.preventDefault()
-        stepDrawer(-1)
-        return
-      }
-    }
-    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !inField) {
-      e.preventDefault()
-      searchInput.focus()
-      searchInput.select?.()
-    }
-  }, { signal: docAc.signal })
 
-  const printState: { closedDetails: HTMLDetailsElement[]; hiddenUnknowns: HTMLElement[] } = {
-    closedDetails: [],
-    hiddenUnknowns: [],
-  }
-  window.addEventListener('beforeprint', () => {
-    if (!shell.isConnected) {
-      docAc.abort()
-      return
+  function renderRow(f: Finding, shownList: Finding[], expandedByDefault = false): HTMLElement {
+    const topicCode = byTopic.get(f.id) ?? f.id.slice(0, 2)
+    const topicName = UI_COPY.results.topics[topicCode] ?? topicCode
+
+    const summary = elClass(
+      'summary',
+      'reg-summary rule-summary',
+      elClass('div', 'reg-badge-cell', statusBadge(f.status, KPI_SHORT_LABELS[f.status])),
+      elClass(
+        'div',
+        'reg-main-cell',
+        elClass('div', 'reg-title', formatPlainTitle(f.title)),
+        elClass('div', f.status === 'NA' ? 'reg-sub rule-preview is-na-preview' : 'reg-sub rule-preview', actionSummaryText(f)),
+      ),
+      elClass('div', 'reg-meta', el('span', topicName), elClass('span', 'mono', f.id)),
+    )
+
+    const leftCol = elClass(
+      'div',
+      'reg-detail-col',
+      elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleWhy), el('p', annotateText(formatPlainWhy(f, id => question(id).title)))),
+      elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleCites), el('ul', ...f.cites.map(c => source(c.source, c.pin)))),
+    )
+    if (f.reference) {
+      leftCol.append(
+        elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleSanction), el('p', annotateText(f.reference.guide)), el('ul', source(f.reference.source, f.reference.pin))),
+      )
     }
-    settleCounts()
-    printState.closedDetails = []
-    printState.hiddenUnknowns = []
-    for (const d of shell.querySelectorAll<HTMLDetailsElement>('details')) {
-      if (!d.open) {
-        printState.closedDetails.push(d)
-        d.open = true
+
+    const rightCol = elClass('div', 'reg-detail-col')
+    if (f.status !== 'NA' && f.status !== 'EXEMPT') {
+      const actionHeading = f.status === 'GAP'
+        ? UI_COPY.results.ruleActionGap
+        : f.status === 'OK'
+          ? UI_COPY.results.ruleActionOk
+          : UI_COPY.results.ruleActionOther
+      rightCol.append(
+        elClass(
+          'div',
+          'rule-section',
+          el('h3', actionHeading),
+          f.status === 'OK' ? el('p', `${UI_COPY.results.ruleKeepEvidencePrefix} `, annotateText(f.evidence)) : renderActionBlock(f),
+        ),
+        elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleDoneWhen), el('p', annotateText(f.completion))),
+      )
+      if (f.dossier) {
+        const dossierBox = details(
+          f.dossier.kind,
+          el('p', dossierLabel(f)),
+          el('p', annotateText(f.dossier.trigger)),
+          el('ul', ...f.dossier.attachments.map(s => el('li', s))),
+          el('p', f.dossier.pins.join(' · ')),
+        )
+        dossierBox.className = 'rule-subdetails'
+        rightCol.append(elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleDossier), dossierBox))
+      }
+      const tips = guidance.operationalTips.filter(t => f.tipIds.includes(t.id))
+      if (tips.length) {
+        rightCol.append(
+          elClass(
+            'div',
+            'rule-section',
+            el('h3', UI_COPY.results.ruleTips),
+            ...tips.map(tip => {
+              const d = details(`${tip.label} · ${tip.title}`, el('p', annotateText(tip.body)))
+              d.className = 'rule-subdetails'
+              return d
+            }),
+          ),
+        )
       }
     }
-    for (const u of shell.querySelectorAll<HTMLElement>('.unknown-card[hidden]')) {
-      printState.hiddenUnknowns.push(u)
-      u.hidden = false
+    if (f.note) {
+      rightCol.append(elClass('div', 'rule-section', el('h3', UI_COPY.results.ruleNote), el('p', annotateText(formatPlainNote(f.note)))))
     }
-  }, { signal: docAc.signal })
-  window.addEventListener('afterprint', () => {
-    for (const d of printState.closedDetails) d.open = false
-    for (const u of printState.hiddenUnknowns) u.hidden = true
-    printState.closedDetails = []
-    printState.hiddenUnknowns = []
-  }, { signal: docAc.signal })
 
-  const subFilterBar = elClass('div', 'actionable-subfilter')
-  subFilterBar.setAttribute('role', 'group')
-  subFilterBar.setAttribute('aria-label', UI_COPY.results.subFilterAria)
-  subFilterBar.hidden = true
+    const bodyFootLeft = elClass('div', 'reg-body-actions')
+    const drawerBtn = button('Mở bảng đọc chi tiết →', () => openFindingDrawer(f.id, shownList, drawerBtn), 'link-cta reg-open-drawer-btn')
+    bodyFootLeft.append(drawerBtn)
 
-  const subFilterSpecs: { id: DutyChipFilter; label: string; count: number; statusClass: string }[] = [
-    { id: 'ACTIONABLE', label: UI_COPY.results.subFilterAllActionable, count: open.length, statusClass: 'st-ALL' },
-    { id: 'GAP', label: UI_COPY.results.subFilterGap, count: counts.GAP, statusClass: 'st-GAP' },
-    { id: 'REVIEW', label: UI_COPY.results.subFilterReview, count: counts.REVIEW, statusClass: 'st-REVIEW' },
-    { id: 'UNKNOWN', label: UI_COPY.results.subFilterUnknown, count: counts.UNKNOWN, statusClass: 'st-UNKNOWN' },
-  ]
-
-  for (const spec of subFilterSpecs) {
-    if (spec.id !== 'ACTIONABLE' && spec.count === 0) continue
-    const btn = elClass(
-      'button',
-      `actionable-sub-btn ${spec.statusClass}`,
-      elClass('span', 'actionable-sub-label', spec.label),
-      elClass('span', 'actionable-sub-count', String(spec.count)),
-    ) as HTMLButtonElement
-    btn.type = 'button'
-    btn.dataset.subFilter = spec.id
-    btn.setAttribute('aria-pressed', 'false')
-    btn.onclick = () => {
-      activeFilter = spec.id
-      activeNav = 'actionable'
-      renderFilteredList()
+    if (!readOnly) {
+      const ids = f.trace.missing.length ? f.trace.missing : f.trace.decisive
+      const editDetails = details(
+        UI_COPY.results.ruleEditSummary,
+        ...ids.map(id => {
+          const btn = elClass(
+            'button',
+            'link rule-edit-link',
+            elClass('span', 'rule-edit-q', getQuestionDisplayTitle(id, question(id).title)),
+            elClass('span', 'rule-edit-cta', UI_COPY.summary.editBtn),
+          ) as HTMLButtonElement
+          btn.type = 'button'
+          btn.dataset.questionId = id
+          btn.onclick = () => edit(id, { fromResults: true, returnRuleId: f.id })
+          return btn
+        }),
+      )
+      editDetails.className = 'rule-subdetails reg-edit-details'
+      bodyFootLeft.append(editDetails)
     }
-    subFilterButtons.push({ id: spec.id, btn })
-    subFilterBar.append(btn)
+
+    const body = elClass(
+      'div',
+      'reg-body rule-body',
+      elClass('div', 'reg-grid', leftCol, rightCol),
+      elClass('div', 'reg-body-foot', bodyFootLeft, elClass('span', 'rule-ref-code', `${UI_COPY.results.ruleCodePrefix}: ${f.id}`)),
+    )
+
+    const box = elClass('details', 'reg-item rule-card', summary, body)
+    box.dataset.rule = f.id
+    box.dataset.status = f.status
+    box.open = expandedByDefault
+    return box
   }
 
-  const clearFilterBtn = button(UI_COPY.results.clearFilterBtn, () => {
-    activeTopic = ''
-    searchQuery = ''
-    searchInput.value = ''
-    searchClearBtn.hidden = true
-    searchKbd.hidden = false
-    activeFilter = defaultFilter
-    activeNav = 'overview'
-    setTopicMenuOpen(false)
-    renderFilteredList()
-  }, 'btn-clear-quiet clear-filters-btn')
-  clearFilterBtn.hidden = true
-
-  function matchesStatusOnly(f: Finding): boolean {
-    if (activeFilter === 'ACTIONABLE') {
-      return f.status === 'GAP' || f.status === 'REVIEW' || f.status === 'UNKNOWN'
-    }
-    if (activeFilter === 'ALL') return true
-    return f.status === activeFilter
-  }
-
-  function matchesSearchOnly(f: Finding): boolean {
+  function matchesSearch(f: Finding): boolean {
     const q = normalizeSearchText(searchQuery)
     if (!q) return true
     const hay = searchIndex.get(f.id) ?? ''
     return q.split(/\s+/).every(tok => hay.includes(tok))
   }
 
-  function matchesFilter(f: Finding): boolean {
+  function matchesRow(f: Finding): boolean {
     if (activeTopic && byTopic.get(f.id) !== activeTopic) return false
-    if (!matchesSearchOnly(f)) return false
-    return matchesStatusOnly(f)
+    if (!matchesSearch(f)) return false
+    if (isolatedStatus) return f.status === isolatedStatus
+    if (activeTab === 'ALL') return true
+    if (activeTab === 'ACTIONABLE') return ACTIONABLE_STATUSES.includes(f.status)
+    return f.status === activeTab
   }
 
-  function renderTopicOptions() {
-    const entries: [string, string][] = [['', UI_COPY.results.filterAllOption], ...Object.entries(UI_COPY.results.topics)]
-    topicMenu.replaceChildren(
-      ...entries.map(([id, label]) => {
-        const count = ordered.filter(f => matchesStatusOnly(f) && matchesSearchOnly(f) && (!id || byTopic.get(f.id) === id)).length
-        const isSelected = activeTopic === id
-        const opt = elClass(
-          'button',
-          `ed-select-opt${isSelected ? ' is-selected' : ''}`,
-          el('span', label),
-          elClass(
-            'span',
-            'ed-select-opt-right',
-            el('span', String(count)),
-            ...(isSelected ? [svgIcon('check', 'icon icon-xs')] : []),
-          ),
-        ) as HTMLButtonElement
-        opt.type = 'button'
-        opt.setAttribute('role', 'option')
-        opt.setAttribute('aria-selected', String(isSelected))
-        opt.onclick = e => {
-          e.stopPropagation()
-          activeTopic = id
-          if (id) {
-            activeFilter = 'ALL'
-            activeNav = 'all'
-            searchQuery = ''
-            if (searchInput.value) searchInput.value = ''
-            searchClearBtn.hidden = true
-            searchKbd.hidden = false
-          }
-          setTopicMenuOpen(false)
-          renderFilteredList()
-        }
-        return opt
-      }),
-    )
-    const selectedLabel = activeTopic ? UI_COPY.results.topics[activeTopic] : UI_COPY.results.filterAllOption
-    topicValSpan.textContent = selectedLabel
-    topicTrigger.classList.toggle('has-value', Boolean(activeTopic))
-  }
-
-  let syncDutyTabIndicator = (_snap = false) => {}
-
-  function syncNavIndicators() {
-    for (const [key, btn] of sidebarNavButtons) {
-      const isCurrent = !activeTopic && activeNav === key
-      btn.classList.toggle('is-active', isCurrent)
-      btn.setAttribute('aria-current', isCurrent ? 'true' : 'false')
-    }
-    for (const [key, btn] of mobileTabButtons) {
-      const isCurrent = !activeTopic && activeNav === key
-      btn.classList.toggle('is-active', isCurrent)
-      btn.setAttribute('aria-pressed', String(isCurrent))
-    }
-    for (const [code, btn] of sidebarTopicButtons) {
-      const isSelected = activeTopic === code
-      btn.classList.toggle('is-active', isSelected)
-      btn.setAttribute('aria-pressed', String(isSelected))
-    }
-    for (const [code, btn] of chartTopicButtons) {
-      const isSelected = activeTopic === code
-      btn.classList.toggle('is-selected', isSelected)
-      btn.setAttribute('aria-pressed', String(isSelected))
-    }
-  }
-
-  function syncFilterIndicators() {
-    const isActionableActive = activeFilter === 'ACTIONABLE' || activeFilter === 'GAP' || activeFilter === 'REVIEW' || activeFilter === 'UNKNOWN'
+  function syncIndicators() {
     for (const btn of countButtons) {
-      const isActive = activeFilter === btn.dataset.statusCard
-      btn.classList.toggle('is-active', isActive)
-      btn.setAttribute('aria-pressed', String(isActive))
-      const cue = btn.querySelector<HTMLElement>('.count-card-cue')
-      if (cue) {
-        if (isActive) cue.replaceChildren(el('span', 'Đang lọc'))
-        else cue.replaceChildren(svgIcon('arrow-right', 'icon icon-xs'))
+      const active = isolatedStatus === btn.dataset.statusCard
+      btn.classList.toggle('is-active', active)
+      btn.setAttribute('aria-pressed', String(active))
+    }
+    for (const t of tabButtons) {
+      const active = !isolatedStatus && activeTab === t.id
+      t.btn.classList.toggle('is-active', active)
+      t.btn.setAttribute('aria-pressed', String(active))
+    }
+    for (const [code, btn] of domainButtons) {
+      const active = activeTopic === code
+      btn.classList.toggle('is-active', active)
+      btn.setAttribute('aria-pressed', String(active))
+      const stat = topicStatsMap.get(code)
+      const cntEl = btn.querySelector<HTMLElement>('.v3-domain-cnt')
+      if (stat && cntEl) {
+        if (isolatedStatus) {
+          const stCount = stat.counts[isolatedStatus]
+          cntEl.textContent = `${stCount}/${stat.total}`
+          btn.classList.toggle('is-dimmed', stCount === 0)
+        } else {
+          cntEl.textContent = `${stat.work}/${stat.total}`
+          btn.classList.remove('is-dimmed')
+        }
       }
     }
-    for (const chip of chipButtons) {
-      const isActive = chip.id === 'ACTIONABLE' ? isActionableActive : activeFilter === chip.id
-      chip.btn.classList.toggle('is-active', isActive)
-      chip.btn.setAttribute('aria-pressed', String(isActive))
-    }
-    syncDutyTabIndicator()
-    subFilterBar.hidden = !(isActionableActive && (populatedActionableKinds >= 2 || activeFilter !== 'ACTIONABLE'))
-    for (const sub of subFilterButtons) {
-      const isActive = activeFilter === sub.id
-      sub.btn.classList.toggle('is-active', isActive)
-      sub.btn.setAttribute('aria-pressed', String(isActive))
-    }
-    clearFilterBtn.hidden = !activeTopic && !searchQuery.trim() && activeFilter === defaultFilter
-    renderTopicOptions()
-    syncNavIndicators()
-  }
+    if (isolatedStatus) fieldChart.dataset.activeStatus = isolatedStatus
+    else delete fieldChart.dataset.activeStatus
 
-  let toggleExpandBtn: HTMLButtonElement | null = null
-  let toggleExpandLabel: HTMLElement | null = null
-
-  function syncExpandAllState() {
-    if (!toggleExpandBtn || !toggleExpandLabel) return
-    const cards = [...cardsContainer.querySelectorAll<HTMLDetailsElement>('details.rule-card')]
-    if (!cards.length) {
-      allExpanded = false
-      toggleExpandBtn.disabled = true
-      toggleExpandBtn.classList.remove('is-expanded')
-      toggleExpandLabel.textContent = UI_COPY.results.expandAllBtn
-      return
-    }
-    toggleExpandBtn.disabled = false
-    allExpanded = cards.every(d => d.open)
-    toggleExpandBtn.classList.toggle('is-expanded', allExpanded)
-    toggleExpandLabel.textContent = allExpanded ? UI_COPY.results.collapseAllBtn : UI_COPY.results.expandAllBtn
-  }
-
-  function renderDutyRow(f: Finding, shownList: Finding[], expandedByDefault: boolean): HTMLElement {
-    const card = renderCriterionCard(f, edit, expandedByDefault, readOnly)
-    card.addEventListener('toggle', syncExpandAllState)
-    const quickReadBtn = elClass(
-      'button',
-      'd1-quick-read-btn',
-      el('span', UI_COPY.results.drawerQuickRead),
-      svgIcon('arrow-right', 'icon icon-xs'),
-    ) as HTMLButtonElement
-    quickReadBtn.type = 'button'
-    quickReadBtn.setAttribute('aria-label', `${UI_COPY.results.drawerQuickRead}: ${formatPlainTitle(f.title)}`)
-    quickReadBtn.onclick = () => openDrawer(f.id, shownList, quickReadBtn)
-    return elClass('div', 'd1-rule-item', card, quickReadBtn)
-  }
-
-  function renderFilteredList(openRuleId?: string, instant = false) {
-    syncFilterIndicators()
-    cardsContainer.classList.toggle('is-instant-filter', instant)
-    if (!instant && !prefersReducedMotion()) {
-      cardsContainer.classList.remove('is-list-settling')
-      raf(() => cardsContainer.classList.add('is-list-settling'))
+    if (isolatedStatus) {
+      const label = KPI_SHORT_LABELS[isolatedStatus]
+      const rm = el('button', '×') as HTMLButtonElement
+      rm.type = 'button'
+      rm.setAttribute('aria-label', `Bỏ lọc trạng thái ${label}`)
+      rm.onclick = () => {
+        isolatedStatus = null
+        activeTab = defaultTab
+        renderRegister()
+      }
+      topicFilterPillSlot.replaceChildren(elClass('span', 'filter-chip', `Đang lọc: ${label} `, rm))
+      topicFilterPillSlot.hidden = false
     } else {
-      cardsContainer.classList.remove('is-list-settling')
+      topicFilterPillSlot.replaceChildren()
+      topicFilterPillSlot.hidden = true
     }
-    const shown = ordered.filter(matchesFilter)
-    if (toggleExpandBtn) toggleExpandBtn.disabled = shown.length === 0
-    const trimmedQuery = searchQuery.trim()
-    const allSearchMatches = trimmedQuery ? ordered.filter(matchesSearchOnly).length : 0
-    const hasOtherMatches = Boolean(trimmedQuery && !shown.length && allSearchMatches > 0 && (activeFilter !== 'ALL' || activeTopic))
-    const emptyMsg = hasOtherMatches
-      ? UI_COPY.results.emptySearchInFilter(trimmedQuery, allSearchMatches)
-      : trimmedQuery ? UI_COPY.results.emptySearch(trimmedQuery) : UI_COPY.results.emptyFilter
 
-    countStatus.textContent = shown.length
-      ? UI_COPY.results.shownCount(shown.length, findings.length)
-      : UI_COPY.results.shownEmpty(findings.length)
+    const chips: HTMLElement[] = []
+    if (activeTopic) {
+      const name = UI_COPY.results.topics[activeTopic] ?? activeTopic
+      const rm = el('button', '×') as HTMLButtonElement
+      rm.type = 'button'
+      rm.setAttribute('aria-label', `Bỏ lọc lĩnh vực ${name}`)
+      rm.onclick = () => {
+        activeTopic = ''
+        renderRegister()
+      }
+      chips.push(elClass('span', 'filter-chip', `Lĩnh vực: ${name} `, rm))
+    }
+    if (isolatedStatus) {
+      const label = KPI_SHORT_LABELS[isolatedStatus]
+      const rm = el('button', '×') as HTMLButtonElement
+      rm.type = 'button'
+      rm.setAttribute('aria-label', `Bỏ lọc trạng thái ${label}`)
+      rm.onclick = () => {
+        isolatedStatus = null
+        activeTab = defaultTab
+        renderRegister()
+      }
+      chips.push(elClass('span', 'filter-chip', `Đang lọc: ${label} `, rm))
+    }
+    activeChipsSlot.replaceChildren(...chips)
+    activeChipsSlot.hidden = chips.length === 0
+  }
+
+  function renderRegister(openRuleId?: string) {
+    syncIndicators()
+    const shown = ordered.filter(matchesRow)
     if (!shown.length) {
-      const actions: HTMLElement[] = []
-      if (hasOtherMatches) {
-        actions.push(button(UI_COPY.results.showAllMatchesBtn(allSearchMatches), () => {
-          activeTopic = ''
-          activeFilter = 'ALL'
-          activeNav = 'all'
-          renderFilteredList()
-        }, 'btn-sm primary'))
-      } else if (trimmedQuery) {
-        actions.push(button(UI_COPY.results.clearSearchBtn, () => {
-          setSearchQuery('')
-          searchInput.focus()
-        }, 'btn-sm'))
-      }
-      if (!hasOtherMatches && (activeFilter !== 'ALL' || activeTopic)) {
-        actions.push(button(UI_COPY.results.showAllBtn, () => {
-          activeTopic = ''
-          activeFilter = 'ALL'
-          activeNav = 'all'
-          searchQuery = ''
-          searchInput.value = ''
-          searchClearBtn.hidden = true
-          searchKbd.hidden = false
-          renderFilteredList()
-        }, 'btn-sm btn-ghost'))
-      }
-      cardsContainer.replaceChildren(
-        elClass(
-          'div',
-          'criteria-empty-state',
-          el('p', emptyMsg),
-          ...(actions.length ? [elClass('div', 'criteria-empty-actions', ...actions)] : []),
-        ),
-      )
-      syncExpandAllState()
+      const trimmed = searchQuery.trim()
+      const msg = trimmed ? UI_COPY.results.emptySearch(trimmed) : UI_COPY.results.emptyFilter
+      const resetBtn = button(UI_COPY.results.showAllBtn, () => {
+        activeTopic = ''
+        isolatedStatus = null
+        activeTab = 'ALL'
+        searchQuery = ''
+        searchInput.value = ''
+        searchClearBtn.hidden = true
+        renderRegister()
+      }, 'btn-sm')
+      listContainer.replaceChildren(elClass('div', 'criteria-empty-state', el('p', msg), elClass('div', 'criteria-empty-actions', resetBtn)))
       return
     }
-    const rows = shown.map(f => renderDutyRow(f, shown, allExpanded || openRuleId === f.id))
-    cardsContainer.replaceChildren(...rows)
-    syncExpandAllState()
+    listContainer.replaceChildren(...shown.map(f => renderRow(f, shown, openRuleId === f.id)))
   }
 
   function jumpToRule(ruleId: string) {
-    let target = cardsContainer.querySelector<HTMLDetailsElement>(`[data-rule="${ruleId}"]`)
+    let target = listContainer.querySelector<HTMLDetailsElement>(`[data-rule="${ruleId}"]`)
     if (!target) {
       activeTopic = ''
+      isolatedStatus = null
+      activeTab = 'ALL'
       searchQuery = ''
       searchInput.value = ''
       searchClearBtn.hidden = true
-      searchKbd.hidden = false
-      activeFilter = 'ALL'
-      activeNav = 'all'
-      renderFilteredList(ruleId)
-      target = cardsContainer.querySelector<HTMLDetailsElement>(`[data-rule="${ruleId}"]`)
+      renderRegister(ruleId)
+      target = listContainer.querySelector<HTMLDetailsElement>(`[data-rule="${ruleId}"]`)
     }
     if (!target) return
     target.open = true
     target.classList.remove('is-highlighted')
     raf(() => target?.classList.add('is-highlighted'))
     target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
-    const summaryEl = target.querySelector('summary')
-    summaryEl?.focus({ preventScroll: true })
+    target.querySelector('summary')?.focus({ preventScroll: true })
     window.setTimeout(() => target?.classList.remove('is-highlighted'), 1600)
   }
 
-  function selectTopic(code: string) {
-    activeTopic = code
-    activeFilter = 'ALL'
-    activeNav = 'all'
-    searchQuery = ''
-    if (searchInput.value) searchInput.value = ''
-    searchClearBtn.hidden = true
-    searchKbd.hidden = false
-    setTopicMenuOpen(false)
-    renderFilteredList()
-    dutiesSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+  function toggleDomain(code: string) {
+    activeTopic = activeTopic === code ? '' : code
+    if (activeTopic) activeTab = 'ALL'
+    renderRegister()
+    if (activeTopic) dutiesSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
   }
 
   function printAll() {
-    // Always export/print the full set of findings regardless of active UI filter.
     settleCounts()
     const snapshot = shell.cloneNode(true) as HTMLElement
     for (const c of snapshot.querySelectorAll('.count-card.is-active')) c.classList.remove('is-active')
@@ -1192,112 +1118,29 @@ export function results(
       ;(dOpen as HTMLElement).hidden = true
     }
     const cards = snapshot.querySelector('[data-cards]')!
-    cards.replaceChildren(...ordered.map(f => renderCriterionCard(f, edit, true, readOnly)))
+    cards.replaceChildren(...ordered.map(f => renderRow(f, ordered, true)))
     for (const d of snapshot.querySelectorAll('details')) d.open = true
-    for (const u of snapshot.querySelectorAll<HTMLElement>('.unknown-card[hidden]')) u.hidden = false
     shell.replaceWith(snapshot)
     try { window.print() } finally { snapshot.replaceWith(shell) }
   }
 
   // =========================================================================
-  // 1. SIDEBAR NAVIGATION + MOBILE TABS (DIRECTION 1 DASHBOARD SHELL)
+  // BLOCK 1: HERO BAND (2-COL 1fr auto) + DIRECT 1-CLICK EXPORT CONTROLS
   // =========================================================================
-  const goNav = (key: SidebarNavKey) => {
-    activeNav = key
-    if (key === 'overview') {
-      activeTopic = ''
-      activeFilter = defaultFilter
-      searchQuery = ''
-      if (searchInput.value) searchInput.value = ''
-      searchClearBtn.hidden = true
-      searchKbd.hidden = false
-      setTopicMenuOpen(false)
-      renderFilteredList()
-      overviewPanel.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
-    } else if (key === 'actionable') {
-      activeTopic = ''
-      activeFilter = 'ACTIONABLE'
-      renderFilteredList()
-      dutiesSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
-    } else if (key === 'all') {
-      activeTopic = ''
-      activeFilter = 'ALL'
-      renderFilteredList()
-      dutiesSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
-    } else {
-      activeTopic = ''
-      syncNavIndicators()
-      profileSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
-    }
-  }
+  const editArrow = el('span', '← ')
+  editArrow.setAttribute('aria-hidden', 'true')
+  const editTopBtn = elClass('button', 'btn-ghost-link res-hero-edit-btn', editArrow, el('span', 'Sửa câu trả lời')) as HTMLButtonElement
+  editTopBtn.type = 'button'
+  editTopBtn.setAttribute('aria-label', 'Sửa câu trả lời')
+  editTopBtn.onclick = opts?.onOpenSummary ? opts.onOpenSummary : () => edit('S01', { fromResults: true })
 
-  const navSpecs: { key: SidebarNavKey; label: string; icon: IconName; count?: number; isGap?: boolean }[] = [
-    { key: 'overview', label: UI_COPY.results.navOverview, icon: 'eye' },
-    { key: 'actionable', label: UI_COPY.results.navActionable, icon: 'status-GAP', count: open.length, isGap: open.length > 0 },
-    { key: 'all', label: UI_COPY.results.navAll, icon: 'list-checks', count: findings.length },
-    { key: 'profile', label: UI_COPY.results.navProfile, icon: 'shield' },
-  ]
+  const startOwnTopBtn = elClass('button', 'btn-ghost-link res-hero-start-btn', el('span', UI_COPY.sample.startOwnBtn)) as HTMLButtonElement
+  startOwnTopBtn.type = 'button'
+  startOwnTopBtn.onclick = () => opts?.onStartOwn?.()
 
-  const sidebarReportGroup = elClass('div', 'd1-nav-group', elClass('p', 'd1-nav-heading', UI_COPY.results.sidebarGroupReport))
-  const mobileTabs = elClass('nav', 'd1-mobile-tabs')
-  mobileTabs.setAttribute('aria-label', UI_COPY.results.sidebarAria)
-
-  for (const spec of navSpecs) {
-    const badge = spec.count !== undefined
-      ? elClass('span', `d1-nav-count${spec.isGap ? ' has-gap' : ''}`, String(spec.count))
-      : null
-    const btn = elClass(
-      'button',
-      'd1-nav-btn',
-      elClass('span', 'd1-nav-left', svgIcon(spec.icon, 'icon icon-xs'), el('span', spec.label)),
-      ...(badge ? [badge] : []),
-    ) as HTMLButtonElement
-    btn.type = 'button'
-    btn.dataset.d1Nav = spec.key
-    btn.onclick = () => goNav(spec.key)
-    sidebarNavButtons.set(spec.key, btn)
-    sidebarReportGroup.append(btn)
-
-    const mLabel = spec.count !== undefined ? `${spec.label} (${spec.count})` : spec.label
-    const mBtn = elClass('button', 'd1-mobile-tab', mLabel) as HTMLButtonElement
-    mBtn.type = 'button'
-    mBtn.onclick = () => goNav(spec.key)
-    mobileTabButtons.set(spec.key, mBtn)
-    mobileTabs.append(mBtn)
-  }
-
-  const sidebarTopicGroup = elClass('div', 'd1-topic-list', elClass('p', 'd1-nav-heading', UI_COPY.results.sidebarGroupTopics))
-  for (const t of topicStats) {
-    const dot = elClass('span', `d1-topic-dot is-${t.dotStatus}`)
-    dot.setAttribute('aria-hidden', 'true')
-    const btn = elClass(
-      'button',
-      'd1-nav-btn',
-      elClass('span', 'd1-nav-left', dot, el('span', t.name)),
-      elClass('span', `d1-nav-count${t.work > 0 ? ' has-work' : ''}`, String(t.work > 0 ? t.work : t.total)),
-    ) as HTMLButtonElement
-    btn.type = 'button'
-    btn.dataset.sidebarTopic = t.code
-    btn.setAttribute('aria-pressed', 'false')
-    btn.onclick = () => selectTopic(t.code)
-    sidebarTopicButtons.set(t.code, btn)
-    sidebarTopicGroup.append(btn)
-  }
-
-  const sidebar = elClass('aside', 'd1-sidebar', sidebarReportGroup, sidebarTopicGroup)
-  sidebar.setAttribute('aria-label', UI_COPY.results.sidebarAria)
-
-  // =========================================================================
-  // 2. STICKY WORKSPACE TOPBAR + OVERVIEW SECTION (6-STATUS KPI STRIP)
-  // =========================================================================
-  const editTopBtn = button(
-    UI_COPY.results.editBtn,
-    opts?.onOpenSummary ? opts.onOpenSummary : () => edit('S01', { fromResults: true }),
-    'btn-sm',
-  )
   const heroPdfBtn = elClass(
     'button',
-    'btn btn-primary primary btn-sm res-hero-pdf-btn',
+    'btn btn-primary primary res-hero-pdf-btn',
     svgIcon('download', 'icon icon-sm'),
     el('span', UI_COPY.results.heroPdfBtn),
   ) as HTMLButtonElement
@@ -1308,101 +1151,122 @@ export function results(
     }
   }
 
-  const topbar = elClass(
+  const heroWordBtn = elClass('button', 'btn btn-ghost res-hero-word-btn', el('span', 'Word')) as HTMLButtonElement
+  heroWordBtn.type = 'button'
+  heroWordBtn.setAttribute('aria-label', 'Xuất Word')
+  heroWordBtn.title = 'Xuất Word (.docx)'
+  heroWordBtn.onclick = triggerWordExport
+
+  const heroMdBtn = elClass('button', 'btn btn-ghost res-hero-md-btn', el('span', 'Markdown')) as HTMLButtonElement
+  heroMdBtn.type = 'button'
+  heroMdBtn.setAttribute('aria-label', 'Xuất Markdown (.md)')
+  heroMdBtn.title = 'Xuất Markdown (.md)'
+  heroMdBtn.onclick = triggerMdExport
+
+  const heroPrintBtn = elClass(
+    'button',
+    'btn btn-ghost res-hero-print-btn',
+    svgIcon('printer', 'icon icon-sm'),
+    el('span', 'In'),
+  ) as HTMLButtonElement
+  heroPrintBtn.type = 'button'
+  heroPrintBtn.setAttribute('aria-label', 'In báo cáo A4')
+  heroPrintBtn.title = 'In báo cáo A4'
+  heroPrintBtn.onclick = () => { if (current()) printAll() }
+
+  const heroExportGroup = elClass('div', 'hero-export-group', heroPdfBtn, heroWordBtn, heroMdBtn, heroPrintBtn)
+
+  const heroTrailingLink = readOnly
+    ? (opts?.onStartOwn ? [startOwnTopBtn] : [])
+    : [editTopBtn]
+
+  const heroFacts = elClass(
+    'div',
+    'hero-facts page-facts',
+    el('span', el('strong', guidance.entityLabels[report.entityKind])),
+    elClass('span', 'sep', '·'),
+    el('span', guidance.stageLabels[stage]),
+    elClass('span', 'sep', '·'),
+    elClass('span', 'tnum', `${findings.length} nghĩa vụ`),
+    elClass('span', 'sep', '·'),
+    elClass('span', 'tnum', `${sourceCount} văn bản luật VN`),
+  )
+
+  const heroReleaseMeta = elClass(
+    'div',
+    'hero-release-meta tnum',
+    elClass('span', 'hero-release-tag', report.release),
+    elClass('span', 'hero-release-time', created),
+  )
+
+  const heroBand = elClass(
     'header',
-    'd1-topbar',
+    'r1-hero-band hero-band',
     elClass(
       'div',
-      'd1-topbar-left',
-      elClass('h1', 'page-h1 d1-page-title', UI_COPY.results.title),
-      elClass('p', 'page-hero-meta d1-page-meta', `${guidance.entityLabels[report.entityKind]} · ${guidance.stageLabels[stage]} · Phát hành ${report.release} · ${created}`),
-    ),
-    elClass(
-      'div',
-      'd1-topbar-actions',
-      searchField,
-      ...(readOnly ? [] : [editTopBtn]),
-      heroPdfBtn,
-    ),
-  )
-
-  const pageFacts = elClass(
-    'dl',
-    'page-facts d1-facts-strip',
-    elClass(
-      'div',
-      'page-fact-row',
-      elClass('dt', 'has-icon', svgIcon('shield', 'icon icon-xs fact-icon'), el('span', UI_COPY.results.scopeLabel)),
-      el('dd', factStrong(UI_COPY.results.scopeValue)),
-    ),
-    elClass(
-      'div',
-      'page-fact-row',
-      elClass('dt', 'has-icon', svgIcon('ACCOUNT', 'icon icon-xs fact-icon'), el('span', 'Đơn vị')),
-      el('dd', factStrong(guidance.entityLabels[report.entityKind]), ' · ', guidance.stageLabels[stage]),
-    ),
-    elClass(
-      'div',
-      'page-fact-row',
-      elClass('dt', 'has-icon', svgIcon('scale', 'icon icon-xs fact-icon'), el('span', 'Đối chiếu')),
-      el('dd', factStrong(`${findings.length} nghĩa vụ`), ' thuộc 9 chuyên đề'),
+      'hero-grid',
+      elClass(
+        'div',
+        'hero-copy',
+        elClass(
+          'div',
+          'hero-eyebrow',
+          el('span', 'Báo cáo tự rà soát pháp lý'),
+          elClass('span', 'meta-quiet', 'Xử lý 100% tại máy'),
+          elClass('span', 'meta-quiet', 'Không chấm điểm %'),
+        ),
+        elClass('h1', 'hero-h1', UI_COPY.results.title),
+        elClass('div', 'hero-meta-line', heroFacts, heroReleaseMeta),
+      ),
+      elClass(
+        'div',
+        'hero-actions',
+        heroExportGroup,
+        ...(heroTrailingLink.length ? [elClass('div', 'hero-actions-sub', ...heroTrailingLink)] : []),
+      ),
     ),
   )
 
-  const countsGrid = elClass('div', 'counts-grid')
+  // =========================================================================
+  // BLOCK 2: FULL-WIDTH 1180px 6-CELL KPI LEDGER + 3px DIST-BAR
+  // =========================================================================
+  const countsGrid = elClass('div', 'kpi-grid-6 counts-grid')
   countsGrid.setAttribute('aria-label', UI_COPY.results.countsAria)
-  const priorityCluster = elClass('div', `kpi-cluster${open.length > 0 ? ' is-priority-zone' : ''}`)
-  const calmCluster = elClass('div', 'kpi-cluster')
 
   for (const st of STATUS_ORDER) {
-    const labelText = policy.statusLabels[st]
-    const parts = splitStatusLabel(labelText)
+    const fullLabel = policy.statusLabels[st]
     const val = counts[st]
-    const isActionable = ACTIONABLE_STATUSES.includes(st)
     const isZero = val === 0
-    const hasItems = isActionable && val > 0
+    const numEl = elClass('span', 'count-card-val kpi-tile-num', String(val))
+    numEl.dataset.target = String(val)
 
-    const headLabel = elClass(
-      'span',
-      'count-card-label',
-      elClass('span', 'count-card-main', parts.main),
-      ...(parts.sub ? [elClass('span', 'count-card-sub', parts.sub)] : []),
-    )
     const btn = elClass(
       'button',
-      `count-card ${st}${hasItems ? ' has-items' : ''}${isZero ? ' is-zero' : ' has-count'}`,
-      elClass('span', 'count-card-head', svgIcon(`status-${st}` as IconName, 'icon status-icon'), headLabel),
+      `kpi-tile count-card ${st}${st === 'NA' ? ' is-na' : ''}${ACTIONABLE_STATUSES.includes(st) && val > 0 ? ' has-items' : ''}${isZero ? ' is-zero' : ' has-count'}`,
       elClass(
-        'span',
-        'count-card-foot',
-        (() => {
-          const v = elClass('span', 'count-card-val', String(val))
-          v.dataset.target = String(val)
-          return v
-        })(),
-        elClass('span', 'count-card-cue', svgIcon('arrow-right', 'icon icon-xs')),
+        'div',
+        'kpi-tile-head',
+        elClass('span', `kpi-tile-ic st-ic-${st}`, svgIcon(`status-${st}` as IconName, 'icon status-icon')),
+        el('span', KPI_SHORT_LABELS[st]),
       ),
+      elClass('div', 'kpi-tile-body', numEl, elClass('span', 'kpi-tile-hint', KPI_HINTS[st])),
     ) as HTMLButtonElement
     btn.type = 'button'
     btn.disabled = isZero
     btn.dataset.statusCard = st
     btn.setAttribute('aria-pressed', 'false')
-    btn.setAttribute('aria-label', isZero ? `${labelText}: 0 mục` : `Lọc danh sách theo ${labelText}: ${val} mục`)
+    btn.setAttribute('aria-label', isZero ? `${fullLabel}: 0 mục` : `Lọc danh sách theo ${fullLabel}: ${val} mục`)
     btn.onclick = () => {
       if (isZero) return
-      const wasOnlyThisStatus = activeFilter === st && !activeTopic && !searchQuery.trim()
-      activeTopic = ''
-      activeFilter = wasOnlyThisStatus ? defaultFilter : st
-      activeNav = isActionable ? 'actionable' : 'all'
-      renderFilteredList()
-      dutiesSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+      isolatedStatus = isolatedStatus === st ? null : st
+      if (isolatedStatus) activeTab = 'ALL'
+      renderRegister()
     }
     countButtons.push(btn)
-    ;(isActionable ? priorityCluster : calmCluster).append(btn)
+    countsGrid.append(btn)
   }
-  countsGrid.append(priorityCluster, calmCluster)
 
-  const distBar = elClass('div', 'status-dist-bar')
+  const distBar = elClass('div', 'dist-bar status-dist-bar')
   distBar.setAttribute('aria-hidden', 'true')
   for (const st of STATUS_ORDER) {
     if (counts[st] <= 0) continue
@@ -1428,6 +1292,9 @@ export function results(
       )
     : null
 
+  const unknownBannerBtn = button(UI_COPY.results.unknownBannerCta, () => {
+    showDrawer('unknowns', unknownBannerBtn)
+  }, 'btn-sm')
   const unknownBanner = counts.UNKNOWN > 0
     ? elClass(
         'div',
@@ -1438,51 +1305,60 @@ export function results(
           elClass('strong', '', UI_COPY.results.unknownBannerTitle(counts.UNKNOWN)),
           elClass('p', '', UI_COPY.results.unknownBannerBody),
         ),
-        button(UI_COPY.results.unknownBannerCta, () => {
-          attentionSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
-        }, 'btn-sm'),
+        unknownBannerBtn,
       )
     : null
 
   const overviewPanel = elClass(
     'section',
     'res-section res-overview',
-    pageFacts,
+    heroBand,
+    elClass('div', 'kpi-band-card overview-panel', countsGrid, ...(distBar.children.length ? [distBar] : [])),
     ...(sc01Card ? [sc01Card] : []),
-    elClass('div', 'overview-panel', countsGrid, ...(distBar.children.length ? [distBar] : [])),
     ...(unknownBanner ? [unknownBanner] : []),
   )
   overviewPanel.dataset.section = 'overview'
 
   // =========================================================================
-  // 3. EXECUTIVE 2-COLUMN GRID: 3 PRIORITIES (LEFT) + 9-FIELD CHART (RIGHT)
+  // BLOCK 3: 1.32fr / 1fr EXEC SPLIT (ALIGN-ITEMS: STRETCH, FLUSH BOTTOM)
   // =========================================================================
   let prioritySection: HTMLElement | null = null
   if (firstThree.length) {
-    const priorityGrid = elClass('div', 'priority-grid d1-prio-list')
+    const priorityGrid = elClass('div', 'priority-grid prio-list')
     firstThree.forEach((id, idx) => {
       const f = findings.find(item => item.id === id)!
+      const rowTone = f.status === 'REVIEW' ? ' is-review' : f.status === 'UNKNOWN' ? ' is-unknown' : ''
+      const primaryCite = f.cites[0]
+      const citeLabel = primaryCite ? `${SHORT_CITE_LABELS[primaryCite.source] ?? primaryCite.source}${primaryCite.pin ? ` · ${primaryCite.pin}` : ''}` : ''
+
+      const detailBtn = button('Xem chi tiết →', () => {
+        openFindingDrawer(id, openForList.length ? openForList : ordered, detailBtn)
+      }, 'link-cta btn-jump-rule')
+
       const pCard = elClass(
         'article',
-        'priority-card d1-prio-row',
+        `priority-card prio-row${rowTone}`,
         elClass(
           'div',
-          'priority-top',
-          elClass('span', 'priority-rank d1-prio-num', `0${idx + 1}`),
-          elClass('span', 'sr-only', UI_COPY.results.priorityRank(idx)),
-          statusBadge(f.status, splitStatusLabel(policy.statusLabels[f.status]).main),
+          'prio-top',
+          elClass(
+            'div',
+            'prio-top-left',
+            elClass('span', 'priority-rank prio-num', `0${idx + 1}`),
+            elClass('span', 'sr-only', UI_COPY.results.priorityRank(idx)),
+            statusBadge(f.status, KPI_SHORT_LABELS[f.status]),
+          ),
+          detailBtn,
         ),
-        elClass('h3', 'priority-title d1-prio-name', formatPlainTitle(f.title)),
-        elClass('p', 'priority-body d1-prio-action', annotateText(formatPlainAction(f.action))),
-        elClass('div', 'priority-owner d1-prio-meta', el('strong', `${UI_COPY.results.priorityOwnerLabel} `), el('span', f.owner)),
+        elClass('h3', 'priority-title prio-title', formatPlainTitle(f.title)),
+        elClass('p', 'priority-body prio-act', annotateText(formatPlainAction(f.action))),
         elClass(
           'div',
-          'priority-foot',
-          button(UI_COPY.results.priorityDetailBtn, () => {
-            openDrawer(id, openForList.length ? openForList : ordered)
-          }, 'btn-sm btn-jump-rule'),
+          'priority-owner prio-meta',
+          el('span', `${UI_COPY.results.priorityOwnerLabel} `, el('strong', f.owner)),
+          ...(citeLabel ? [el('span', citeLabel)] : []),
           ...(!readOnly && f.status === 'UNKNOWN' && f.trace.missing.length
-            ? [button('Trả lời câu còn thiếu', () => edit(f.trace.missing[0], { fromResults: true, returnRuleId: id }), 'btn-sm btn-unknown-fix')]
+            ? [button('Trả lời câu còn thiếu', () => edit(f.trace.missing[0], { fromResults: true, returnRuleId: id }), 'link-cta btn-unknown-fix')]
             : []),
         ),
       )
@@ -1490,490 +1366,254 @@ export function results(
       priorityGrid.append(pCard)
     })
 
-    const briefStatus = elClass('span', 'res-brief-status')
-    briefStatus.setAttribute('role', 'status')
-    briefStatus.setAttribute('aria-live', 'polite')
-    const copyBriefBtn = elClass(
-      'button',
-      'btn btn-sm btn-ghost res-copy-brief-btn',
-      svgIcon('copy', 'icon icon-xs'),
-      el('span', UI_COPY.results.copyPrioritiesBtn),
-    ) as HTMLButtonElement
-    copyBriefBtn.type = 'button'
-    copyBriefBtn.onclick = async () => {
-      const ok = await copyPlainText(buildPriorityBrief(report))
-      briefStatus.textContent = ok ? UI_COPY.results.copiedPrioritiesStatus : UI_COPY.results.copyFailStatus
-      copyBriefBtn.classList.toggle('is-copied', ok)
-      if (ok) {
-        const labelEl = copyBriefBtn.querySelector('span')
-        if (labelEl) labelEl.textContent = UI_COPY.results.copiedPrioritiesBtn
-        window.setTimeout(() => {
-          copyBriefBtn.classList.remove('is-copied')
-          if (labelEl) labelEl.textContent = UI_COPY.results.copyPrioritiesBtn
-        }, 2500)
-      }
-    }
+    const remainingOpen = Math.max(0, open.length - firstThree.length)
+    const footText = remainingOpen > 0
+      ? el('span', 'Còn ', elClass('strong', 'tnum prio-foot-num', String(remainingOpen)), ' nghĩa vụ khác cần xử lý trong danh mục bên dưới')
+      : el('span', 'Toàn bộ nghĩa vụ cần xử lý đã hiển thị ở trên')
+    const jumpRegisterBtn = button('Xem danh mục ↓', () => {
+      dutiesSection.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+    }, 'link-cta')
 
     prioritySection = elClass(
       'section',
-      'res-section res-priorities d1-panel',
+      'res-section res-priorities panel exec-left',
       elClass(
         'div',
-        'priority-head-row d1-panel-head',
-        elClass(
-          'div',
-          'priority-head-copy',
-          elClass('h2', 'res-heading d1-panel-title has-icon', svgIcon('list-checks', 'icon res-heading-icon'), el('span', guidance.priorityHeadings[stage])),
-          elClass('p', 'res-sub d1-panel-sub', UI_COPY.results.prioritiesNote),
-        ),
-        elClass('div', 'priority-head-actions', copyBriefBtn, briefStatus),
+        'panel-head',
+        elClass('h2', 'panel-title', guidance.priorityHeadings[stage]),
+        elClass('span', 'panel-sub', UI_COPY.results.prioritiesNote),
       ),
       priorityGrid,
+      elClass('div', 'panel-foot', footText, jumpRegisterBtn),
     )
     prioritySection.dataset.section = 'priorities'
   }
 
-  // 9-field horizontal bar chart (Direction 1 signature visual)
-  const maxTopicTotal = Math.max(1, ...topicStats.map(t => t.total))
-  const fieldChart = elClass('div', 'd1-field-chart')
+  const fieldChart = elClass('div', 'd1-field-chart v3-domain-list')
   for (const t of topicStats) {
-    const pct = t.total > 0 ? Math.max(10, Math.round((t.total / maxTopicTotal) * 100)) : 0
-    const bar = elClass('span', 'd1-field-bar')
-    bar.style.width = `${pct}%`
+    const bar = elClass('span', 'v3-domain-bar')
     for (const st of STATUS_ORDER) {
       if (t.counts[st] <= 0) continue
       const seg = elClass('span', `topic-seg ${st}`)
       seg.style.flexGrow = String(t.counts[st])
       bar.append(seg)
     }
+    const nameEl = elClass('span', 'v3-domain-name', t.name)
+    nameEl.title = t.name
     const rowBtn = elClass(
       'button',
-      'd1-field-row',
-      elClass('span', 'd1-field-name', t.name),
-      elClass('span', 'd1-field-track', bar),
-      elClass(
-        'span',
-        `d1-field-stat tabular${t.work > 0 ? ' has-work' : ''}`,
-        t.work > 0 ? UI_COPY.results.topicActionable(t.work) : UI_COPY.results.topicTotal(t.total),
-      ),
+      'v3-domain-row',
+      nameEl,
+      bar,
+      elClass('span', 'v3-domain-cnt tnum', `${t.work}/${t.total}`),
     ) as HTMLButtonElement
     rowBtn.type = 'button'
     rowBtn.dataset.topic = t.code
     rowBtn.setAttribute('aria-pressed', 'false')
     rowBtn.setAttribute('aria-label', UI_COPY.results.topicTileAria(t.name, t.total, t.work))
-    rowBtn.onclick = () => selectTopic(t.code)
-    chartTopicButtons.set(t.code, rowBtn)
+    rowBtn.onclick = () => toggleDomain(t.code)
+    domainButtons.set(t.code, rowBtn)
     fieldChart.append(rowBtn)
   }
 
-  const fieldChartAllBtn = button(UI_COPY.results.fieldChartAllBtn(findings.length), () => goNav('all'), 'btn-sm btn-ghost')
+  const domainLegend = elClass('div', 'v3-domain-legend')
+  domainLegend.setAttribute('aria-label', 'Chú giải màu trạng thái')
+  for (const st of STATUS_ORDER) {
+    if (counts[st] <= 0) continue
+    domainLegend.append(
+      elClass(
+        'span',
+        'v3-domain-legend-item',
+        elClass('span', `v3-domain-legend-dot topic-seg ${st}`),
+        el('span', KPI_SHORT_LABELS[st]),
+      ),
+    )
+  }
+
   const topicDesk = elClass(
     'section',
-    'res-section res-topic-desk d1-panel',
+    'res-section res-topic-desk panel',
     elClass(
       'div',
-      'd1-panel-head',
+      'panel-head v3-domain-head',
       elClass(
         'div',
-        '',
-        elClass('h2', 'res-heading d1-panel-title', UI_COPY.results.fieldChartHeading),
-        elClass('p', 'res-sub d1-panel-sub', UI_COPY.results.fieldChartSub),
+        'v3-domain-head-copy',
+        elClass('h2', 'panel-title', 'Phân bổ theo 9 lĩnh vực pháp lý'),
+        elClass('span', 'panel-sub', 'Bấm vào lĩnh vực để lọc bảng dưới'),
       ),
-      fieldChartAllBtn,
+      topicFilterPillSlot,
     ),
     fieldChart,
+    ...(domainLegend.children.length ? [domainLegend] : []),
   )
   topicDesk.dataset.section = 'topics'
 
+  const lawyerBtn = button('Chuẩn bị tóm tắt gửi Luật sư →', () => showDrawer('lawyer', lawyerBtn), 'btn-sm btn-primary primary')
+  const profileBtn = button('Xem hồ sơ vận hành', () => showDrawer('profile', profileBtn), 'btn-sm')
+  const lawyerCard = elClass(
+    'aside',
+    'lawyer-card',
+    el('h3', 'Hồ sơ vận hành & Tham vấn Luật Tân Sơn'),
+    el('p', 'Xuất trọn bộ hồ sơ đối chiếu (PDF A4 / Word) hoặc sao chép bản tóm tắt 3 ưu tiên gửi luật sư soát xét.'),
+    elClass('div', 'lawyer-card-actions', lawyerBtn, profileBtn),
+  )
+
   const execGrid = elClass(
     'div',
-    prioritySection ? 'd1-exec-grid' : 'd1-exec-grid is-single',
+    prioritySection ? 'd1-exec-grid exec-grid' : 'd1-exec-grid exec-grid is-single',
     ...(prioritySection ? [prioritySection] : []),
-    topicDesk,
+    elClass('div', 'exec-right', topicDesk, lawyerCard),
   )
 
   // =========================================================================
-  // 4. ATTENTION SECTION (UNKNOWN, Context Callouts, Scope Details)
+  // BLOCK 4: FULL-WIDTH OBLIGATION REGISTER (1 TOOLBAR ROW + 3-COL ROWS)
   // =========================================================================
-  const attentionItems: HTMLElement[] = []
-
-  if (counts.UNKNOWN > 0) {
-    const unknownGrid = elClass('div', 'unknown-grid')
-    const unknownCards: HTMLElement[] = []
-    for (const q of policy.questions) {
-      const affected = findings.filter(f => f.trace.missing.includes(q.id))
-      if (!affected.length) continue
-      const inlineCap = affected.length <= 4 ? affected.length : 3
-      const previewAffected = affected.slice(0, inlineCap)
-      const extraAffected = affected.slice(inlineCap)
-      const affectedList = elClass(
-        'ul',
-        'unknown-affected-list',
-        ...previewAffected.map(f => el('li', button(formatPlainTitle(f.title), () => jumpToRule(f.id), 'link unknown-duty-link'))),
-      )
-      const affectedBox = elClass(
-        'div',
-        'unknown-affected',
-        elClass('p', 'unknown-affected-summary', el('strong', `${UI_COPY.results.unknownAffectedPrefix} `), `${affected.length} nghĩa vụ`),
-        affectedList,
-      )
-      if (extraAffected.length) {
-        const moreDetails = details(
-          `Xem thêm ${extraAffected.length} nghĩa vụ khác`,
-          elClass(
-            'ul',
-            'unknown-affected-list',
-            ...extraAffected.map(f => el('li', button(formatPlainTitle(f.title), () => jumpToRule(f.id), 'link unknown-duty-link'))),
-          ),
-        )
-        moreDetails.className = 'unknown-affected-more'
-        affectedBox.append(moreDetails)
-      }
-      const card = elClass(
-        'article',
-        'unknown-card',
-        el('h4', getQuestionDisplayTitle(q.id, q.title)),
-        el('p', annotateText(q.help)),
-        affectedBox,
-        ...(readOnly ? [] : [button(UI_COPY.results.unknownFixBtn, () => edit(q.id, { fromResults: true, returnRuleId: affected[0]?.id }), 'btn-sm')]),
-      )
-      unknownCards.push(card)
-      unknownGrid.append(card)
-    }
-    const visibleCardCap = unknownCards.length <= 5 ? unknownCards.length : 4
-    for (let i = visibleCardCap; i < unknownCards.length; i++) unknownCards[i].hidden = true
-    const unknownBlock = elClass('div', 'unknown-block', el('h3', UI_COPY.results.unknownHeading(unknownCards.length, counts.UNKNOWN)), unknownGrid)
-    if (unknownCards.length > visibleCardCap) {
-      let expanded = false
-      const extraCount = unknownCards.length - visibleCardCap
-      const moreBtn = button(`Xem thêm ${extraCount} câu chưa rõ`, () => {
-        expanded = !expanded
-        for (let i = visibleCardCap; i < unknownCards.length; i++) unknownCards[i].hidden = !expanded
-        moreBtn.textContent = expanded ? 'Thu gọn danh sách câu chưa rõ' : `Xem thêm ${extraCount} câu chưa rõ`
-        moreBtn.setAttribute('aria-expanded', String(expanded))
-      }, 'btn-sm btn-ghost unknown-more-btn')
-      moreBtn.setAttribute('aria-expanded', 'false')
-      unknownBlock.append(moreBtn)
-    }
-    attentionItems.push(unknownBlock)
-  }
-
-  const callouts = elClass('div', 'callout-stack')
-  const addCallout = (
-    title: string,
-    body: string | ReturnType<typeof annotateText>,
-    tone?: 'caution' | 'ok',
-  ) => {
-    const cls = tone ? `context-callout is-${tone}` : 'context-callout'
-    callouts.append(
-      elClass('div', cls, elClass('h3', 'context-callout-title', title), el('p', body)),
-    )
-  }
-  if (stage !== 'LIVE') {
-    addCallout(UI_COPY.results.calloutTitles.preBetaSanction, annotateText(guidance.preBetaSanctionNote), 'caution')
-  }
-  const roleNote = guidance.smallTeamRoleNote
-  if (roleNote.appliesToEntities.includes(report.entityKind)) {
-    addCallout(roleNote.title, annotateText(roleNote.body))
-  }
-  if (report.edition === 'core') {
-    addCallout(UI_COPY.results.calloutTitles.coreDisclosure, profiles.core.disclosure)
-  }
-  if (counts.NA === findings.length) {
-    addCallout(UI_COPY.results.calloutTitles.emptyNa, UI_COPY.results.emptyNaNote, 'caution')
-  } else if (open.length === 0) {
-    addCallout(UI_COPY.results.calloutTitles.calmOk, UI_COPY.results.calmOkNote, 'ok')
-  }
-  if (callouts.childElementCount) attentionItems.push(callouts)
-
-  const scopeDetails = details(
-    UI_COPY.results.scopeDetailsSummary,
-    el('h3', UI_COPY.results.scopeProfileHeading),
-    el('ul', ...report.profile.map(s => el('li', s))),
-    el('h3', UI_COPY.results.scopeBoundaryHeading),
-    el('ul', ...UI_COPY.results.boundaryNotes.map(s => el('li', s))),
-    el('h3', UI_COPY.results.scopeExcludedHeading),
-    el('ul', ...guidance.excludedFromPhase1.map(s => el('li', s))),
-  )
-  scopeDetails.className = 'scope-details-box'
-  attentionItems.push(scopeDetails)
-
-  const hasOnlyScopeBox = attentionItems.length === 1 && attentionItems[0] === scopeDetails
-  const attentionHeadingNode = hasOnlyScopeBox
-    ? elClass('h2', 'sr-only', UI_COPY.results.attentionHeading)
-    : elClass('h2', 'res-heading has-icon', svgIcon('alert', 'icon res-heading-icon is-attention-icon'), el('span', UI_COPY.results.attentionHeading))
-
-  const attentionSection = elClass(
-    'section',
-    'res-section res-attention',
-    attentionHeadingNode,
-    ...attentionItems,
-  )
-  attentionSection.dataset.section = 'attention'
-
-  // =========================================================================
-  // 5. EXPANDABLE DUTY REGISTER (DEFAULT ACTIONABLE + RECONCILED FILTERS)
-  // =========================================================================
-  const chipSpecs: { id: DutyChipFilter; label: string; count: number }[] = [
-    { id: 'ACTIONABLE', label: UI_COPY.results.filterActionable, count: open.length },
-    { id: 'OK', label: splitStatusLabel(policy.statusLabels.OK).main, count: counts.OK },
-    { id: 'EXEMPT', label: splitStatusLabel(policy.statusLabels.EXEMPT).main, count: counts.EXEMPT },
-    { id: 'NA', label: policy.statusLabels.NA, count: counts.NA },
-    { id: 'ALL', label: UI_COPY.results.filterAll, count: findings.length },
+  const tabSpecs: { id: RegisterTab; label: string; count: number }[] = [
+    { id: 'ACTIONABLE', label: 'Cần xử lý', count: open.length },
+    { id: 'OK', label: 'Đã có', count: counts.OK },
+    { id: 'EXEMPT', label: 'Được miễn', count: counts.EXEMPT },
+    { id: 'NA', label: 'Không áp dụng', count: counts.NA },
+    { id: 'ALL', label: 'Tất cả', count: findings.length },
   ]
 
-  const chipBar = elClass('div', 'duty-tab-rail has-indicator')
-  chipBar.setAttribute('role', 'group')
-  chipBar.setAttribute('aria-label', UI_COPY.results.filterStatusLabel)
-  const dutyTabIndicator = elClass('span', 'duty-tab-indicator')
-  dutyTabIndicator.setAttribute('aria-hidden', 'true')
-
-  for (const spec of chipSpecs) {
-    const isDisabled = spec.count === 0 && spec.id !== 'ALL'
+  const tabRail = elClass('div', 'duty-tab-rail tab-rail')
+  tabRail.setAttribute('role', 'group')
+  tabRail.setAttribute('aria-label', UI_COPY.results.filterStatusLabel)
+  for (const spec of tabSpecs) {
     const btn = elClass(
       'button',
-      `duty-tab${spec.count === 0 ? ' is-empty' : ''}`,
-      elClass('span', 'duty-tab-label', spec.label),
-      elClass('span', 'duty-tab-count', String(spec.count)),
+      'duty-tab tab-btn',
+      el('span', spec.label),
+      elClass('span', 'cnt duty-tab-count', String(spec.count)),
     ) as HTMLButtonElement
     btn.type = 'button'
-    btn.disabled = isDisabled
-    btn.setAttribute('aria-pressed', 'false')
     btn.dataset.filterChip = spec.id
+    btn.setAttribute('aria-pressed', 'false')
     btn.onclick = () => {
-      if (isDisabled) return
-      activeFilter = spec.id
-      if (spec.id === 'ACTIONABLE') activeNav = 'actionable'
-      else if (spec.id === 'ALL') activeNav = 'all'
-      renderFilteredList()
+      activeTab = spec.id
+      isolatedStatus = null
+      renderRegister()
     }
-    chipButtons.push({ id: spec.id, btn })
-    chipBar.append(btn)
-  }
-  chipBar.append(dutyTabIndicator)
-
-  let dutyIndicatorMounted = false
-  syncDutyTabIndicator = (snap = false) => {
-    if (typeof window !== 'undefined' && window.innerWidth <= 640) {
-      dutyTabIndicator.classList.remove('is-visible')
-      return
-    }
-    const activeChip = chipButtons.find(c => c.btn.classList.contains('is-active'))?.btn
-    const w = activeChip ? (activeChip.offsetWidth ?? 0) : 0
-    if (!activeChip || w <= 0) {
-      dutyTabIndicator.classList.remove('is-visible')
-      return
-    }
-    const shouldSnap = snap || !dutyIndicatorMounted || prefersReducedMotion()
-    if (shouldSnap) dutyTabIndicator.classList.add('is-snapping')
-    dutyTabIndicator.style.transform = `translateX(${activeChip.offsetLeft ?? 0}px) scaleX(${w})`
-    dutyTabIndicator.classList.add('is-visible')
-    if (shouldSnap) {
-      dutyIndicatorMounted = true
-      raf(() => dutyTabIndicator.classList.remove('is-snapping'))
-    }
+    tabButtons.push({ id: spec.id, btn })
+    tabRail.append(btn)
   }
 
-  if (typeof ResizeObserver !== 'undefined') {
-    const ro = new ResizeObserver(() => {
-      if (!chipBar.isConnected) {
-        ro.disconnect()
-        return
-      }
-      syncDutyTabIndicator(true)
-    })
-    ro.observe(chipBar)
-  }
-
-  chipBar.addEventListener('keydown', e => {
-    const tabs = chipButtons.map(c => c.btn).filter(b => !b.disabled)
-    if (!tabs.length) return
+  tabRail.addEventListener('keydown', e => {
+    const tabs = tabButtons.map(t => t.btn)
     const idx = tabs.indexOf(document.activeElement as HTMLButtonElement)
     if (idx < 0) return
-    let nextIdx = -1
-    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length
-    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length
-    else if (e.key === 'Home') nextIdx = 0
-    else if (e.key === 'End') nextIdx = tabs.length - 1
-    if (nextIdx >= 0) {
+    let next = -1
+    if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length
+    else if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = tabs.length - 1
+    if (next >= 0) {
       e.preventDefault()
-      tabs[nextIdx].focus()
-      tabs[nextIdx].click()
+      tabs[next].focus()
+      tabs[next].click()
     }
   })
 
-  toggleExpandLabel = el('span', UI_COPY.results.expandAllBtn)
-  const toggleExpandIcon = elClass(
-    'span',
-    'toggle-expand-icon',
-    svgIcon('expand', 'icon icon-xs toggle-ic-expand'),
-    svgIcon('collapse', 'icon icon-xs toggle-ic-collapse'),
-  )
-  toggleExpandBtn = elClass('button', 'btn-toggle-expand', toggleExpandIcon, toggleExpandLabel) as HTMLButtonElement
-  toggleExpandBtn.type = 'button'
-  toggleExpandBtn.onclick = () => {
-    allExpanded = !allExpanded
-    toggleExpandBtn?.classList.toggle('is-expanded', allExpanded)
-    if (toggleExpandLabel) toggleExpandLabel.textContent = allExpanded ? UI_COPY.results.collapseAllBtn : UI_COPY.results.expandAllBtn
-    for (const d of cardsContainer.querySelectorAll<HTMLDetailsElement>('details.rule-card')) d.open = allExpanded
-  }
-
-  const toolbar = elClass(
+  const regToolbar = elClass(
     'div',
-    'criteria-toolbar',
-    chipBar,
-    subFilterBar,
-    elClass(
-      'div',
-      'criteria-controls-row',
-      elClass(
-        'div',
-        'filter-controls',
-        topicDropdown,
-        clearFilterBtn,
-      ),
-      elClass('div', 'bulk-controls', toggleExpandBtn),
-    ),
+    'reg-toolbar',
+    elClass('div', 'reg-toolbar-left', tabRail, activeChipsSlot),
+    searchField,
   )
 
-  const dutiesHeader = elClass(
-    'div',
-    'duties-header',
-    elClass('h2', 'res-heading d1-panel-title', UI_COPY.results.detailsHeading),
-    countStatus,
-  )
-
-  const dutiesSection = elClass(
-    'section',
-    'res-section res-duties d1-panel',
-    dutiesHeader,
-    toolbar,
-    cardsContainer,
-  )
+  const dutiesSection = elClass('section', 'res-section res-duties reg-card', regToolbar, listContainer)
   dutiesSection.dataset.section = 'duties'
 
-  // =========================================================================
-  // 6. PROFILE, EXPORT DOCK & BOTTOM HANDOFF BAR
-  // =========================================================================
-  const exportDock = exportControls(report, current, printAll, operationalProfile)
+  // Thin 1-line footnote below Register
+  const footnote = elClass(
+    'footer',
+    'reg-footnote',
+    elClass('p', 'reg-footnote-disclaimer', report.disclaimer),
+    ...(!readOnly && opts?.onStartAnother
+      ? [button(UI_COPY.results.bottomNextFlowBtn, opts.onStartAnother, 'link-cta reg-new-survey-btn')]
+      : []),
+  )
 
-  const hasNextFlow = Boolean(!readOnly && opts?.onStartAnother)
-  const bottomActionsList: HTMLElement[] = []
-  if (hasNextFlow && opts?.onStartAnother) {
-    const nextFlowBtn = button(UI_COPY.results.bottomNextFlowBtn, opts.onStartAnother, 'res-bottom-next-btn')
-    bottomActionsList.push(nextFlowBtn)
-  } else {
-    // Read-only sample keeps a single bottom CTA; live reports already have the topbar + export dock PDF triggers.
-    const bottomPdfBtn = elClass(
-      'button',
-      'btn btn-primary primary res-bottom-pdf-btn',
-      svgIcon('download', 'icon icon-sm'),
-      el('span', UI_COPY.results.bottomPdfBtn),
-    ) as HTMLButtonElement
-    bottomPdfBtn.type = 'button'
-    bottomPdfBtn.onclick = () => {
-      if (!triggerPdfExport(exportDock, bottomPdfBtn)) {
-        exportDock.querySelector<HTMLButtonElement>('.export-btn-primary')?.click()
+  // Keyboard & print listeners
+  document.addEventListener('keydown', e => {
+    if (!checkMounted()) return
+    const activeEl = document.activeElement as HTMLElement | null
+    const tag = activeEl?.tagName
+    const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl?.isContentEditable
+    if (e.key === 'Escape') {
+      if (drawerMode) {
+        e.preventDefault()
+        closeDrawer()
+        return
       }
     }
-    bottomActionsList.push(bottomPdfBtn)
-  }
-
-  const reviewFindings = findings.filter(f => f.status === 'REVIEW')
-  const hasHandoff = reviewFindings.length > 0
-  const handoffNodes: HTMLElement[] = []
-  if (hasHandoff) {
-    const handoff = buildReviewHandoffPayload(report)
-    const handoffStatus = elClass('span', 'res-handoff-status')
-    handoffStatus.setAttribute('role', 'status')
-    handoffStatus.setAttribute('aria-live', 'polite')
-
-    const mailtoBtn = el('a', svgIcon('mail', 'icon icon-sm'), el('span', UI_COPY.results.handoffMailtoBtn(reviewFindings.length)))
-    mailtoBtn.className = 'btn res-handoff-mailto'
-    mailtoBtn.href = handoff.href
-
-    const copyHandoffBtn = elClass(
-      'button',
-      'btn btn-ghost res-handoff-copy',
-      svgIcon('copy', 'icon icon-xs'),
-      el('span', UI_COPY.results.handoffCopyBtn),
-    ) as HTMLButtonElement
-    copyHandoffBtn.type = 'button'
-    copyHandoffBtn.onclick = async () => {
-      const ok = await copyPlainText(handoff.copyText)
-      handoffStatus.textContent = ok
-        ? UI_COPY.results.handoffCopiedStatus(handoff.copyText.split('\n')[0] ?? '')
-        : UI_COPY.results.copyFailStatus
-      copyHandoffBtn.classList.toggle('is-copied', ok)
-      if (ok) {
-        const labelEl = copyHandoffBtn.querySelector('span')
-        if (labelEl) labelEl.textContent = UI_COPY.results.handoffCopiedBtn
-        window.setTimeout(() => {
-          copyHandoffBtn.classList.remove('is-copied')
-          if (labelEl) labelEl.textContent = UI_COPY.results.handoffCopyBtn
-        }, 2500)
+    if (e.key === 'Tab' && drawerMode) {
+      const focusables = drawerFocusables()
+      if (!focusables.length) {
+        e.preventDefault()
+        drawerPanel.focus?.()
+        return
+      }
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const inside = Boolean(activeEl && drawerPanel.contains(activeEl))
+      if (!inside) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first).focus?.()
+      } else if (e.shiftKey && activeEl === first) {
+        e.preventDefault()
+        last.focus?.()
+      } else if (!e.shiftKey && activeEl === last) {
+        e.preventDefault()
+        first.focus?.()
+      }
+      return
+    }
+    if (drawerMode === 'finding' && !inField) {
+      if (e.key === 'ArrowRight' || e.key === 'j') {
+        e.preventDefault()
+        stepDrawer(1)
+        return
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'k') {
+        e.preventDefault()
+        stepDrawer(-1)
+        return
       }
     }
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !inField) {
+      e.preventDefault()
+      searchInput.focus()
+      searchInput.select?.()
+    }
+  }, { signal: docAc.signal })
 
-    handoffNodes.push(
-      elClass(
-        'div',
-        'res-handoff-box',
-        elClass('p', 'res-handoff-note', svgIcon('shield', 'icon icon-xs'), el('span', UI_COPY.results.handoffGuardrail)),
-        elClass('div', 'res-handoff-actions', mailtoBtn, copyHandoffBtn, handoffStatus),
-      ),
-    )
-  }
+  const printState: HTMLDetailsElement[] = []
+  window.addEventListener('beforeprint', () => {
+    if (!shell.isConnected) {
+      docAc.abort()
+      return
+    }
+    settleCounts()
+    printState.length = 0
+    for (const d of shell.querySelectorAll<HTMLDetailsElement>('details')) {
+      if (!d.open) {
+        printState.push(d)
+        d.open = true
+      }
+    }
+  }, { signal: docAc.signal })
+  window.addEventListener('afterprint', () => {
+    for (const d of printState) d.open = false
+    printState.length = 0
+  }, { signal: docAc.signal })
 
-  const profileSection = elClass(
-    'section',
-    'res-section d1-profile-section',
-    elClass(
-      'div',
-      'd1-profile-grid',
-      renderOperationalProfileCard(operationalProfile),
-      exportDock,
-    ),
-    ...handoffNodes,
-    elClass('p', 'overview-disclaimer', report.disclaimer),
-  )
-  profileSection.id = 'res-profile-section'
-  profileSection.setAttribute('aria-label', UI_COPY.results.railAria)
-
-  const bottomBar = elClass(
-    'section',
-    'res-section res-bottom-bar d1-panel',
-    elClass(
-      'div',
-      'res-bottom-top',
-      elClass(
-        'div',
-        'res-bottom-head',
-        elClass('h2', 'res-heading d1-panel-title', UI_COPY.results.bottomBarHeading),
-        elClass('p', 'res-sub d1-panel-sub', UI_COPY.results.bottomBarSub(hasNextFlow, false)),
-      ),
-      elClass('div', 'res-bottom-actions', ...bottomActionsList),
-    ),
-  )
-  bottomBar.dataset.section = 'bottom-actions'
-
-  const mainBody = elClass(
-    'div',
-    'd1-body',
-    overviewPanel,
-    execGrid,
-    attentionSection,
-    dutiesSection,
-    profileSection,
-    bottomBar,
-  )
-  const mainCol = elClass('div', 'd1-main', topbar, mainBody)
-
-  shell.append(mobileTabs, sidebar, mainCol, drawerScrim, drawerPanel)
-  renderFilteredList(undefined, true)
+  const mainCol = elClass('div', 'd1-main d1-body', overviewPanel, execGrid, dutiesSection, footnote)
+  shell.append(mainCol, drawerScrim, drawerPanel)
+  renderRegister()
 
   raf(() => {
-    syncDutyTabIndicator(true)
     tagReveal(shell)
     observeReveal(shell)
     runCountUp()

@@ -43,6 +43,10 @@
   .d1a-trust-link,
   .brand-btn,
   .session-return-btn,
+  .hero-actions .btn,
+  .hero-actions .btn-ghost-link,
+  .kpi-tile,
+  .v3-domain-row,
   .btn,
   .btn-sm,
   .export-btn-primary,
@@ -181,6 +185,7 @@
   }
   .q-help > summary,
   .scope-details-box > summary,
+  .scope-accordion > summary,
   .summary-group > summary,
   .export-preview-box > summary,
   .rule-subdetails > summary,
@@ -298,8 +303,7 @@
     grid-column: auto;
   }
   .res-bottom-top,
-  .res-handoff-box,
-  .sample-preview-banner {
+  .res-handoff-box {
     padding: 18px 16px;
   }
   .wrap {
@@ -753,6 +757,10 @@
   }
   .info-table td.scope-col-title[data-label]::before {
     display: none;
+  }
+  .scope-kv-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 }
 

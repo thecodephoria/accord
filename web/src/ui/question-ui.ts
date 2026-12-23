@@ -316,3 +316,95 @@ export function chapterOfScreen(key: string): SurveyChapterDef | undefined {
 export function chapterNumOfScreen(key: string): number {
   return chapterOfScreen(key)?.id ?? 1
 }
+
+export const STAGE_1_WEIGHT = 0.30
+export const STAGE_2_WEIGHT = 0.70
+
+export interface ProgressTick {
+  position: number
+  isStageBoundary: boolean
+}
+
+export interface SurveyProgressInfo {
+  rawRatio: number
+  stage: 1 | 2
+  chapter: ActiveSurveyChapter | undefined
+  chapterPos: number
+  chapterTotal: number
+  chapterScreenPos: number
+  chapterScreenTotal: number
+  stage1Screens: SurveyScreen[]
+  stage2Screens: SurveyScreen[]
+  stage2Chapters: ActiveSurveyChapter[]
+  ticks: ProgressTick[]
+}
+
+export function computeSurveyProgress(
+  seq: SurveySequence,
+  mode: 'briefing' | 'question' | 'roadmap',
+  currentKey: string,
+): SurveyProgressInfo {
+  const stage1Screens = seq.screens.filter(s => s.chapterId === 1)
+  const stage2Screens = seq.screens.filter(s => s.chapterId !== 1)
+  const stage2Chapters = seq.activeChapters.filter(c => c.id !== 1)
+  const hasStage2 = stage2Screens.length > 0
+
+  const ticks: ProgressTick[] = []
+  if (hasStage2) {
+    ticks.push({ position: STAGE_1_WEIGHT, isStageBoundary: true })
+    let cum = 0
+    for (let i = 0; i < stage2Chapters.length - 1; i++) {
+      cum += stage2Chapters[i].activeItems.length
+      ticks.push({
+        position: STAGE_1_WEIGHT + (cum / stage2Screens.length) * STAGE_2_WEIGHT,
+        isStageBoundary: false,
+      })
+    }
+  }
+
+  let rawRatio = 0.03
+  let stage: 1 | 2 = 1
+  if (mode === 'roadmap') {
+    rawRatio = hasStage2 ? STAGE_1_WEIGHT : 0.98
+    stage = 2
+  } else if (mode === 'question' && seq.screens.length > 0) {
+    const s1Idx = stage1Screens.findIndex(s => s.key === currentKey)
+    if (s1Idx >= 0) {
+      stage = 1
+      const weight = hasStage2 ? STAGE_1_WEIGHT : 0.98
+      rawRatio = Math.min(weight, Math.max(0.04, ((s1Idx + 1) / stage1Screens.length) * weight))
+    } else {
+      const s2Idx = stage2Screens.findIndex(s => s.key === currentKey)
+      stage = 2
+      if (s2Idx >= 0) {
+        rawRatio = Math.min(
+          0.98,
+          STAGE_1_WEIGHT + ((s2Idx + 1) / stage2Screens.length) * STAGE_2_WEIGHT,
+        )
+      }
+    }
+  }
+
+  const chapter = mode === 'roadmap'
+    ? stage2Chapters[0]
+    : seq.activeChapters.find(c => c.activeItems.includes(currentKey)) ?? seq.activeChapters[0]
+  const chapterPos = chapter ? Math.max(1, seq.activeChapters.findIndex(c => c.id === chapter.id) + 1) : 1
+  const chapterTotal = Math.max(1, seq.activeChapters.length)
+  const chapterScreenTotal = chapter ? Math.max(1, chapter.activeItems.length) : 1
+  const chapterScreenIdx = chapter ? chapter.activeItems.indexOf(currentKey) : -1
+  const chapterScreenPos = mode === 'roadmap' ? 0 : Math.max(1, chapterScreenIdx + 1)
+
+  return {
+    rawRatio,
+    stage,
+    chapter,
+    chapterPos,
+    chapterTotal,
+    chapterScreenPos,
+    chapterScreenTotal,
+    stage1Screens,
+    stage2Screens,
+    stage2Chapters,
+    ticks,
+  }
+}
