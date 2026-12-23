@@ -45,7 +45,7 @@ export default defineConfig(async ({ mode }) => {
           for (const item of Object.values(ctx.bundle)) {
             if (
               item.type === 'asset' &&
-              /^assets\/ibm-plex-(sans-(vietnamese|latin|latin-ext)-400|serif-(vietnamese|latin|latin-ext)-(500|600))-.+\.woff2$/.test(item.fileName) &&
+              /^assets\/ibm-plex-(sans-(vietnamese|latin)-400|serif-(vietnamese|latin)-(500|600))-.+\.woff2$/.test(item.fileName) &&
               !html.includes(item.fileName)
             ) {
               tags.push({

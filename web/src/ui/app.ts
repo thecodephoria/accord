@@ -825,7 +825,7 @@ function startPage() {
       if (departed) return
       begin(initialRoute, 'replace')
       dismissLoader()
-      warmExportAfterHomePaint()
+      if (initialRoute === 'home') warmExportAfterHomePaint()
     })
     .catch(() => {
       if (departed) return
