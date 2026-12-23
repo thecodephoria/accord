@@ -1,6 +1,27 @@
-# Tuân thủ số (`tuanthuso`)
+<p align="center">
+  <img src="web/public/favicon.svg" alt="Tuân thủ số logo" width="44" height="44">
+</p>
 
-Công cụ web tĩnh miễn phí giúp **doanh nghiệp công nghệ, hộ kinh doanh, cá nhân và nhóm nhỏ** làm sản phẩm số tại Việt Nam tự rà soát nghĩa vụ về **dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng** theo pháp luật Việt Nam trong khoảng 10 phút.
+<h1 align="center">Tuân thủ số (<code>tuanthuso</code>)</h1>
+
+<p align="center">
+  <strong>Tự kiểm tra nghĩa vụ pháp lý về dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng theo luật Việt Nam trong ~10 phút.</strong><br>
+  Miễn phí · 100% chạy trên trình duyệt · Quy tắc kiểm chứng hình thức bằng Lean 4
+</p>
+
+<p align="center">
+  <a href="https://tuanthuso.qoreveil.com"><img src="https://img.shields.io/badge/Live-tuanthuso.qoreveil.com-0A58E5?style=flat-square" alt="Live Site"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0F172A?style=flat-square" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Release-vn--2026.12.18-16A34A?style=flat-square" alt="Release vn-2026.12.18">
+  <img src="https://img.shields.io/badge/Verified-Lean%204-2563EB?style=flat-square" alt="Verified with Lean 4">
+  <img src="https://img.shields.io/badge/Privacy-100%25%20Client--Side-475569?style=flat-square" alt="100% Client-Side">
+</p>
+
+<p align="center">
+  <a href="https://tuanthuso.qoreveil.com">
+    <img src="web/public/og-image.png" alt="Tuân thủ số — Tự kiểm tra nghĩa vụ pháp lý về dữ liệu trong 10 phút (Qoreveil × Luật Tân Sơn)" width="100%">
+  </a>
+</p>
 
 - **Trang web:** [tuanthuso.qoreveil.com](https://tuanthuso.qoreveil.com)
 - **Thực hiện:** [Qoreveil](https://qoreveil.com) × [Công ty TNHH Luật Tân Sơn](https://thuvienphapluat.vn/ma-so-thue/cong-ty-tnhh-luat-tan-son-mst-0109413968.html) (MST: `0109413968`)
@@ -28,13 +49,75 @@ Công cụ web tĩnh miễn phí giúp **doanh nghiệp công nghệ, hộ kinh 
 
 > **Lưu ý:** Kết quả chỉ mang tính **tự đánh giá sơ bộ**, không hiển thị điểm phần trăm hay nhãn “Đã tuân thủ”, và không thay thế tư vấn pháp lý chính thức cho các tình huống chuyên ngành hoặc phức tạp.
 
-## Kiến trúc & Công nghệ
+## Kiến trúc & Sơ đồ hệ thống
+
+### 1. Từ luật Việt Nam đến ứng dụng chạy 100% trên trình duyệt
+
+```mermaid
+flowchart LR
+  subgraph SRC["Nguồn & Rà soát pháp lý"]
+    L["15 văn bản pháp luật\n(P0 · P1 · Z chờ hiệu lực)"]
+    R["data/legal-review.csv\n118/118 mục đã ký duyệt"]
+    C["data/cases.json\n120 ca chuẩn · 20 ca biên"]
+  end
+
+  subgraph LEAN["Kiểm chứng hình thức (Lean 4)"]
+    P["policy/\nDecide.lean · Proofs.lean\nChứng minh L1–L19"]
+    AX["check-axioms.mjs\nKhông sorry / axiom thừa"]
+  end
+
+  subgraph BUILD["Đóng gói an toàn"]
+    BR["scripts/build-release.mjs\nSHA-256 · CSP · ≤ 2 MiB"]
+    TAB["Bảng tra tĩnh + Manifest\n(core & full)"]
+  end
+
+  subgraph CLIENT["Trình duyệt người dùng (Zero Backend)"]
+    WEB["web/ (TypeScript + Vite)\nChạy hoàn toàn cục bộ"]
+    OUT["Xuất tệp offline\nPDF A4 · DOCX · Markdown"]
+  end
+
+  L --> R --> P
+  C --> P
+  P --> AX --> TAB
+  TAB --> BR --> WEB
+  WEB --> OUT
+
+  style SRC fill:#f8fafc,stroke:#94a3b8,color:#0f172a
+  style LEAN fill:#eff6ff,stroke:#2563eb,color:#0f172a
+  style BUILD fill:#f0fdf4,stroke:#16a34a,color:#0f172a
+  style CLIENT fill:#fffbeb,stroke:#d97706,color:#0f172a
+```
 
 - **Formal Policy Engine:** Lean 4 (`policy/`) → xuất bảng tra quyết định tĩnh & manifest có kiểm chứng SHA-256.
-- **Frontend:** TypeScript + Vite (`web/`), không cần backend hay cơ sở dữ liệu.
+- **Frontend:** TypeScript + Vite (`web/`), không cần backend hay cơ sở dữ liệu — câu trả lời chỉ sống trong tab hiện tại.
 - **Xuất báo cáo:** `pdf-lib` + `@pdf-lib/fontkit` (PDF A4 nhúng phông tiếng Việt), `docx` (Word), và Markdown thuần.
 - **Kiểm thử & Đảm bảo chất lượng:** Vitest (đối xứng Lean ↔ TS, xuất tài liệu, UI unit tests), Playwright (E2E trình duyệt), Ajv (JSON Schema catalog).
 - **Hạ tầng triển khai:** Cloudflare Workers (static assets) kèm header bảo mật CSP nghiêm ngặt.
+
+### 2. Hành trình đánh giá 7 bước trong trình duyệt
+
+```mermaid
+flowchart TD
+  START(["Bắt đầu lượt mới\n(Chọn 1 luồng dữ liệu)"]) --> S1["Bước 1 · Phạm vi (S01–S04)\nTư cách: Cá nhân / Hộ KD / DN\nGiai đoạn: PRE_BETA / LIVE"]
+  S1 -->|"S01 = N\n(Dữ liệu giả / thử cục bộ)"| STOP(["Dừng sớm +\nHướng dẫn chuẩn bị"])
+  S1 -->|"S02 = Y\n(Có sự cố / lộ dữ liệu)"| INC["Cảnh báo khẩn SC01\nƯu tiên xử lý ngay"]
+  S1 -->|"Đúng phạm vi"| S2["Bước 2 · Dữ liệu số\n(D01–D06)"]
+  INC --> S2
+  S2 --> S3["Bước 3 · Dữ liệu cá nhân\n(P01–P14)"]
+  S3 --> S4["Bước 4 · Quy mô & Chủ thể\n(E01–E07 · Miễn trừ Điều 38)"]
+  S4 --> S5["Bước 5 · Cloud & AI\n(C01–C09 · A01–A14)"]
+  S5 --> S6["Bước 6 · Chuyển xuyên biên giới\n(X01–X07)"]
+  S6 --> S7["Bước 7 · Dịch vụ & Hệ thống\n(N01–N08 · H01–H05)"]
+  S7 --> REV["Rà soát câu 'Chưa rõ' & mâu thuẫn"]
+  REV --> RES(["Kết quả & Hồ sơ\n• Tối đa 3 việc ưu tiên\n• 6 trạng thái tiêu chí\n• Tải PDF / DOCX / MD"])
+
+  style START fill:#0A58E5,stroke:#0A58E5,color:#ffffff
+  style RES fill:#0F172A,stroke:#0F172A,color:#ffffff
+  style INC fill:#fef2f2,stroke:#dc2626,color:#991b1b
+  style STOP fill:#f1f5f9,stroke:#64748b,color:#334155
+```
+
+> Mỗi nhánh câu hỏi tự ẩn/hiện theo tư cách chủ thể (`S03`) và giai đoạn (`S04`). Khi đổi câu cha làm mất nhánh, dữ liệu nhánh cũ bị xóa ngay để tránh giữ kết quả sai.
 
 ## Cấu trúc thư mục
 
@@ -89,10 +172,9 @@ npm run build:release -- --profile full   # chặn thoát khác 0 nếu chưa du
 | [docs/ops/website-self-audit.md](docs/ops/website-self-audit.md) | Phiếu tự kiểm toán pháp lý cho chính website (`OPS01`) và cấu hình Cloudflare Workers. |
 | [docs/ops/privacy-notice-draft.md](docs/ops/privacy-notice-draft.md) | Dự thảo thông báo quyền riêng tư cho bản thử nội bộ và hạ tầng tĩnh dự kiến. |
 
-## Đóng góp & Tác giả
+## Đóng góp & Giấy phép
 
 - **Tác giả:** [Mạnh Nguyễn](https://www.linkedin.com/in/manhnv/)
 - **Mã nguồn:** [github.com/thecodephoria/accord](https://github.com/thecodephoria/accord)
 - **Liên hệ góp ý / rà soát pháp lý:** `contact@qoreveil.com`
-
-> Dự án hiện chưa đính kèm tệp `LICENSE` riêng. Vui lòng liên hệ `contact@qoreveil.com` nếu muốn tái sử dụng hoặc phân phối lại bộ quy tắc và dữ liệu pháp lý.
+- **Giấy phép:** Phát hành theo [MIT License](LICENSE). Bộ phông chữ nhúng trong `web/src/assets/fonts/` giữ nguyên giấy phép riêng tại [`OFL.txt`](web/src/assets/fonts/OFL.txt).
