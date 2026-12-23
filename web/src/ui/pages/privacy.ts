@@ -49,7 +49,7 @@ export function renderPrivacyPage(_ctx: InfoPageContext): HTMLElement {
     ),
   )
 
-  // 4-Row Lifecycle Table (Production Cloudflare Pages — zero draft toggles)
+  // 4-Row Lifecycle Table (Production Cloudflare Workers — zero draft toggles)
   const tbody = el('tbody')
   for (const [idx, row] of UI_COPY.privacyPage.lifecycleRows.entries()) {
     const td1 = elClass('td', 'pv-col-data', el('strong', row[0]))
