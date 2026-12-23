@@ -160,7 +160,6 @@ export const UI_COPY = {
     resetConfirmText: 'Xóa câu trả lời hiện tại để làm khảo sát mới?',
     resetCancel: 'Giữ lại',
     resetConfirmOk: 'Xóa và làm mới',
-    randomResultBtn: '[DEV] Mẫu ngẫu nhiên',
   },
 
   summary: {

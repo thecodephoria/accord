@@ -1426,13 +1426,6 @@ body.survey-focus-mode .tf-header {
   font-weight: 600;
 }
 .summary-ans.is-unknown { color: var(--st-unknown-ink); }
-.btn-dev-util {
-  border: 1px dashed var(--line-strong);
-  background: transparent;
-  color: var(--subtle);
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-}
 .revisit-badge {
   grid-column: 1 / -1;
   font-size: 0.78rem;

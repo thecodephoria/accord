@@ -19,7 +19,7 @@ import {
   type OperationalProfile,
 } from '../operational-profile'
 import { evaluate } from '../report'
-import { changeMany, disallowedOptions, issues, normalize, question, randomize, startClock } from '../session'
+import { changeMany, disallowedOptions, issues, normalize, question, startClock } from '../session'
 import type { FlowKind, Report, Step } from '../types'
 import { UI_COPY } from './copy'
 import { button, el, elClass, prefersReducedMotion, raf, svgIcon, withViewTransition } from './dom'
@@ -849,22 +849,7 @@ export function runSurveySession(
       }
       showResetConfirm(actionsEl)
     }, 'btn-ghost btn-reset-flow')
-    const nodes: HTMLElement[] = [exitBtn]
-    if (import.meta.env.DEV && viewKind === 'FORM') {
-      const randomBtn = button(UI_COPY.survey.randomResultBtn, () => {
-        state = randomize(edition)
-        checkSelections = hydrateChecklists(state.answers)
-        draftChecklist = null
-        invalidIds.clear()
-        revisit.clear()
-        latestReport = null
-        setBeforeUnload(hasAnyAnswer())
-        openReport()
-      }, 'btn-sm btn-dev-util')
-      randomBtn.id = 'sheet-random-btn'
-      nodes.push(randomBtn)
-    }
-    actionsEl.replaceChildren(...nodes)
+    actionsEl.replaceChildren(exitBtn)
   }
 
   function showResetConfirm(actionsEl: HTMLElement): void {
