@@ -174,7 +174,7 @@ async function gotoSurveyScreen(page: Page, target: string): Promise<void> {
   await expect(shell).toHaveAttribute('data-screen', target)
 }
 
-async function setChecklistItems(page: Page, desired: string[]): Promise<void> {
+async function setChecklistItems(page: Page, desired: string[], commit = false): Promise<void> {
   const buttons = page.locator('.tf-choices .tf-choice[data-choice-id]')
   const count = await buttons.count()
   for (let i = 0; i < count; i++) {
@@ -183,7 +183,23 @@ async function setChecklistItems(page: Page, desired: string[]): Promise<void> {
     const pressed = (await btn.getAttribute('aria-pressed')) === 'true'
     const want = desired.includes(id ?? '')
     if (pressed !== want) await btn.click()
+  }
+  if (commit) {
+    const prevScreen = await page.locator('.tf-shell').getAttribute('data-screen')
+    const next = page.locator('#sheet-next-btn')
+    await expect(next).toBeEnabled()
+    await next.click()
     if (await page.locator('#tf-branch-confirm').count()) await page.locator('#tf-branch-confirm').click()
+    if (prevScreen) {
+      await page.waitForFunction(
+        (prev) => {
+          const s = document.querySelector('.tf-shell')
+          return !s || s.getAttribute('data-screen') !== prev
+        },
+        prevScreen,
+        { timeout: 5000 },
+      )
+    }
   }
 }
 
@@ -197,7 +213,7 @@ async function waitAutoAdvanceOrPaused(page: Page, prevScreen: string): Promise<
       return !s || s.getAttribute('data-screen') !== prev
     },
     prevScreen,
-    { timeout: 1200 },
+    { timeout: 900 },
   ).catch(() => {})
 }
 
@@ -209,7 +225,13 @@ async function selectQuestionOption(page: Page, qId: string, code: string): Prom
     }
     const shell = page.locator('.tf-shell')
     if ((await shell.getAttribute('data-mode')) !== 'briefing') {
-      await page.locator('.tf-brand').click()
+      const toc = page.locator('#tf-toc-btn')
+      if ((await toc.getAttribute('aria-expanded')) !== 'true') await toc.click()
+      const firstQ = page.locator('.tf-drawer-q').first()
+      const firstKey = await firstQ.getAttribute('data-screen-key')
+      await firstQ.click()
+      if (firstKey) await expect(shell).toHaveAttribute('data-screen', firstKey)
+      await page.keyboard.press('Backspace')
       await expect(shell).toHaveAttribute('data-mode', 'briefing')
     }
     if (code === 'Y') {
@@ -233,14 +255,14 @@ async function selectQuestionOption(page: Page, qId: string, code: string): Prom
     await gotoSurveyScreen(page, screen)
     if (screen === 'CHK_DATA') {
       if (qId === 'P01') {
-        if (code === 'N') await setChecklistItems(page, ['none'])
-        else if (code === 'U') await setChecklistItems(page, ['unsure'])
+        if (code === 'N') await setChecklistItems(page, ['none'], true)
+        else if (code === 'U') await setChecklistItems(page, ['unsure'], true)
         else {
           const cur = await page.locator('.tf-choices .tf-choice[aria-pressed="true"]').evaluateAll(els =>
             els.map(e => (e as HTMLElement).dataset.choiceId ?? ''),
           )
           const sens = cur.filter(id => id.startsWith('sens_'))
-          await setChecklistItems(page, ['basic_contact', ...sens])
+          await setChecklistItems(page, ['basic_contact', ...sens], true)
         }
       } else {
         if (code === 'Y') {
@@ -248,21 +270,21 @@ async function selectQuestionOption(page: Page, qId: string, code: string): Prom
             els.map(e => (e as HTMLElement).dataset.choiceId ?? ''),
           )
           const basics = cur.filter(id => id.startsWith('basic_'))
-          await setChecklistItems(page, [...(basics.length ? basics : ['basic_contact']), 'sens_health'])
+          await setChecklistItems(page, [...(basics.length ? basics : ['basic_contact']), 'sens_health'], true)
         } else {
           const cur = await page.locator('.tf-choices .tf-choice[aria-pressed="true"]').evaluateAll(els =>
             els.map(e => (e as HTMLElement).dataset.choiceId ?? ''),
           )
           const basics = cur.filter(id => id.startsWith('basic_'))
-          await setChecklistItems(page, basics.length ? basics : ['basic_contact'])
+          await setChecklistItems(page, basics.length ? basics : ['basic_contact'], true)
         }
       }
     } else if (screen === 'CHK_CLOUD') {
-      await setChecklistItems(page, code === 'Y' ? ['cloud_office'] : code === 'N' ? ['none'] : ['unsure'])
+      await setChecklistItems(page, code === 'Y' ? ['cloud_office'] : code === 'N' ? ['none'] : ['unsure'], true)
     } else if (screen === 'CHK_AI') {
-      await setChecklistItems(page, code === 'Y' ? ['ai_paste'] : code === 'N' ? ['none'] : ['unsure'])
+      await setChecklistItems(page, code === 'Y' ? ['ai_paste'] : code === 'N' ? ['none'] : ['unsure'], true)
     } else {
-      await setChecklistItems(page, code === 'Y' ? ['web_portal'] : code === 'N' ? ['none'] : ['unsure'])
+      await setChecklistItems(page, code === 'Y' ? ['web_portal'] : code === 'N' ? ['none'] : ['unsure'], true)
     }
     return
   }
@@ -316,13 +338,15 @@ async function completeSurvey(
       await expect(shell).toHaveAttribute('data-mode', 'question')
       continue
     }
+    if (mode === 'roadmap') {
+      await page.locator('#sheet-next-btn').click()
+      await expect(shell).toHaveAttribute('data-mode', 'question')
+      continue
+    }
     const screen = await shell.getAttribute('data-screen')
     if (!screen) throw new Error('Missing survey screen key')
     if (screen.startsWith('CHK_')) {
-      await setChecklistItems(page, desiredChecklistItems(screen, answers))
-      const next = page.locator('#sheet-next-btn')
-      await expect(next).toBeEnabled()
-      await next.click()
+      await setChecklistItems(page, desiredChecklistItems(screen, answers), true)
       continue
     }
     const code = answers[screen]
@@ -517,7 +541,7 @@ test('core P0 flow T01 (ORG / LIVE, 44 criteria, A05-A12 hidden)', async ({ page
   await assertReportMatchesCase(page, t01)
 
   // Verify A05-A12 never appear when A01=Y (core profile)
-  await page.getByRole('button', { name: 'Xem lại & sửa câu trả lời' }).click()
+  await page.getByRole('button', { name: 'Sửa câu trả lời' }).click()
   await expect(page.locator('h1.step-title')).toHaveText('Xem lại & sửa câu trả lời')
   for (const hiddenQ of ['A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11', 'A12']) {
     await expect(page.locator(`.summary-q`, { hasText: hiddenQ })).toHaveCount(0)
@@ -602,7 +626,9 @@ test('core P0 1.3 cases T101 (PRE_BETA) and T102 (LIVE with sanctions)', async (
   expect(await completeSurvey(page, t101.answers, 'CONTENT')).toBe('REPORT')
   await assertReportMatchesCase(page, t101)
   await expect(page.locator('.res-overview .page-facts')).toContainText('Đang chuẩn bị ra mắt')
-  await expect(page.locator('[data-section="attention"] .context-callout.is-caution')).toBeVisible()
+  await page.locator('.lawyer-card').getByRole('button', { name: 'Xem hồ sơ vận hành' }).click()
+  await expect(page.locator('.d1-drawer .context-callout.is-caution')).toBeVisible()
+  await page.keyboard.press('Escape')
 
   await gotoHome(page)
   const t102 = getCoreCase('T102')
@@ -625,11 +651,13 @@ test('core P0 1.4 cases T108 (V1 eliminated -> REPORT) and T116 (S04=U trace)', 
   const t116 = getCoreCase('T116')
   expect(await completeSurvey(page, t116.answers)).toBe('REPORT')
   await assertReportMatchesCase(page, t116)
-  const s04UnknownCard = page.locator('[data-section="attention"] .unknown-card', {
+  await page.locator('.d1-unknown-banner button').click()
+  const s04UnknownCard = page.locator('.d1-drawer .unknown-card', {
     hasText: 'Đơn vị hiện đang ở giai đoạn hoạt động nào?',
   })
   await expect(s04UnknownCard).toContainText('Đánh giá tuân thủ hằng năm khi AI xử lý dữ liệu cá nhân')
   await expect(s04UnknownCard).toContainText('Nhật ký phục vụ điều tra, xử lý vi phạm')
+  await page.keyboard.press('Escape')
 
   expect(guard.errors).toEqual([])
 })
@@ -661,7 +689,10 @@ test('QA03: changing X06 to U invalidates stale report and removes XB01 sanction
   await expect(page.locator('details.rule-card[data-rule="XB01"]')).toHaveAttribute('data-status', 'UNKNOWN')
   await expect(page.locator('details.rule-card[data-rule="HS05"]')).toHaveAttribute('data-status', 'NA')
   await expect(page.locator('details.rule-card[data-rule="XB01"] h3', { hasText: 'Điều khoản xử phạt tham khảo' })).toHaveCount(0)
-  await expect(page.locator('[data-section="attention"] .unknown-card').first()).toBeVisible()
+  await expect(page.locator('.d1-unknown-banner')).toBeVisible()
+  await page.locator('.d1-unknown-banner button').click()
+  await expect(page.locator('.d1-drawer .unknown-card').first()).toBeVisible()
+  await page.keyboard.press('Escape')
 
   expect(guard.errors).toEqual([])
 })
@@ -766,7 +797,7 @@ test('zero network requests after HOME, empty Web Storage/cookie/URL, and pagehi
   // Export PDF offline
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Tải PDF' }).click(),
+    page.getByRole('button', { name: 'Xuất PDF A4' }).click(),
   ])
   const dlPath = await download.path()
   expect(dlPath).toBeTruthy()
@@ -826,13 +857,38 @@ test('ADR-005 Focus Canvas: Briefing, 4 Phiếu nhận diện mapping, smart aut
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S04')
   await expect(page.locator('.tf-choices .tf-choice[data-code="ORG"]')).toHaveCount(0)
 
-  // Pointer click auto-advances after ~650ms when reduced motion is not preferred
+  // Pointer click auto-advances uniformly after ~300ms (+100ms exit) when reduced motion is not preferred
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  // Track persistent header DOM identity across screen transitions
+  await page.evaluate(() => {
+    const w = window as unknown as { __tfHdr?: Element | null; __tfProg?: Element | null }
+    w.__tfHdr = document.querySelector('.tf-header')
+    w.__tfProg = document.querySelector('.tf-top-progress')
+  })
+  const h1TopBefore = await page.locator('#tf-question-title').evaluate(el => Math.round(el.getBoundingClientRect().top))
+  await expect(page.locator('.tf-choices.is-tri-row')).toHaveCount(0)
+  await expect(page.locator('.tf-top-progress-tick.is-stage')).toHaveCount(1)
+  await expect(page.locator('#tf-toc-btn .tf-toc-chap')).toContainText('Bối cảnh')
+  await expect(page.locator('#tf-toc-btn .tf-toc-count')).toContainText('2/')
+
   await selectQuestionOption(page, 'S04', 'LIVE')
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S02')
+  // Persistent header & progress bar remain the exact same DOM nodes
+  const persisted = await page.evaluate(() => {
+    const w = window as unknown as { __tfHdr?: Element | null; __tfProg?: Element | null }
+    return {
+      hdr: w.__tfHdr === document.querySelector('.tf-header'),
+      prog: w.__tfProg === document.querySelector('.tf-top-progress'),
+    }
+  })
+  expect(persisted).toEqual({ hdr: true, prog: true })
+
   await page.locator('.tf-choices .tf-choice[data-code="N"]').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'CHK_DATA')
   await expect(page.locator('.tf-q-num-badge')).toBeVisible()
+  // Top-anchored horizon remains stable between short 3-option and tall 8-option checklist
+  const h1TopChecklist = await page.locator('#tf-question-title').evaluate(el => Math.round(el.getBoundingClientRect().top))
+  expect(Math.abs(h1TopChecklist - h1TopBefore)).toBeLessThanOrEqual(2)
 
   // Phiếu nhận diện thực tế highlights long-form choices and summarizes in plain Vietnamese
   await expect(page.locator('.tf-mapping-strip')).toContainText('Chọn ít nhất 1 mục')
@@ -864,8 +920,16 @@ test('ADR-005 Focus Canvas: Briefing, 4 Phiếu nhận diện mapping, smart aut
   await expect(page.locator('.tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có cung cấp dịch vụ trực tuyến tại Việt Nam.')
   await page.locator('#sheet-next-btn').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'H01')
+  // Completing H01 (last Stage 1 screen) enters single Roadmap screen with no eyebrow
+  await page.locator('.tf-choices .tf-choice[data-code="N"]').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'roadmap')
+  await expect(page.locator('.tf-eyebrow')).toHaveCount(0)
+  await expect(page.locator('.tf-roadmap-item').first()).toBeVisible()
+  await page.locator('#sheet-next-btn').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
 
-  // TOC drawer opens on demand, shows all 7 active chapters and lets jumping to earlier screens
+  // TOC drawer opens on demand, shows all 7 active chapters and creates Guided Detour when jumping back
+  const beforeJumpScreen = await page.locator('.tf-shell').getAttribute('data-screen')
   await page.locator('#tf-toc-btn').click()
   await expect(page.locator('#tf-topic-drawer')).toBeVisible()
   await expect(page.locator('.tf-drawer-chap.is-hidden-chap')).toHaveCount(0)
@@ -873,9 +937,17 @@ test('ADR-005 Focus Canvas: Briefing, 4 Phiếu nhận diện mapping, smart aut
   await page.locator('.tf-drawer-q[data-screen-key="CHK_DATA"]').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'CHK_DATA')
   await expect(page.locator('.tf-choice[data-choice-id="basic_contact"]')).toHaveAttribute('aria-pressed', 'true')
+  // Guided Detour context bar offers direct return to the previous active screen
+  await expect(page.locator('#sheet-return-detour-btn')).toBeVisible()
+  await page.locator('#sheet-return-detour-btn').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', beforeJumpScreen!)
 
-  // Explain panel opens in place with legal basis
+  // Jump back to CHK_DATA to verify explain panel opens in place with grid 0fr->1fr and legal basis
+  await page.locator('#tf-toc-btn').click()
+  await page.locator('.tf-drawer-q[data-screen-key="CHK_DATA"]').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'CHK_DATA')
   await page.locator('#tf-explain-toggle').click()
+  await expect(page.locator('#tf-explain-wrap')).toHaveClass(/is-open/)
   await expect(page.locator('#tf-explain-panel')).toContainText('Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15')
 
   expect(guard.errors).toEqual([])
@@ -965,6 +1037,8 @@ test('ADR-005 Focus Canvas review fixes: icons, selected hover, sticky footer, f
   const selected = page.locator('.tf-choice[data-choice-id="basic_contact"]')
   await selected.click()
   await expect(selected).toHaveClass(/is-selected/)
+  await expect(selected).toHaveCSS('border-color', 'rgb(10, 88, 229)')
+  await expect(selected).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   const selectedStyle = await selected.evaluate(el => {
     const c = getComputedStyle(el)
     const icon = el.querySelector('.tf-choice-check .ic')
@@ -1128,13 +1202,18 @@ test('WEB05 4 unified info pages preserve URL & RAM survey, contact mailto compo
   await page.locator('#footer-home').click()
   await expect(page.locator('#start')).toBeVisible()
 
-  // Start survey: Focus Canvas hides 4-item nav + large footer while doing the survey
+  // Briefing shows standard site header/footer; Focus Canvas hides them once in question/roadmap
   await page.locator('#start').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'briefing')
-  await expect(page.locator('.site-header')).toBeHidden()
-  await expect(page.locator('.site-footer')).toBeHidden()
+  await expect(page.locator('.site-header')).toBeVisible()
+  await expect(page.locator('.site-footer')).toBeVisible()
+  await expect(page.locator('.tf-header')).toBeHidden()
+  await expect(page.locator('#tf-home-btn')).toHaveCount(0)
   await page.locator('#tf-start-btn').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
+  await expect(page.locator('.site-header')).toBeHidden()
+  await expect(page.locator('.site-footer')).toBeHidden()
+  await expect(page.locator('.tf-header')).toBeVisible()
 
   for (const [id, code] of [
     ['S03', 'ORG'],
@@ -1254,26 +1333,29 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   const t01 = getCoreCase('T01')
   expect(await completeSurvey(page, t01.answers)).toBe('REPORT')
 
-  // Verify 4 natural sections exist
-  for (const sec of ['overview', 'attention', 'priorities', 'duties']) {
+  // Verify Results v3 sections exist (attention card is conditional on SC01 REVIEW/GAP)
+  for (const sec of ['overview', 'priorities', 'duties']) {
     await expect(page.locator(`[data-section="${sec}"]`)).toBeVisible()
   }
 
-  // ADR-005 operational profile is shown separately from the 49 legal conclusions
-  const opProfile = page.locator('.tf-op-profile')
+  // ADR-005 operational profile is shown separately inside the Profile slide-over drawer
+  await page.getByRole('button', { name: 'Xem hồ sơ vận hành' }).click()
+  const opProfile = page.locator('.d1-drawer .tf-op-profile')
   await expect(opProfile).toBeVisible()
   await expect(opProfile).toContainText('Hồ sơ vận hành tự khai')
   await expect(opProfile).toContainText('Họ tên, số điện thoại')
+  await page.keyboard.press('Escape')
+  await expect(opProfile).toBeHidden()
 
-  // Switch to ALL to verify expand/collapse across all 44 criteria
+  // Switch to ALL to verify all 44 criteria render collapsed and toggle cleanly
   await page.locator('[data-filter-chip="ALL"]').click()
   await expect(page.locator('details.rule-card')).toHaveCount(44)
   await expect(page.locator('details.rule-card[open]')).toHaveCount(0)
 
-  // Expand all / Collapse all
-  await page.getByRole('button', { name: 'Mở tất cả' }).click()
-  await expect(page.locator('details.rule-card[open]')).toHaveCount(44)
-  await page.getByRole('button', { name: 'Thu gọn' }).click()
+  const firstSummary = page.locator('details.rule-card > summary').first()
+  await firstSummary.click()
+  await expect(page.locator('details.rule-card[open]')).toHaveCount(1)
+  await firstSummary.click()
   await expect(page.locator('details.rule-card[open]')).toHaveCount(0)
 
   // Filter to GAP (4 items), then test printAll renders all 44 open criteria during window.print()
@@ -1286,14 +1368,14 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
       w.__printedOpenCount = document.querySelectorAll('details.rule-card[open]').length
     }
   })
-  await page.locator('.export-card').getByRole('button', { name: 'In', exact: true }).click()
+  await page.getByRole('button', { name: 'In báo cáo A4' }).click()
   const printedOpenCount = await page.evaluate(
     () => (window as unknown as { __printedOpenCount?: number }).__printedOpenCount ?? 0,
   )
   expect(printedOpenCount).toBe(44)
   // Filtered view restored after printAll
   await expect(page.locator('details.rule-card')).toHaveCount(4)
-  await page.getByRole('button', { name: 'Xóa lọc' }).click()
+  await page.locator('.reg-active-chips .filter-chip button').click()
   await expect(page.locator('[data-filter-chip="ACTIONABLE"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('details.rule-card')).toHaveCount(6)
 
@@ -1303,19 +1385,10 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   expect(resOverflow).toBe(true)
   await page.setViewportSize({ width: 1280, height: 800 })
 
-  // Export PDF split-button dock & valid %PDF- / .docx / .md downloads
-  const exportCard = page.locator('.export-card')
-  await expect(exportCard).toContainText('Lưu báo cáo')
-  await expect(exportCard.locator('.export-filename')).toContainText(/^tu-ra-soat-\d{4}-\d{2}-\d{2}$/)
-  await exportCard.locator('summary', { hasText: 'Cấu trúc tệp' }).click()
-  await expect(exportCard.locator('.export-preview-grid')).toBeVisible()
-  await expect(exportCard.locator('.export-preview-grid')).toContainText(/tu-ra-soat-\d{4}-\d{2}-\d{2}\.pdf/)
-  await expect(exportCard.locator('.export-preview-grid')).toContainText(/tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx/)
-  await expect(exportCard.locator('.export-preview-grid')).toContainText(/tu-ra-soat-\d{4}-\d{2}-\d{2}\.md/)
-
+  // Hero export controls: PDF A4, Word, Markdown via menu
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    exportCard.getByRole('button', { name: 'Tải PDF' }).click(),
+    page.getByRole('button', { name: 'Xuất PDF A4' }).click(),
   ])
   expect(download.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.pdf$/)
   const pdfPath = await download.path()
@@ -1323,23 +1396,11 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   const pdfBytes = fs.readFileSync(pdfPath!)
   expect(pdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
   expect(pdfBytes.length).toBeGreaterThan(10_000)
+  await expect(page.locator('#notice')).toContainText('Đã tạo PDF A4')
 
-  await expect(exportCard.locator('.export-open-link')).toBeVisible()
-  await expect(exportCard.locator('.export-status')).toContainText('Đã tạo PDF A4')
-
-  const formatToggle = exportCard.getByRole('button', { name: 'Chọn định dạng khác' })
-  await formatToggle.focus()
-  await page.keyboard.press('ArrowDown')
-  await expect(exportCard.getByRole('menu')).toBeVisible()
-  await expect(exportCard.getByRole('menuitem', { name: /PDF A4/ })).toBeFocused()
-  await page.keyboard.press('Escape')
-  await expect(exportCard.getByRole('menu')).toBeHidden()
-  await expect(formatToggle).toBeFocused()
-
-  await formatToggle.click()
   const [docxDownload] = await Promise.all([
     page.waitForEvent('download'),
-    exportCard.getByRole('menuitem', { name: /Word/ }).click(),
+    page.getByRole('button', { name: 'Xuất Word' }).click(),
   ])
   expect(docxDownload.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx$/)
   const docxPath = await docxDownload.path()
@@ -1347,12 +1408,11 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   const docxBytes = fs.readFileSync(docxPath!)
   expect(docxBytes.subarray(0, 4).toString('ascii')).toBe('PK\u0003\u0004')
   expect(docxBytes.length).toBeGreaterThan(10_000)
-  await expect(exportCard.locator('.export-status')).toContainText(/Đã tạo tệp tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx/)
+  await expect(page.locator('#notice')).toContainText(/Đã tạo tệp tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx/)
 
-  await formatToggle.click()
   const [mdDownload] = await Promise.all([
     page.waitForEvent('download'),
-    exportCard.getByRole('menuitem', { name: /Markdown/ }).click(),
+    page.getByRole('button', { name: 'Xuất Markdown (.md)' }).click(),
   ])
   expect(mdDownload.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.md$/)
   const mdBytes = fs.readFileSync((await mdDownload.path())!, 'utf8')
@@ -1369,13 +1429,10 @@ test('T3: Results Copy 3 priorities, Bottom Action Bar, and Zero-PII Luật Tân
   const t01 = getCoreCase('T01')
   expect(await completeSurvey(page, t01.answers)).toBe('REPORT')
 
-  const copyBriefBtn = page.locator('.res-copy-brief-btn')
-  await expect(copyBriefBtn).toBeVisible()
-
-  const bottomBar = page.locator('[data-section="bottom-actions"]')
-  await expect(bottomBar).toBeVisible()
-  const profileSection = page.locator('#res-profile-section')
-  const mailto = profileSection.locator('.res-handoff-mailto')
+  const lawyerTrigger = page.locator('.lawyer-card .btn-primary')
+  await lawyerTrigger.click()
+  await expect(page.locator('.d1-drawer .res-copy-brief-btn')).toBeVisible()
+  const mailto = page.locator('.d1-drawer .res-handoff-mailto')
   await expect(mailto).toBeVisible()
   const href = await mailto.getAttribute('href')
   expect(href).toBeTruthy()
@@ -1437,29 +1494,23 @@ test('T4: Home single T103 dossier opens read-only sample preview (T103 -> T101 
   await page.locator('#tf-pause-btn').click()
   await expect(page.locator('#session-bar')).toBeVisible()
 
-  // Open T103 sample preview from single dossier footer action
+  // Open T103 sample preview from single dossier footer action (no read-only sample banner)
   await page.locator('.d1a-open-full-btn').click()
-  await expect(page.locator('.sample-preview-banner')).toBeVisible()
-  await expect(page.locator('.sample-preview-banner')).toContainText('Hộ kinh doanh')
+  await expect(page.locator('.sample-preview-banner')).toHaveCount(0)
+  await expect(page.locator('.sample-switch-btn')).toHaveCount(0)
+  await expect(page.locator('.res-overview .page-facts')).toContainText('Hộ kinh doanh')
   await expect(page.locator('#session-bar')).toBeVisible()
   await expect(page.locator('.rule-edit-link')).toHaveCount(0)
 
-  // Switch to T101 sample
-  await page.locator('.sample-switch-btn[data-sample="T101"]').click()
-  await expect(page.locator('.sample-preview-banner')).toContainText('vibe coding')
-
-  // Switch to T01 sample
-  await page.locator('.sample-switch-btn[data-sample="T01"]').click()
-  await expect(page.locator('.sample-preview-banner')).toContainText('SaaS')
-
-  // F1: Sample CTA must confirm before overwriting paused survey session
-  await page.locator('.sample-banner-actions .primary').click()
+  // F1: Sample CTA in hero must confirm before overwriting paused survey session
+  const startOwnBtn = page.locator('.res-hero-start-btn')
+  await startOwnBtn.click()
   const confirmBar = page.locator('.reset-confirm-bar')
   await expect(confirmBar).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(confirmBar).toHaveCount(0)
-  await expect(page.locator('.sample-banner-actions .primary')).toBeFocused()
-  await page.locator('.sample-banner-actions .primary').click()
+  await expect(startOwnBtn).toBeFocused()
+  await startOwnBtn.click()
   await expect(confirmBar).toBeVisible()
   await confirmBar.locator('.reset-confirm-cancel').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
@@ -1509,6 +1560,9 @@ test('Critique fixes: F19 mobile nav collapsed, F20 unique view-transition-name,
   await expect(firstChoice).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Enter')
   await expect(page.locator('.tf-shell')).not.toHaveAttribute('data-screen', 'CHK_DATA')
+  // Silent Backspace returns cleanly to CHK_DATA
+  await page.keyboard.press('Backspace')
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'CHK_DATA')
 
   // Return home cleanly (also checks F20 Survey -> Home transition)
   await page.locator('#tf-pause-btn').click()
@@ -1517,9 +1571,9 @@ test('Critique fixes: F19 mobile nav collapsed, F20 unique view-transition-name,
 
   // Open T103 sample report to verify F3 (drawer focus trap + inert) & F2 (topbar PDF feedback)
   await page.locator('.d1a-open-full-btn').click()
-  await expect(page.locator('.sample-preview-banner')).toBeVisible()
+  await expect(page.locator('.res-hero-start-btn')).toBeVisible()
 
-  const opener = page.locator('.d1-quick-read-btn').first()
+  const opener = page.locator('.priority-card .btn-jump-rule').first()
   await opener.click()
   const drawer = page.locator('.d1-drawer')
   await expect(drawer).toBeVisible()
@@ -1537,7 +1591,7 @@ test('Critique fixes: F19 mobile nav collapsed, F20 unique view-transition-name,
   await expect(page.locator('.site-header')).not.toHaveAttribute('inert')
   await expect(opener).toBeFocused()
 
-  // F2: Topbar PDF trigger mirrors status to #notice and completes download
+  // F2: Hero PDF trigger mirrors status to #notice and completes download
   const [pdfDownload] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('.res-hero-pdf-btn').click(),
@@ -1547,11 +1601,11 @@ test('Critique fixes: F19 mobile nav collapsed, F20 unique view-transition-name,
 
   // F5: tablet 768x1024 touch targets >= 44px on Results controls
   await page.setViewportSize({ width: 768, height: 1024 })
-  for (const sel of ['.d1-mobile-tab', '.d1-quick-read-btn']) {
+  for (const sel of ['.kpi-tile', '.res-hero-pdf-btn', '.res-hero-word-btn', '.res-hero-md-btn', '.res-hero-print-btn']) {
     const h = await page.locator(sel).first().evaluate(el => el.getBoundingClientRect().height)
     expect(h).toBeGreaterThanOrEqual(44)
   }
-  await page.locator('.d1-quick-read-btn').first().click()
+  await page.locator('.priority-card .btn-jump-rule').first().click()
   await expect(page.locator('.d1-drawer')).toBeVisible()
   for (const sel of ['.d1-drawer-close', '.d1-drawer-step-btn']) {
     const rect = await page.locator(sel).first().evaluate(el => {
@@ -1564,10 +1618,12 @@ test('Critique fixes: F19 mobile nav collapsed, F20 unique view-transition-name,
   await page.keyboard.press('Escape')
   await expect(page.locator('.d1-drawer')).toBeHidden()
 
-  // F8: UNKNOWN banner scrolls to attention without mutating duties filter
+  // F8: UNKNOWN banner opens unknowns drawer without mutating duties filter
   await page.setViewportSize({ width: 1280, height: 800 })
   if (await page.locator('.d1-unknown-banner').count()) {
     await page.locator('.d1-unknown-banner button').click()
+    await expect(page.locator('.d1-drawer .unknown-card').first()).toBeVisible()
+    await page.keyboard.press('Escape')
     await expect(page.locator('[data-filter-chip="ACTIONABLE"]')).toHaveAttribute('aria-pressed', 'true')
   }
   expect(guard.errors).toEqual([])

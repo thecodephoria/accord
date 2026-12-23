@@ -1,8 +1,10 @@
 // ============================================================================
-// KHẢO SÁT FOCUS CANVAS — HƯỚNG A THUẦN TYPEFORM (ADR-005)
+// KHẢO SÁT FOCUS CANVAS — PERSISTENT SHELL & MOTION (ADR-005)
 // ----------------------------------------------------------------------------
-// 1 quyết định/màn · Briefing mở đầu · 4 Phiếu nhận diện thực tế ánh xạ
-// minh bạch vào 74 biến Lean 4 · Smart Auto-advance · zero DOM HTML-string APIs · RAM-only.
+// 1 quyết định/màn · Persistent Shell (Header/progress/drawer sống xuyên suốt) ·
+// Chuyển câu 2 pha trục Y · Smart Auto-advance 300ms kèm khóa input ·
+// Mô hình 2 chặng (1 màn Roadmap sau H01) · Checklist draft-commit · Guided Detour ·
+// Zero DOM HTML-string APIs · RAM-only.
 // ============================================================================
 
 import { edition, policy } from '../gate'
@@ -20,7 +22,7 @@ import { evaluate } from '../report'
 import { changeMany, disallowedOptions, issues, normalize, question, randomize, startClock } from '../session'
 import type { FlowKind, Report, Step } from '../types'
 import { UI_COPY } from './copy'
-import { button, el, elClass, prefersReducedMotion, svgIcon, withViewTransition } from './dom'
+import { button, el, elClass, prefersReducedMotion, raf, svgIcon, withViewTransition } from './dom'
 import { cancelExport } from './export'
 import { annotateText, closeGlossaryPopover } from './glossary'
 import type { InfoPageId } from './home'
@@ -28,9 +30,11 @@ import {
   SURVEY_CHAPTERS,
   buildSurveySequence,
   chapterOfScreen,
+  computeSurveyProgress,
   getOptionTone,
   getQuestionDisplayTitle,
   getQuestionShortLabel,
+  type SurveyProgressInfo,
   type SurveySequence,
 } from './question-ui'
 import { results, type EditQuestionOptions } from './results'
@@ -71,14 +75,20 @@ type SurveyState = ReturnType<typeof normalize>
 const CHECKLIST_IDS: readonly ChecklistId[] = ['CHK_DATA', 'CHK_CLOUD', 'CHK_AI', 'CHK_ONLINE']
 const KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 const SVG_NS = 'http://www.w3.org/2000/svg'
+const AUTO_ADVANCE_MS = 300
+const STAGE_EXIT_MS = 100
+const EXPAND_EXIT_MS = 240
+const DRAWER_EXIT_MS = 240
+const WHISPER_MS = 1800
 
-type FormMode = 'briefing' | 'question'
+type FormMode = 'briefing' | 'question' | 'roadmap'
 type FocusTarget = 'heading' | 'choice' | 'branch' | 'toc' | 'drawer' | 'explain' | 'scope' | 'start' | 'none'
 
 interface RenderOptions {
   focus?: FocusTarget
   focusChoice?: string | null
   keepScroll?: boolean
+  explicitBack?: boolean
 }
 
 interface PendingBranchLoss {
@@ -89,17 +99,19 @@ interface PendingBranchLoss {
   choiceKey?: string | null
   droppedIds: string[]
   droppedChapters: string[]
+  advanceOnCommit?: boolean
 }
+
+type DetourState =
+  | { kind: 'results'; returnRuleId: string | null }
+  | { kind: 'unlock_cloud'; returnKey: string }
+  | { kind: 'toc_edit'; returnKey: string }
 
 function mkBtn(className: string, ...children: (Node | string)[]): HTMLButtonElement {
   const btn = el('button', ...children) as HTMLButtonElement
   btn.type = 'button'
   if (className) btn.className = className
   return btn
-}
-
-function isPointerActivation(e: MouseEvent): boolean {
-  return Boolean(e && e.detail > 0 && e.isTrusted !== false)
 }
 
 function brandMarkSvg(): SVGSVGElement {
@@ -138,6 +150,52 @@ function firstSentence(text: string): string {
     return clean.slice(0, i + 1).trim()
   }
   return clean.slice(0, 150)
+}
+
+function createExpandSlot(id: string): {
+  root: HTMLElement
+  inner: HTMLElement
+  setOpen: (open: boolean, content: HTMLElement | null, immediate?: boolean) => void
+} {
+  const inner = elClass('div', 'tf-expand-inner')
+  const root = elClass('div', 'tf-expand', inner)
+  root.id = id
+  root.setAttribute('aria-hidden', 'true')
+  let closeTimer: number | undefined
+  let isOpen = false
+
+  const setOpen = (open: boolean, content: HTMLElement | null, immediate = false) => {
+    window.clearTimeout(closeTimer)
+    closeTimer = undefined
+    if (open && content) {
+      inner.replaceChildren(content)
+      root.removeAttribute('aria-hidden')
+      if (immediate || prefersReducedMotion()) {
+        root.classList.add('is-open')
+      } else if (!isOpen) {
+        root.classList.remove('is-open')
+        raf(() => {
+          if (inner.childElementCount > 0) root.classList.add('is-open')
+        })
+      }
+      isOpen = true
+    } else {
+      if (!isOpen && inner.childElementCount === 0) return
+      root.classList.remove('is-open')
+      root.setAttribute('aria-hidden', 'true')
+      isOpen = false
+      if (immediate || prefersReducedMotion()) {
+        inner.replaceChildren()
+      } else {
+        closeTimer = window.setTimeout(() => {
+          closeTimer = undefined
+          if (!isOpen) inner.replaceChildren()
+        }, EXPAND_EXIT_MS)
+      }
+    }
+  }
+
+  return { root, inner, setOpen }
 }
 
 export function runSurveySession(
@@ -180,12 +238,12 @@ export function runSurveySession(
 
   let state: SurveyState = normalize({})
   let checkSelections: ChecklistSelections = hydrateChecklists(state.answers)
+  let draftChecklist: { id: ChecklistId; selections: string[] } | null = null
   let mode: FormMode = 'briefing'
   let currentKey = ''
   let viewKind: 'FORM' | 'SUMMARY' | 'REPORT' = 'FORM'
   let latestReport: Report | null = null
-  let returnToResults = false
-  let returnRuleId: string | null = null
+  let detour: DetourState | null = null
   const invalidIds = new Set<string>()
   const revisit = new Set<string>()
   let explainOpen = false
@@ -193,13 +251,56 @@ export function runSurveySession(
   let scopePanelOpen = false
   let pendingScopeCode: 'N' | 'U' | null = null
   let pendingBranchLoss: PendingBranchLoss | null = null
+  let roadmapSeen = false
+  let highWaterRatio = 0
   let animDir: 'next' | 'prev' = 'next'
   let enterDirection: 'next' | 'prev' | 'none' = 'none'
   let autoTimer: number | undefined
+  let inputLocked = false
+  let stageExitTimer: number | undefined
+  let stageSeq = 0
+  let renderedStageId = ''
+  let drawerCloseTimer: number | undefined
+  let whisperTimer: number | undefined
+  let lastTicksSig = ''
   let formKeyboardHandler: ((e: KeyboardEvent) => void) | null = null
+  let lastBranchContentKey = ''
+
+  // Persistent shell DOM refs (kept alive across the entire FORM session)
+  let shell: HTMLElement | null = null
+  let headerEl: HTMLElement | null = null
+  let headerRightEl: HTMLElement | null = null
+  let topProgEl: HTMLElement | null = null
+  let topProgFillEl: HTMLElement | null = null
+  let topProgDividersEl: HTMLElement | null = null
+  let whisperEl: HTMLElement | null = null
+  let urgentSlot: ReturnType<typeof createExpandSlot> | null = null
+  let mainEl: HTMLElement | null = null
+  let stageEl: HTMLElement | null = null
+  let drawerHostEl: HTMLElement | null = null
+  let activePane: HTMLElement | null = null
+  let explainSlot: ReturnType<typeof createExpandSlot> | null = null
+  let urgentInlineSlot: ReturnType<typeof createExpandSlot> | null = null
+  let branchSlot: ReturnType<typeof createExpandSlot> | null = null
+  let scopeSlot: ReturnType<typeof createExpandSlot> | null = null
+  let returnContextHost: HTMLElement | null = null
+  let choicesHost: HTMLElement | null = null
+  let mappingStripEl: HTMLElement | null = null
+  let explainToggleBtn: HTMLButtonElement | null = null
+  let nextBtnEl: HTMLButtonElement | null = null
+  let prevBtnEl: HTMLButtonElement | null = null
+  let fieldErrSlot: HTMLElement | null = null
 
   function hasAnyAnswer(): boolean {
     return Object.keys(state.answers).length > 0
+  }
+
+  function setInputLocked(locked: boolean): void {
+    inputLocked = locked
+    if (shell) {
+      if (locked) shell.dataset.locked = 'true'
+      else delete shell.dataset.locked
+    }
   }
 
   function clearAuto(): void {
@@ -207,6 +308,29 @@ export function runSurveySession(
       window.clearTimeout(autoTimer)
       autoTimer = undefined
     }
+    setInputLocked(false)
+  }
+
+  function clearStageTimer(): void {
+    stageSeq++
+    if (stageExitTimer !== undefined) {
+      window.clearTimeout(stageExitTimer)
+      stageExitTimer = undefined
+    }
+  }
+
+  function showWhisper(delta: number): void {
+    if (!delta || !whisperEl) return
+    window.clearTimeout(whisperTimer)
+    whisperTimer = undefined
+    whisperEl.textContent = delta > 0
+      ? UI_COPY.survey.whisperAdded(delta)
+      : UI_COPY.survey.whisperRemoved(Math.abs(delta))
+    whisperEl.classList.add('is-visible')
+    whisperTimer = window.setTimeout(() => {
+      whisperTimer = undefined
+      whisperEl?.classList.remove('is-visible')
+    }, WHISPER_MS)
   }
 
   function getSequence(): SurveySequence {
@@ -222,6 +346,24 @@ export function runSurveySession(
     return Boolean(state.answers[key])
   }
 
+  function currentChecklistSelection(cid: ChecklistId): string[] {
+    if (draftChecklist?.id === cid) return draftChecklist.selections
+    return checkSelections[cid] ?? []
+  }
+
+  function ensureDraftFor(cid: ChecklistId): string[] {
+    if (draftChecklist?.id !== cid) {
+      draftChecklist = { id: cid, selections: [...(checkSelections[cid] ?? [])] }
+    }
+    return draftChecklist.selections
+  }
+
+  function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
+    if (a.length !== b.length) return false
+    const setB = new Set(b)
+    return a.every(v => setB.has(v))
+  }
+
   function screenUnknown(key: string): boolean {
     if (key in CHECKLISTS) return (checkSelections[key as ChecklistId] ?? []).includes('unsure')
     return state.answers[key] === 'U'
@@ -233,6 +375,7 @@ export function runSurveySession(
       const active = !def.when || def.when({ visible: state.visible, answers: state.answers })
       if (!active) {
         checkSelections[cid] = []
+        if (draftChecklist?.id === cid) draftChecklist = null
         continue
       }
       const sel = checkSelections[cid] ?? []
@@ -259,7 +402,9 @@ export function runSurveySession(
 
   function show(body: HTMLElement, keepPosition = false, afterMount?: () => void): void {
     if (!current()) return
-    const enteringFocus = viewKind === 'FORM' && !document.body.classList.contains('survey-focus-mode')
+    const wantFocusMode = viewKind === 'FORM' && mode !== 'briefing'
+    const enteringFocus = wantFocusMode && !document.body.classList.contains('survey-focus-mode')
+    const alreadyMounted = viewKind === 'FORM' && shell !== null && body === shell && main.contains(shell)
     if (viewKind !== 'FORM') clearFormShortcuts()
     closeGlossaryPopover()
     clearResetEscape()
@@ -268,8 +413,22 @@ export function runSurveySession(
     updateSessionBar()
     syncUrgentVisibility(viewKind)
     renderNotice()
+
+    if (alreadyMounted) {
+      const toggleFocus = () => {
+        document.body.classList.toggle('survey-focus-mode', wantFocusMode)
+        afterMount?.()
+      }
+      if (document.body.classList.contains('survey-focus-mode') !== wantFocusMode) {
+        withViewTransition(toggleFocus)
+      } else {
+        toggleFocus()
+      }
+      return
+    }
+
     const mount = () => {
-      document.body.classList.toggle('survey-focus-mode', viewKind === 'FORM')
+      document.body.classList.toggle('survey-focus-mode', wantFocusMode)
       if (!keepPosition && viewKind !== 'FORM') {
         if (enterDirection === 'next') body.classList.add('is-view-enter-next')
         else if (enterDirection === 'prev') body.classList.add('is-view-enter-prev')
@@ -292,7 +451,11 @@ export function runSurveySession(
     pendingScopeCode = null
     state = normalize({ ...state.answers, S01: code })
     checkSelections = hydrateChecklists(state.answers)
+    draftChecklist = null
     latestReport = null
+    detour = null
+    roadmapSeen = false
+    highWaterRatio = 0
     invalidIds.clear()
     revisit.clear()
     pendingBranchLoss = null
@@ -330,6 +493,7 @@ export function runSurveySession(
       return
     }
     mode = 'question'
+    draftChecklist = null
     pendingBranchLoss = null
     explainOpen = false
     drawerOpen = false
@@ -338,18 +502,81 @@ export function runSurveySession(
     renderForm({ keepScroll: false, focus: 'heading' })
   }
 
-  function navigateToScreen(key: string, dir: 'next' | 'prev'): void {
+  function syncDetourAfterNav(seq: SurveySequence): void {
+    const d = detour
+    if (!d || d.kind === 'results') return
+    if (!seq.screens.some(s => s.key === d.returnKey)) {
+      detour = null
+      return
+    }
+    if (mode === 'question' && currentKey === d.returnKey && d.kind === 'toc_edit') {
+      detour = null
+    }
+  }
+
+  function navigateToScreen(key: string, dir: 'next' | 'prev', opts?: { explicitBack?: boolean; fromToc?: boolean }): void {
     clearAuto()
     const seq = getSequence()
     if (!seq.screens.some(s => s.key === key)) return
+    if (opts?.fromToc) {
+      const currentIdx = mode === 'question' ? seq.screens.findIndex(s => s.key === currentKey) : -1
+      const targetIdx = seq.screens.findIndex(s => s.key === key)
+      const targetChap = seq.screens[targetIdx]?.chapterId ?? 1
+      if (targetChap !== 1) roadmapSeen = true
+      if (mode === 'question' && currentIdx >= 0 && targetIdx >= 0 && targetIdx < currentIdx && !detour && currentKey !== key) {
+        detour = { kind: 'toc_edit', returnKey: currentKey }
+      } else if (detour && detour.kind !== 'results' && detour.returnKey === key) {
+        detour = null
+      }
+    }
     invalidIds.clear()
     pendingBranchLoss = null
     explainOpen = false
     drawerOpen = false
+    draftChecklist = null
     mode = 'question'
     currentKey = key
+    syncDetourAfterNav(seq)
     animDir = dir
-    renderForm({ keepScroll: false, focus: 'heading' })
+    renderForm({ keepScroll: false, focus: 'heading', explicitBack: opts?.explicitBack ?? dir === 'prev' })
+  }
+
+  function advanceFromCurrentScreen(seq: SurveySequence): void {
+    const idx = seq.screens.findIndex(s => s.key === currentKey)
+    if (idx < 0 || idx >= seq.screens.length - 1) {
+      openReport()
+      return
+    }
+    const curScreen = seq.screens[idx]
+    const nextScreen = seq.screens[idx + 1]
+    if (curScreen.chapterId === 1 && nextScreen.chapterId !== 1 && !roadmapSeen) {
+      invalidIds.clear()
+      pendingBranchLoss = null
+      explainOpen = false
+      drawerOpen = false
+      draftChecklist = null
+      mode = 'roadmap'
+      animDir = 'next'
+      renderForm({ keepScroll: false, focus: 'heading' })
+      return
+    }
+    navigateToScreen(nextScreen.key, 'next', { explicitBack: false })
+  }
+
+  function commitChecklistDraftAndAdvance(cid: ChecklistId): void {
+    const def = CHECKLISTS[cid]
+    const sel = currentChecklistSelection(cid)
+    if (!sel.length) return
+    const derived = def.derive(sel)
+    if (!derived) return
+    const committedSel = checkSelections[cid] ?? []
+    const derivedMatches = Object.entries(derived).every(([qid, code]) => state.answers[qid] === code)
+    if (derivedMatches && sameStringArray(sel, committedSel)) {
+      draftChecklist = null
+      advanceFromCurrentScreen(getSequence())
+      return
+    }
+    applyPatchSafely(cid, derived, { id: cid, selections: [...sel] }, false, null, true)
   }
 
   function stepNext(): void {
@@ -360,32 +587,54 @@ export function runSurveySession(
       startSurvey()
       return
     }
-    if (pendingBranchLoss) return
-    if (!screenAnswered(currentKey)) return
-    const seq = getSequence()
-    const idx = seq.screens.findIndex(s => s.key === currentKey)
-    if (idx < 0 || idx >= seq.screens.length - 1) {
-      openReport()
+    if (mode === 'roadmap') {
+      const seq = getSequence()
+      const firstStage2 = seq.screens.find(s => s.chapterId !== 1)
+      roadmapSeen = true
+      if (!firstStage2) {
+        openReport()
+        return
+      }
+      navigateToScreen(firstStage2.key, 'next', { explicitBack: false })
       return
     }
-    navigateToScreen(seq.screens[idx + 1].key, 'next')
+    if (pendingBranchLoss) return
+    if (currentKey in CHECKLISTS) {
+      commitChecklistDraftAndAdvance(currentKey as ChecklistId)
+      return
+    }
+    if (!screenAnswered(currentKey)) return
+    advanceFromCurrentScreen(getSequence())
   }
 
   function stepPrev(): void {
     clearAuto()
-    if (mode !== 'question') return
+    if (mode === 'briefing') return
+    if (mode === 'roadmap') {
+      const seq = getSequence()
+      const stage1 = seq.screens.filter(s => s.chapterId === 1)
+      const target = stage1[stage1.length - 1]?.key
+      if (target) navigateToScreen(target, 'prev', { explicitBack: true })
+      else {
+        mode = 'briefing'
+        animDir = 'prev'
+        renderForm({ keepScroll: false, focus: 'heading', explicitBack: true })
+      }
+      return
+    }
     const seq = getSequence()
     const idx = seq.screens.findIndex(s => s.key === currentKey)
     if (idx <= 0) {
       pendingBranchLoss = null
       explainOpen = false
       drawerOpen = false
+      draftChecklist = null
       mode = 'briefing'
       animDir = 'prev'
-      renderForm({ keepScroll: false, focus: 'heading' })
+      renderForm({ keepScroll: false, focus: 'heading', explicitBack: true })
       return
     }
-    navigateToScreen(seq.screens[idx - 1].key, 'prev')
+    navigateToScreen(seq.screens[idx - 1].key, 'prev', { explicitBack: true })
   }
 
   function droppedChaptersFor(ids: readonly string[]): string[] {
@@ -398,6 +647,7 @@ export function runSurveySession(
     nextSelections: { id: ChecklistId; selections: string[] } | null,
     autoAdvance: boolean,
     focusChoice?: string | null,
+    advanceOnCommit = false,
   ): void {
     clearAuto()
     const after = normalize({ ...state.answers, ...patch })
@@ -413,44 +663,13 @@ export function runSurveySession(
         choiceKey: focusChoice ?? null,
         droppedIds: droppedAnswered,
         droppedChapters,
+        advanceOnCommit,
       }
       explainOpen = false
       renderForm({ keepScroll: true, focus: 'branch' })
       return
     }
-    commitPatch(key, patch, nextSelections, autoAdvance, focusChoice)
-  }
-
-  function applyClearChecklist(cid: ChecklistId, focusChoice: string | null): void {
-    clearAuto()
-    const def = CHECKLISTS[cid]
-    const raw: Record<string, string> = {}
-    for (const [qid, code] of Object.entries(state.answers)) {
-      if (typeof code === 'string') raw[qid] = code
-    }
-    for (const target of def.targets) delete raw[target]
-    const after = normalize(raw)
-    const targetSet = new Set(def.targets)
-    const droppedAnswered = state.visible.filter(
-      qid => !targetSet.has(qid) && !after.visible.includes(qid) && Boolean(state.answers[qid]),
-    )
-    if (droppedAnswered.length >= 1) {
-      const droppedChapters = droppedChaptersFor(droppedAnswered)
-      pendingBranchLoss = {
-        key: cid,
-        rawNext: after,
-        nextSelections: { id: cid, selections: [] },
-        choiceKey: focusChoice,
-        droppedIds: droppedAnswered,
-        droppedChapters,
-      }
-      explainOpen = false
-      renderForm({ keepScroll: true, focus: 'branch' })
-      return
-    }
-    const dropped = droppedAnswered
-    const cleared = after.visible.filter(qid => Boolean(state.answers[qid]) && !after.answers[qid])
-    commitTransition(after, cid, { id: cid, selections: [] }, false, focusChoice, dropped, cleared, [], undefined)
+    commitPatch(key, patch, nextSelections, autoAdvance, focusChoice, advanceOnCommit)
   }
 
   function commitPatch(
@@ -459,6 +678,7 @@ export function runSurveySession(
     nextSelections: { id: ChecklistId; selections: string[] } | null,
     autoAdvance: boolean,
     focusChoice?: string | null,
+    advanceOnCommit = false,
   ): void {
     clearAuto()
     let result: ReturnType<typeof changeMany>
@@ -468,7 +688,7 @@ export function runSurveySession(
       return
     }
     const { next, dropped, cleared, affected } = result
-    commitTransition(next, key, nextSelections, autoAdvance, focusChoice, dropped, cleared, affected, patch)
+    commitTransition(next, key, nextSelections, autoAdvance, focusChoice, dropped, cleared, affected, patch, advanceOnCommit)
   }
 
   function commitTransition(
@@ -481,13 +701,18 @@ export function runSurveySession(
     cleared: string[],
     affected: Iterable<string>,
     patch?: Record<string, string>,
+    advanceOnCommit = false,
   ): void {
     const oldSeq = getSequence()
     const oldIdx = oldSeq.screens.findIndex(s => s.key === currentKey)
-    const prevState = state
-    const added = next.visible.filter(qid => !prevState.visible.includes(qid))
+    const wasAlreadyAnswered = key in CHECKLISTS
+      ? (checkSelections[key as ChecklistId] ?? []).length > 0
+      : Boolean(state.answers[key])
     state = next
-    if (nextSelections) checkSelections[nextSelections.id] = [...nextSelections.selections]
+    if (nextSelections) {
+      checkSelections[nextSelections.id] = [...nextSelections.selections]
+      if (draftChecklist?.id === nextSelections.id) draftChecklist = null
+    }
     reconcileChecklists()
     latestReport = null
     pendingBranchLoss = null
@@ -501,6 +726,10 @@ export function runSurveySession(
     setBeforeUnload(hasAnyAnswer())
 
     const newSeq = getSequence()
+    syncDetourAfterNav(newSeq)
+    const delta = newSeq.screens.length - oldSeq.screens.length
+    if (delta !== 0) showWhisper(delta)
+
     if (!newSeq.screens.some(s => s.key === currentKey)) {
       const fallbackIdx = Math.max(0, Math.min(oldIdx < 0 ? 0 : oldIdx, newSeq.screens.length - 1))
       currentKey = newSeq.screens[fallbackIdx]?.key ?? ''
@@ -512,6 +741,12 @@ export function runSurveySession(
 
     const noticeText = cleared.length ? UI_COPY.survey.clearedOptionMsg : ''
 
+    if (advanceOnCommit) {
+      advanceFromCurrentScreen(newSeq)
+      if (noticeText) renderNotice(noticeText)
+      return
+    }
+
     renderForm({
       keepScroll: true,
       focus: focusChoice ? 'choice' : 'heading',
@@ -520,25 +755,33 @@ export function runSurveySession(
     if (noticeText) renderNotice(noticeText)
 
     const pauseForUrgent = key === 'S02' && patch?.S02 === 'Y'
-    if (autoAdvance && !pauseForUrgent && added.length === 0 && !(key in CHECKLISTS) && !prefersReducedMotion()) {
+    const shouldAuto = autoAdvance
+      && !wasAlreadyAnswered
+      && !pauseForUrgent
+      && !(key in CHECKLISTS)
+      && detour?.kind !== 'unlock_cloud'
+      && !prefersReducedMotion()
+    if (shouldAuto) {
       const settledKey = currentKey
+      setInputLocked(true)
       autoTimer = window.setTimeout(() => {
         autoTimer = undefined
+        setInputLocked(false)
         if (!current()) return
         if (pendingBranchLoss || currentKey !== settledKey) return
         stepNext()
         if (noticeText) renderNotice(noticeText)
-      }, 650)
+      }, AUTO_ADVANCE_MS)
     }
   }
 
-  function toggleChecklistItem(cid: ChecklistId, itemId: string): void {
+  function toggleChecklistDraft(cid: ChecklistId, itemId: string): void {
     const def = CHECKLISTS[cid]
     const item = def.items.find(i => i.id === itemId)
     if (!item) return
     const itemIdx = def.items.findIndex(i => i.id === itemId)
     const focusChoice = KEYS[itemIdx] ?? null
-    const cur = (checkSelections[cid] ?? []).filter(id => id !== CLOUD_UNSPECIFIED_SELECTION)
+    const cur = ensureDraftFor(cid).filter(id => id !== CLOUD_UNSPECIFIED_SELECTION)
     let nextSel: string[]
     if (item.exclusive) {
       nextSel = cur.includes(itemId) ? [] : [itemId]
@@ -548,12 +791,9 @@ export function runSurveySession(
       if (nextSel.includes(itemId)) nextSel = nextSel.filter(id => id !== itemId)
       else nextSel = [...nextSel, itemId]
     }
-    const derived = def.derive(nextSel)
-    if (!derived) {
-      applyClearChecklist(cid, focusChoice)
-      return
-    }
-    applyPatchSafely(cid, derived, { id: cid, selections: nextSel }, false, focusChoice)
+    draftChecklist = { id: cid, selections: nextSel }
+    pendingBranchLoss = null
+    renderForm({ keepScroll: true, focus: 'choice', focusChoice })
   }
 
   function unlockCloudAndSelect(id: string, code: string): void {
@@ -571,6 +811,7 @@ export function runSurveySession(
     reconcileChecklists()
     revisit.delete(id)
     setBeforeUnload(hasAnyAnswer())
+    detour = { kind: 'unlock_cloud', returnKey: id }
     mode = 'question'
     currentKey = id
     explainOpen = false
@@ -594,6 +835,7 @@ export function runSurveySession(
       const randomBtn = button(UI_COPY.survey.randomResultBtn, () => {
         state = randomize(edition)
         checkSelections = hydrateChecklists(state.answers)
+        draftChecklist = null
         invalidIds.clear()
         revisit.clear()
         latestReport = null
@@ -650,17 +892,18 @@ export function runSurveySession(
     cancelExport()
     latestReport = null
     if (opts?.fromResults) {
-      returnToResults = true
-      returnRuleId = opts.returnRuleId ?? null
+      detour = { kind: 'results', returnRuleId: opts.returnRuleId ?? null }
     } else if (viewKind !== 'FORM') {
-      returnToResults = false
-      returnRuleId = null
+      detour = null
     }
     const mapped = checklistIdForQuestion(id)
     const target = mapped ?? id
     ensureChecklistSelections()
     const seq = getSequence()
     currentKey = seq.screens.some(s => s.key === target) ? target : (seq.screens[0]?.key ?? '')
+    const targetChap = seq.screens.find(s => s.key === currentKey)?.chapterId ?? 1
+    if (targetChap !== 1) roadmapSeen = true
+    draftChecklist = null
     mode = 'question'
     pendingBranchLoss = null
     pendingScopeCode = null
@@ -675,12 +918,12 @@ export function runSurveySession(
   function handleReturnToResults(): void {
     if (!current()) return
     if (state.answers.S01 !== 'Y') {
-      returnToResults = false
-      returnRuleId = null
+      detour = null
       mode = 'briefing'
       renderForm({ keepScroll: false, focus: 'heading' })
       return
     }
+    const returnRuleId = detour?.kind === 'results' ? detour.returnRuleId : null
     const problem = issues(state)
     if (!problem) {
       enterDirection = 'next'
@@ -696,6 +939,7 @@ export function runSurveySession(
         if (target !== currentKey) {
           animDir = 'next'
           currentKey = target
+          draftChecklist = null
           mode = 'question'
           renderForm({ keepScroll: false, focus: 'heading' })
         } else {
@@ -711,12 +955,14 @@ export function runSurveySession(
     const result = evaluate(state.answers, new Date(), flow, edition, currentAge)
     if (result.mode === 'REPORT') {
       clearAuto()
-      returnToResults = false
-      returnRuleId = null
+      clearStageTimer()
+      detour = null
+      draftChecklist = null
       latestReport = result.report
       viewKind = 'REPORT'
       pendingBranchLoss = null
       drawerOpen = false
+      renderedStageId = ''
       const opProfile = activeOperationalProfile()
       show(results(result.report, edit, current, targetRuleId, {
         onStartAnother: reset,
@@ -732,6 +978,7 @@ export function runSurveySession(
       if (seq.screens.some(s => s.key === target)) {
         animDir = 'next'
         currentKey = target
+        draftChecklist = null
         mode = 'question'
         renderForm({ keepScroll: false, focus: 'heading' })
       }
@@ -755,6 +1002,8 @@ export function runSurveySession(
       renderForm({ keepScroll: false, focus: 'heading' })
       return
     }
+    clearStageTimer()
+    renderedStageId = ''
     viewKind = 'SUMMARY'
     const backToReport = () => {
       if (latestReport) {
@@ -781,6 +1030,7 @@ export function runSurveySession(
 
   function form(keepPosition = false): void {
     viewKind = 'FORM'
+    renderedStageId = ''
     renderForm({ keepScroll: keepPosition, focus: keepPosition ? 'none' : 'heading' })
   }
 
@@ -790,6 +1040,7 @@ export function runSurveySession(
       if (viewKind === 'REPORT') return `Kết quả · ${flowLabel}`
       if (viewKind === 'SUMMARY') return `Rà soát câu trả lời · ${flowLabel}`
       if (mode === 'briefing') return `Mở đầu · ${flowLabel}`
+      if (mode === 'roadmap') return `Lộ trình Chặng 2 · ${flowLabel}`
       const seq = getSequence()
       const idx = seq.screens.findIndex(s => s.key === currentKey)
       const chap = seq.activeChapters.find(c => c.activeItems.includes(currentKey)) ?? seq.activeChapters[0]
@@ -828,7 +1079,7 @@ export function runSurveySession(
   }
 
   function handleKeydown(e: KeyboardEvent): void {
-    if (e.metaKey || e.ctrlKey) return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
     const activeEl = document.activeElement as HTMLElement | null
     const tag = activeEl?.tagName?.toLowerCase() ?? ''
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || activeEl?.isContentEditable) return
@@ -865,7 +1116,7 @@ export function runSurveySession(
     }
     if (drawerOpen) {
       if (e.key === 'Tab') {
-        const drawer = main.querySelector<HTMLElement>('#tf-topic-drawer')
+        const drawer = drawerHostEl?.querySelector<HTMLElement>('#tf-topic-drawer')
         if (!drawer) return
         const focusables = drawerFocusables(drawer)
         if (!focusables.length) return
@@ -885,118 +1136,53 @@ export function runSurveySession(
       }
       return
     }
+    if (inputLocked) return
+    if (main.querySelector('.reset-confirm-bar')) return
+    const glossaryPop = document.getElementById('glossary-popover')
+    if (glossaryPop && !glossaryPop.hidden) return
 
     const isCheckedRadio = activeEl?.getAttribute('role') === 'radio' && activeEl.getAttribute('aria-checked') === 'true'
     const isChecklistChoice = Boolean(activeEl?.classList.contains('tf-choice') && activeEl.hasAttribute('aria-pressed'))
-    if (e.key === 'Enter' && ((tag !== 'button' && tag !== 'a') || isCheckedRadio || (isChecklistChoice && screenAnswered(currentKey)))) {
+    const checklistHasSelection = currentKey in CHECKLISTS && currentChecklistSelection(currentKey as ChecklistId).length > 0
+
+    if (e.key === 'Enter' && ((tag !== 'button' && tag !== 'a') || isCheckedRadio || (isChecklistChoice && checklistHasSelection))) {
       if (mode === 'briefing') {
         if (state.answers.S01 !== 'N' && state.answers.S01 !== 'U') {
           e.preventDefault()
           startSurvey()
         }
-      } else if (mode === 'question' && screenAnswered(currentKey) && !pendingBranchLoss) {
+      } else if (mode === 'roadmap') {
+        e.preventDefault()
+        stepNext()
+      } else if (mode === 'question' && !pendingBranchLoss && (checklistHasSelection || (!(currentKey in CHECKLISTS) && screenAnswered(currentKey)))) {
         e.preventDefault()
         stepNext()
       }
       return
     }
+
+    if ((e.key === 'Backspace' || (e.key === 'ArrowLeft' && !activeEl?.closest('[role="radiogroup"]'))) && (mode === 'question' || mode === 'roadmap') && !pendingBranchLoss) {
+      e.preventDefault()
+      stepPrev()
+      return
+    }
+
+    if (mode === 'question' && !pendingBranchLoss) {
+      let letter = ''
+      if (/^[1-8]$/.test(e.key)) letter = KEYS[Number(e.key) - 1] ?? ''
+      else if (/^[a-hA-H]$/.test(e.key)) letter = e.key.toUpperCase()
+      if (letter) {
+        const choiceBtn = stageEl?.querySelector<HTMLButtonElement>(`button.tf-choice[data-choice-key="${letter}"]:not(:disabled)`)
+        if (choiceBtn) {
+          e.preventDefault()
+          choiceBtn.click()
+        }
+      }
+    }
   }
 
-  function renderBriefing(animate: boolean): HTMLElement {
-    const supportsVt = typeof (document as Document & { startViewTransition?: unknown }).startViewTransition === 'function'
-    const enteringFocus = !document.body.classList.contains('survey-focus-mode')
-    const animClass = animate && !(enteringFocus && supportsVt)
-      ? (animDir === 'prev' ? ' tf-anim-prev' : ' tf-anim-next')
-      : ''
-    const col = elClass('div', `tf-column is-briefing${animClass}`)
-
-    const intro = elClass('div', 'tf-brief-intro')
-    const h1 = elClass('h1', 'tf-h1 is-cover')
-    h1.id = 'tf-briefing-title'
-    h1.tabIndex = -1
-    h1.textContent = UI_COPY.survey.briefingTitle
-    intro.append(h1, elClass('p', 'tf-cover-lead', UI_COPY.survey.briefingLead))
-
+  function buildScopePanelContent(): HTMLElement | null {
     const outOfScope = state.answers.S01 === 'N' || state.answers.S01 === 'U'
-    const hasProgress = Object.keys(state.answers).some(id => id !== 'S01')
-    const startBtn = mkBtn(
-      'tf-btn tf-btn-primary',
-      outOfScope
-        ? UI_COPY.survey.outOfScopeEditBtn
-        : hasProgress ? UI_COPY.survey.briefingResumeBtn : UI_COPY.survey.briefingStartBtn,
-      svgIcon('arrow-right', 'ic ic-sm'),
-    )
-    startBtn.id = 'tf-start-btn'
-    startBtn.disabled = false
-    startBtn.onclick = () => {
-      if (state.answers.S01 === 'N' || state.answers.S01 === 'U') {
-        state = normalize({ ...state.answers, S01: 'Y' })
-        reconcileChecklists()
-      }
-      startSurvey()
-    }
-    const actionLeft = elClass(
-      'div',
-      'tf-action-left',
-      startBtn,
-    )
-    intro.append(elClass('div', 'tf-action-row tf-brief-actions', actionLeft))
-
-    const scopeAlt = mkBtn('tf-link-btn', UI_COPY.survey.scopeAltBtn)
-    scopeAlt.id = 'tf-scope-alt-btn'
-    scopeAlt.setAttribute('aria-expanded', String(scopePanelOpen))
-    scopeAlt.onclick = () => {
-      scopePanelOpen = !scopePanelOpen
-      if (!scopePanelOpen) pendingScopeCode = null
-      renderForm({ keepScroll: true, focus: 'scope' })
-    }
-    const scopeLine = elClass(
-      'div',
-      'tf-scope-line',
-      elClass('span', 'tf-scope-note', UI_COPY.survey.briefingScopeNote),
-      scopeAlt,
-    )
-    const scopeBox = elClass('div', 'tf-scope-alt', scopeLine)
-    if (scopePanelOpen && !outOfScope) {
-      if (pendingScopeCode) {
-        const cancelBtn = mkBtn('tf-btn tf-btn-sm', UI_COPY.survey.scopeChangeCancelBtn)
-        cancelBtn.id = 'tf-scope-change-cancel-btn'
-        cancelBtn.onclick = () => {
-          pendingScopeCode = null
-          renderForm({ keepScroll: true, focus: 'scope' })
-        }
-        const confirmBtn = mkBtn('tf-btn tf-btn-sm tf-btn-warning', UI_COPY.survey.scopeChangeConfirmBtn)
-        confirmBtn.id = 'tf-scope-change-confirm-btn'
-        confirmBtn.onclick = () => {
-          if (pendingScopeCode) applyScopeCode(pendingScopeCode)
-        }
-        const panel = elClass(
-          'div',
-          'tf-alert is-warning',
-          elClass('p', 'tf-alert-head', svgIcon('alert', 'ic ic-sm'), UI_COPY.survey.scopeChangeTitle),
-          elClass('p', 'tf-alert-body', UI_COPY.survey.scopeChangeConfirm(pendingScopeCode)),
-          elClass('div', 'tf-alert-actions', cancelBtn, confirmBtn),
-        )
-        panel.setAttribute('role', 'alert')
-        scopeBox.append(panel)
-      } else {
-        const outBtn = mkBtn('tf-btn tf-btn-sm', UI_COPY.survey.scopeOutBtn)
-        outBtn.id = 'tf-scope-out-btn'
-        outBtn.onclick = () => setScopeCode('N')
-        const unsureBtn = mkBtn('tf-btn tf-btn-sm', UI_COPY.survey.scopeUnsureBtn)
-        unsureBtn.id = 'tf-scope-unsure-btn'
-        unsureBtn.onclick = () => setScopeCode('U')
-        const panel = elClass(
-          'div',
-          'tf-alert',
-          elClass('p', 'tf-alert-head', svgIcon('info', 'ic ic-sm'), UI_COPY.survey.scopeAltTitle),
-          elClass('p', 'tf-alert-body', UI_COPY.survey.scopeAltBody),
-          elClass('div', 'tf-alert-actions', outBtn, unsureBtn),
-        )
-        panel.setAttribute('role', 'status')
-        scopeBox.append(panel)
-      }
-    }
     if (outOfScope) {
       const guide = elClass(
         'div',
@@ -1011,8 +1197,83 @@ export function runSurveySession(
       )
       guide.id = 'S01-scope-guide'
       guide.setAttribute('role', 'status')
-      scopeBox.append(guide)
+      return guide
     }
+    if (!scopePanelOpen) return null
+    if (pendingScopeCode) {
+      const cancelBtn = mkBtn('tf-btn tf-btn-sm', UI_COPY.survey.scopeChangeCancelBtn)
+      cancelBtn.id = 'tf-scope-change-cancel-btn'
+      cancelBtn.onclick = () => {
+        pendingScopeCode = null
+        renderForm({ keepScroll: true, focus: 'scope' })
+      }
+      const confirmBtn = mkBtn('tf-btn tf-btn-sm tf-btn-warning', UI_COPY.survey.scopeChangeConfirmBtn)
+      confirmBtn.id = 'tf-scope-change-confirm-btn'
+      confirmBtn.onclick = () => {
+        if (pendingScopeCode) applyScopeCode(pendingScopeCode)
+      }
+      const panel = elClass(
+        'div',
+        'tf-alert is-warning',
+        elClass('p', 'tf-alert-head', svgIcon('alert', 'ic ic-sm'), UI_COPY.survey.scopeChangeTitle),
+        elClass('p', 'tf-alert-body', UI_COPY.survey.scopeChangeConfirm(pendingScopeCode)),
+        elClass('div', 'tf-alert-actions', cancelBtn, confirmBtn),
+      )
+      panel.setAttribute('role', 'alert')
+      return panel
+    }
+    const outBtn = mkBtn('tf-btn tf-btn-sm', UI_COPY.survey.scopeOutBtn)
+    outBtn.id = 'tf-scope-out-btn'
+    outBtn.onclick = () => setScopeCode('N')
+    const unsureBtn = mkBtn('tf-btn tf-btn-sm', UI_COPY.survey.scopeUnsureBtn)
+    unsureBtn.id = 'tf-scope-unsure-btn'
+    unsureBtn.onclick = () => setScopeCode('U')
+    const panel = elClass(
+      'div',
+      'tf-alert',
+      elClass('p', 'tf-alert-head', svgIcon('info', 'ic ic-sm'), UI_COPY.survey.scopeAltTitle),
+      elClass('p', 'tf-alert-body', UI_COPY.survey.scopeAltBody),
+      elClass('div', 'tf-alert-actions', outBtn, unsureBtn),
+    )
+    panel.setAttribute('role', 'status')
+    return panel
+  }
+
+  function buildBriefingPane(): HTMLElement {
+    const col = elClass('div', 'tf-column is-briefing')
+    const intro = elClass('div', 'tf-brief-intro')
+    const h1 = elClass('h1', 'tf-h1 is-cover')
+    h1.id = 'tf-briefing-title'
+    h1.tabIndex = -1
+    h1.textContent = UI_COPY.survey.briefingTitle
+    intro.append(h1, elClass('p', 'tf-cover-lead', UI_COPY.survey.briefingLead))
+
+    const startBtn = mkBtn('tf-btn tf-btn-primary', '', svgIcon('arrow-right', 'ic ic-sm'))
+    startBtn.id = 'tf-start-btn'
+    startBtn.onclick = () => {
+      if (state.answers.S01 === 'N' || state.answers.S01 === 'U') {
+        state = normalize({ ...state.answers, S01: 'Y' })
+        reconcileChecklists()
+      }
+      startSurvey()
+    }
+    intro.append(elClass('div', 'tf-action-row tf-brief-actions', elClass('div', 'tf-action-left', startBtn)))
+
+    const scopeAlt = mkBtn('tf-link-btn', UI_COPY.survey.scopeAltBtn)
+    scopeAlt.id = 'tf-scope-alt-btn'
+    scopeAlt.onclick = () => {
+      scopePanelOpen = !scopePanelOpen
+      if (!scopePanelOpen) pendingScopeCode = null
+      renderForm({ keepScroll: true, focus: 'scope' })
+    }
+    const scopeLine = elClass(
+      'div',
+      'tf-scope-line',
+      elClass('span', 'tf-scope-note', UI_COPY.survey.briefingScopeNote),
+      scopeAlt,
+    )
+    scopeSlot = createExpandSlot('tf-scope-panel-wrap')
+    const scopeBox = elClass('div', 'tf-scope-alt', scopeLine, scopeSlot.root)
     intro.append(scopeBox)
 
     intro.append(
@@ -1047,23 +1308,148 @@ export function runSurveySession(
       list.append(item)
     })
     map.append(list)
-
     col.append(intro, map)
-    return col
+    return elClass('div', 'tf-stage-pane', col)
   }
 
-  function buildReturnContext(): HTMLElement {
-    const missingAll = state.visible.filter(id => !state.answers[id]).length
-    const label = missingAll
-      ? UI_COPY.survey.fillNewQuestionsBtn(missingAll)
-      : UI_COPY.survey.updateAndReturnBtn
-    const btn = mkBtn('tf-btn tf-btn-sm', label)
-    btn.id = 'sheet-return-results-btn'
-    btn.onclick = handleReturnToResults
+  function syncBriefingInPlace(immediate = false): void {
+    if (!activePane) return
+    const outOfScope = state.answers.S01 === 'N' || state.answers.S01 === 'U'
+    const hasProgress = Object.keys(state.answers).some(id => id !== 'S01')
+    const startBtn = activePane.querySelector<HTMLButtonElement>('#tf-start-btn')
+    if (startBtn) {
+      const label = outOfScope
+        ? UI_COPY.survey.outOfScopeEditBtn
+        : hasProgress ? UI_COPY.survey.briefingResumeBtn : UI_COPY.survey.briefingStartBtn
+      startBtn.replaceChildren(label, svgIcon('arrow-right', 'ic ic-sm'))
+    }
+    const scopeAlt = activePane.querySelector<HTMLButtonElement>('#tf-scope-alt-btn')
+    if (scopeAlt) scopeAlt.setAttribute('aria-expanded', String(scopePanelOpen))
+    const panel = buildScopePanelContent()
+    scopeSlot?.setOpen(Boolean(panel), panel, immediate)
+  }
+
+  function buildRoadmapPane(seq: SurveySequence): HTMLElement {
+    const prog = computeSurveyProgress(seq, 'roadmap', currentKey)
+    const stage2Count = prog.stage2Screens.length
+    const stage2Chaps = prog.stage2Chapters
+    const hiddenChaps = SURVEY_CHAPTERS.filter(c => c.id !== 1 && !stage2Chaps.some(a => a.id === c.id))
+    const col = elClass('div', 'tf-column')
+    const head = elClass('div', 'tf-stage-head')
+    head.dataset.stagger = '0'
+
+    const h1 = elClass('h1', 'tf-h1', UI_COPY.survey.roadmapTitle(stage2Count))
+    h1.id = 'tf-question-title'
+    h1.tabIndex = -1
+    const sub = elClass('p', 'tf-subtitle', UI_COPY.survey.roadmapLead(stage2Chaps.length))
+    const mins = Math.max(1, Math.round(stage2Count * 0.2))
+    const meta = elClass('p', 'tf-roadmap-meta', svgIcon('clock', 'ic ic-sm'), el('span', UI_COPY.survey.roadmapDuration(mins)))
+    head.append(h1, sub, meta)
+
+    const list = elClass('ol', 'tf-roadmap-list')
+    stage2Chaps.forEach((chap, idx) => {
+      const li = elClass(
+        'li',
+        'tf-roadmap-item',
+        elClass('span', 'tf-roadmap-num', chap.num),
+        elClass('span', 'tf-roadmap-name', chap.title),
+        elClass('span', 'tf-roadmap-count', UI_COPY.survey.roadmapChapterCount(chap.activeItems.length)),
+      )
+      li.dataset.stagger = String(Math.min(4, idx))
+      list.append(li)
+    })
+
+    const nodes: HTMLElement[] = [head, list]
+    if (hiddenChaps.length) {
+      nodes.push(elClass('p', 'tf-roadmap-hidden', UI_COPY.survey.roadmapHiddenNote(hiddenChaps.map(c => c.title).join(', '))))
+    }
+
+    const prevBtn = mkBtn('tf-btn tf-nav-prev', svgIcon('arrow-left', 'ic ic-sm'))
+    prevBtn.id = 'sheet-prev-btn'
+    prevBtn.setAttribute('aria-label', UI_COPY.survey.prevQuestionBtn)
+    prevBtn.title = UI_COPY.survey.prevQuestionBtn
+    prevBtn.onclick = stepPrev
+
+    const startBtn = mkBtn('tf-btn tf-btn-primary', UI_COPY.survey.roadmapStartBtn, svgIcon('arrow-right', 'ic ic-sm'))
+    startBtn.id = 'sheet-next-btn'
+    startBtn.onclick = stepNext
+
+    const nav = elClass('div', 'tf-action-row tf-q-nav tf-stage-nav', elClass('div', 'tf-nav-group', prevBtn, startBtn))
+    nodes.push(nav)
+
+    col.append(...nodes)
+    return elClass('div', 'tf-stage-pane', col)
+  }
+
+  function buildReturnContext(seq: SurveySequence): HTMLElement | null {
+    if (!detour) return null
+    if (detour.kind === 'results') {
+      const missingAll = state.visible.filter(id => !state.answers[id]).length
+      const label = missingAll
+        ? UI_COPY.survey.fillNewQuestionsBtn(missingAll)
+        : UI_COPY.survey.updateAndReturnBtn
+      const btn = mkBtn('tf-btn tf-btn-sm', label)
+      btn.id = 'sheet-return-results-btn'
+      btn.onclick = handleReturnToResults
+      return elClass(
+        'div',
+        'tf-return-context',
+        elClass('span', 'tf-return-label', svgIcon('info', 'ic ic-xs'), el('span', UI_COPY.survey.editingFromResultsBanner)),
+        btn,
+      )
+    }
+    if (detour.kind === 'unlock_cloud') {
+      const cloudChap = seq.activeChapters.find(c => c.id === 4)
+      const missingCloud = cloudChap ? cloudChap.activeItems.filter(k => !screenAnswered(k)) : []
+      const returnKey = detour.returnKey
+      const returnLabel = getQuestionShortLabel(returnKey, 'câu trước')
+      const btn = mkBtn(
+        'tf-btn tf-btn-sm',
+        missingCloud.length
+          ? UI_COPY.survey.detourCloudFillBtn(missingCloud.length)
+          : UI_COPY.survey.detourReturnBtn(returnLabel),
+      )
+      btn.id = 'sheet-return-detour-btn'
+      btn.onclick = () => {
+        if (missingCloud.length) {
+          navigateToScreen(missingCloud[0], 'next', { explicitBack: false })
+        } else {
+          detour = null
+          navigateToScreen(returnKey, 'next', { explicitBack: false })
+        }
+      }
+      return elClass(
+        'div',
+        'tf-return-context',
+        elClass('span', 'tf-return-label', svgIcon('cloud', 'ic ic-xs'), el('span', UI_COPY.survey.detourCloudBanner)),
+        btn,
+      )
+    }
+    // toc_edit
+    const returnKey = detour.returnKey
+    const retIdx = seq.screens.findIndex(s => s.key === returnKey)
+    if (retIdx < 0) return null
+    const missingBefore = seq.screens.slice(0, retIdx).filter(s => !screenAnswered(s.key))
+    const returnLabel = getQuestionShortLabel(returnKey, 'câu đang làm')
+    const btn = mkBtn(
+      'tf-btn tf-btn-sm',
+      missingBefore.length
+        ? UI_COPY.survey.fillNewQuestionsBtn(missingBefore.length)
+        : UI_COPY.survey.detourReturnBtn(returnLabel),
+    )
+    btn.id = 'sheet-return-detour-btn'
+    btn.onclick = () => {
+      if (missingBefore.length) {
+        navigateToScreen(missingBefore[0].key, 'next', { explicitBack: false })
+      } else {
+        detour = null
+        navigateToScreen(returnKey, 'next', { explicitBack: false })
+      }
+    }
     return elClass(
       'div',
       'tf-return-context',
-      elClass('span', 'tf-return-label', svgIcon('info', 'ic ic-xs'), el('span', UI_COPY.survey.editingFromResultsBanner)),
+      elClass('span', 'tf-return-label', svgIcon('info', 'ic ic-xs'), el('span', UI_COPY.survey.detourTocBanner)),
       btn,
     )
   }
@@ -1093,9 +1479,9 @@ export function runSurveySession(
       if (pend.rawNext) {
         const dropped = state.visible.filter(qid => !pend.rawNext!.visible.includes(qid))
         const cleared = pend.rawNext.visible.filter(qid => Boolean(state.answers[qid]) && !pend.rawNext!.answers[qid])
-        commitTransition(pend.rawNext, pend.key, pend.nextSelections ?? null, false, null, dropped, cleared, [])
+        commitTransition(pend.rawNext, pend.key, pend.nextSelections ?? null, false, null, dropped, cleared, [], undefined, pend.advanceOnCommit)
       } else if (pend.patch) {
-        commitPatch(pend.key, pend.patch, pend.nextSelections ?? null, false, null)
+        commitPatch(pend.key, pend.patch, pend.nextSelections ?? null, false, null, pend.advanceOnCommit)
       }
     }
     const keep = mkBtn('tf-btn tf-btn-sm', UI_COPY.survey.branchLossKeep)
@@ -1118,44 +1504,48 @@ export function runSurveySession(
     return box
   }
 
-  function renderQuestionScreen(idx: number, animate: boolean): HTMLElement {
-    const key = currentKey
+  function buildExplainPanelContent(key: string, subtitle: string): HTMLElement {
     const def = key in CHECKLISTS ? CHECKLISTS[key as ChecklistId] : null
     const q = def ? null : question(key)
-    const total = getSequence().screens.length
-    const pos = idx + 1
+    const panel = elClass('div', 'tf-explain-panel')
+    panel.id = 'tf-explain-panel'
+    if (def) {
+      const p = el('p')
+      p.append(annotateText(def.legalNote))
+      panel.append(p, elClass('p', 'tf-explain-cites', def.cites))
+    } else {
+      const helpText = q!.help.trim()
+      const subtitleText = subtitle.trim()
+      const remainingHelp = subtitleText && helpText.startsWith(subtitleText)
+        ? helpText.slice(subtitleText.length).trim()
+        : helpText
+      if (remainingHelp === helpText) {
+        const p = el('p')
+        p.append(annotateText(q!.help, { questionId: key }))
+        panel.append(p)
+      } else if (remainingHelp) {
+        const p = el('p')
+        p.append(annotateText(remainingHelp, { questionId: key }))
+        panel.append(p)
+      }
+      const guide = elClass('p', 'tf-explain-cites')
+      guide.append(annotateText(UI_COPY.survey.wholeUnitPrinciple))
+      panel.append(guide)
+      panel.append(elClass('p', 'tf-explain-cites', UI_COPY.survey.explainLeanCite(key)))
+    }
+    return panel
+  }
+
+  function buildChoicesNode(key: string): { choices: HTMLElement; unlockAction: HTMLElement | null } {
+    const def = key in CHECKLISTS ? CHECKLISTS[key as ChecklistId] : null
+    const q = def ? null : question(key)
     const title = def ? def.title : getQuestionDisplayTitle(key, q!.title)
-    const subtitle = def ? def.subtitle : firstSentence(q!.help)
-    const canProceed = screenAnswered(key)
-    const col = elClass(
-      'div',
-      `tf-column${animate ? (animDir === 'prev' ? ' tf-anim-prev' : ' tf-anim-next') : ''}`,
-    )
-    if (returnToResults) col.append(buildReturnContext())
-
-    const wrap = elClass('div', 'tf-q-wrap')
-    const numBadge = elClass('span', 'tf-q-num-badge', String(pos))
-    numBadge.setAttribute('aria-label', UI_COPY.survey.questionPosAria(pos, total))
-    wrap.append(numBadge)
-
-    const h1 = elClass('h1', 'tf-h1')
-    h1.id = 'tf-question-title'
-    h1.tabIndex = -1
-    h1.append(def ? annotateText(title) : annotateText(title, { questionId: key }))
-    wrap.append(h1)
-    const sub = elClass('p', 'tf-subtitle')
-    sub.append(def ? annotateText(subtitle) : annotateText(subtitle, { questionId: key }))
-    wrap.append(sub)
-
-    const hasError = invalidIds.has(key) && !canProceed
-    let choices: HTMLElement
-    let mappingStrip: HTMLElement | null = null
-    let unlockAction: HTMLElement | null = null
     const pendingChoice = pendingBranchLoss?.key === key ? pendingBranchLoss.choiceKey : null
+    let unlockAction: HTMLElement | null = null
 
     if (def) {
-      const sel = checkSelections[def.id] ?? []
-      choices = elClass('div', 'tf-choices')
+      const sel = currentChecklistSelection(def.id)
+      const choices = elClass('div', 'tf-choices')
       choices.setAttribute('role', 'group')
       choices.setAttribute('aria-label', def.shortLabel)
       const makeChecklistChoice = (item: (typeof def.items)[number], i: number) => {
@@ -1174,7 +1564,11 @@ export function runSurveySession(
         btn.setAttribute('aria-pressed', String(picked))
         btn.dataset.choiceKey = letter
         btn.dataset.choiceId = item.id
-        btn.onclick = () => toggleChecklistItem(def.id, item.id)
+        btn.dataset.stagger = String(Math.min(4, i))
+        btn.onclick = () => {
+          if (inputLocked) return
+          toggleChecklistDraft(def.id, item.id)
+        }
         return btn
       }
       if (def.id === 'CHK_DATA') {
@@ -1201,196 +1595,306 @@ export function runSurveySession(
           choices.append(makeChecklistChoice(item, i))
         })
       }
-      mappingStrip = elClass(
-        'div',
-        'tf-mapping-strip',
-        elClass('div', 'tf-mapping-lead', svgIcon('shield', 'ic ic-sm'), el('span', def.summary(sel))),
-      )
-      mappingStrip.setAttribute('role', 'status')
-      mappingStrip.setAttribute('aria-live', 'polite')
-      mappingStrip.setAttribute('aria-label', UI_COPY.survey.mappingAria)
-    } else {
-      const currentCode = state.answers[key]
-      const locked = disallowedOptions(state.answers, key)
-      const isTriRow = q!.options.length === 3 && q!.options.every(o => o.label.length <= 16)
-      choices = elClass('div', isTriRow ? 'tf-choices is-tri-row' : 'tf-choices')
-      choices.setAttribute('role', 'radiogroup')
-      choices.setAttribute('aria-label', title)
-      const radioBtns: HTMLButtonElement[] = []
-      q!.options.forEach((opt, i) => {
-        const letter = KEYS[i] ?? String(i + 1)
-        const body = elClass('span', 'tf-choice-body', elClass('span', 'tf-choice-label', opt.label))
-        if (locked.has(opt.code)) {
-          body.append(elClass('span', 'tf-choice-hint', UI_COPY.survey.lockedOptionReasonCloud))
-          const lockedEl = elClass('div', 'tf-choice is-locked', body)
-          lockedEl.setAttribute('role', 'radio')
-          lockedEl.setAttribute('aria-checked', 'false')
-          lockedEl.setAttribute('aria-disabled', 'true')
-          lockedEl.dataset.lockedOption = opt.code
-          if (key === 'X01' && opt.code === 'FZONE') {
-            const unlock = mkBtn('tf-unlock-btn', UI_COPY.survey.lockedOptionSwitchCloudBtn)
-            unlock.dataset.unlockOption = `${key}:${opt.code}`
-            unlock.onclick = () => unlockCloudAndSelect(key, opt.code)
-            unlockAction = unlock
+      return { choices, unlockAction: null }
+    }
+
+    const currentCode = state.answers[key]
+    const locked = disallowedOptions(state.answers, key)
+    const choices = elClass('div', 'tf-choices')
+    choices.setAttribute('role', 'radiogroup')
+    choices.setAttribute('aria-label', title)
+    const radioBtns: HTMLButtonElement[] = []
+    let suppressAutoOnce = false
+    q!.options.forEach((opt, i) => {
+      const letter = KEYS[i] ?? String(i + 1)
+      const body = elClass('span', 'tf-choice-body', elClass('span', 'tf-choice-label', opt.label))
+      if (locked.has(opt.code)) {
+        body.append(elClass('span', 'tf-choice-hint', UI_COPY.survey.lockedOptionReasonCloud))
+        const lockedEl = elClass('div', 'tf-choice is-locked', body)
+        lockedEl.setAttribute('role', 'radio')
+        lockedEl.setAttribute('aria-checked', 'false')
+        lockedEl.setAttribute('aria-disabled', 'true')
+        lockedEl.dataset.lockedOption = opt.code
+        lockedEl.dataset.stagger = String(Math.min(4, i))
+        if (key === 'X01' && opt.code === 'FZONE') {
+          const unlock = mkBtn('tf-unlock-btn', UI_COPY.survey.lockedOptionSwitchCloudBtn)
+          unlock.dataset.unlockOption = `${key}:${opt.code}`
+          unlock.onclick = () => {
+            if (inputLocked) return
+            unlockCloudAndSelect(key, opt.code)
           }
-          choices.append(lockedEl)
-          return
+          unlockAction = unlock
         }
-        const selected = currentCode === opt.code
-        const danger = key === 'S02' && opt.code === 'Y'
-        const btn = mkBtn(
-          ['tf-choice', selected ? 'is-selected' : '', danger ? 'is-danger' : '', pendingChoice === letter ? 'is-pending' : ''].filter(Boolean).join(' '),
-          body,
-          elClass('span', 'tf-choice-check', svgIcon('check', 'ic ic-sm')),
-        )
-        btn.setAttribute('role', 'radio')
-        btn.setAttribute('aria-checked', String(selected))
-        btn.dataset.choiceKey = letter
-        btn.dataset.code = opt.code
-        btn.dataset.tone = getOptionTone(key, opt.code)
-        btn.onclick = (e: MouseEvent) => applyPatchSafely(key, { [key]: opt.code }, null, isPointerActivation(e), letter)
-        choices.append(btn)
-        radioBtns.push(btn)
-      })
-      const checked = radioBtns.find(b => b.getAttribute('aria-checked') === 'true') ?? radioBtns[0]
-      for (const b of radioBtns) {
-        b.tabIndex = b === checked ? 0 : -1
-        b.onkeydown = (e: KeyboardEvent) => {
-          if (e.altKey || e.ctrlKey || e.metaKey) return
-          const idx = radioBtns.indexOf(b)
-          if (idx < 0) return
-          let target: HTMLButtonElement | undefined
-          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') target = radioBtns[(idx + 1) % radioBtns.length]
-          else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') target = radioBtns[(idx - 1 + radioBtns.length) % radioBtns.length]
-          else if (e.key === 'Home') target = radioBtns[0]
-          else if (e.key === 'End') target = radioBtns[radioBtns.length - 1]
-          if (!target) return
-          e.preventDefault()
-          e.stopPropagation()
-          target.focus()
-          target.click()
-        }
+        choices.append(lockedEl)
+        return
+      }
+      const selected = currentCode === opt.code
+      const danger = key === 'S02' && opt.code === 'Y'
+      const btn = mkBtn(
+        ['tf-choice', selected ? 'is-selected' : '', danger ? 'is-danger' : '', pendingChoice === letter ? 'is-pending' : ''].filter(Boolean).join(' '),
+        body,
+        elClass('span', 'tf-choice-check', svgIcon('check', 'ic ic-sm')),
+      )
+      btn.setAttribute('role', 'radio')
+      btn.setAttribute('aria-checked', String(selected))
+      btn.dataset.choiceKey = letter
+      btn.dataset.code = opt.code
+      btn.dataset.tone = getOptionTone(key, opt.code)
+      btn.dataset.stagger = String(Math.min(4, i))
+      btn.onclick = () => {
+        if (inputLocked) return
+        const auto = !suppressAutoOnce
+        suppressAutoOnce = false
+        applyPatchSafely(key, { [key]: opt.code }, null, auto, letter)
+      }
+      choices.append(btn)
+      radioBtns.push(btn)
+    })
+    const checked = radioBtns.find(b => b.getAttribute('aria-checked') === 'true') ?? radioBtns[0]
+    for (const b of radioBtns) {
+      b.tabIndex = b === checked ? 0 : -1
+      b.onkeydown = (e: KeyboardEvent) => {
+        if (e.altKey || e.ctrlKey || e.metaKey || inputLocked) return
+        const idx = radioBtns.indexOf(b)
+        if (idx < 0) return
+        let target: HTMLButtonElement | undefined
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') target = radioBtns[(idx + 1) % radioBtns.length]
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') target = radioBtns[(idx - 1 + radioBtns.length) % radioBtns.length]
+        else if (e.key === 'Home') target = radioBtns[0]
+        else if (e.key === 'End') target = radioBtns[radioBtns.length - 1]
+        if (!target) return
+        e.preventDefault()
+        e.stopPropagation()
+        target.focus()
+        suppressAutoOnce = true
+        target.click()
       }
     }
-    if (hasError) {
-      const errEl = elClass('p', 'tf-field-error', svgIcon('alert', 'ic ic-xs'), el('span', UI_COPY.survey.missingField))
-      errEl.id = `${key}-err`
-      wrap.append(choices, errEl)
-      choices.setAttribute('aria-describedby', errEl.id)
-    } else {
-      wrap.append(choices)
-    }
+    return { choices, unlockAction }
+  }
+
+  function renderQuestionScreen(seq: SurveySequence, idx: number): HTMLElement {
+    const key = currentKey
+    const def = key in CHECKLISTS ? CHECKLISTS[key as ChecklistId] : null
+    const q = def ? null : question(key)
+    const total = seq.screens.length
+    const pos = idx + 1
+    const title = def ? def.title : getQuestionDisplayTitle(key, q!.title)
+    const subtitle = def ? def.subtitle : firstSentence(q!.help)
+    if (def) ensureDraftFor(def.id)
+
+    const col = elClass('div', 'tf-column')
+    returnContextHost = elClass('div', 'tf-return-host')
+    col.append(returnContextHost)
+
+    const wrap = elClass('div', 'tf-q-wrap')
+    const head = elClass('div', 'tf-stage-head')
+    head.dataset.stagger = '0'
+
+    const numBadge = elClass('span', 'tf-q-num-badge', String(pos))
+    numBadge.setAttribute('aria-label', UI_COPY.survey.questionPosAria(pos, total))
+    head.append(numBadge)
+
+    const h1 = elClass('h1', 'tf-h1')
+    h1.id = 'tf-question-title'
+    h1.tabIndex = -1
+    h1.append(def ? annotateText(title) : annotateText(title, { questionId: key }))
+    head.append(h1)
+
+    const sub = elClass('p', 'tf-subtitle')
+    sub.append(def ? annotateText(subtitle) : annotateText(subtitle, { questionId: key }))
+    head.append(sub)
+    wrap.append(head)
+
+    choicesHost = elClass('div', 'tf-choices-host')
+    const { choices, unlockAction } = buildChoicesNode(key)
+    choicesHost.append(choices)
+    wrap.append(choicesHost)
+
+    fieldErrSlot = elClass('div', 'tf-field-err-host')
+    wrap.append(fieldErrSlot)
+
     if (unlockAction) wrap.append(elClass('div', 'tf-unlock-row', unlockAction))
-    if (mappingStrip) wrap.append(mappingStrip)
-    const urgentInline = buildUrgentInlineAlert()
-    if (urgentInline) wrap.append(urgentInline)
-    const pendingAlert = buildPendingBranchAlert()
-    if (pendingAlert) wrap.append(pendingAlert)
 
-    const isFirst = idx <= 0
-    const isLast = idx >= total - 1
-    const canNext = canProceed && !pendingBranchLoss
-    const prevBtn = mkBtn('tf-btn tf-nav-prev', svgIcon('arrow-left', 'ic ic-sm'))
-    prevBtn.id = 'sheet-prev-btn'
-    prevBtn.disabled = isFirst
-    prevBtn.setAttribute('aria-label', UI_COPY.survey.prevQuestionBtn)
-    prevBtn.title = UI_COPY.survey.prevQuestionBtn
-    prevBtn.onclick = stepPrev
+    if (def) {
+      mappingStripEl = elClass(
+        'div',
+        'tf-mapping-strip',
+        elClass('div', 'tf-mapping-lead', svgIcon('shield', 'ic ic-sm'), el('span', def.summary(currentChecklistSelection(def.id)))),
+      )
+      mappingStripEl.setAttribute('role', 'status')
+      mappingStripEl.setAttribute('aria-live', 'polite')
+      mappingStripEl.setAttribute('aria-label', UI_COPY.survey.mappingAria)
+      wrap.append(mappingStripEl)
+    } else {
+      mappingStripEl = null
+    }
 
-    const primaryLabel = isLast
-      ? UI_COPY.survey.finishQuestionBtn
-      : def ? UI_COPY.survey.checklistConfirmBtn : UI_COPY.survey.continueBtn
-    const primaryBtn = mkBtn(
-      'tf-btn tf-btn-primary',
-      primaryLabel,
-      svgIcon('arrow-right', 'ic ic-sm'),
-    )
-    primaryBtn.id = 'sheet-next-btn'
-    primaryBtn.disabled = !canNext
-    primaryBtn.onclick = stepNext
+    urgentInlineSlot = createExpandSlot('tf-urgent-inline-wrap')
+    branchSlot = createExpandSlot('tf-branch-wrap')
+    wrap.append(urgentInlineSlot.root, branchSlot.root)
 
-    const explainToggle = mkBtn(
-      'tf-explain-toggle',
-      svgIcon('info', 'ic ic-sm'),
-      explainOpen ? UI_COPY.survey.explainCollapse : UI_COPY.survey.explainToggle,
-    )
-    explainToggle.id = 'tf-explain-toggle'
-    explainToggle.setAttribute('aria-expanded', String(explainOpen))
-    if (explainOpen) explainToggle.setAttribute('aria-controls', 'tf-explain-panel')
-    explainToggle.onclick = () => {
+    prevBtnEl = mkBtn('tf-btn tf-nav-prev', svgIcon('arrow-left', 'ic ic-sm'))
+    prevBtnEl.id = 'sheet-prev-btn'
+    prevBtnEl.setAttribute('aria-label', UI_COPY.survey.prevQuestionBtn)
+    prevBtnEl.title = UI_COPY.survey.prevQuestionBtn
+    prevBtnEl.onclick = stepPrev
+
+    nextBtnEl = mkBtn('tf-btn tf-btn-primary', '', svgIcon('arrow-right', 'ic ic-sm'))
+    nextBtnEl.id = 'sheet-next-btn'
+    nextBtnEl.onclick = stepNext
+
+    explainToggleBtn = mkBtn('tf-explain-toggle', svgIcon('info', 'ic ic-sm'), UI_COPY.survey.explainToggle)
+    explainToggleBtn.id = 'tf-explain-toggle'
+    explainToggleBtn.setAttribute('aria-expanded', 'false')
+    explainToggleBtn.onclick = () => {
       clearAuto()
       explainOpen = !explainOpen
       renderForm({ keepScroll: true, focus: 'explain' })
     }
-    const navGroup = elClass('div', 'tf-nav-group', prevBtn, primaryBtn)
-    wrap.append(elClass('div', 'tf-action-row tf-q-nav', explainToggle, navGroup))
+    const navGroup = elClass('div', 'tf-nav-group', prevBtnEl, nextBtnEl)
+    wrap.append(elClass('div', 'tf-action-row tf-q-nav tf-stage-nav', explainToggleBtn, navGroup))
 
-    if (explainOpen) {
-      const panel = elClass('div', 'tf-explain-panel')
-      panel.id = 'tf-explain-panel'
-      if (def) {
-        const p = el('p')
-        p.append(annotateText(def.legalNote))
-        panel.append(p, elClass('p', 'tf-explain-cites', def.cites))
-      } else {
-        const helpText = q!.help.trim()
-        const subtitleText = subtitle.trim()
-        const remainingHelp = subtitleText && helpText.startsWith(subtitleText)
-          ? helpText.slice(subtitleText.length).trim()
-          : helpText
-        if (remainingHelp === helpText) {
-          const p = el('p')
-          p.append(annotateText(q!.help, { questionId: key }))
-          panel.append(p)
-        } else if (remainingHelp) {
-          const p = el('p')
-          p.append(annotateText(remainingHelp, { questionId: key }))
-          panel.append(p)
-        }
-        const guide = elClass('p', 'tf-explain-cites')
-        guide.append(annotateText(UI_COPY.survey.wholeUnitPrinciple))
-        panel.append(guide)
-        panel.append(elClass('p', 'tf-explain-cites', UI_COPY.survey.explainLeanCite(key)))
-      }
-      wrap.append(panel)
-    }
+    explainSlot = createExpandSlot('tf-explain-wrap')
+    explainSlot.inner.append(buildExplainPanelContent(key, subtitle))
+    wrap.append(explainSlot.root)
 
     col.append(wrap)
-    return col
+    return elClass('div', 'tf-stage-pane', col)
   }
 
-  function renderHeader(seq: SurveySequence, currentIdx: number): HTMLElement {
-    const brand = mkBtn(
-      'tf-brand',
-      brandMarkSvg(),
-      elClass('span', 'tf-brand-name', 'Tuân thủ số'),
-      elClass('span', 'tf-brand-sep'),
-      elClass('span', 'tf-brand-co', 'Qoreveil', elClass('span', 'tf-brand-x', '×'), 'Luật Tân Sơn'),
-    )
-    brand.setAttribute('aria-label', UI_COPY.survey.brandAria)
-    // Brand click aligns with site header: return Home while preserving the paused session.
-    brand.onclick = () => {
-      clearAuto()
-      pauseToHome()
+  function syncQuestionInPlace(seq: SurveySequence, idx: number, immediate = false): void {
+    const key = currentKey
+    const def = key in CHECKLISTS ? CHECKLISTS[key as ChecklistId] : null
+    const canProceed = def
+      ? currentChecklistSelection(def.id).length > 0
+      : screenAnswered(key)
+    const isFirst = idx <= 0
+    const isLast = idx >= seq.screens.length - 1
+    const canNext = canProceed && !pendingBranchLoss
+
+    if (returnContextHost) {
+      const bar = buildReturnContext(seq)
+      if (bar) returnContextHost.replaceChildren(bar)
+      else returnContextHost.replaceChildren()
     }
 
-    const right = elClass('div', 'tf-header-right')
+    const numBadge = activePane?.querySelector<HTMLElement>('.tf-q-num-badge')
+    if (numBadge) {
+      numBadge.textContent = String(idx + 1)
+      numBadge.setAttribute('aria-label', UI_COPY.survey.questionPosAria(idx + 1, seq.screens.length))
+    }
+
+    // Update choice button classes/aria in-place so inset border transitions smoothly
+    if (def && choicesHost) {
+      const sel = currentChecklistSelection(def.id)
+      const pendingChoice = pendingBranchLoss?.key === key ? pendingBranchLoss.choiceKey : null
+      for (const btn of Array.from(choicesHost.querySelectorAll<HTMLButtonElement>('button.tf-choice[data-choice-id]'))) {
+        const picked = sel.includes(btn.dataset.choiceId ?? '')
+        btn.classList.toggle('is-selected', picked)
+        btn.classList.toggle('is-pending', pendingChoice === btn.dataset.choiceKey && !picked)
+        btn.setAttribute('aria-pressed', String(picked))
+      }
+      if (mappingStripEl) {
+        const span = mappingStripEl.querySelector('.tf-mapping-lead > span')
+        if (span) span.textContent = def.summary(sel)
+      }
+    } else if (choicesHost) {
+      const currentCode = state.answers[key]
+      const pendingChoice = pendingBranchLoss?.key === key ? pendingBranchLoss.choiceKey : null
+      for (const btn of Array.from(choicesHost.querySelectorAll<HTMLButtonElement>('button.tf-choice[data-code]'))) {
+        const selected = currentCode === btn.dataset.code
+        btn.classList.toggle('is-selected', selected)
+        btn.classList.toggle('is-pending', pendingChoice === btn.dataset.choiceKey && !selected)
+        btn.setAttribute('aria-checked', String(selected))
+      }
+    }
+
+    const hasError = invalidIds.has(key) && !canProceed
+    if (fieldErrSlot) {
+      if (hasError) {
+        const errEl = elClass('p', 'tf-field-error', svgIcon('alert', 'ic ic-xs'), el('span', UI_COPY.survey.missingField))
+        errEl.id = `${key}-err`
+        fieldErrSlot.replaceChildren(errEl)
+        choicesHost?.firstElementChild?.setAttribute('aria-describedby', errEl.id)
+      } else {
+        fieldErrSlot.replaceChildren()
+        choicesHost?.firstElementChild?.removeAttribute('aria-describedby')
+      }
+    }
+
+    const urgentInline = buildUrgentInlineAlert()
+    urgentInlineSlot?.setOpen(Boolean(urgentInline), urgentInline, immediate)
+
+    const branchAlert = buildPendingBranchAlert()
+    const nextBranchKey = pendingBranchLoss && pendingBranchLoss.key === key
+      ? `${key}:${pendingBranchLoss.droppedIds.join(',')}:${pendingBranchLoss.choiceKey ?? ''}`
+      : ''
+    if (nextBranchKey !== lastBranchContentKey || (!branchAlert && branchSlot?.root.classList.contains('is-open'))) {
+      lastBranchContentKey = nextBranchKey
+      branchSlot?.setOpen(Boolean(branchAlert), branchAlert, immediate)
+    }
+
+    if (prevBtnEl) prevBtnEl.disabled = isFirst
+    if (nextBtnEl) {
+      const primaryLabel = isLast
+        ? UI_COPY.survey.finishQuestionBtn
+        : def ? UI_COPY.survey.checklistConfirmBtn : UI_COPY.survey.continueBtn
+      nextBtnEl.replaceChildren(primaryLabel, svgIcon('arrow-right', 'ic ic-sm'))
+      nextBtnEl.disabled = !canNext
+    }
+
+    if (explainToggleBtn) {
+      explainToggleBtn.replaceChildren(
+        svgIcon('info', 'ic ic-sm'),
+        explainOpen ? UI_COPY.survey.explainCollapse : UI_COPY.survey.explainToggle,
+      )
+      explainToggleBtn.setAttribute('aria-expanded', String(explainOpen))
+      if (explainOpen) explainToggleBtn.setAttribute('aria-controls', 'tf-explain-panel')
+      else explainToggleBtn.removeAttribute('aria-controls')
+    }
+    if (explainSlot) {
+      const existingPanel = explainSlot.inner.querySelector<HTMLElement>('#tf-explain-panel')
+      explainSlot.root.classList.toggle('is-open', explainOpen)
+      if (explainOpen) {
+        explainSlot.root.removeAttribute('aria-hidden')
+        existingPanel?.removeAttribute('inert')
+      } else {
+        explainSlot.root.setAttribute('aria-hidden', 'true')
+        existingPanel?.setAttribute('inert', '')
+      }
+    }
+  }
+
+  function renderHeader(prog: SurveyProgressInfo): void {
+    if (headerEl) headerEl.hidden = mode === 'briefing'
+    if (!headerRightEl) return
     if (mode !== 'briefing') {
-      const chap = seq.activeChapters.find(c => c.activeItems.includes(currentKey)) ?? seq.activeChapters[0]
-      const total = Math.max(1, seq.screens.length)
-      const posLabel = `${Math.max(1, currentIdx + 1)}/${total}`
+      const chap = prog.chapter
+      const countText = mode === 'roadmap'
+        ? UI_COPY.survey.roadmapTocLabel(prog.stage2Chapters.length)
+        : `${prog.chapterScreenPos}/${prog.chapterScreenTotal}`
+      const chapShort = mode === 'roadmap'
+        ? UI_COPY.survey.tocBtn
+        : chap?.short ?? UI_COPY.survey.tocBtn
       const tocBtn = mkBtn(
         'tf-util-btn is-ghost tf-toc-btn',
         svgIcon('menu', 'ic ic-sm'),
-        el('span', UI_COPY.survey.tocBtn),
-        elClass('span', 'tf-toc-count', posLabel),
+        elClass('span', 'tf-toc-chap', chapShort),
+        elClass('span', 'tf-toc-count', countText),
       )
       tocBtn.id = 'tf-toc-btn'
-      if (chap) tocBtn.title = `${chap.title} · ${posLabel}`
-      tocBtn.setAttribute('aria-label', `${UI_COPY.survey.tocBtn}${chap ? ` — ${chap.title}` : ''} · câu ${posLabel}`)
+      if (chap) tocBtn.title = `${chap.title} · ${countText}`
+      tocBtn.setAttribute(
+        'aria-label',
+        mode === 'roadmap'
+          ? `${UI_COPY.survey.tocBtn} — ${countText}`
+          : `${UI_COPY.survey.tocBtn}${chap ? ` — ${chap.title}` : ''} · câu ${countText}`,
+      )
       tocBtn.setAttribute('aria-expanded', String(drawerOpen))
       tocBtn.setAttribute('aria-controls', 'tf-topic-drawer')
       tocBtn.onclick = () => {
+        if (inputLocked) return
         drawerOpen = !drawerOpen
         renderForm({ keepScroll: true, focus: drawerOpen ? 'drawer' : 'toc' })
       }
@@ -1406,26 +1910,42 @@ export function runSurveySession(
         clearAuto()
         pauseToHome()
       }
-      right.append(tocBtn, sep, pauseBtn)
+      headerRightEl.replaceChildren(tocBtn, sep, pauseBtn)
     } else {
-      const homeBtn = mkBtn(
-        'tf-util-btn is-ghost tf-home-back-btn',
-        svgIcon('arrow-left', 'ic ic-xs'),
-        el('span', UI_COPY.survey.homeBtn),
-      )
-      homeBtn.id = 'tf-home-btn'
-      homeBtn.onclick = () => pauseToHome()
-      right.append(homeBtn)
+      headerRightEl.replaceChildren()
     }
-    return elClass('header', 'tf-header', brand, right)
   }
 
-  function renderUrgentTopBar(): HTMLElement | null {
+  function updateProgressBar(prog: SurveyProgressInfo, explicitBack: boolean): void {
+    if (!topProgEl || !topProgFillEl || !topProgDividersEl) return
+    let displayRatio: number
+    if (explicitBack) {
+      displayRatio = prog.rawRatio
+    } else {
+      highWaterRatio = Math.max(highWaterRatio, prog.rawRatio)
+      displayRatio = highWaterRatio
+    }
+    topProgFillEl.style.transform = `scaleX(${displayRatio.toFixed(3)})`
+    topProgEl.setAttribute('aria-valuenow', String(Math.round(displayRatio * 100)))
+
+    const ticksSig = prog.ticks.map(t => `${t.isStageBoundary ? 'S' : 'C'}${t.position.toFixed(3)}`).join('|')
+    if (ticksSig !== lastTicksSig) {
+      lastTicksSig = ticksSig
+      const tickNodes = prog.ticks.map(t => {
+        const tick = elClass('span', t.isStageBoundary ? 'tf-top-progress-tick is-stage' : 'tf-top-progress-tick')
+        tick.style.left = `${(t.position * 100).toFixed(2)}%`
+        return tick
+      })
+      topProgDividersEl.replaceChildren(...tickNodes)
+    }
+  }
+
+  function renderUrgentTopBarNode(): HTMLElement | null {
     if (state.answers.S02 !== 'Y') return null
     if (mode === 'briefing') return null
     if (mode === 'question' && currentKey === 'S02') return null
     const btn = mkBtn('tf-btn tf-btn-sm', UI_COPY.survey.urgentBarBtn)
-    btn.onclick = () => navigateToScreen('S02', 'prev')
+    btn.onclick = () => navigateToScreen('S02', 'prev', { explicitBack: true })
     const bar = elClass(
       'div',
       'tf-urgent-bar',
@@ -1436,7 +1956,7 @@ export function runSurveySession(
     return bar
   }
 
-  function buildDrawer(seq: SurveySequence): HTMLElement[] {
+  function buildDrawerNodes(seq: SurveySequence): [HTMLElement, HTMLElement] {
     const backdrop = elClass('div', 'tf-drawer-backdrop')
     backdrop.onclick = () => {
       drawerOpen = false
@@ -1507,7 +2027,7 @@ export function runSurveySession(
           const currentIdx = seq.screens.findIndex(s => s.key === currentKey)
           const targetIdx = seq.screens.findIndex(s => s.key === key)
           const dir = currentIdx >= 0 && targetIdx < currentIdx ? 'prev' : 'next'
-          navigateToScreen(key, dir)
+          navigateToScreen(key, dir, { explicitBack: dir === 'prev', fromToc: true })
         }
         group.append(qBtn)
       }
@@ -1534,90 +2054,213 @@ export function runSurveySession(
     return [backdrop, drawer]
   }
 
-  function renderForm(opts: RenderOptions = {}): void {
-    if (!current()) return
-    clearAuto()
-    viewKind = 'FORM'
-    const seq = getSequence()
-    if (mode === 'question' && !seq.screens.some(s => s.key === currentKey)) {
-      currentKey = seq.screens[0]?.key ?? ''
-    }
-    const idx = seq.screens.findIndex(s => s.key === currentKey)
-    const ratio = mode === 'briefing'
-      ? 0.03
-      : seq.screens.length
-        ? Math.min(0.98, Math.max(0.05, (idx + 1) / seq.screens.length))
-        : 0.03
-    const fill = elClass('div', 'tf-top-progress-fill')
-    fill.style.transform = `scaleX(${ratio.toFixed(3)})`
-    const topProg = elClass('div', 'tf-top-progress', fill)
-    topProg.setAttribute('role', 'progressbar')
-    topProg.setAttribute('aria-label', 'Tiến độ khảo sát')
-    topProg.setAttribute('aria-valuenow', String(Math.round(ratio * 100)))
-    topProg.setAttribute('aria-valuemin', '0')
-    topProg.setAttribute('aria-valuemax', '100')
+  function syncDrawer(seq: SurveySequence): void {
+    if (!shell || !drawerHostEl) return
+    window.clearTimeout(drawerCloseTimer)
+    drawerCloseTimer = undefined
 
-    const header = renderHeader(seq, idx)
-    header.append(topProg)
-    const urgentBar = renderUrgentTopBar()
-    const animate = !opts.keepScroll
-    const bodyNode = mode === 'briefing' ? renderBriefing(animate) : renderQuestionScreen(idx, animate)
-    const topAligned = mode === 'question' && (currentKey in CHECKLISTS)
-    const mainEl = elClass('div', topAligned ? 'tf-main is-top-aligned' : 'tf-main', bodyNode)
-    const shell = elClass('div', 'form-workbench tf-shell', header)
+    const siblings = Array.from(shell.children) as HTMLElement[]
+    if (drawerOpen && mode !== 'briefing') {
+      const [backdrop, drawer] = buildDrawerNodes(seq)
+      drawerHostEl.replaceChildren(backdrop, drawer)
+      for (const child of siblings) {
+        if (child === drawerHostEl) continue
+        if ('inert' in child) child.inert = true
+        child.setAttribute('inert', '')
+      }
+      if (prefersReducedMotion()) {
+        backdrop.classList.add('is-open')
+        drawer.classList.add('is-open')
+      } else {
+        raf(() => {
+          if (drawerOpen) {
+            backdrop.classList.add('is-open')
+            drawer.classList.add('is-open')
+          }
+        })
+      }
+    } else {
+      for (const child of siblings) {
+        if ('inert' in child) child.inert = false
+        child.removeAttribute('inert')
+      }
+      const existingDrawer = drawerHostEl.querySelector<HTMLElement>('#tf-topic-drawer')
+      const existingBackdrop = drawerHostEl.querySelector<HTMLElement>('.tf-drawer-backdrop')
+      if (!existingDrawer) {
+        drawerHostEl.replaceChildren()
+        return
+      }
+      existingDrawer.classList.remove('is-open')
+      existingBackdrop?.classList.remove('is-open')
+      if (prefersReducedMotion()) {
+        drawerHostEl.replaceChildren()
+      } else {
+        drawerCloseTimer = window.setTimeout(() => {
+          drawerCloseTimer = undefined
+          if (!drawerOpen) drawerHostEl?.replaceChildren()
+        }, DRAWER_EXIT_MS)
+      }
+    }
+  }
+
+  function ensurePersistentShell(): void {
+    if (shell) return
+    const brand = mkBtn(
+      'tf-brand',
+      brandMarkSvg(),
+      elClass('span', 'tf-brand-name', 'Tuân thủ số'),
+      elClass('span', 'tf-brand-sep'),
+      elClass('span', 'tf-brand-co', 'Qoreveil', elClass('span', 'tf-brand-x', '×'), 'Luật Tân Sơn'),
+    )
+    brand.setAttribute('aria-label', UI_COPY.survey.brandAria)
+    brand.onclick = () => {
+      clearAuto()
+      pauseToHome()
+    }
+    headerRightEl = elClass('div', 'tf-header-right')
+    topProgFillEl = elClass('div', 'tf-top-progress-fill')
+    topProgDividersEl = elClass('div', 'tf-top-progress-dividers')
+    topProgEl = elClass('div', 'tf-top-progress', topProgFillEl, topProgDividersEl)
+    topProgEl.setAttribute('role', 'progressbar')
+    topProgEl.setAttribute('aria-label', 'Tiến độ khảo sát')
+    topProgEl.setAttribute('aria-valuemin', '0')
+    topProgEl.setAttribute('aria-valuemax', '100')
+
+    headerEl = elClass('header', 'tf-header', brand, headerRightEl, topProgEl)
+
+    whisperEl = elClass('div', 'tf-whisper-pill')
+    whisperEl.setAttribute('role', 'status')
+    whisperEl.setAttribute('aria-live', 'polite')
+
+    urgentSlot = createExpandSlot('tf-urgent-bar-wrap')
+    const urgentContainer = elClass('div', 'tf-urgent-slot', urgentSlot.root)
+
+    stageEl = elClass('div', 'tf-stage')
+    mainEl = elClass('div', 'tf-main', stageEl)
+    drawerHostEl = elClass('div', 'tf-drawer-host')
+
+    shell = elClass('div', 'form-workbench tf-shell', headerEl, whisperEl, urgentContainer, mainEl, drawerHostEl)
     const cancelAutoOnInspect = (e: Event) => {
       if ((e.target as HTMLElement | null)?.closest?.('.term-trigger')) clearAuto()
     }
     shell.addEventListener('pointerdown', cancelAutoOnInspect, true)
     shell.addEventListener('click', cancelAutoOnInspect, true)
-    shell.dataset.mode = mode
-    shell.dataset.screen = mode === 'briefing' ? 'briefing' : currentKey
-    if (urgentBar) shell.append(urgentBar)
-    shell.append(mainEl)
-    if (drawerOpen && mode === 'question') {
-      shell.append(...buildDrawer(seq))
-      const drawerEl = shell.querySelector<HTMLElement>('#tf-topic-drawer')
-      for (const child of Array.from(shell.children) as HTMLElement[]) {
-        if (child === drawerEl || child.classList.contains('tf-drawer-backdrop')) continue
-        if ('inert' in child) child.inert = true
-        child.setAttribute('inert', '')
+  }
+
+  function applyFocusToStage(opts: RenderOptions): void {
+    if (!shell) return
+    if (opts.focus === 'choice' && opts.focusChoice) {
+      const choice = stageEl?.querySelector<HTMLElement>(`[data-choice-key="${CSS.escape(opts.focusChoice)}"]`)
+      if (choice) choice.focus({ preventScroll: true })
+      else stageEl?.querySelector<HTMLElement>('#tf-question-title')?.focus({ preventScroll: true })
+    } else if (opts.focus === 'branch') {
+      const alert = stageEl?.querySelector<HTMLElement>('.tf-alert.is-warning')
+      if (alert) {
+        alert.focus({ preventScroll: true })
+        if (typeof alert.scrollIntoView === 'function') alert.scrollIntoView({ block: 'nearest' })
       }
+    } else if (opts.focus === 'toc') {
+      shell.querySelector<HTMLElement>('#tf-toc-btn')?.focus({ preventScroll: true })
+    } else if (opts.focus === 'drawer') {
+      drawerHostEl?.querySelector<HTMLElement>('#tf-drawer-close')?.focus({ preventScroll: true })
+    } else if (opts.focus === 'explain') {
+      stageEl?.querySelector<HTMLElement>('#tf-explain-toggle')?.focus({ preventScroll: true })
+      if (explainOpen) {
+        const panel = stageEl?.querySelector<HTMLElement>('#tf-explain-panel')
+        if (panel && typeof panel.scrollIntoView === 'function') {
+          panel.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+        }
+      }
+    } else if (opts.focus === 'scope') {
+      stageEl?.querySelector<HTMLElement>('#tf-scope-alt-btn')?.focus({ preventScroll: true })
+    } else if (opts.focus === 'start') {
+      stageEl?.querySelector<HTMLElement>('#tf-start-btn')?.focus({ preventScroll: true })
+    } else if (opts.focus === 'heading') {
+      stageEl?.querySelector<HTMLElement>('#tf-question-title, #tf-briefing-title')?.focus({ preventScroll: true })
+    }
+  }
+
+  function renderForm(opts: RenderOptions = {}): void {
+    if (!current()) return
+    clearAuto()
+    viewKind = 'FORM'
+    ensurePersistentShell()
+    const seq = getSequence()
+    if (mode === 'question' && !seq.screens.some(s => s.key === currentKey)) {
+      currentKey = seq.screens[0]?.key ?? ''
+    }
+    const idx = seq.screens.findIndex(s => s.key === currentKey)
+    const prog = computeSurveyProgress(seq, mode, currentKey)
+    const nextStageId = mode === 'briefing' ? 'briefing' : mode === 'roadmap' ? 'roadmap' : currentKey
+
+    renderHeader(prog)
+    updateProgressBar(prog, Boolean(opts.explicitBack))
+
+    const urgentBar = renderUrgentTopBarNode()
+    urgentSlot!.setOpen(Boolean(urgentBar), urgentBar, !renderedStageId)
+
+    const buildPane = () => {
+      lastBranchContentKey = ''
+      if (mode === 'briefing') return buildBriefingPane()
+      if (mode === 'roadmap') return buildRoadmapPane(seq)
+      return renderQuestionScreen(seq, idx)
     }
 
-    const applyFocus = () => {
-      if (opts.focus === 'choice' && opts.focusChoice) {
-        const choice = shell.querySelector<HTMLElement>(`[data-choice-key="${CSS.escape(opts.focusChoice)}"]`)
-        if (choice) choice.focus({ preventScroll: true })
-        else shell.querySelector<HTMLElement>('#tf-question-title')?.focus({ preventScroll: true })
-      } else if (opts.focus === 'branch') {
-        const alert = shell.querySelector<HTMLElement>('.tf-alert.is-warning')
-        if (alert) {
-          alert.focus({ preventScroll: true })
-          if (typeof alert.scrollIntoView === 'function') alert.scrollIntoView({ block: 'nearest' })
+    const syncActivePane = (immediate: boolean) => {
+      if (mode === 'briefing') syncBriefingInPlace(immediate)
+      else if (mode === 'question') syncQuestionInPlace(seq, idx, immediate)
+    }
+
+    const isSameStage = nextStageId === renderedStageId && activePane !== null && stageEl!.contains(activePane)
+    const afterShellMount = () => {
+      if (isSameStage) {
+        shell!.dataset.mode = mode
+        shell!.dataset.screen = nextStageId
+        mainEl!.classList.toggle('is-briefing', mode === 'briefing')
+        mainEl!.classList.toggle('is-top-aligned', mode !== 'briefing')
+        syncActivePane(false)
+        syncDrawer(seq)
+        applyFocusToStage(opts)
+        return
+      }
+
+      clearStageTimer()
+      const mySeq = stageSeq
+      const dir = animDir
+
+      const mountNextPane = (animateEnter: boolean) => {
+        if (mySeq !== stageSeq || !current()) return
+        renderedStageId = nextStageId
+        shell!.dataset.mode = mode
+        shell!.dataset.screen = nextStageId
+        mainEl!.classList.toggle('is-briefing', mode === 'briefing')
+        mainEl!.classList.toggle('is-top-aligned', mode !== 'briefing')
+        activePane = buildPane()
+        stageEl!.replaceChildren(activePane)
+        syncActivePane(true)
+        if (!opts.keepScroll) window.scrollTo(0, 0)
+        if (animateEnter && !prefersReducedMotion()) {
+          activePane.classList.add(dir === 'prev' ? 'is-entering-prev' : 'is-entering-next')
         }
-      } else if (opts.focus === 'toc') {
-        shell.querySelector<HTMLElement>('#tf-toc-btn')?.focus({ preventScroll: true })
-      } else if (opts.focus === 'drawer') {
-        shell.querySelector<HTMLElement>('#tf-drawer-close')?.focus({ preventScroll: true })
-      } else if (opts.focus === 'explain') {
-        shell.querySelector<HTMLElement>('#tf-explain-toggle')?.focus({ preventScroll: true })
-        if (explainOpen) {
-          const panel = shell.querySelector<HTMLElement>('#tf-explain-panel')
-          if (panel && typeof panel.scrollIntoView === 'function') {
-            panel.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
-          }
-        }
-      } else if (opts.focus === 'scope') {
-        shell.querySelector<HTMLElement>('#tf-scope-alt-btn')?.focus({ preventScroll: true })
-      } else if (opts.focus === 'start') {
-        shell.querySelector<HTMLElement>('#tf-start-btn')?.focus({ preventScroll: true })
-      } else if (opts.focus === 'heading') {
-        shell.querySelector<HTMLElement>('#tf-question-title, #tf-briefing-title')?.focus({ preventScroll: true })
+        syncDrawer(seq)
+        applyFocusToStage(opts)
+      }
+
+      if (!renderedStageId || !activePane || prefersReducedMotion() || opts.keepScroll) {
+        mountNextPane(false)
+      } else {
+        if (!drawerOpen) syncDrawer(seq)
+        activePane.classList.remove('is-entering-next', 'is-entering-prev')
+        activePane.classList.add(dir === 'prev' ? 'is-exiting-prev' : 'is-exiting-next')
+        stageExitTimer = window.setTimeout(() => {
+          stageExitTimer = undefined
+          mountNextPane(true)
+        }, STAGE_EXIT_MS)
       }
     }
 
     clearFormShortcuts()
-    show(shell, opts.keepScroll ?? false, applyFocus)
+    show(shell!, opts.keepScroll ?? false, afterShellMount)
     formKeyboardHandler = handleKeydown
     setFormShortcutHandler(formKeyboardHandler)
   }
