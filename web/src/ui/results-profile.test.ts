@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { guidance } from '../gate'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { guidance, ready } from '../gate'
 import { UI_COPY } from './copy'
 import { parseProfileEntry, splitNoteLeadIn } from './results'
+
+beforeAll(async () => { expect(await ready).toBe(true) })
 
 describe('parseProfileEntry', () => {
   it('splits label, main value, and trailing parenthetical note', () => {

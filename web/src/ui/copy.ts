@@ -422,10 +422,6 @@ export const UI_COPY = {
     verifySummaryMeta: 'Tự kiểm chứng qua DevTools · CSP · Bộ nhớ phiên RAM',
     verifyTableHeading: 'Các bước tự kiểm chứng trên trình duyệt',
     verifyTableHeaders: ['Mục kiểm tra', 'Thao tác', 'Kết quả mong đợi'],
-    verifyItems: [
-      'Mở DevTools (F12 → Network) khi trả lời và xuất PDF: 0 kết nối gửi dữ liệu ra ngoài (chính sách CSP connect-src \'none\').',
-      'Kiểm tra Application / Storage: 0 cookie, 0 Web Storage, 0 cơ sở dữ liệu cục bộ; phiên lưu trong RAM tối đa 480 phút (8 giờ).',
-    ],
     verifyRows: [
       {
         label: 'Lưu lượng mạng',
@@ -469,7 +465,6 @@ export const UI_COPY = {
       { version: 'Bản 1.2', current: false, summary: 'Hợp đồng đám mây, AI định kỳ và nhật ký 12 tháng.' },
       { version: 'Bản 1.1', current: false, summary: 'Khung doanh nghiệp.' },
     ],
-    techHistoryBody: 'Bản 1.1: khung doanh nghiệp · Bản 1.2: hợp đồng đám mây, AI định kỳ và nhật ký 12 tháng · Bản 1.3: hộ kinh doanh, cá nhân và giai đoạn chuẩn bị ra mắt · Bản vn-2026.12.18: hoàn tất phê duyệt pháp lý và tối ưu trải nghiệm đại chúng.',
     techLimitsHeading: 'Giới hạn của kiểm chứng kỹ thuật',
     techLimits: [
       'Lean 4 chứng minh tính nhất quán của cây quy tắc (19 định lý L1–L19 trên 81 tổ hợp, 120 tình huống chuẩn, 0 điểm chưa khớp khả dĩ), không thay luật sư thẩm định tình huống thực tế.',

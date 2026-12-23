@@ -1258,15 +1258,18 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
           w.__printedOpenCount = document.querySelectorAll('details.rule-card[open]').length
         }
       })
-      await fullPage.getByRole('button', { name: 'In báo cáo A4' }).click()
+      const fullExportMoreBtn = fullPage.getByRole('button', { name: 'Chọn định dạng khác' })
+      await fullExportMoreBtn.click()
+      await fullPage.getByRole('menuitem', { name: 'In báo cáo A4' }).click()
       const printed49 = await fullPage.evaluate(
         () => (window as unknown as { __printedOpenCount?: number }).__printedOpenCount ?? 0,
       )
       expect(printed49).toBe(49)
 
+      await fullExportMoreBtn.click()
       const [mdDownload] = await Promise.all([
         fullPage.waitForEvent('download'),
-        fullPage.getByRole('button', { name: 'Xuất Markdown (.md)' }).click(),
+        fullPage.getByRole('menuitem', { name: 'Xuất Markdown (.md)' }).click(),
       ])
       const mdText = fs.readFileSync((await mdDownload.path())!, 'utf8')
       expect(mdText).toContain('49 nghĩa vụ')
@@ -1285,9 +1288,10 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
       expect(extractPdfGoToCount(t101PdfDoc)).toBeGreaterThan(t101PdfDoc.getPageCount() * 5)
       expect(t101PdfDoc.catalog.has(PDFName.of('Outlines'))).toBe(true)
 
+      await fullExportMoreBtn.click()
       const [t101DocxDl] = await Promise.all([
         fullPage.waitForEvent('download'),
-        fullPage.getByRole('button', { name: 'Xuất Word' }).click(),
+        fullPage.getByRole('menuitem', { name: 'Xuất Word (.docx)' }).click(),
       ])
       expect(t101DocxDl.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx$/)
       const t101DocxBytes = new Uint8Array(fs.readFileSync((await t101DocxDl.path())!))
@@ -1415,17 +1419,20 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         const pdfBytes = fs.readFileSync((await pdfDl.path())!)
         expect(pdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
 
+        const exportMoreBtn = page.getByRole('button', { name: 'Chọn định dạng khác' })
+        await exportMoreBtn.click()
         const [mdDl] = await Promise.all([
           page.waitForEvent('download'),
-          page.getByRole('button', { name: 'Xuất Markdown (.md)' }).click(),
+          page.getByRole('menuitem', { name: 'Xuất Markdown (.md)' }).click(),
         ])
         const mdText = fs.readFileSync((await mdDl.path())!, 'utf8')
         expect(mdText).toContain(`${expectedRules} nghĩa vụ`)
         expect(mdText).toContain('## Mục lục')
 
+        await exportMoreBtn.click()
         const [docxDl] = await Promise.all([
           page.waitForEvent('download'),
-          page.getByRole('button', { name: 'Xuất Word' }).click(),
+          page.getByRole('menuitem', { name: 'Xuất Word (.docx)' }).click(),
         ])
         expect(docxDl.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx$/)
         const docxBytes = new Uint8Array(fs.readFileSync((await docxDl.path())!))

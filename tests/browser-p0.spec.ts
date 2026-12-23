@@ -1368,7 +1368,12 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
       w.__printedOpenCount = document.querySelectorAll('details.rule-card[open]').length
     }
   })
-  await page.getByRole('button', { name: 'In báo cáo A4' }).click()
+  const exportMoreBtn = page.getByRole('button', { name: 'Chọn định dạng khác' })
+  const exportMenu = page.locator('#hero-export-format-menu')
+  await exportMoreBtn.click()
+  await expect(exportMenu).toBeVisible()
+  await page.getByRole('menuitem', { name: 'In báo cáo A4' }).click()
+  await expect(exportMenu).toBeHidden()
   const printedOpenCount = await page.evaluate(
     () => (window as unknown as { __printedOpenCount?: number }).__printedOpenCount ?? 0,
   )
@@ -1379,13 +1384,25 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   await expect(page.locator('[data-filter-chip="ACTIONABLE"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('details.rule-card')).toHaveCount(6)
 
+  // Check split export menu fits cleanly on tablet (768px) and closes on Escape
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await exportMoreBtn.click()
+  await expect(exportMenu).toBeVisible()
+  const tabletMenuBox = await exportMenu.boundingBox()
+  expect(tabletMenuBox).toBeTruthy()
+  expect(tabletMenuBox!.x).toBeGreaterThanOrEqual(0)
+  expect(tabletMenuBox!.x + tabletMenuBox!.width).toBeLessThanOrEqual(768)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(exportMenu).toBeHidden()
+
   // Check 320px viewport has no overflow on Results page
   await page.setViewportSize({ width: 320, height: 640 })
   const resOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
   expect(resOverflow).toBe(true)
   await page.setViewportSize({ width: 1280, height: 800 })
 
-  // Hero export controls: PDF A4, Word, Markdown via menu
+  // Hero export controls: PDF A4, Word, Markdown via split menu (check desktop bounds)
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Xuất PDF A4' }).click(),
@@ -1398,9 +1415,15 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   expect(pdfBytes.length).toBeGreaterThan(10_000)
   await expect(page.locator('#notice')).toContainText('Đã tạo PDF A4')
 
+  await exportMoreBtn.click()
+  await expect(exportMenu).toBeVisible()
+  const desktopMenuBox = await exportMenu.boundingBox()
+  expect(desktopMenuBox).toBeTruthy()
+  expect(desktopMenuBox!.x).toBeGreaterThanOrEqual(0)
+  expect(desktopMenuBox!.x + desktopMenuBox!.width).toBeLessThanOrEqual(1280)
   const [docxDownload] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Xuất Word' }).click(),
+    page.getByRole('menuitem', { name: 'Xuất Word (.docx)' }).click(),
   ])
   expect(docxDownload.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx$/)
   const docxPath = await docxDownload.path()
@@ -1410,9 +1433,11 @@ test('WEB04 + WEB06 4-part Results page, expand/collapse all, printAll (44 core 
   expect(docxBytes.length).toBeGreaterThan(10_000)
   await expect(page.locator('#notice')).toContainText(/Đã tạo tệp tu-ra-soat-\d{4}-\d{2}-\d{2}\.docx/)
 
+  await exportMoreBtn.click()
+  await expect(exportMenu).toBeVisible()
   const [mdDownload] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Xuất Markdown (.md)' }).click(),
+    page.getByRole('menuitem', { name: 'Xuất Markdown (.md)' }).click(),
   ])
   expect(mdDownload.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.md$/)
   const mdBytes = fs.readFileSync((await mdDownload.path())!, 'utf8')
