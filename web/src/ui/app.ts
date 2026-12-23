@@ -633,8 +633,15 @@ function openSampleReport(sampleId: SampleCaseId) {
   const { sample, report } = evaluateSampleCase(sampleId, new Date())
   if (typeof document !== 'undefined') document.title = `Báo cáo mẫu ${sampleId} · Tuân thủ số`
   const sampleProfile = buildOperationalProfile(hydrateChecklists(sample.answers))
+  const pausedSession = currentSession && currentSession.hasAnswers()
+    ? {
+        returnLabel: () => (currentSession ? currentSession.returnLabel() : UI_COPY.sessionBar.resumeBtn),
+      }
+    : null
   const reportEl = results(report, () => {}, current, null, {
     readOnly: true,
+    sample: true,
+    pausedSession,
     operationalProfile: sampleProfile,
     onStartOwn: () => startSurveyFromHome(sample.flowKind, main.querySelector<HTMLElement>('.r1-hero-band')),
   })
@@ -701,7 +708,7 @@ for (const btn of navButtons) {
   }
 }
 
-sessionReturnBtn.onclick = () => {
+function resumePausedSession() {
   setMobileMenuOpen(false)
   if (!currentSession) return begin()
   activeInfoPage = null
@@ -711,6 +718,10 @@ sessionReturnBtn.onclick = () => {
   updateNavActive(null)
   updateSessionBar()
   currentSession.resume()
+}
+
+sessionReturnBtn.onclick = () => {
+  resumePausedSession()
 }
 
 function goHomePreservingSession(historyMode: HistorySyncMode = 'push') {

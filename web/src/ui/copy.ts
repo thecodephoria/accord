@@ -519,5 +519,27 @@ export const UI_COPY = {
 
   sample: {
     startOwnBtn: 'Bắt đầu rà soát của bạn',
+    startNewBtn: 'Bắt đầu rà soát mới',
+    eyebrow: 'BÁO CÁO MẪU',
+    watermark: 'BÁO CÁO MẪU — KHÔNG PHẢI KẾT QUẢ CỦA ĐƠN VỊ',
+    exportPdf: 'Tải báo cáo mẫu (PDF)',
+    exportWord: 'Tải báo cáo mẫu (Word)',
+    exportMarkdown: 'Tải báo cáo mẫu (Markdown)',
+    exportPrint: 'In báo cáo mẫu',
+    exportPrintDesc: 'Mở hộp thoại in bản mẫu của trình duyệt',
+    exportStatus: {
+      creatingPdf: 'Đang tạo báo cáo mẫu PDF trên máy bạn…',
+      createdPdf: 'Đã tạo báo cáo mẫu PDF. Nếu máy không tự tải, bấm "Mở tệp PDF" trong 1 phút.',
+      pdfExpired: 'Liên kết báo cáo mẫu tạm đã hết hạn. Bấm tải lại bất cứ lúc nào.',
+      pdfError: 'Chưa tạo được báo cáo mẫu PDF lúc này. Hãy thử lại hoặc chọn "In báo cáo mẫu".',
+      pdfPopupError: 'Trình duyệt không tự tải báo cáo mẫu. Bấm "Mở tệp PDF" để lưu.',
+      retryPdf: 'Thử tải lại báo cáo mẫu PDF',
+      creatingDocx: 'Đang tạo báo cáo mẫu Word (.docx) trên máy bạn…',
+      createdDocx: (name: string) => `Đã tạo báo cáo mẫu ${name}.`,
+      docxError: 'Chưa tạo được báo cáo mẫu Word. Hãy thử lại.',
+      creatingMd: 'Đang tạo báo cáo mẫu Markdown…',
+      createdMd: (name: string) => `Đã tạo báo cáo mẫu ${name}.`,
+      mdError: 'Chưa tạo được báo cáo mẫu Markdown. Hãy thử lại.',
+    },
   },
 } as const

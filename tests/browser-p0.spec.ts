@@ -1519,15 +1519,36 @@ test('T4: Home single T103 dossier opens read-only sample preview (T103 -> T101 
   await page.locator('#tf-pause-btn').click()
   await expect(page.locator('#session-bar')).toBeVisible()
 
-  // Open T103 sample preview from single dossier footer action (no read-only sample banner)
+  // Open T103 sample preview from single dossier footer action: read-only preview, no redundant banner
   await page.locator('.d1a-open-full-btn').click()
-  await expect(page.locator('.sample-preview-banner')).toHaveCount(0)
+  await expect(page.locator('.sample-mode-banner')).toHaveCount(0)
   await expect(page.locator('.sample-switch-btn')).toHaveCount(0)
+  await expect(page.locator('.hero-eyebrow')).toContainText('BÁO CÁO MẪU')
   await expect(page.locator('.res-overview .page-facts')).toContainText('Hộ kinh doanh')
   await expect(page.locator('#session-bar')).toBeVisible()
   await expect(page.locator('.rule-edit-link')).toHaveCount(0)
 
-  // F1: Sample CTA in hero must confirm before overwriting paused survey session
+  // Paused session: top session bar owns the single resume action; hero shows quiet start-new + sample export in one row.
+  await expect(page.locator('#session-return')).toContainText('Quay lại khảo sát')
+  await expect(page.locator('.res-hero-resume-btn')).toHaveCount(0)
+  await expect(page.locator('.sample-mode-resume-btn')).toHaveCount(0)
+  await expect(page.locator('.hero-actions-sample')).toBeVisible()
+  await expect(page.locator('.res-hero-start-btn')).toContainText('Bắt đầu rà soát mới')
+  await expect(page.locator('.res-hero-pdf-btn')).toContainText('Tải báo cáo mẫu (PDF)')
+
+  // Session-bar resume returns to the exact paused step without losing answers.
+  await page.locator('#session-return').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
+  await gotoSurveyScreen(page, 'S03')
+  await expect(page.locator('.tf-choice[data-code="ORG"]')).toHaveClass(/is-selected/)
+
+  // Pause and reopen the sample report to verify the overwrite confirm on start-new.
+  await page.locator('#tf-pause-btn').click()
+  await expect(page.locator('.d1a-open-full-btn')).toBeVisible()
+  await page.locator('.d1a-open-full-btn').click()
+  await expect(page.locator('.sample-mode-banner')).toHaveCount(0)
+
+  // F1: Sample start-new secondary CTA must confirm before overwriting paused survey session
   const startOwnBtn = page.locator('.res-hero-start-btn')
   await startOwnBtn.click()
   const confirmBar = page.locator('.reset-confirm-bar')
@@ -1596,7 +1617,11 @@ test('Critique fixes: F19 mobile nav collapsed, F20 unique view-transition-name,
 
   // Open T103 sample report to verify F3 (drawer focus trap + inert) & F2 (topbar PDF feedback)
   await page.locator('.d1a-open-full-btn').click()
+  await expect(page.locator('.sample-mode-banner')).toHaveCount(0)
+  await expect(page.locator('#session-return')).toBeVisible()
+  await expect(page.locator('.res-hero-resume-btn')).toHaveCount(0)
   await expect(page.locator('.res-hero-start-btn')).toBeVisible()
+  await expect(page.locator('.res-hero-start-btn')).toContainText('Bắt đầu rà soát mới')
 
   const opener = page.locator('.priority-card .btn-jump-rule').first()
   await opener.click()
@@ -1621,8 +1646,8 @@ test('Critique fixes: F19 mobile nav collapsed, F20 unique view-transition-name,
     page.waitForEvent('download'),
     page.locator('.res-hero-pdf-btn').click(),
   ])
-  expect(pdfDownload.suggestedFilename()).toMatch(/^tu-ra-soat-\d{4}-\d{2}-\d{2}\.pdf$/)
-  await expect(page.locator('#notice')).toContainText(/Đã tạo/)
+  expect(pdfDownload.suggestedFilename()).toMatch(/^bao-cao-mau-\d{4}-\d{2}-\d{2}\.pdf$/)
+  await expect(page.locator('#notice')).toContainText(/Đã tạo báo cáo mẫu PDF/)
 
   // F5: tablet 768x1024 touch targets >= 44px on Results controls
   await page.setViewportSize({ width: 768, height: 1024 })

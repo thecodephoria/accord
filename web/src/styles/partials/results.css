@@ -2788,6 +2788,10 @@ body.d1-drawer-open {
   min-width: 0;
 }
 
+.is-sample-shell .hero-grid {
+  align-items: center;
+}
+
 .hero-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -2877,6 +2881,24 @@ body.d1-drawer-open {
   white-space: nowrap;
 }
 
+.hero-actions.hero-actions-sample {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hero-actions-sample .res-hero-start-secondary {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.hero-actions-sample .res-hero-start-secondary:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+
 .hero-actions-sub {
   display: inline-flex;
   align-items: center;
@@ -2926,6 +2948,51 @@ body.d1-drawer-open {
 
 .hero-export-item {
   min-height: 44px;
+}
+
+.hero-export-group.is-sample-export .export-split-main,
+.hero-export-group.is-sample-export .export-split-toggle {
+  height: 38px;
+  background: var(--surface);
+  border: 1px solid var(--line-dark);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.hero-export-group.is-sample-export .export-split-toggle {
+  border-left-color: var(--line);
+}
+
+.hero-export-group.is-sample-export .btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--ink);
+  box-shadow: none;
+}
+
+.hero-export-group.is-sample-export .export-split-toggle[aria-expanded="true"] {
+  background: var(--surface-hover);
+  border-color: var(--ink);
+  border-left-color: var(--line);
+}
+
+.hero-export-group.is-sample-export .export-btn-primary.is-exported,
+.hero-export-group.is-sample-export:has(.export-btn-primary.is-exported) .export-split-toggle {
+  background: var(--st-ok-ink);
+  border-color: var(--st-ok-ink);
+  color: var(--on-accent);
+}
+
+.hero-export-group.is-sample-export:has(.export-btn-primary.is-exported) .export-split-toggle {
+  border-left-color: rgba(255, 255, 255, 0.28);
+}
+
+.hero-actions .res-hero-start-btn.btn-primary {
+  color: var(--on-accent);
+}
+
+.hero-actions .res-hero-start-btn.btn-primary:hover:not(:disabled) {
+  color: var(--on-accent);
+  background: var(--accent-hover);
 }
 
 .res-hero-start-btn {
@@ -4264,8 +4331,16 @@ body.d1-drawer-open {
     align-items: start;
   }
 
+  .is-sample-shell .hero-grid {
+    align-items: start;
+  }
+
   .hero-actions {
     align-items: flex-start;
+  }
+
+  .hero-actions.hero-actions-sample {
+    justify-content: flex-start;
   }
 
   .hero-actions-sub {

@@ -19,7 +19,8 @@ import serifMedium from './assets/fonts/IBMPlexSerif-Medium.ttf?inline'
 import { policy, ready } from './gate'
 import { buildReportDoc, STATUS_ORDER, type OpenItem } from './report-doc'
 import type { OperationalProfile } from './operational-profile'
-import type { Report, Status } from './types'
+import type { Report, ReportExportOptions, Status } from './types'
+import { UI_COPY } from './ui/copy'
 
 const [width, height] = PageSizes.A4
 const mm = 72 / 25.4
@@ -159,8 +160,9 @@ const moduleWidthCache: Record<FaceKey, Map<string, number>> = {
   serif: new Map(),
 }
 
-export async function makePdf(report: Report, operationalProfile?: OperationalProfile): Promise<Uint8Array> {
+export async function makePdf(report: Report, operationalProfile?: OperationalProfile, opts?: ReportExportOptions): Promise<Uint8Array> {
   if (!await ready || report.release !== policy.release) throw new Error('Không khớp phiên bản báo cáo')
+  const isSample = Boolean(opts?.sample)
   const doc = await PDFDocument.create({ updateMetadata: false })
   doc.registerFontkit(fontkit)
   const [font, semi, bold, serif] = await Promise.all([
@@ -952,7 +954,11 @@ export async function makePdf(report: Report, operationalProfile?: OperationalPr
 
     // Content footer
     rule(footerRuleAt, C.hairline, mainX, span, 0.55)
-    draw(`Tuân thủ số · Qoreveil × Luật Tân Sơn  ·  ${d.stageLabel}`, mainX, footerTextAt, 8.5, font, C.muted)
+    if (isSample) {
+      draw(UI_COPY.sample.watermark, mainX, footerTextAt, 8.5, semi, C.accentStrong)
+    } else {
+      draw(`Tuân thủ số · Qoreveil × Luật Tân Sơn  ·  ${d.stageLabel}`, mainX, footerTextAt, 8.5, font, C.muted)
+    }
     const pageLabel = `Trang ${index + 1} / ${total}`
     drawRight(pageLabel, footerTextAt, 8.5, semi, C.ink)
 

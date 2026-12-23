@@ -51,6 +51,25 @@ async function docxParts(report: Report) {
   return { zip, bytes, documentXml, stylesXml, relsXml, coreXml, footerXml, headerXml, fontTableXml }
 }
 
+test('DOCX báo cáo mẫu có watermark trong header1 (lặp mọi trang) và thân văn bản, báo cáo thật không có', async () => {
+  expect(await ready).toBe(true)
+  const report = sample as unknown as Report
+  const blob = await makeDocx(report, undefined, { sample: true })
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  const zip = readZip(bytes)
+  const headerXml = zipText(zip, 'word/header1.xml')
+  const documentXml = zipText(zip, 'word/document.xml')
+  const coreXml = zipText(zip, 'docProps/core.xml')
+  const marker = 'BÁO CÁO MẪU — KHÔNG PHẢI KẾT QUẢ CỦA ĐƠN VỊ'
+  expect(decodeEntities(xmlText(headerXml))).toContain(marker)
+  expect(decodeEntities(xmlText(documentXml))).toContain(marker)
+  expect(coreXml).toContain('Báo cáo mẫu')
+
+  const live = await docxParts(report)
+  expect(decodeEntities(xmlText(live.headerXml))).not.toContain(marker)
+  expect(decodeEntities(xmlText(live.documentXml))).not.toContain(marker)
+})
+
 test('DOCX là ZIP hợp lệ, A4 lề >= 15 mm, ngôn ngữ vi-VN và Heading 1/2/3 đúng outline level', async () => {
   expect(await ready).toBe(true)
   const report = sample as unknown as Report

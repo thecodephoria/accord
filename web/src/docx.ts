@@ -27,7 +27,8 @@ import serifMediumUrl from './assets/fonts/IBMPlexSerif-Medium.ttf?inline'
 import { policy, ready } from './gate'
 import { buildReportDoc, STATUS_ORDER } from './report-doc'
 import type { OperationalProfile } from './operational-profile'
-import type { Finding, Report, Status } from './types'
+import type { Finding, Report, ReportExportOptions, Status } from './types'
+import { UI_COPY } from './ui/copy'
 
 const FONT_SANS = 'IBM Plex Sans'
 const FONT_SERIF = 'IBM Plex Serif'
@@ -202,13 +203,20 @@ function citeRuns(f: Finding, size = 19): TextRun[] {
   return out
 }
 
-export async function makeDocx(report: Report, operationalProfile?: OperationalProfile): Promise<Blob> {
+export async function makeDocx(report: Report, operationalProfile?: OperationalProfile, opts?: ReportExportOptions): Promise<Blob> {
   if (!await ready || report.release !== policy.release) throw new Error('Không khớp phiên bản báo cáo')
+  const isSample = Boolean(opts?.sample)
   const d = buildReportDoc(report, operationalProfile)
   const { findings, counts } = report
   const children: (Paragraph | Table)[] = []
 
   // ---- Title & document metadata -----------------------------------------
+  if (isSample) {
+    children.push(p(
+      [run(UI_COPY.sample.watermark, { size: 20, bold: true, color: COLORS.accentStrong })],
+      { spacingAfter: 140 },
+    ))
+  }
   children.push(new Paragraph({
     heading: HeadingLevel.TITLE,
     children: [run(`Tuân thủ số · ${d.flowLabel}`, { font: FONT_SERIF, size: 46, color: COLORS.ink })],
@@ -656,7 +664,7 @@ export async function makeDocx(report: Report, operationalProfile?: OperationalP
   children.push(body(report.disclaimer, { size: 19, color: COLORS.ink2 }))
 
   // ---- Header / footer with Word page-number fields ----------------------
-  const headerLeft = `Tuân thủ số · ${d.flowLabel}`
+  const headerLeft = isSample ? UI_COPY.sample.watermark : `Tuân thủ số · ${d.flowLabel}`
   const headerRight = `Mốc quy định ${report.asOf} · ${report.release} · ${d.editionLabel}`
   const header = new Header({
     children: [
@@ -735,8 +743,8 @@ export async function makeDocx(report: Report, operationalProfile?: OperationalP
   const doc = new Document({
     creator: 'Tuân thủ số',
     lastModifiedBy: 'Tuân thủ số',
-    title: 'Báo cáo rà soát tuân thủ số',
-    subject: 'Báo cáo tự rà soát tuân thủ số',
+    title: isSample ? 'Báo cáo mẫu rà soát tuân thủ số' : 'Báo cáo rà soát tuân thủ số',
+    subject: isSample ? 'Báo cáo mẫu tự rà soát tuân thủ số' : 'Báo cáo tự rà soát tuân thủ số',
     description: 'Báo cáo được tạo trên máy người dùng từ thông tin tự khai.',
     keywords: 'tuân thủ số, tự rà soát',
     revision: 1,

@@ -489,13 +489,18 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
   expect(css.includes('--ease-spring')).toBe(false)
 
   const resultsSrc = read('web/src/ui/results.ts')
-  expect(resultsSrc.includes('exportControls(report, current, printAll, operationalProfile)')).toBe(true)
+  expect(resultsSrc.includes('exportControls(report, current, printAll, operationalProfile, { sample: isSample })')).toBe(true)
   expect(resultsSrc.includes('dataset.section')).toBe(true)
+  const printCss = read('web/src/styles/print.css')
+  expect(printCss.includes('.sample-mode-banner')).toBe(false)
+  expect(printCss.includes('.sample-mode-resume-btn')).toBe(false)
 
   const appSrc = readAppSuite()
   expect(appSrc.includes('./pages/index.ts')).toBe(true)
   expect(appSrc.includes('Câu ${pos}/')).toBe(true)
   expect(appSrc.includes('UI_COPY.survey.missingField')).toBe(true)
+  expect(appSrc.includes('sample: true')).toBe(true)
+  expect(appSrc.includes('resumePausedSession')).toBe(true)
   expect(/\bconfirm\s*\(/.test(appSrc)).toBe(false)
 })
 
@@ -920,12 +925,68 @@ test('T3 & T4: buildPriorityBrief, Zero-PII Review Handoff, Bottom Action Bar, a
   const readOnlyHost = results(evaluated.report, () => {}, () => true, null, { readOnly: true }) as unknown as FakeNode
   expect(readOnlyHost.querySelector('.reg-new-survey-btn')).toBeNull()
   expect(readOnlyHost.querySelector('.rule-edit-link')).toBeNull()
+  expect(readOnlyHost.querySelector('.sample-mode-banner')).toBeNull()
   const roUnknownBanner = readOnlyHost.querySelector('.d1-unknown-banner')
   if (roUnknownBanner) {
     roUnknownBanner.querySelector('button')!.click()
     const roDrawer = readOnlyHost.querySelector('.d1-drawer')!
     expect(roDrawer.querySelector('.unknown-card')?.querySelector('.btn-sm') ?? null).toBeNull()
   }
+})
+
+test('T4 sample mode: sample banner, sample eyebrow, CTA hierarchy, dynamic resume label, and sample export labels', () => {
+  restoreDoc = installFakeDocument()
+  const evaluated = evaluate(fullCases.cases[0].answers, new Date(sampleReport.generatedAt), 'CONTENT', edition)
+  expect(evaluated.mode).toBe('REPORT')
+  if (evaluated.mode !== 'REPORT') return
+
+  let started = 0
+  // No paused session: primary is start-own, sample export is secondary.
+  const idle = results(evaluated.report, () => {}, () => true, null, {
+    readOnly: true,
+    sample: true,
+    onStartOwn: () => { started++ },
+  }) as unknown as FakeNode
+  expect(idle.querySelector('.sample-mode-banner')).toBeNull()
+  expect(idle.querySelector('.sample-mode-banner-text')).toBeNull()
+  expect(idle.querySelector('.sample-mode-resume-btn')).toBeNull()
+  expect(idle.querySelector('.hero-eyebrow')?.textContent).toContain(UI_COPY.sample.eyebrow)
+  const idleStart = idle.querySelector('.res-hero-start-btn')!
+  expect(idleStart.textContent).toContain(UI_COPY.sample.startOwnBtn)
+  expect(idleStart.classList.contains('btn-primary')).toBe(true)
+  expect(idle.querySelector('.res-hero-resume-btn')).toBeNull()
+  const idlePdf = idle.querySelector('.res-hero-pdf-btn')!
+  expect(idlePdf.textContent).toContain(UI_COPY.sample.exportPdf)
+  expect(idlePdf.classList.contains('btn-primary')).toBe(false)
+  expect(idle.classList.contains('is-sample-shell')).toBe(true)
+  idleStart.click()
+  expect(started).toBe(1)
+
+  // Paused session: session bar owns resume; hero shows quiet start-new + sample export in one row.
+  const paused = results(evaluated.report, () => {}, () => true, null, {
+    readOnly: true,
+    sample: true,
+    pausedSession: { returnLabel: () => 'Quay lại kết quả' },
+    onStartOwn: () => { started++ },
+  }) as unknown as FakeNode
+  expect(paused.querySelector('.res-hero-resume-btn')).toBeNull()
+  expect(paused.querySelector('.sample-mode-banner')).toBeNull()
+  expect(paused.querySelector('.sample-mode-resume-btn')).toBeNull()
+  expect(paused.querySelector('.hero-actions-sample')).not.toBeNull()
+  const pausedStart = paused.querySelector('.res-hero-start-btn')!
+  expect(pausedStart.textContent).toContain(UI_COPY.sample.startNewBtn)
+  expect(pausedStart.classList.contains('btn-primary')).toBe(false)
+  expect(pausedStart.classList.contains('btn')).toBe(true)
+  expect(pausedStart.classList.contains('res-hero-start-secondary')).toBe(true)
+  pausedStart.click()
+  expect(started).toBe(2)
+
+  const wordItem = paused.querySelector('.res-hero-word-btn')!
+  expect(wordItem.textContent).toContain(UI_COPY.sample.exportWord)
+  const mdItem = paused.querySelector('.res-hero-md-btn')!
+  expect(mdItem.textContent).toContain(UI_COPY.sample.exportMarkdown)
+  const printItem = paused.querySelector('.res-hero-print-btn')!
+  expect(printItem.textContent).toContain(UI_COPY.sample.exportPrint)
 })
 
 test('Q1–Q11 glossary expansion: option labels, context questionId, no standalone "loại trừ", label click guard, and NĐ 13 sources', () => {

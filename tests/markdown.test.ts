@@ -10,6 +10,18 @@ import { evaluate } from '../web/src/report'
 import { buildOperationalProfile, hydrateChecklists } from '../web/src/operational-profile'
 import type { Answers, Report } from '../web/src/types'
 
+test('Markdown báo cáo mẫu có khối cảnh báo mẫu ở đầu, báo cáo thật không có', async () => {
+  expect(await ready).toBe(true)
+  const report = sample as unknown as Report
+  const sampleMd = await makeMarkdown(report, undefined, { sample: true })
+  expect(sampleMd).toContain('> [!WARNING]')
+  expect(sampleMd).toContain('BÁO CÁO MẪU — KHÔNG PHẢI KẾT QUẢ CỦA ĐƠN VỊ')
+  expect(sampleMd.indexOf('BÁO CÁO MẪU — KHÔNG PHẢI KẾT QUẢ CỦA ĐƠN VỊ')).toBeLessThan(sampleMd.indexOf('## Mục lục'))
+
+  const liveMd = await makeMarkdown(report)
+  expect(liveMd).not.toContain('BÁO CÁO MẪU — KHÔNG PHẢI KẾT QUẢ CỦA ĐƠN VỊ')
+})
+
 test('Markdown có mục lục anchor hợp lệ, phân cấp rõ và giữ toàn bộ nội dung theo report-doc', async () => {
   expect(await ready).toBe(true)
   const report = sample as unknown as Report
