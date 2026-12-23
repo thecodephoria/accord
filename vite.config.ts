@@ -43,13 +43,7 @@ export default defineConfig(async ({ mode }) => {
           if (!ctx.bundle) return html
           const tags: Array<{ tag: string; attrs: Record<string, string>; injectTo: 'head' }> = []
           for (const item of Object.values(ctx.bundle)) {
-            if (item.type === 'chunk' && !item.isEntry && !html.includes(item.fileName)) {
-              tags.push({
-                tag: 'link',
-                attrs: { rel: 'modulepreload', crossorigin: '', href: '/' + item.fileName },
-                injectTo: 'head',
-              })
-            } else if (
+            if (
               item.type === 'asset' &&
               /^assets\/ibm-plex-(sans-(vietnamese|latin)-400|serif-(vietnamese|latin)-(500|600))-.+\.woff2$/.test(item.fileName) &&
               !html.includes(item.fileName)

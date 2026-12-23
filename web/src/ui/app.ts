@@ -5,7 +5,7 @@ import { renderAboutPage, renderContactPage } from './about-contact'
 import { hydrateChecklists, buildOperationalProfile } from '../operational-profile'
 import { UI_COPY } from './copy'
 import { button, el, elClass, scrollBehavior, prefersReducedMotion, observeReveal, tagReveal, raf, svgIcon, withViewTransition } from './dom'
-import { cancelExport } from './export'
+import { cancelExport, warmExportLibs } from './export'
 import { closeGlossaryPopover } from './glossary'
 import { home, type InfoPageId } from './home'
 import { results } from './results'
@@ -80,7 +80,7 @@ function setMobileMenuOpen(open: boolean, returnFocus = false, focusFirstItem = 
   if ('inert' in sessionBar) sessionBar.inert = open
   if (siteFooter && 'inert' in siteFooter) siteFooter.inert = open
   mobileMenuBtn.setAttribute('aria-expanded', String(open))
-  mobileMenuBtn.setAttribute('aria-label', open ? 'Đóng trình đơn điều hướng' : 'Mở trình đơn điều hướng')
+  mobileMenuBtn.setAttribute('aria-label', open ? 'Đóng trình đơn điều hướng' : 'Menu – mở trình đơn điều hướng')
   const lbl = mobileMenuBtn.querySelector<HTMLElement>('.mobile-menu-label')
   if (lbl) lbl.textContent = open ? 'Đóng' : 'Menu'
   if (open && focusFirstItem) {
@@ -737,7 +737,7 @@ function wireGlobalMotion() {
   onScroll()
 }
 
-const LOADER_MIN_MS = 850
+const LOADER_MIN_MS = 0
 const LOADER_EXIT_MS = 340
 const appLoader = document.getElementById('app-loader')
 const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now())
@@ -777,6 +777,44 @@ function dismissLoader() {
   }, wait)
 }
 
+type LcpEntry = PerformanceEntry & { element?: Element | null }
+
+function warmExportAfterHomePaint() {
+  // Warm export chunks after the home LCP paint so they don't compete for bandwidth/main thread.
+  // Reduced motion paints immediately, so warming can start right away there.
+  const start = () => {
+    if (!departed) void warmExportLibs()
+  }
+  if (prefersReducedMotion() || typeof PerformanceObserver === 'undefined') {
+    start()
+    return
+  }
+  let observer: PerformanceObserver | undefined
+  let fallback = 0
+  let done = false
+  const finish = () => {
+    if (done) return
+    done = true
+    observer?.disconnect()
+    window.clearTimeout(fallback)
+    start()
+  }
+  try {
+    observer = new PerformanceObserver(list => {
+      for (const entry of list.getEntries() as LcpEntry[]) {
+        if (entry.element && main.contains(entry.element)) {
+          finish()
+          return
+        }
+      }
+    })
+    observer.observe({ type: 'largest-contentful-paint', buffered: false })
+    fallback = window.setTimeout(finish, LOADER_EXIT_MS + 800)
+  } catch {
+    finish()
+  }
+}
+
 const boot = ready
 let departed = false
 function startPage() {
@@ -787,6 +825,7 @@ function startPage() {
       if (departed) return
       begin(initialRoute, 'replace')
       dismissLoader()
+      if (initialRoute === 'home') warmExportAfterHomePaint()
     })
     .catch(() => {
       if (departed) return
