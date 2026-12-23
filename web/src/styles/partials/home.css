@@ -212,7 +212,7 @@
 }
 
 .arrow-cue {
-  transition: transform var(--dur-fast-02) var(--ease-out);
+  transition: transform var(--dur-calm-fast) var(--ease-optical);
 }
 
 .home-view .btn-secondary {
@@ -572,7 +572,6 @@
 @media (hover: hover) and (pointer: fine) {
   .opt-card:hover,
   .ac-pill:hover {
-    transform: translateY(-1.5px);
     box-shadow:
       0 0 0 1px rgba(15, 23, 42, 0.05),
       0 4px 12px -5px rgba(15, 23, 42, 0.10);
@@ -581,7 +580,7 @@
 
 .opt-card:active,
 .ac-pill:active {
-  transform: translateY(0) scale(0.988);
+  transform: scale(0.985);
 }
 
 /* Circular Semantic Radio Dot (the ONLY circular form indicator) */
@@ -593,7 +592,7 @@
   background: var(--surface);
   position: relative;
   flex: 0 0 auto;
-  transition: border-color var(--dur-fast-02) var(--ease-productive), background-color var(--dur-fast-02) var(--ease-productive);
+  transition: border-color var(--dur-calm-fast) var(--ease-out), background-color var(--dur-calm-fast) var(--ease-out);
 }
 
 .radio-dot::after {
@@ -605,8 +604,8 @@
   opacity: 0;
   transform: scale(0.85);
   transition:
-    transform var(--dur-fast-02) var(--ease-productive-entrance),
-    opacity var(--dur-fast-02) var(--ease-productive-entrance);
+    transform var(--dur-calm-fast) var(--ease-settle),
+    opacity var(--dur-calm-fast) var(--ease-out);
 }
 
 .opt-card.is-selected .radio-dot,

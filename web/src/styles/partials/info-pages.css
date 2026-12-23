@@ -863,11 +863,11 @@
   text-align: left;
   cursor: pointer;
   transition:
-    background-color var(--dur-moderate-01) var(--ease-out),
-    border-color var(--dur-moderate-01) var(--ease-out),
-    color var(--dur-moderate-01) var(--ease-out),
-    box-shadow var(--dur-moderate-01) var(--ease-out),
-    transform var(--dur-moderate-01) var(--ease-out);
+    background-color var(--dur-calm-fast) var(--ease-out),
+    border-color var(--dur-calm-fast) var(--ease-out),
+    color var(--dur-calm-fast) var(--ease-out),
+    box-shadow var(--dur-calm-fast) var(--ease-out),
+    transform var(--dur-calm-fast) var(--ease-settle);
 }
 
 .ac-pill .radio-dot {
@@ -892,6 +892,7 @@
 .ac-pill:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+  box-shadow: var(--focus-ring);
   z-index: 2;
 }
 
@@ -903,6 +904,11 @@
   box-shadow:
     inset 0 0 0 1px var(--accent),
     0 3px 10px -5px rgba(10, 88, 229, 0.24);
+}
+.ac-pill.is-selected:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    var(--focus-ring);
 }
 
 .ac-textarea {

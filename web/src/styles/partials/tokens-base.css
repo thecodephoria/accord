@@ -94,10 +94,17 @@
   --dur-slow-01: 400ms;
   --dur-slow-02: 700ms;
 
-  /* Unified Physical Motion Curves (crisp deceleration, Vaul glide, quiet exit) */
+  /* Unified Physical Motion Curves (calm optical settle, crisp exit, subtle spring linear()) */
+  --dur-calm-fast: 240ms;
+  --dur-calm-med: 320ms;
+  --dur-calm-slow: 420ms;
+  --dur-calm-enter: 480ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-optical: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-settle: linear(0, 0.06, 0.21 8%, 0.44 16%, 0.66 25%, 0.82 35%, 0.92 45%, 0.975 56%, 1.002 68%, 1.006 78%, 1.002 89%, 1);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px rgba(10, 88, 229, 0.22);
   --ease-productive-standard: var(--ease-glide);
   --ease-productive-entrance: var(--ease-out);
   --ease-productive-exit: var(--ease-exit);
@@ -184,6 +191,15 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+main[tabindex="-1"]:focus,
+main[tabindex="-1"]:focus-visible,
+h1[tabindex="-1"]:focus,
+h1[tabindex="-1"]:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 button, input, select, textarea {
@@ -577,10 +593,9 @@ body:not(.survey-focus-mode) .site-header {
   cursor: pointer;
   white-space: nowrap;
   transition:
-    color var(--dur-moderate-01) var(--ease-out),
-    background-color var(--dur-moderate-01) var(--ease-out),
-    opacity var(--dur-fast-02) var(--ease-out),
-    transform var(--dur-fast-01) var(--ease-out);
+    color var(--dur-calm-fast) var(--ease-out),
+    background-color var(--dur-calm-fast) var(--ease-out),
+    transform var(--dur-calm-fast) var(--ease-settle);
 }
 
 .site-nav button:hover {
@@ -608,14 +623,8 @@ body:not(.survey-focus-mode) .site-header {
   animation: hairlineIn var(--dur-moderate-02) var(--ease-productive-entrance) backwards;
 }
 
-/* Restrained desktop topbar hover micro-interaction (~50% cobrand) */
+/* Restrained desktop topbar hover micro-interaction (no sibling dim) */
 @media (hover: hover) and (pointer: fine) {
-  .site-nav:has(button:hover) button:not(:hover) {
-    opacity: 0.6;
-  }
-  .site-nav:has(button:hover) button[aria-current="page"]:not(:hover) {
-    opacity: 0.85;
-  }
   .site-nav button::before {
     content: '';
     position: absolute;
@@ -746,8 +755,8 @@ body:not(.survey-focus-mode) .site-header {
   opacity: 0;
   pointer-events: none;
   transition:
-    transform var(--dur-moderate-02) var(--ease-glide),
-    opacity var(--dur-fast-02) var(--ease-out);
+    transform var(--dur-calm-med) var(--ease-settle),
+    opacity var(--dur-calm-fast) var(--ease-out);
 }
 
 .nav-indicator.is-visible {
@@ -780,11 +789,11 @@ body:not(.survey-focus-mode) .site-header {
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background-color var(--dur-moderate-01) var(--ease-productive),
-    border-color var(--dur-moderate-01) var(--ease-productive),
-    color var(--dur-moderate-01) var(--ease-productive),
-    transform var(--dur-fast-01) var(--ease-productive),
-    box-shadow var(--dur-moderate-01) var(--ease-productive);
+    background-color var(--dur-calm-fast) var(--ease-out),
+    border-color var(--dur-calm-fast) var(--ease-out),
+    color var(--dur-calm-fast) var(--ease-out),
+    transform var(--dur-calm-fast) var(--ease-settle),
+    box-shadow var(--dur-calm-fast) var(--ease-out);
 }
 
 .btn:hover:not(:disabled) {
@@ -813,7 +822,6 @@ body:not(.survey-focus-mode) .site-header {
   .btn.primary:hover:not(:disabled) {
     background: var(--accent-hover);
     border-color: var(--accent-hover);
-    transform: translateY(-1px);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.26),
       var(--shadow-primary-hover);
@@ -823,7 +831,7 @@ body:not(.survey-focus-mode) .site-header {
 .btn:active:not(:disabled),
 .btn-primary:active:not(:disabled),
 .btn.primary:active:not(:disabled) {
-  transform: translateY(0) scale(0.975);
+  transform: scale(0.975);
 }
 
 .btn-primary:active:not(:disabled),

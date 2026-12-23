@@ -75,8 +75,9 @@ type SurveyState = ReturnType<typeof normalize>
 const CHECKLIST_IDS: readonly ChecklistId[] = ['CHK_DATA', 'CHK_CLOUD', 'CHK_AI', 'CHK_ONLINE']
 const KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 const SVG_NS = 'http://www.w3.org/2000/svg'
-const AUTO_ADVANCE_MS = 300
-const STAGE_EXIT_MS = 100
+const AUTO_ADVANCE_MS = 340
+const STAGE_OVERLAP_MS = 90
+const STAGE_EXIT_MS = 260
 const EXPAND_EXIT_MS = 240
 const DRAWER_EXIT_MS = 240
 const WHISPER_MS = 1800
@@ -257,7 +258,9 @@ export function runSurveySession(
   let enterDirection: 'next' | 'prev' | 'none' = 'none'
   let autoTimer: number | undefined
   let inputLocked = false
-  let stageExitTimer: number | undefined
+  let stageEnterTimer: number | undefined
+  let ghostCleanupTimer: number | undefined
+  let ghostPane: HTMLElement | null = null
   let stageSeq = 0
   let renderedStageId = ''
   let drawerCloseTimer: number | undefined
@@ -311,12 +314,24 @@ export function runSurveySession(
     setInputLocked(false)
   }
 
+  function clearGhost(): void {
+    if (ghostCleanupTimer !== undefined) {
+      window.clearTimeout(ghostCleanupTimer)
+      ghostCleanupTimer = undefined
+    }
+    if (ghostPane) {
+      ghostPane.remove()
+      ghostPane = null
+    }
+  }
+
   function clearStageTimer(): void {
     stageSeq++
-    if (stageExitTimer !== undefined) {
-      window.clearTimeout(stageExitTimer)
-      stageExitTimer = undefined
+    if (stageEnterTimer !== undefined) {
+      window.clearTimeout(stageEnterTimer)
+      stageEnterTimer = undefined
     }
+    clearGhost()
   }
 
   function showWhisper(delta: number): void {
@@ -427,6 +442,8 @@ export function runSurveySession(
       return
     }
 
+    const enteringBriefing = !keepPosition && viewKind === 'FORM' && mode === 'briefing'
+    const hasNativeVT = typeof (document as Document & { startViewTransition?: unknown }).startViewTransition === 'function'
     const mount = () => {
       document.body.classList.toggle('survey-focus-mode', wantFocusMode)
       if (!keepPosition && viewKind !== 'FORM') {
@@ -434,6 +451,8 @@ export function runSurveySession(
         else if (enterDirection === 'prev') body.classList.add('is-view-enter-prev')
         else body.classList.add('is-view-enter')
         enterDirection = 'none'
+      } else if (viewKind === 'FORM') {
+        body.classList.toggle('is-view-enter', enteringBriefing && !hasNativeVT && !prefersReducedMotion())
       }
       main.replaceChildren(body)
       if (!keepPosition) {
@@ -442,7 +461,7 @@ export function runSurveySession(
       }
       afterMount?.()
     }
-    if (enteringFocus) withViewTransition(mount)
+    if (enteringFocus || enteringBriefing) withViewTransition(mount)
     else mount()
   }
 
@@ -2207,7 +2226,11 @@ export function runSurveySession(
       else if (mode === 'question') syncQuestionInPlace(seq, idx, immediate)
     }
 
-    const isSameStage = nextStageId === renderedStageId && activePane !== null && stageEl!.contains(activePane)
+    const isSameStage =
+      nextStageId === renderedStageId && activePane !== null && activePane !== ghostPane && stageEl!.contains(activePane)
+    const wantFocusMode = viewKind === 'FORM' && mode !== 'briefing'
+    const focusModeChanged = document.body.classList.contains('survey-focus-mode') !== wantFocusMode
+    const skipGhost = renderedStageId === 'briefing' || nextStageId === 'briefing' || focusModeChanged
     const afterShellMount = () => {
       if (isSameStage) {
         shell!.dataset.mode = mode
@@ -2224,7 +2247,7 @@ export function runSurveySession(
       const mySeq = stageSeq
       const dir = animDir
 
-      const mountNextPane = (animateEnter: boolean) => {
+      const mountNextPane = (animateEnter: boolean, overlapGhost: boolean) => {
         if (mySeq !== stageSeq || !current()) return
         renderedStageId = nextStageId
         shell!.dataset.mode = mode
@@ -2232,7 +2255,8 @@ export function runSurveySession(
         mainEl!.classList.toggle('is-briefing', mode === 'briefing')
         mainEl!.classList.toggle('is-top-aligned', mode !== 'briefing')
         activePane = buildPane()
-        stageEl!.replaceChildren(activePane)
+        if (overlapGhost && ghostPane && stageEl!.contains(ghostPane)) stageEl!.append(activePane)
+        else stageEl!.replaceChildren(activePane)
         syncActivePane(true)
         if (!opts.keepScroll) window.scrollTo(0, 0)
         if (animateEnter && !prefersReducedMotion()) {
@@ -2242,16 +2266,37 @@ export function runSurveySession(
         applyFocusToStage(opts)
       }
 
-      if (!renderedStageId || !activePane || prefersReducedMotion() || opts.keepScroll) {
-        mountNextPane(false)
+      if (!renderedStageId || !activePane || !stageEl!.contains(activePane) || skipGhost || prefersReducedMotion() || opts.keepScroll) {
+        mountNextPane(false, false)
       } else {
         if (!drawerOpen) syncDrawer(seq)
-        activePane.classList.remove('is-entering-next', 'is-entering-prev')
-        activePane.classList.add(dir === 'prev' ? 'is-exiting-prev' : 'is-exiting-next')
-        stageExitTimer = window.setTimeout(() => {
-          stageExitTimer = undefined
-          mountNextPane(true)
+        const outgoing = activePane
+        // Strip IDs and interactive data attrs from exiting ghost so overlap never collides
+        outgoing.removeAttribute('id')
+        for (const node of outgoing.querySelectorAll('[id], [data-choice-id], [data-choice-key], [data-code], [data-locked-option]')) {
+          node.removeAttribute('id')
+          node.removeAttribute('data-choice-id')
+          node.removeAttribute('data-choice-key')
+          node.removeAttribute('data-code')
+          node.removeAttribute('data-locked-option')
+        }
+        outgoing.classList.remove('is-entering-next', 'is-entering-prev')
+        outgoing.classList.add('is-ghost', dir === 'prev' ? 'is-exiting-prev' : 'is-exiting-next')
+        outgoing.setAttribute('aria-hidden', 'true')
+        if ('inert' in outgoing) outgoing.inert = true
+        outgoing.setAttribute('inert', '')
+        ghostPane = outgoing
+        ghostCleanupTimer = window.setTimeout(() => {
+          ghostCleanupTimer = undefined
+          if (ghostPane === outgoing) {
+            outgoing.remove()
+            ghostPane = null
+          }
         }, STAGE_EXIT_MS)
+        stageEnterTimer = window.setTimeout(() => {
+          stageEnterTimer = undefined
+          mountNextPane(true, true)
+        }, STAGE_OVERLAP_MS)
       }
     }
 

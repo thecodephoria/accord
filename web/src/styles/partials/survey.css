@@ -94,7 +94,7 @@ body.survey-focus-mode:has(#tf-topic-drawer.is-open) {
   background: var(--accent);
   transform-origin: left center;
   transform: scaleX(0.03);
-  transition: transform 280ms var(--ease-glide);
+  transition: transform 380ms var(--ease-optical);
 }
 
 .tf-top-progress-dividers {
@@ -288,7 +288,14 @@ body.survey-focus-mode .tf-header {
   cursor: pointer;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  transition: background-color var(--dur-fast-02) var(--ease-out), border-color var(--dur-fast-02) var(--ease-out), color var(--dur-fast-02) var(--ease-out);
+  transition:
+    background-color var(--dur-calm-fast) var(--ease-out),
+    border-color var(--dur-calm-fast) var(--ease-out),
+    color var(--dur-calm-fast) var(--ease-out),
+    transform var(--dur-calm-fast) var(--ease-settle);
+}
+.tf-util-btn:active:not(:disabled) {
+  transform: scale(0.975);
 }
 .tf-util-btn > span {
   min-width: 0;
@@ -370,6 +377,7 @@ body.survey-focus-mode .tf-header {
   justify-content: flex-start;
 }
 .tf-stage {
+  position: relative;
   width: 100%;
   min-width: 0;
 }
@@ -407,9 +415,12 @@ body.survey-focus-mode .tf-header {
   position: relative;
   padding-left: 36px;
 }
+.tf-q-wrap > .tf-stage-head {
+  position: relative;
+}
 .tf-q-num-badge {
   position: absolute;
-  left: 0;
+  left: -36px;
   /* Optical alignment against IBM Plex Sans cap-height/baseline of 1.5rem heading */
   top: 4px;
   width: 24px;
@@ -661,17 +672,17 @@ body.survey-focus-mode .tf-header {
   box-shadow: inset 0 0 0 0 transparent;
   color: var(--ink);
   transition:
-    background-color var(--dur-fast-02) var(--ease-out),
-    border-color var(--dur-fast-02) var(--ease-out),
-    box-shadow var(--dur-fast-02) var(--ease-out),
-    transform 70ms var(--ease-out);
+    background-color var(--dur-calm-fast) var(--ease-out),
+    border-color var(--dur-calm-fast) var(--ease-out),
+    box-shadow var(--dur-calm-fast) var(--ease-out),
+    transform var(--dur-calm-fast) var(--ease-settle);
 }
 .tf-choice:hover:not(.is-locked):not(.is-selected) {
   background: var(--surface-muted);
   border-color: var(--line-strong);
 }
 .tf-choice:active:not(.is-locked) {
-  transform: scale(0.996);
+  transform: scale(0.985);
 }
 .tf-choice.is-selected {
   background: var(--surface);
@@ -681,6 +692,7 @@ body.survey-focus-mode .tf-header {
 .tf-choice.is-selected:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+  box-shadow: inset 0 0 0 1px var(--accent), var(--focus-ring);
 }
 .tf-choice.is-danger.is-selected {
   background: var(--st-gap-bg);
@@ -887,7 +899,14 @@ body.survey-focus-mode .tf-header {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color var(--dur-fast-02) var(--ease-out), border-color var(--dur-fast-02) var(--ease-out), color var(--dur-fast-02) var(--ease-out);
+  transition:
+    background-color var(--dur-calm-fast) var(--ease-out),
+    border-color var(--dur-calm-fast) var(--ease-out),
+    color var(--dur-calm-fast) var(--ease-out),
+    transform var(--dur-calm-fast) var(--ease-settle);
+}
+.tf-btn:active:not(:disabled) {
+  transform: scale(0.975);
 }
 .tf-btn:hover:not(:disabled) {
   background: var(--surface-hover);
@@ -1064,7 +1083,7 @@ body.survey-focus-mode .tf-header {
   z-index: 40;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--dur-moderate-01) var(--ease-out);
+  transition: opacity 280ms var(--ease-out);
 }
 .tf-drawer-backdrop.is-open {
   opacity: 1;
@@ -1088,7 +1107,7 @@ body.survey-focus-mode .tf-header {
   flex-direction: column;
   overflow: hidden;
   transform: translateX(100%);
-  transition: transform var(--dur-moderate-02) var(--ease-glide);
+  transition: transform 340ms var(--ease-optical);
 }
 .tf-drawer.is-open {
   transform: translateX(0);
@@ -1482,7 +1501,7 @@ body.survey-focus-mode .tf-header {
   .tf-main.is-top-aligned { padding-top: 20px; }
   .tf-toc-chap { max-width: 112px; }
   .tf-q-wrap { padding-left: 32px; }
-  .tf-q-num-badge { top: 3px; width: 22px; height: 22px; font-size: 0.75rem; }
+  .tf-q-num-badge { left: -32px; top: 3px; width: 22px; height: 22px; font-size: 0.75rem; }
   .tf-h1 { font-size: 1.25rem; }
   .tf-h1.is-cover { font-size: 1.75rem; line-height: 1.15; }
   .tf-brief-actions { margin-top: 24px; }
@@ -1598,6 +1617,9 @@ body.survey-focus-mode .tf-header {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tf-stage-pane.is-ghost {
+    display: none !important;
+  }
   .tf-anim-next, .tf-anim-prev,
   .tf-stage-pane.is-exiting-next,
   .tf-stage-pane.is-exiting-prev,
@@ -1624,6 +1646,7 @@ body.survey-focus-mode .tf-header {
   .tf-brief-actions .tf-btn-primary .ic {
     animation: none !important;
     transition-duration: 0.01ms !important;
+    filter: none !important;
   }
   .tf-brief-actions .tf-btn-primary:hover .ic {
     transform: none !important;

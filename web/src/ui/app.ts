@@ -737,14 +737,62 @@ function wireGlobalMotion() {
   onScroll()
 }
 
+const LOADER_MIN_MS = 850
+const LOADER_EXIT_MS = 340
+const appLoader = document.getElementById('app-loader')
+const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now())
+const loaderStart = nowMs()
+let loaderDismissed = false
+let loaderWaitTimer: number | undefined
+let loaderRemoveTimer: number | undefined
+
+if (appLoader && !prefersReducedMotion()) {
+  document.body.classList.add('is-loading')
+} else {
+  appLoader?.remove()
+  document.body.classList.add('app-ready')
+}
+
+function dismissLoader() {
+  if (loaderDismissed) return
+  loaderDismissed = true
+  if (!appLoader || !appLoader.isConnected || prefersReducedMotion()) {
+    appLoader?.remove()
+    document.body.classList.remove('is-loading')
+    document.body.classList.add('app-ready')
+    return
+  }
+  const wait = Math.max(0, LOADER_MIN_MS - (nowMs() - loaderStart))
+  loaderWaitTimer = window.setTimeout(() => {
+    loaderWaitTimer = undefined
+    if (departed) return
+    document.body.classList.remove('is-loading')
+    document.body.classList.add('app-ready')
+    appLoader.setAttribute('aria-hidden', 'true')
+    appLoader.classList.add('is-exiting')
+    loaderRemoveTimer = window.setTimeout(() => {
+      loaderRemoveTimer = undefined
+      appLoader.remove()
+    }, LOADER_EXIT_MS)
+  }, wait)
+}
+
 const boot = ready
 let departed = false
 function startPage() {
   departed = false
   const initialRoute = resolveRouteFromPath(window.location.pathname)
   void boot
-    .then(() => { if (!departed) begin(initialRoute, 'replace') })
-    .catch(() => { if (!departed) blocked('UNAVAILABLE') })
+    .then(() => {
+      if (departed) return
+      begin(initialRoute, 'replace')
+      dismissLoader()
+    })
+    .catch(() => {
+      if (departed) return
+      blocked('UNAVAILABLE')
+      dismissLoader()
+    })
 }
 startPage()
 wireGlobalMotion()
@@ -755,7 +803,14 @@ window.addEventListener('popstate', () => {
   if (route === 'home') goHomePreservingSession('none')
   else openInfoPage(route, 'none')
 })
-window.addEventListener('pagehide', () => { departed = true; clear() })
+window.addEventListener('pagehide', () => {
+  departed = true
+  window.clearTimeout(loaderWaitTimer)
+  window.clearTimeout(loaderRemoveTimer)
+  loaderWaitTimer = undefined
+  loaderRemoveTimer = undefined
+  clear()
+})
 window.addEventListener('pageshow', e => { if (e.persisted) startPage() })
 document.addEventListener('visibilitychange', () => { if (active && !document.hidden) current() })
 window.addEventListener('focus', () => { if (active) current() })

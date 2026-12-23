@@ -1,8 +1,19 @@
 /* ============================================================================
-   VIEW ENTRANCE, CLOCKWISE BORDER-TRACE & IBM CARBON MOTION SYSTEM
+   APP LOADER (#app-loader) — FULL PAGE LOAD / F5 (SKIPPED ON SPA & REDUCED MOTION)
    ============================================================================ */
 
-@keyframes viewEnter {
+@keyframes loaderSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes loaderPieceIn {
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -13,41 +24,170 @@
   }
 }
 
+@keyframes loaderAccentIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes loaderProgress {
+  from {
+    transform: scaleX(0.06);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.app-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: #F7F9FC;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--dur-calm-med) var(--ease-out),
+    transform var(--dur-calm-med) var(--ease-optical);
+}
+
+.app-loader.is-exiting {
+  opacity: 0;
+  transform: translateY(-20px);
+  pointer-events: none;
+}
+
+.app-loader-inner {
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  gap: 14px;
+}
+
+.app-loader-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  animation: loaderSlideIn 420ms var(--ease-optical) both;
+}
+
+.app-loader-mark {
+  display: block;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.app-loader-left {
+  animation: loaderPieceIn 380ms var(--ease-optical) 0ms both;
+}
+
+.app-loader-right {
+  animation: loaderPieceIn 380ms var(--ease-optical) 45ms both;
+}
+
+.app-loader-accent {
+  animation: loaderAccentIn 400ms var(--ease-optical) 90ms both;
+}
+
+.app-loader-name {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.app-loader-track {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  opacity: 0;
+  animation: fadeIn 260ms var(--ease-out) 140ms forwards;
+}
+
+.app-loader-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #0A58E5;
+  transform-origin: left center;
+  transform: scaleX(0.06);
+  animation: loaderProgress 640ms var(--ease-optical) 160ms forwards;
+}
+
+/* ============================================================================
+   VIEW ENTRANCE & CALM ANYSPHERE OPTICAL MOTION SYSTEM
+   ============================================================================ */
+
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
 .is-view-enter {
-  animation: viewEnter var(--dur-moderate-02) var(--ease-productive-entrance) both;
+  animation: viewEnter var(--dur-calm-med) var(--ease-optical) backwards;
 }
 
 @keyframes viewEnterNext {
   from {
     opacity: 0;
-    transform: translateX(10px);
+    transform: translateX(12px);
+    filter: blur(2px);
   }
   to {
     opacity: 1;
     transform: translateX(0);
+    filter: blur(0);
   }
 }
 
 @keyframes viewEnterPrev {
   from {
     opacity: 0;
-    transform: translateX(-10px);
+    transform: translateX(-12px);
+    filter: blur(2px);
   }
   to {
     opacity: 1;
     transform: translateX(0);
+    filter: blur(0);
   }
 }
 
-.is-view-enter-next { animation: viewEnterNext var(--dur-moderate-02) var(--ease-productive-entrance) both; }
-.is-view-enter-prev { animation: viewEnterPrev var(--dur-moderate-02) var(--ease-productive-entrance) both; }
+.is-view-enter-next { animation: viewEnterNext var(--dur-calm-med) var(--ease-optical) backwards; }
+.is-view-enter-prev { animation: viewEnterPrev var(--dur-calm-med) var(--ease-optical) backwards; }
 
-/* Native View Transitions API (quiet exit + gentle directional arrive; header stays pinned) */
+/* Native View Transitions API (optical focus-pull ~320ms; header stays pinned) */
 ::view-transition-old(root) {
-  animation: fadeOut var(--dur-fast-02) var(--ease-exit) both;
+  animation: vtFocusPullOut 220ms var(--ease-exit) both;
 }
 ::view-transition-new(root) {
-  animation: viewTransitionEnter 200ms var(--ease-out) both;
+  animation: vtFocusPullIn var(--dur-calm-med) var(--ease-optical) both;
+}
+@keyframes vtFocusPullOut {
+  from { opacity: 1; transform: translateY(0); filter: blur(0); }
+  to { opacity: 0; transform: translateY(-8px); filter: blur(2px); }
+}
+@keyframes vtFocusPullIn {
+  from { opacity: 0; transform: translateY(10px); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
 @keyframes fadeOut {
   from { opacity: 1; }
@@ -56,10 +196,6 @@
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
-}
-@keyframes viewTransitionEnter {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes revealDown {
@@ -79,10 +215,10 @@
   animation: revealDown var(--dur-moderate-02) var(--ease-productive-entrance) backwards;
 }
 
-/* --- Hero choreography (subtle entrance-only settle, transform/opacity only) --- */
+/* --- Hero choreography (staggered entrance synced after loader exit) --- */
 @keyframes riseIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(12px); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
 
 @keyframes hairlineIn {
@@ -90,25 +226,44 @@
   to { transform: scaleX(1); }
 }
 
-.home-view .page-hero-main .page-h1,
-.home-view .page-hero-main .page-lead,
-.home-view .page-hero-main .page-hero-actions {
-  animation: riseIn 180ms var(--ease-out) backwards;
+body.is-loading .home-view .page-hero-main .page-h1,
+body.is-loading .home-view .page-hero-main .page-lead,
+body.is-loading .home-view .page-hero-main .page-hero-actions,
+body.is-loading .home-view .d1a-dossier,
+body.is-loading .home-view .d1a-trust-ledger {
+  opacity: 0;
+  transform: translateY(12px);
 }
 
-.home-view .d1a-dossier {
-  animation: riseIn 180ms var(--ease-out) backwards;
-  animation-delay: 40ms;
+body.app-ready .home-view .page-hero-main .page-h1 {
+  animation: riseIn var(--dur-calm-slow) var(--ease-optical) 40ms backwards;
+}
+body.app-ready .home-view .page-hero-main .page-lead {
+  animation: riseIn var(--dur-calm-slow) var(--ease-optical) 100ms backwards;
+}
+body.app-ready .home-view .page-hero-main .page-hero-actions {
+  animation: riseIn var(--dur-calm-slow) var(--ease-optical) 160ms backwards;
+}
+body.app-ready .home-view .d1a-dossier {
+  animation: riseIn 460ms var(--ease-optical) 190ms backwards;
+}
+body.app-ready .home-view .d1a-trust-ledger {
+  animation: riseIn var(--dur-calm-slow) var(--ease-optical) 250ms backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app-loader {
+    display: none !important;
+  }
   .home-view .page-hero-main .page-h1,
   .home-view .page-hero-main .page-lead,
   .home-view .page-hero-main .page-hero-actions,
-  .home-view .d1a-dossier {
+  .home-view .d1a-dossier,
+  .home-view .d1a-trust-ledger {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+    filter: none !important;
   }
 }
 
@@ -299,15 +454,6 @@ details[open] > summary .chevron {
     transform: translateX(-6px);
   }
 }
-
-/* --- Error shake --- */
-@keyframes shakeX {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-4px); }
-  75% { transform: translateX(4px); }
-}
-.sheet-validation-banner.is-visible { animation: shakeX var(--dur-moderate-02) var(--ease-out); }
-.sheet-transient-error { animation: shakeX var(--dur-moderate-02) var(--ease-out); }
 
 /* --- Segmented sliding thumb (GPU transform + smooth semantic tint morph) --- */
 .seg-group { position: relative; }
@@ -504,30 +650,38 @@ details[open] > summary .chevron {
 /* --- Sticky header scroll shadow --- */
 .site-header.is-scrolled { box-shadow: 0 1px 0 var(--line), 0 6px 20px -8px rgba(15, 23, 42, 0.10); }
 
-/* --- Survey Focus Canvas 2-phase Y-axis stage transition (100ms exit -> 220ms stagger 4 beats, cap 5 cards) --- */
+/* --- Survey Focus Canvas overlapping optical focus-pull (exit -16px + blur 2px ~260ms, enter overlap at ~90ms from 22px->0 + blur 2px->0 ~420ms) --- */
 @keyframes tfStageExitNext {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(-10px); }
+  from { opacity: 1; transform: translateY(0); filter: blur(0); }
+  to { opacity: 0; transform: translateY(-16px); filter: blur(2px); }
 }
 @keyframes tfStageExitPrev {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(10px); }
+  from { opacity: 1; transform: translateY(0); filter: blur(0); }
+  to { opacity: 0; transform: translateY(16px); filter: blur(2px); }
 }
 @keyframes tfStageEnterNext {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(22px); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
 @keyframes tfStageEnterPrev {
-  from { opacity: 0; transform: translateY(-12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(-22px); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+.tf-stage-pane.is-ghost {
+  position: absolute;
+  inset: 0 0 auto 0;
+  width: 100%;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .tf-stage-pane.is-exiting-next {
-  animation: tfStageExitNext 100ms var(--ease-exit) forwards;
+  animation: tfStageExitNext 260ms var(--ease-exit) forwards;
   pointer-events: none;
 }
 .tf-stage-pane.is-exiting-prev {
-  animation: tfStageExitPrev 100ms var(--ease-exit) forwards;
+  animation: tfStageExitPrev 260ms var(--ease-exit) forwards;
   pointer-events: none;
 }
 
@@ -537,7 +691,7 @@ details[open] > summary .chevron {
 .tf-stage-pane.is-entering-next .tf-brief-map,
 .tf-stage-pane.is-entering-next .tf-choice,
 .tf-stage-pane.is-entering-next .tf-roadmap-item {
-  animation: tfStageEnterNext 220ms var(--ease-out) backwards;
+  animation: tfStageEnterNext var(--dur-calm-slow) var(--ease-optical) backwards;
 }
 .tf-stage-pane.is-entering-prev .tf-stage-head,
 .tf-stage-pane.is-entering-prev .tf-stage-nav,
@@ -545,19 +699,19 @@ details[open] > summary .chevron {
 .tf-stage-pane.is-entering-prev .tf-brief-map,
 .tf-stage-pane.is-entering-prev .tf-choice,
 .tf-stage-pane.is-entering-prev .tf-roadmap-item {
-  animation: tfStageEnterPrev 220ms var(--ease-out) backwards;
+  animation: tfStageEnterPrev var(--dur-calm-slow) var(--ease-optical) backwards;
 }
 
 .tf-stage-pane [data-stagger="0"] { animation-delay: 0ms; }
-.tf-stage-pane [data-stagger="1"] { animation-delay: 35ms; }
-.tf-stage-pane [data-stagger="2"] { animation-delay: 70ms; }
-.tf-stage-pane [data-stagger="3"] { animation-delay: 105ms; }
-.tf-stage-pane [data-stagger="4"] { animation-delay: 140ms; }
+.tf-stage-pane [data-stagger="1"] { animation-delay: 45ms; }
+.tf-stage-pane [data-stagger="2"] { animation-delay: 90ms; }
+.tf-stage-pane [data-stagger="3"] { animation-delay: 135ms; }
+.tf-stage-pane [data-stagger="4"] { animation-delay: 180ms; }
 .tf-stage-pane.is-entering-next .tf-stage-nav,
 .tf-stage-pane.is-entering-prev .tf-stage-nav,
 .tf-stage-pane.is-entering-next .tf-brief-map,
 .tf-stage-pane.is-entering-prev .tf-brief-map {
-  animation-delay: 140ms;
+  animation-delay: 180ms;
 }
 
 /* --- Grid 0fr -> 1fr accordion reveal for explain panels & alerts --- */
@@ -566,8 +720,8 @@ details[open] > summary .chevron {
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows var(--dur-moderate-02) var(--ease-glide),
-    opacity var(--dur-moderate-01) var(--ease-out);
+    grid-template-rows 300ms var(--ease-optical),
+    opacity var(--dur-calm-fast) var(--ease-out);
 }
 .tf-expand.is-open {
   grid-template-rows: 1fr;
