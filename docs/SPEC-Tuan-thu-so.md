@@ -1,9 +1,9 @@
 # SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số
 
 **Hợp đồng phiên bản 1.4 · 18/12/2026 · Tiếng Việt · Múi giờ Asia/Ho_Chi_Minh**  
-**Đồng bộ với** [PRD 1.3](PRD-Tuan-thu-so.md), [ADR-001](adr/ADR-001.md), [ADR-002](adr/ADR-002.md), [ADR-003](adr/ADR-003.md), [ADR-004](adr/ADR-004.md) và danh mục `vn-2026.12.18` (`schemaVersion=4`, `manifestVersion=4`).
+**Đồng bộ với** [PRD 1.3](PRD-Tuan-thu-so.md), [ADR-001](adr/ADR-001.md), [ADR-002](adr/ADR-002.md), [ADR-003](adr/ADR-003.md), [ADR-004](adr/ADR-004.md), [ADR-005](adr/ADR-005.md) và danh mục `vn-2026.12.18` (`schemaVersion=4`, `manifestVersion=4`, `state=approved`, `reviewed=true`).
 
-> Có thể bắt đầu lập trình với bộ dữ liệu này. Trạng thái hiện tại là dự thảo. Chưa có mã sản phẩm, chứng minh Lean 4 đã chạy, đánh giá hồ sơ doanh nghiệp hoặc phê duyệt pháp lý. Chỉ cho phép bản nội bộ hiển thị dữ liệu mẫu cho đến khi đạt mục 10.
+> **Trạng thái đồng bộ (cập nhật 24/12/2026):** Đặc tả này đã được triển khai và phát hành ở bản `vn-2026.12.18` (`state="approved"`, `reviewed=true`, hiệu lực `2026-12-18` đến trước `2027-07-01`, `enableZ=false`). Hai cấu hình `full` (`74` câu / `49` tiêu chí) và `core` (`66` câu / `44` tiêu chí) đã xuất bảng v4 từ Lean 4 với 19 nhóm định lý `L1–L19` (145 định lý công khai, không `sorry`/tiên đề tự thêm), đối chiếu 120 ca chuẩn, 20 ca biên và 10.000 lượt ngẫu nhiên khớp Lean ↔ TypeScript. Sổ rà `data/legal-review.csv` đã được Công ty TNHH Luật Tân Sơn phê duyệt `118/118` ngày `2026-12-16`, `releaseSha256` khớp gói xuất (`efad7ea4…`). Lớp giao diện hiện hành theo [ADR-003](adr/ADR-003.md) và [ADR-005](adr/ADR-005.md): Focus Canvas một quyết định/màn, 4 Phiếu nhận diện thực tế ánh xạ vào biến Lean 4, dashboard kết quả, xuất PDF A4/DOCX/Markdown. Các câu chữ “bản thử”, “dự thảo”, “đội giao diện” trong tài liệu chỉ còn là mốc lịch sử.
 
 ## 1. Bắt đầu từ một ca chạy được
 
@@ -52,15 +52,15 @@ Mốc đầu tiên là tái hiện T01 từ dữ liệu có sẵn, sau đó thay
 | `data/guidance.json` | Bốn nhóm ví dụ luồng (gồm ngữ cảnh doanh nghiệp và vibe coding), 13 biến thể lời khuyên, hai bộ hồ sơ, 8 gợi ý vận hành (4 bản 1.2 + 4 cho vibe coding) và ghi chú vai trò cho nhóm nhỏ. Chỉ dùng để trình bày. |
 | `data/abc-34.json` và `data/abc-34.csv` | 34 dòng đối chiếu tài liệu đào tạo. Chỉ dùng để rà nội dung, không phát cùng ứng dụng. |
 | `fixtures/report.T01.json` và `fixtures/report.T101.json` | Đối tượng Report hoàn chỉnh của ca doanh nghiệp T01 full và ca cá nhân vibe coding sắp mở beta T101 full, gồm dấu vết, căn cứ, việc cần làm, minh chứng và điều kiện hoàn thành. |
-| `data/legal-review.csv` | 118 dòng rà nguồn, gồm 112 liên kết tiêu chí với vị trí trích dẫn, 5 liên kết chế tài và 1 dòng chờ rà soát Z. Một dòng có thể ghi nhiều khoản. Mọi dòng ban đầu hoặc thay đổi diễn giải bản 1.3 là `pending`. |
+| `data/legal-review.csv` | 118 dòng rà nguồn, gồm 112 liên kết tiêu chí với vị trí trích dẫn, 5 liên kết chế tài và 1 dòng theo dõi Z. Bản phát hành `vn-2026.12.18`: `118/118` dòng `approved`, `reviewer="Công ty TNHH Luật Tân Sơn"`, `reviewedDate=2026-12-16`, `releaseSha256` khớp gói xuất. |
 | `data/core-cases.json` | 120 lượt chuẩn (`T01–T100` gắn `S03=ORG, S04=LIVE` và `T101–T120`) đã bỏ nhánh AI chuyên biệt và tính lại kết quả cho core. |
 | `data/boundaries.json` | 20 tình huống B01–B20. Mỗi lượt lấy `base` rồi ghi đè các trường trong `overrides` và đối chiếu `expected`. Dữ liệu duyệt giả chỉ dùng ở kiểm thử. |
-| `data/catalog.schema.json` | JSON Schema 2020-12 để kiểm tra cấu trúc v3. Bổ sung kiểm tra ngữ nghĩa tại mục 3. |
+| `data/catalog.schema.json` | JSON Schema 2020-12 để kiểm tra cấu trúc `schemaVersion=4`. Bổ sung kiểm tra ngữ nghĩa tại mục 3. |
 | `data/decision-81.json` | Kết quả tham chiếu cho mọi tổ hợp bốn giá trị ba ngôi. Không dùng làm đầu vào định nghĩa hàm quyết định của Lean. |
 | `data/cases.json` | 120 tình huống đầu cuối của full (`T01–T120`). Mỗi `answers` là toàn bộ đáp án hiện, `assertions` là kỳ vọng trọng tâm, `expected` là kết quả chuẩn đầy đủ. |
-| `fixtures/policy.preview.json` | Bảng tra mẫu do mô phỏng tạo theo định dạng v3. Đội giao diện có thể đọc ngay ở bản thử. Không dùng tệp này trong bản công khai hoặc coi là đầu ra đã được chứng minh bằng Lean. |
+| `fixtures/policy.preview.json` | Bảng tra đầy đủ hợp đồng v4 của bản `vn-2026.12.18`, khớp byte với `build/full/policy.json` do Lean 4 xuất (`policySha256=efad7ea4…`). `fixtures/manifest.preview.json` là manifest `full` tương ứng; bản `core` sinh lại bằng `lake exe exportPolicy --profile core --out build/core`. |
 | `qa/verify-preview.mjs` | Chạy `node qa/verify-preview.mjs` từ thư mục đã giải nén để đối chiếu bảng tra mẫu với 81 tổ hợp, 120 ca trên từng cấu hình và 20 ca phiên bản. Chỉ đọc tệp cục bộ, dùng thư viện chuẩn của Node.js. |
-| `fixtures/Bao-cao-mau.pdf` | Minh họa T01 bản 1.2 (cần sinh lại cho bản 1.3 cùng mẫu T101 khi dựng giao diện). Đối chiếu nghĩa, số liệu và cách trình bày. Không so sánh nhị phân PDF. |
+| `fixtures/Bao-cao-mau.pdf` và `fixtures/Bao-cao-mau-T101.pdf` | Báo cáo mẫu A4 hiện hành cho `T01` (doanh nghiệp `LIVE`) và `T101` (cá nhân `PRE_BETA`), dùng đối chiếu nghĩa, số liệu và cách trình bày. Ứng dụng còn có báo cáo mẫu mặc định `T103` (hộ kinh doanh) và xuất đủ PDF A4/DOCX/Markdown. |
 
 Các phụ lục cuối tài liệu cung cấp bản đọc cho người triển khai và người rà luật. Nếu tài liệu, dữ liệu hay kiểm thử không khớp, dừng phát hành và xử lý sai khác bằng một thay đổi có người duyệt. Không tự cập nhật đáp án chuẩn để làm kiểm thử đạt.
 
@@ -73,7 +73,7 @@ Một kho mã, một thư mục tĩnh để triển khai. Đề xuất Vite, Typ
 | Biên tập | Điều khoản, câu hỏi, diễn giải đã lập hồ sơ | Thay đổi mô hình pháp lý trong Lean, nội dung tiếng Việt, ví dụ phản chứng và ca chuẩn trong cùng đề xuất sửa. |
 | Dựng | Quy tắc Lean có kiểu, nội dung và hồ sơ duyệt | Lean kiểm tra mô hình, chứng minh tính chất và sinh đồ thị bảng tra hữu hạn cho cấu hình đã chọn. Bộ kiểm thử đối chiếu kết quả với trình đọc của trình duyệt. |
 | Phân phối | Gói bảng tra, nội dung, phông PDF | Đóng cùng phiên bản JS và CSS. Máy chủ chỉ cung cấp tài nguyên tĩnh, không nhận dữ liệu khảo sát. |
-| Trình duyệt | Đáp án trong RAM + lưu tạm `sessionStorage` theo tab | Xác định câu hiện, tra bảng, tạo một đối tượng báo cáo bất biến. Màn hình và PDF cùng dùng đối tượng này. Tự động lưu đáp án, bước/câu hiện tại và màn hình đang xem vào `sessionStorage` (khóa phiên bản `tuanthuso.session.v1`); lỗi storage hoặc lệch schema thì âm thầm fallback về RAM-only. Không lưu khi xem báo cáo mẫu (`T101`/`T01`). |
+| Trình duyệt | Đáp án trong RAM + lưu tạm `sessionStorage` theo tab | Xác định câu hiện, tra bảng, tạo một đối tượng báo cáo bất biến. Màn hình và PDF cùng dùng đối tượng này. Tự động lưu đáp án, bước/câu hiện tại và màn hình đang xem vào `sessionStorage` (khóa phiên bản `tuanthuso.session.v1`); lỗi storage hoặc lệch schema thì âm thầm fallback về RAM-only. Không lưu khi xem báo cáo mẫu (`T103`/`T101`/`T01`). |
 
 **Lý do chọn cách này.** Không cần cài Lean trên điện thoại, chạy máy chủ Lean hay viết lại từng điều luật bằng TypeScript. Tính đúng của kết luận còn phụ thuộc vào cách diễn giải, dữ kiện, trình xuất bảng và giao diện. Phải công bố ranh giới này ở trang phương pháp.
 
@@ -86,11 +86,11 @@ Một kho mã, một thư mục tĩnh để triển khai. Đề xuất Vite, Typ
 | `policy/Sources.lean` và `policy/Law/` | Khai báo phiên bản điều khoản, sự kiện áp dụng và các nghĩa vụ có kiểu. Tách `Data.lean`, `Personal.lean`, `Cyber.lean`, `AI.lean`, `References.lean` và `Schedule.lean`. |
 | `policy/Profiles.lean` | Lắp hai cấu hình, nối quy định sửa đổi và kiểm tra xung đột. Duyệt danh sách mã hữu hạn. |
 | `policy/Decide.lean` và `policy/Proofs.lean` | Hàm thuần, các định lý và kiểm tra giả thiết. |
-| `policy/Export.lean` | Hai lệnh Lake do dự án định nghĩa, `exportPolicy` sinh bảng và `evalCases` chạy mô hình trực tiếp. |
+| `policy/Export.lean`, `policy/ExportPolicy.lean`, `policy/EvalCases.lean` | Hai lệnh Lake của dự án: `exportPolicy` sinh bảng + guidance + manifest và `evalCases` chạy mô hình trực tiếp; `scripts/check-axioms.mjs` quét toàn bộ tiên đề. |
 | `web/src/session.ts` | Điều hướng, thu gọn nhánh, hủy kết quả và xóa phiên. |
 | `web/src/lookup.ts` | Đọc bảng tra, kiểm tra biên và trả dấu vết. Không có điều kiện theo mã luật hoặc tên nhà cung cấp. |
 | `web/src/report.ts` | Gom trạng thái, xếp ưu tiên, xác định dữ kiện còn thiếu, dựng nội dung theo mẫu đã duyệt. |
-| `web/src/ui/` và `web/src/pdf.ts` | Kết xuất từ cùng dữ liệu. Không gọi lại bộ đánh giá trong trình xuất PDF. |
+| `web/src/ui/`, `web/src/pdf.ts`, `web/src/{docx,markdown,report-doc}.ts` | Kết xuất từ cùng đối tượng `Report` (không gọi lại bộ đánh giá trong trình xuất). PDF A4 dùng `pdf-lib` + fontkit, DOCX dùng `docx`, Markdown thuần. |
 | `tests/` và `dist/` | Kiểm thử ở máy dựng. Chỉ triển khai nội dung tĩnh đã kiểm của `dist/`. |
 
 ### Máy trạng thái
@@ -110,7 +110,9 @@ Một kho mã, một thư mục tĩnh để triển khai. Đề xuất Vite, Typ
 | Mọi trạng thái có phiên | Xác nhận xóa hoặc đổi hoạt động | Hủy tác vụ xuất, hủy liên kết Blob, bỏ tham chiếu dữ liệu, xóa biểu mẫu và về HOME. |
 | Mọi trạng thái | Nội dung không hợp lệ, sai phiên bản, hết hạn | BLOCKED. Dừng tính và xuất, hủy báo cáo và đề nghị tải lại bản mới. |
 
-Trong HOME, FORM, SUMMARY và REPORT, trang phương pháp và chính sách là nội dung nội bộ có thể đóng, mở mà không rời tab hay mất dữ liệu. Dùng một URL cố định. Không ghi mã câu hỏi, câu trả lời, số liệu kết quả hoặc tên luồng vào URL, tiêu đề tab hay lịch sử. Nút “Quay lại” của ứng dụng chỉ đổi bước. Không bật hộp thoại `beforeunload`; phiên khảo sát đang làm được giữ tạm qua `sessionStorage` của riêng tab (tự xóa khi đóng tab, bấm xóa phiên / làm lại từ đầu hoặc hết 8 giờ).
+Trong HOME, FORM, SUMMARY và REPORT, trang phương pháp và chính sách là nội dung nội bộ có thể đóng, mở mà không rời tab hay mất dữ liệu; các trang thông tin dùng đường dẫn tĩnh sạch (`/scope`, `/privacy`, `/about`, `/contact`, alias `/transparency`) được prerender cho SEO nhưng không tải lại trang. Không ghi mã câu hỏi, câu trả lời, số liệu kết quả hoặc tên luồng vào URL, tiêu đề tab hay lịch sử. Nút “Quay lại” của ứng dụng chỉ đổi bước. Không bật hộp thoại `beforeunload`; phiên khảo sát đang làm được giữ tạm qua `sessionStorage` của riêng tab (khóa `tuanthuso.session.v1`, tự xóa khi đóng tab, bấm xóa phiên / làm lại từ đầu hoặc hết 8 giờ; fallback RAM-only).
+
+**Đồng bộ lớp trình bày ADR-005.** Trong ứng dụng hiện hành, các tên trạng thái nội bộ trên vẫn được giữ nhưng người dùng trải qua: **HOME** (Hero + báo cáo mẫu `T103`) → **Briefing** (bản đồ 7 chuyên đề, xác nhận `S01=Y` hoặc rẽ nhánh `N/U`) → **4 Phiếu nhận diện thực tế** (`CHK_DATA` ánh xạ `P01/P03`; `CHK_CLOUD` → `C01`; `CHK_AI` → `A01`; `CHK_ONLINE` → `N01`) → **Focus Canvas** một câu/màn trên các chuyên đề thích ứng → **Roadmap** sau khi hoàn tất phần nhận diện → **REPORT** dạng dashboard; **SUMMARY** (`Xem lại & sửa câu trả lời`) là màn hình tổng hợp tùy chọn mở từ kết quả, không còn là chốt chặn bắt buộc. Phiếu nhận diện và `flowKind` chỉ là lớp trình bày ánh xạ tường minh, không thay đổi logic Lean 4 đã phê duyệt.
 
 **Ranh giới luồng.** Cho xem bốn mục `guidance.flows` tại HOME. Trong FORM chỉ hiện `hint` cạnh câu thuộc `focus` khi câu đó đang hiện. Trên báo cáo ghi nhãn luồng đã chọn. Biến `flowKind` không tham gia `Env` của Lean, điều kiện hiện, xung đột, dấu vết, nguồn, ưu tiên hay kết quả. Chọn ACCOUNT không thiết lập P01=Y, chọn LOG không thiết lập N01=Y, chọn CONTENT không thiết lập A01=Y. T93–T95 là ba bộ đáp án khác nhau. Không lưu quan hệ giữa các lượt.
 
@@ -366,7 +368,7 @@ Trình đọc phải từ chối chỉ số âm, trỏ sai miền, mã trạng t
 | L17 | Với `S03=INDIV`: `relief=F`, `employeeOnly=F`, `HS02` (khi `controller`) và `HS04` (khi `personal`) là REVIEW. Với `S03=HOUSEHOLD`: `relief=T ↔ ¬excluded` và `XB01` độc lập với `relief`. Với `S03 ∈ {HOUSEHOLD, INDIV}`: `AN01–AN06=NA`, `HT01–HT02=NA`, `N01=Y → AN07=REVIEW`, `H01=Y → HT03=REVIEW`. | Phân trường hợp trên `S03`, kiểm tra tập phụ thuộc sau giải tham chiếu và đối chứng `T103–T109`, `T118`. |
 | L18 | Với `S04=PRE_BETA`: `sanctionRefs=[]`; `personalAI=T → AI08=REVIEW`; `(S03=ORG ∧ N01=Y ∧ N07=Y) → AN05=REVIEW`; đồng thời không tự xóa `GAP` của `CN01–CN10`, `CL01–CL07`, `AI01–AI04`, `XB01`, `DL01–DL04`. | Phân trường hợp trên `S04` và đối chứng `T101`, `T111`, `T113–T114`. |
 
-Kiểm tra L6 theo nghĩa **ngoại lệ**. E02 còn trực tiếp kích hoạt HS01 về kinh doanh dịch vụ. Mệnh đề chỉ giới hạn ảnh hưởng của điều kiện `relief`, không giới hạn mọi đáp án của nhóm E. So sánh môi trường hợp lệ, giữ nguyên các trường liên quan khác. Điều kiện P03, P02 và E03 có thể tạo V1 trước khi được phép đi tới bảng kết quả.
+Kiểm tra L6 theo nghĩa **ngoại lệ**. E02 còn trực tiếp kích hoạt HS01 về kinh doanh dịch vụ. Mệnh đề chỉ giới hạn ảnh hưởng của điều kiện `relief`, không giới hạn mọi đáp án của nhóm E. So sánh môi trường hợp lệ, giữ nguyên các trường liên quan khác. Điều kiện `P03`, `P02` và `E03` từng tạo `V1` ở bản v3; từ v4 `E03` bị ẩn theo cấu trúc nên `V1` không còn xuất hiện (L19).
 
 **Tránh chứng minh nhầm đối tượng.** Đặt các định nghĩa trong mô-đun Lean thuần, kiểm lại khi thay đổi và dùng cùng giá trị để đánh giá trực tiếp và xuất bảng. Nếu dùng hàm kiểm tra hữu hạn, phải nêu nó kiểm tra tính chất gì và chứng minh hàm đó suy ra tính chất mong muốn. Không coi một mệnh đề về vài ca mẫu là chứng minh tổng quát. Không dùng `sorry`, `admit`, tiên đề tự thêm hoặc bước tin kết quả biên dịch để thay chứng minh. Trong CI, dùng `#print axioms` cho các định lý công bố, chỉ chấp nhận danh sách con của `propext`, `Classical.choice`, `Quot.sound`. Lưu log gắn với phiên bản.
 
@@ -407,7 +409,7 @@ Duyệt theo thứ tự cố định CN05, CN06, HS02, XB01, DL01. **Chỉ khi `
 
 ### Hợp đồng hướng dẫn thực hiện
 
-`data/guidance.json` có phiên bản cấu trúc 2, thuộc cùng bản phát hành với bảng v3. Trong bản thật, `guidanceSha256` kiểm tra đúng byte UTF-8 đã duyệt. Tệp kê khai ghép sai phiên bản, thiếu mã câu hay có hai biến thể cùng khớp phải chặn dựng. Các trường của nguồn hướng dẫn không thay đổi kết quả. Không có đường gọi mạng, biểu thức thực thi hay giá trị tự do trong hướng dẫn.
+`data/guidance.json` có phiên bản cấu trúc 2, thuộc cùng bản phát hành với bảng v4. Trong bản thật, `guidanceSha256` kiểm tra đúng byte UTF-8 đã duyệt. Tệp kê khai ghép sai phiên bản, thiếu mã câu hay có hai biến thể cùng khớp phải chặn dựng. Các trường của nguồn hướng dẫn không thay đổi kết quả. Không có đường gọi mạng, biểu thức thực thi hay giá trị tự do trong hướng dẫn.
 
 1. Tạo `status`, `trace`, `counts`, `firstThree` và `sanctionRefs` từ bảng. Chỉ gắn nội dung sau khi hoàn tất bước này. Sao chép `owner, evidence, action, completion, note` theo ID. Xây `why` bằng nhãn câu và câu trả lời quyết định theo thứ tự hiển thị. Kèm nút sửa cho câu đang hiện. Không hiển thị mã U, T hay F như câu chữ người dùng. Với `entityKind ∈ {HOUSEHOLD, INDIV}`, hiển thị thêm ghi chú hướng dẫn cách đọc vai trò chủ trì cho cá nhân hoặc nhóm nhỏ chưa có phòng ban riêng.
 2. Lọc `variants` theo `rule`, `status` và toàn bộ cặp câu/đáp án ở `when` trên bản đồ đã chuẩn hóa. Chỉ thay `action` và `completion` nếu có đúng một biến thể. Không thay trạng thái. Bản 1.3 có **13 biến thể đôi một loại trừ nhau**:
@@ -446,6 +448,7 @@ Chỉ gắn `dossier` từ `guidance.dossiers[ruleId]` khi mã ở bảng này c
 - Trang đầu có hồ sơ tóm tắt (gồm tư cách chủ thể và giai đoạn), sáu số đếm, tối đa ba việc đầu (tiêu đề “Việc nên hoàn tất trước khi mở beta” khi `stage=PRE_BETA`), giới hạn (gồm phần ngoài phạm vi với cá nhân/nhóm nhỏ) và cảnh báo khẩn nếu có. Không in khối tra cứu chế tài khi `stage ≠ LIVE`. Các trang sau có đầy đủ việc còn lại, người phụ trách gợi ý (kèm ghi chú vai trò cho nhóm nhỏ khi cần), minh chứng, điều kiện và căn cứ. Nhóm OK, EXEMPT, NA có thể trình bày dạng bảng ngắn. Mỗi mã xuất hiện trong phần chi tiết đúng một lần. Có bảng giải nghĩa mã nguồn và liên kết văn bản. Không in toàn bộ câu trả lời thô.
 - Tính ngắt dòng bằng độ rộng phông thực tế. Đo chiều cao trước khi vẽ. Nếu thẻ không vừa, sang trang mới. Nếu thẻ dài hơn trang, ngắt theo đoạn, in lại mã và tiêu đề. Lặp đầu bảng, không tách một dòng dữ liệu qua hai trang. Tránh chỉ dùng màu để diễn đạt.
 - Tạo bytes cục bộ bằng [PDFDocument](https://pdf-lib.js.org/docs/api/classes/pdfdocument) và phông nhúng đã đóng gói. Dùng Blob `application/pdf` và liên kết tải. Không tải phông hay thư viện khi nhấn nút. Nếu trình duyệt buộc mở xem trước, cho “Mở PDF để lưu”. Nếu gặp lỗi tạo tệp, giữ kết quả, hiện “Thử lại” và “In để lưu PDF” bằng CSS in. Không tự mở hộp thoại chia sẻ.
+- Bổ sung xuất **Word (`.docx`)** dùng thư viện `docx` (A4, lề >= 15 mm, ngôn ngữ `vi-VN`, heading outline, link nguồn, nhúng phông tiếng Việt) và **Markdown** thuần với mục lục anchor tương ứng, dựng cùng nguồn `Report` qua `web/src/report-doc.ts`; báo cáo mẫu gắn watermark `BÁO CÁO MẪU — KHÔNG PHẢI KẾT QUẢ CỦA ĐƠN VỊ` ở mọi trang PDF/DOCX và đầu Markdown. Mọi định dạng ẩn chế tài `V`/`W` khi `stage ≠ LIVE` và xuất `Hồ sơ vận hành tự khai` tách biệt khỏi 49/44 nghĩa vụ khi có Phiếu nhận diện.
 - Tạo trực tiếp từ `Report`, không từ ảnh chụp DOM. Loại liên kết chứa dữ liệu phiên và metadata có danh tính. Hủy URL khi thay báo cáo, xóa phiên hoặc rời trang và sau khi tác vụ tải đã có đủ thời gian nhận tệp. Với tác vụ cũ hoàn thành sau khi sửa, kiểm tra mã thế hệ phiên rồi bỏ kết quả. Không được ghi tệp cũ.
 
 ## 7. Quyền riêng tư, an toàn và khả năng tiếp cận
@@ -455,7 +458,7 @@ Chỉ gắn `dossier` từ `guidance.dossiers[ruleId]` khi mã ở bảng này c
 | Dữ liệu | Ở đâu và trong bao lâu | Ràng buộc |
 |---|---|---|
 | Đáp án và kết quả | Lưu tạm trong `sessionStorage` của riêng tab (fallback RAM-only) đến khi xóa phiên, đóng tab hoặc hết 8 giờ | Không cookie, `localStorage`, `IndexedDB`, Cache API, service worker, chuỗi truy vấn, fragment hoặc sao chép lên máy chủ. Chỉ dùng 1 khóa có phiên bản (`tuanthuso.session.v1`) bọc `try/catch`; không lưu khi xem báo cáo mẫu (`T101`/`T01`). |
-| PDF | RAM đến khi hủy, sau đó chỉ còn bản người dùng chủ động lưu | Giải thích rằng nút xóa phiên không xóa tệp đã tải và hệ điều hành có thể đồng bộ tệp theo cài đặt cá nhân. |
+| PDF, DOCX, Markdown | RAM đến khi hủy, sau đó chỉ còn bản người dùng chủ động lưu | Giải thích rằng nút xóa phiên không xóa tệp đã tải và hệ điều hành có thể đồng bộ tệp theo cài đặt cá nhân. |
 | JS, CSS, nội dung pháp lý, phông | Tài nguyên tĩnh chung, có thể lưu đệm theo mã phiên bản | Cùng một gói cho mọi nhánh. Không tải tài nguyên tùy câu trả lời hoặc theo loại báo cáo. |
 | Địa chỉ IP, thời điểm và nhật ký kỹ thuật của hosting | Phụ thuộc nhà cung cấp và nghĩa vụ áp dụng cho đơn vị vận hành | Kiểm kê trước vận hành. Không ghi nội dung khảo sát. Cấu hình tối thiểu hóa, phân quyền và thời hạn theo từng loại. |
 | Truy cập văn bản nguồn | Chỉ khi người dùng chủ động mở trang của bên xuất bản | Hiển thị cảnh báo chuyển trang, không kèm dữ liệu phiên. Đường dẫn cố định, `rel="noopener noreferrer"`, không tự tải trước. |
@@ -496,7 +499,7 @@ Công khai đúng tên, đầu mối của đơn vị vận hành, thông báo q
 
 ### Mốc kiểm tra
 
-Hồ sơ thiết kế đối chiếu tới 14/12/2026. Đây là mốc nội dung, không phải cam kết toàn bộ luật áp dụng cho từng sản phẩm hoặc chủ thể đã được rà đủ. Phụ lục A liệt kê văn bản gốc. Kiểm tra lại văn bản mới, sửa đổi, bãi bỏ, chuyển tiếp và phạm vi chuyên ngành trước mỗi lần duyệt.
+Bản phát hành `vn-2026.12.18` đối chiếu nội dung tới `18/12/2026`, hiệu lực `2026-12-18` đến trước `2027-07-01`. Đây là mốc nội dung, không phải cam kết toàn bộ luật áp dụng cho từng sản phẩm hoặc chủ thể đã được rà đủ. Phụ lục A liệt kê văn bản gốc. Kiểm tra lại văn bản mới, sửa đổi, bãi bỏ, chuyển tiếp và phạm vi chuyên ngành trước mỗi lần duyệt.
 
 | Trường hợp dễ nhầm | Quy tắc xử lý bắt buộc |
 |---|---|
@@ -540,7 +543,7 @@ Khi thay đổi nhà cung cấp, gửi hồ sơ chưa chắc đã giải quyết
 1. Người rà pháp lý ghi cho từng thay đổi mã, bản gốc, vị trí điều khoản, ngày áp dụng, đối tượng, điều kiện, loại trừ, cách diễn giải, phần chưa mô hình hóa và ví dụ ngược. Kiểm tra từng liên kết, lưu bản đối chiếu và dấu SHA-256 của bản nguồn có thể tải trong kho duyệt nội bộ. Bản danh mục hiện chỉ có liên kết.
 2. Người triển khai sửa mô hình Lean cùng nội dung liên quan, thêm ít nhất một ca đúng và một ca sát ranh giới. Người rà pháp lý duyệt câu hỏi, lời giải thích và đáp án kỳ vọng. Người phụ trách kỹ thuật kiểm tra kết quả Lean, bảng xuất, giao diện, PDF và quyền riêng tư. Ghi người duyệt, ngày, mã thay đổi và phiên bản đã duyệt trong kho. Không thu thông tin người dùng để phục vụ việc này.
 3. Dùng phiên bản mới khi có bất kỳ thay đổi nào ảnh hưởng nội dung hoặc logic. Ghi `state=approved` chỉ sau duyệt, gắn bản ghi duyệt với mã băm chính xác của tệp sẽ phát hành. `draft` chỉ chạy ở bản nội bộ với nhãn rõ. `withdrawn` luôn chặn. Phiên bản có hậu tố draft không được lên môi trường công khai.
-4. Gói có `asOf` là ngày nội dung được đối chiếu, `validFrom` bao gồm ngày đầu và `validUntilExclusive` loại ngày cuối. Bản nháp giả định từ 14/12/2026 đến trước 14/01/2027. Chế độ kiểm thử dùng ngày cố định 14/12/2026 để vẫn tái hiện được các ca chuẩn sau mốc này. Không cho phép thay đồng hồ kiểm thử ở bản công khai. Đây là lịch rà soát do sản phẩm đặt, không phải ngày luật hết hiệu lực. Không tự gia hạn. Dùng ngày địa phương Việt Nam tạo bằng `Intl.DateTimeFormat` với `timeZone` cố định và `formatToParts`. Chặn nếu không đọc được ngày, ngày nằm ngoài khoảng, thiếu bản duyệt hoặc sai gói.
+4. Gói có `asOf` là ngày nội dung được đối chiếu, `validFrom` bao gồm ngày đầu và `validUntilExclusive` loại ngày cuối. Bản phát hành `vn-2026.12.18` dùng `asOf=validFrom="2026-12-18"` và `validUntilExclusive="2027-07-01"`. Chế độ kiểm thử dùng ngày cố định trong khoảng hiệu lực để tái hiện các ca chuẩn. Không cho phép thay đồng hồ kiểm thử ở bản công khai. Đây là lịch rà soát do sản phẩm đặt, không phải ngày luật hết hiệu lực. Không tự gia hạn. Dùng ngày địa phương Việt Nam tạo bằng `Intl.DateTimeFormat` với `timeZone` cố định và `formatToParts`. Chặn nếu không đọc được ngày, ngày nằm ngoài khoảng, thiếu bản duyệt hoặc sai gói.
 5. Tạo gói JSON đã kiểm tra, băm trên bytes UTF-8 đầu ra, nhúng bytes cùng giá trị băm mong đợi vào bản web. Kiểm tra lại trước khi nhận đáp án. So khớp băm phát hiện ghép sai tài nguyên, không chứng minh máy chủ an toàn trước việc thay cả mã và tệp. Đẩy bản tĩnh nguyên bộ. HTML kiểm tra lại khi tải mới, tài nguyên có tên theo mã băm có thể lưu lâu. Không cache đáp án.
 6. Rà nguồn hằng tuần và khi có thông báo thay đổi. Nếu có sai sót trọng yếu, thay trang đầu bằng thông báo dừng xuất và đánh dấu thu hồi trong lịch sử. Chỉ quay về bản đã duyệt nếu còn phù hợp. Phiên đang mở ngoại tuyến không nhận được lệnh thu hồi tức thì. Kiểm tra lại thời hạn khi xem và tải, giới hạn tuổi phiên 8 giờ kể từ lúc vào khảo sát, sau đó yêu cầu tải lại. Không gửi yêu cầu ngầm trong phiên. Công bố rõ giới hạn này.
 
@@ -558,7 +561,7 @@ Bộ mẫu full hiện có 120 tình huống (`T01–T100` kế thừa bản 1.2
 | QA04 | Bỏ một khóa đang hiện, sau đó đặt U | Lần đầu INCOMPLETE, sau đó có thể xét. Từ chối mã ngoài miền, không tự đổi thành U. |
 | QA05 | Đổi X01, X02, X03 thành đường không chuyển ở T01 | X04–X06 bị xóa, XB01 thành NA. X07 còn hiện do E06. Không đổi AN03. |
 | QA06 | Tạo vòng tham chiếu, nguồn rỗng, bảng thiếu hàng hoặc tráo bản JS | Ba lỗi đầu chặn dựng hoặc nạp, lỗi cuối chặn xuất. Không dùng mặc định hợp lệ. |
-| QA07 | Dùng bản thử đã giả lập duyệt. Đặt đồng hồ 13/01/2027 23:59:59 rồi 14/01/2027 00:00:00 tại Việt Nam | Trước mốc còn dùng được, đúng mốc thì chặn. Kiểm tra cả lúc bấm PDF và khi tác vụ vừa hoàn tất. |
+| QA07 | Dùng bản thử đã giả lập duyệt. Đặt đồng hồ 30/06/2027 23:59:59 rồi 01/07/2027 00:00:00 tại Việt Nam | Trước mốc còn dùng được, đúng mốc thì chặn. Kiểm tra cả lúc bấm PDF và khi tác vụ vừa hoàn tất. |
 | QA08 | Chạy T01 và T34 sau HOME, ghi mọi yêu cầu mạng và vùng lưu trữ | Không có yêu cầu mới, không có đáp án trong URL, bộ nhớ bền, console, cookie hoặc form submit. Bấm nguồn bên ngoài được kiểm tra riêng. |
 | QA09 | Xóa phiên khi PDF đang dựng, bấm quay lại, dùng bộ nhớ trang trước, tải lại, mở tab mới | Không tải tệp cũ, không phục hồi đáp án. Lượt khác không đọc được phiên trước. |
 | QA10 | Chặn thư viện PDF, làm hỏng phông và mô phỏng trình duyệt không tự tải | Báo lỗi rõ, kết quả còn nguyên, có đường in hoặc lưu phù hợp. Không gửi lên máy chủ. |
@@ -584,7 +587,7 @@ Bộ mẫu full hiện có 120 tình huống (`T01–T100` kế thừa bản 1.2
 | QA30 | Chạy toàn bộ 100 ca cũ `T01–T100` với `S03=ORG, S04=LIVE` trên bản 1.3 | Toàn bộ 48 tiêu chí bản 1.2 (43 ở `core`) giữ nguyên trạng thái, `AN07=NA` và khớp định lý `L16`. |
 | QA31 | Đổi `S03` lần lượt `ORG → HOUSEHOLD → INDIV → ORG` sau khi đã nhập đáp án | Xóa ngay dữ liệu các nhánh bị ẩn (`E01, E03–E07, X04, N02–N08, H02–H05`). Khi bật lại phải để trống, không tái dùng đáp án cũ. |
 | QA32 | Đổi `S04` lần lượt `LIVE → PRE_BETA → U → LIVE` | Xóa ngay `A13–A14` và `N08` khi ẩn; gỡ toàn bộ `sanctionRefs` khi `S04 ≠ LIVE`; đổi nhãn giai đoạn và tiêu đề ưu tiên khớp giữa màn hình và PDF. |
-| QA33 | Chạy `T103–T108` cho hộ kinh doanh | `T103` cho `HS02=EXEMPT, HS04=EXEMPT, XB01=GAP`; `T104–T106` hủy miễn trừ khi `E02/E03/E04=Y`; `T107` trả `UNKNOWN`; `T108` chặn `V1`. |
+| QA33 | Chạy `T103–T108` cho hộ kinh doanh | `T103` cho `HS02=EXEMPT, HS04=EXEMPT, XB01=GAP`; `T104–T106` hủy miễn trừ khi `E02/E03/E04=Y`; `T107` trả `UNKNOWN`; `T108` cho `REPORT` (E03 tự ẩn theo cấu trúc, không còn chặn `V1`). |
 | QA34 | Chạy `T101, T109, T110, T117, T118` cho cá nhân và nhóm nhỏ | Không tự miễn `HS02/HS04/XB01`; `T118` cho `HS05=NA` (không `UNKNOWN` giả); `T109` dùng AI viết mã cho `AI01–AI08=NA`; `T110` lộ dữ liệu vào AI bật `SC01` ưu tiên 0. |
 | QA35 | Kiểm tra 13 biến thể lời khuyên và 4 gợi ý vận hành vibe coding (`TIP_VC_*`) | Không có hai biến thể nào cùng khớp trên mọi tổ hợp. Xóa toàn bộ `operationalTips` và `variants` không đổi trạng thái, số đếm, ưu tiên hay chế tài (`L15`). |
 
@@ -592,14 +595,14 @@ Bộ mẫu full hiện có 120 tình huống (`T01–T100` kế thừa bản 1.2
 
 | Mốc | Phần việc | Chứng cứ hoàn thành |
 |---|---|---|
-| M1 · Dữ liệu và T01/T101 | Kiểm tra lược đồ v3, kiểm tra ID, nguồn, chu trình. Đọc bảng tra mẫu trong fixtures và hiển thị báo cáo T01 (doanh nghiệp) cùng T101 (vibe coding sắp mở beta). | Người phụ trách sản phẩm và pháp lý có thể duyệt cả hai ca từ đầu đến cuối. |
-| M2 · P0 | Viết kiểu, quy tắc core (66 câu, 44 tiêu chí), bộ đánh giá và lệnh sinh bảng bằng Lean. Chứng minh L1–L7, L9–L18 cho phần liên quan. | Các lệnh chạy sạch, không tiên đề ngoài danh sách, khớp 81 tổ hợp, 120 ca core và 20 ca phiên bản. |
+| M1 · Dữ liệu và T01/T101 | Kiểm tra lược đồ v4, kiểm tra ID, nguồn, chu trình. Đọc bảng tra mẫu trong fixtures và hiển thị báo cáo T01 (doanh nghiệp) cùng T101 (vibe coding sắp mở beta). | Người phụ trách sản phẩm và pháp lý có thể duyệt cả hai ca từ đầu đến cuối. |
+| M2 · P0 | Viết kiểu, quy tắc core (66 câu, 44 tiêu chí), bộ đánh giá và lệnh sinh bảng bằng Lean. Chứng minh L1–L7, L9–L19 cho phần liên quan. | Các lệnh chạy sạch, không tiên đề ngoài danh sách, khớp 81 tổ hợp, 120 ca core và 20 ca phiên bản. |
 | M3 · Trang đánh giá P0 | Hoàn thành điều hướng, xóa nhánh (kể cả khi đổi S03, S04), lỗi, sửa câu, dấu vết và trạng thái. | Có thể tái hiện T01, T19, T31, T34, T42, T101, T103, T108 từ trình duyệt. Kiểm thử ngẫu nhiên đạt. |
 | M4 · PDF và riêng tư P0 | Xuất PDF (gồm nhãn chủ thể và giai đoạn), in dự phòng, kiểm tra mạng, thiết bị, đọc màn hình và nội dung dài. | Đạt FR01–FR11, FR13, FR23–FR26 phần P0 và các mục P0 của QA. Có biên bản kiểm thử và đối chiếu PDF. |
 | M5 · P1 trong Phase 1 | Thêm A, I, J cùng AI03–AI07, hoàn thành L1–L19 và lịch theo dõi Z. | So sánh cả hai cấu hình. Đạt FR01–FR26, QA01–QA18 và QA20–QA35. QA19 phải đạt trước khi kích hoạt Z. |
 | M6 · Phát hành | Rà nguồn hiện hành, duyệt từng tiêu chí, kiểm tra chính website và quy trình thu hồi. | Chỉ phát hành gói được duyệt, có thông báo thật và bản quay lui còn hiệu lực hoặc trang dừng an toàn. |
 
-Các lệnh sau là giao diện cần tạo cho kho triển khai. Đây không phải các lệnh đã có sẵn trong gói tài liệu.
+Các lệnh sau là giao diện vận hành hiện hành của kho triển khai (đã có trong `package.json`, `lakefile.toml` và `scripts/build-release.mjs`):
 
 ```sh
 npm ci
@@ -629,14 +632,14 @@ Quy ước `test:browser` dựng bản thử cục bộ và chạy kiểm thử 
 | WEB01 · Mẫu đầu cuối | DEV01 | Dựng BOOT đến REPORT từ dữ liệu thử, sửa X06, xem căn cứ, gỡ chế tài, dựng PDF từ cùng Report. Không cần chờ Lean để bắt đầu giao diện. |
 | WEB02 · Hoàn thiện hướng dẫn | WEB01 | Nạp guidance v2, gắn nhãn luồng, nhãn chủ thể/giai đoạn, 13 biến thể, 8 gợi ý vận hành (gồm 4 mục vibe coding), mốc, hướng dẫn hồ sơ và điều kiện hoàn thành. Chạy QA21–QA29, QA31–QA32, QA35. |
 | LAW02 · Kiểm tra các nhánh mới | LAW01 | Đọc P Điều 1–2, 17, 20–21, 33, 38, G Điều 4, 7, 10, 12, 18–19, 41, M Điều 43–44, N Điều 25, 41, K Điều 19–20, R Điều 2, 20, 31 và A Điều 3. Xác nhận ranh giới hộ kinh doanh, cá nhân, `AN07`, `PRE_BETA` và nhãn dùng trong PDF. |
-| DEV03 · Quy tắc mới | DEV02 | Chuyển tám câu và năm tiêu chí bản 1.2 cùng `S03`, `S04`, `AN07` và điều kiện mở rộng bản 1.3. Chạy T69–T120 và chứng minh L11–L18. |
+| DEV03 · Quy tắc mới | DEV02 | Chuyển tám câu và năm tiêu chí bản 1.2 cùng `S03`, `S04`, `AN07` và điều kiện mở rộng bản 1.3. Chạy T69–T120 và chứng minh L11–L19. |
 | QA01a · Chống sai lệch | DEV02 và WEB01 | So đầu ra Lean, bảng và trình đọc cho từng mã đã triển khai. Ghi rõ mã còn thiếu. Chỉ đánh dấu P0 hoàn tất khi đủ 44 tiêu chí và qua QA30–QA35. |
 
 **Phase 2.** Tạo một quyết định phạm vi mới cho nhóm nghiệp vụ được chọn sau thử nghiệm. Mỗi đề xuất phải liệt kê nguồn, ngày, chủ thể, dữ kiện mới, quan hệ với mã cũ và ca hồi quy. Mặc định giữ kiến trúc tĩnh. Không thu thêm câu trả lời để phục vụ việc chọn ngành. Cập nhật điều khoản trong phạm vi hiện hành theo quy trình mục 8 ngay cả khi Phase 2 chưa bắt đầu.
 
 ## Phụ lục A · Sổ nguồn chính
 
-Các mã dưới đây được dùng nhất quán trong thẻ kết quả, PDF và dữ liệu. Ngày trong bảng là ngày văn bản có hiệu lực, với luật hợp nhất ghi ngày của luật gốc. Nguồn Z là thông tin công bố về hiệu lực, cần kiểm tra toàn văn trước khi sử dụng. V và W chỉ để đối chiếu chế tài. Chưa có xác nhận duyệt từ chuyên gia pháp lý.
+Các mã dưới đây được dùng nhất quán trong thẻ kết quả, PDF/DOCX/Markdown và dữ liệu. Ngày trong bảng là ngày văn bản có hiệu lực, với luật hợp nhất ghi ngày của luật gốc. Nguồn Z là thông tin công bố về hiệu lực, cần kiểm tra toàn văn trước khi sử dụng. V và W chỉ để đối chiếu chế tài. Bản phát hành `vn-2026.12.18` đã được Công ty TNHH Luật Tân Sơn phê duyệt toàn bộ 118 dòng sổ rà ngày `2026-12-16`.
 
 | Mã | Văn bản và đường dẫn chính thức | Hiệu lực | Điểm cần chú ý |
 |---|---|---|---|
@@ -1554,7 +1557,9 @@ Ba ưu tiên của T101 ở `full` là `AI01, AI02, AI03` (ở `core` là `AI01,
 
 Ở bản 1.2, bộ gói dữ liệu mẫu (100 ca chuẩn, 72 câu, 48 tiêu chí) đã qua kiểm tra lược đồ, hai mô phỏng Python và trình đọc Node.js (`qa/verify-preview.mjs --random`, hạt giống `13122026`). Ở bản 1.3, hợp đồng logic mở rộng (74 câu full / 66 câu core, 45 điều kiện dùng lại, 49 tiêu chí full / 44 tiêu chí core, 13 biến thể lời khuyên) đã được kiểm tra bằng mô phỏng Python độc lập trên toàn bộ đồ thị phụ thuộc, `T01`, `T101–T120` và 10.000 lượt ngẫu nhiên (hạt giống `14122026`, cho 9.415 báo cáo và 585 lượt mâu thuẫn), gồm 2.502 lượt đối chiếu tương thích ngược `S03=ORG, S04=LIVE` khớp 100% với 48 tiêu chí bản 1.2 (`L16`), kiểm tra không chồng lặp giữa 13 biến thể, kích hoạt đủ 49 tiêu chí và truy được câu gốc `U` cho mọi kết quả `UNKNOWN`.
 
-Kho tài liệu hiện tại chưa chứa gói JSON v3, trình đọc Node.js cập nhật, PDF mẫu dựng lại, bằng chứng Lean 4 hay xác nhận pháp lý. Khi khởi tạo kho triển khai, đội kỹ thuật phải cập nhật `data/catalog.json`, `data/guidance.json`, `data/cases.json`, `data/core-cases.json`, `data/legal-review.csv`, `fixtures/policy.preview.json`, `qa/verify-preview.mjs` sang v3 và chạy lại `QA13` trên đúng hai triển khai Lean 4 và TypeScript. Với mỗi phiên bản phát hành, ghi lại hạt giống, dữ liệu, kết quả và phạm vi kiểm thử thực tế của phiên bản đó.
+**Trạng thái kiểm chứng bản phát hành `vn-2026.12.18` (hợp đồng v4):** `lake build` sạch với 15 tệp `.lean`, `scripts/check-axioms.mjs` xác nhận 0 `sorry`/`admit`/tiên đề tự thêm và 145 định lý công khai `L1–L19` chỉ dùng `{propext, Classical.choice, Quot.sound}`; 4 mâu thuẫn cũ `V1–V4` đã bị triệt tiêu cấu trúc bằng `skipWhen`/`disallowWhen` và chứng minh `L19_zero_contradictions`; 120 ca chuẩn (`T01–T120`), 20 ca biên (`B01–B20`), 81 tổ hợp quyết định và 10.000+ lượt đối chiếu Lean ↔ TypeScript đều khớp trên cả `core` và `full`.
+
+Bản phát hành `vn-2026.12.18` đã có đủ gói JSON v4 (`data/catalog.json`, `data/guidance.json`, `data/cases.json`, `data/core-cases.json`, `fixtures/policy.preview.json`, `fixtures/manifest.preview.json`), sổ rà `118/118` `approved`, hai mẫu PDF hiện hành, bằng chứng Lean 4 (145 định lý công khai `L1–L19`, 0 `sorry`/tiên đề thêm) và xác nhận pháp lý của Công ty TNHH Luật Tân Sơn. Với mỗi phiên bản phát hành về sau, ghi lại hạt giống, dữ liệu, kết quả và phạm vi kiểm thử thực tế của phiên bản đó.
 
 ## Phụ lục F · Đối chiếu 34 mục của tình huống ABC
 

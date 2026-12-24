@@ -1,5 +1,7 @@
 # LAW01 · Hồ sơ kiểm chứng đường dẫn và mã băm SHA-256 của 15 văn bản nguồn pháp lý
 
+> **Trạng thái cuối (đồng bộ 24/12/2026):** Đây là biên bản lịch sử lập ngày 14/12/2026 cho gói `vn-2026.12.14-draft.4` (`schemaVersion=3`). Bản phát hành hiện hành `vn-2026.12.18` (`schemaVersion=4`, `manifestVersion=4`, `state=approved`, `reviewed=true`) đã được Công ty TNHH Luật Tân Sơn phê duyệt toàn bộ `118/118` dòng `data/legal-review.csv` (ngày `2026-12-16`, `releaseSha256` khớp `fixtures/manifest.preview.json`). Các trạng thái `pending`/`chờ duyệt` bên dưới phản ánh thời điểm lập biên bản; xem [SPEC 1.4](../SPEC-Tuan-thu-so.md) và [README](../../README.md) cho trạng thái hiện hành.
+
 **Ngày kiểm chứng:** 14/12/2026 (`12:12 ICT` / `05:12 UTC`, múi giờ `Asia/Ho_Chi_Minh`)  
 **Commit cơ sở:** `d58e991` (`main`) · **Gói đối chiếu:** `vn-2026.12.14-draft.4` (`schemaVersion=3`, `manifestVersion=3`)  
 **Căn cứ khóa danh mục:** [ADR-001](../adr/ADR-001.md) · [ADR-002](../adr/ADR-002.md) · [SPEC 1.3 §8 & Phụ lục A](../SPEC-Tuan-thu-so.md#L634-L656)  

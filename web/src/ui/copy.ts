@@ -414,7 +414,7 @@ export const UI_COPY = {
     lifecycleRows: [
       ['Câu trả lời & kết quả', 'Lưu tạm trong sessionStorage của riêng tab đang mở (hoặc chỉ trong RAM nếu trình duyệt chặn).', 'Tự xóa khi bấm xóa phiên / làm lại từ đầu, đóng tab hoặc sau 8 giờ. Tải lại trang vẫn giữ phiên trong tab; không lưu khi xem báo cáo mẫu.'],
       ['Tệp PDF, Word, Markdown & bản in', 'Tạo trực tiếp trên thiết bị của bạn.', 'Tệp tải về máy hoặc bản in giấy do bạn tự lưu giữ.'],
-      ['Lưu lượng tải trang web', 'Hệ thống phân phối Cloudflare Pages.', 'Chỉ xử lý kết nối tải trang tĩnh; không thu thập đáp án hay theo dõi hành vi.'],
+      ['Lưu lượng tải trang web', 'Hệ thống phân phối Cloudflare Workers.', 'Chỉ xử lý kết nối tải trang tĩnh; không thu thập đáp án hay theo dõi hành vi.'],
       ['Liên kết văn bản luật gốc', 'Chỉ mở khi bạn bấm sang Cổng Chính phủ.', 'Mở tab mới không kèm dữ liệu phiên.'],
     ],
     verifyHeading: 'Dành cho bộ phận kỹ thuật / IT',

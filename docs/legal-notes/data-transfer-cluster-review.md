@@ -1,5 +1,7 @@
 # LAW01 · Biên bản đối chiếu chuyên sâu cụm chuyển dữ liệu và giao thoa (`XB01`, `DL06`, `DL07`, `AN03`)
 
+> **Trạng thái cuối (đồng bộ 24/12/2026):** Đây là biên bản lịch sử lập ngày 14/12/2026 cho gói `vn-2026.12.14-draft.4` (`schemaVersion=3`). Bản phát hành hiện hành `vn-2026.12.18` (`schemaVersion=4`, `manifestVersion=4`) đã được Công ty TNHH Luật Tân Sơn phê duyệt `118/118` dòng sổ rà ngày `2026-12-16`; các kết luận chuyên môn bên dưới vẫn là căn cứ đối chiếu, còn các trạng thái `pending`/“chờ duyệt” và mâu thuẫn `V1–V4` (nay đã triệt tiêu cấu trúc theo [ADR-004](../adr/ADR-004.md), `L19`) chỉ là mốc lịch sử. Xem [SPEC 1.4](../SPEC-Tuan-thu-so.md) cho trạng thái hiện hành.
+
 **Ngày đối chiếu:** 14/12/2026 · **Commit cơ sở:** `d58e991` (`main`)  
 **Gói đối chiếu:** `vn-2026.12.14-draft.4` (`schemaVersion=3`, `manifestVersion=3`, `guidance` v2)  
 **Văn bản đối chiếu nguyên văn:** `P` (`91/2025/QH15`) · `G` (`356/2025/NĐ-CP`) · `M` (`392/2026/NĐ-CP`) · `D` (`42/VBHN-VPQH` hợp nhất `60/2024/QH15` và sửa bởi `116/2025/QH15`) · `H` (`165/2025/NĐ-CP`) · `Q` (`20/2025/QĐ-TTg`) · `N` (`116/2025/QH15`) · `K` (`333/2026/NĐ-CP`) · `Z` (`39/2026/QH16`, tin công bố BCA)  

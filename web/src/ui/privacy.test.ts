@@ -107,7 +107,7 @@ afterEach(() => {
   restore = undefined
 })
 
-test('privacy page renders production Cloudflare Pages boundaries, 4-row lifecycle table, and technical verification drawer', () => {
+test('privacy page renders production Cloudflare Workers boundaries, 4-row lifecycle table, and technical verification drawer', () => {
   restore = installFakeDom()
   const root = renderPage('privacy', makeCtx()) as unknown as FakeElement
   expect(root).not.toBeNull()
@@ -120,7 +120,7 @@ test('privacy page renders production Cloudflare Pages boundaries, 4-row lifecyc
   expect(fullText).toContain(policy.release)
   expect(fullText).toContain("connect-src 'none'")
   expect(fullText).toContain(`${sessionMaxAgeMinutes} phút`)
-  expect(fullText).toContain('Cloudflare Pages')
+  expect(fullText).toContain('Cloudflare Workers')
   expect(fullText).toContain('F12 → Network')
   expect(fullText).not.toContain('Bản thử nội bộ')
   expect(fullText).not.toContain('Dự thảo · Cloudflare Pages')
