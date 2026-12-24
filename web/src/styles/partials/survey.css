@@ -413,21 +413,18 @@ body.survey-focus-mode .tf-header {
 
 .tf-q-wrap {
   position: relative;
-  padding-left: 36px;
 }
 .tf-q-wrap > .tf-stage-head {
   position: relative;
 }
 .tf-q-num-badge {
-  position: absolute;
-  left: -36px;
-  /* Optical alignment against IBM Plex Sans cap-height/baseline of 1.5rem heading */
-  top: 4px;
-  width: 24px;
-  height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  vertical-align: 4px;
+  margin-right: 10px;
+  width: 24px;
+  height: 24px;
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   color: var(--accent-strong);
@@ -1574,8 +1571,7 @@ body.survey-focus-mode .tf-header {
   .tf-main.is-briefing { justify-content: flex-start; padding-top: 18px; padding-inline: 0; }
   .tf-main.is-top-aligned { padding-top: 20px; }
   .tf-toc-chap { max-width: 112px; }
-  .tf-q-wrap { padding-left: 32px; }
-  .tf-q-num-badge { left: -32px; top: 3px; width: 22px; height: 22px; font-size: 0.75rem; }
+  .tf-q-num-badge { width: 22px; height: 22px; margin-right: 8px; vertical-align: 3px; font-size: 0.75rem; }
   .tf-h1 { font-size: 1.25rem; }
   .tf-h1.is-cover { font-size: 1.75rem; line-height: 1.15; }
   .tf-brief-actions { margin-top: 24px; }

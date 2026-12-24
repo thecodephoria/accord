@@ -1693,12 +1693,11 @@ export function runSurveySession(
 
     const numBadge = elClass('span', 'tf-q-num-badge', String(pos))
     numBadge.setAttribute('aria-label', UI_COPY.survey.questionPosAria(pos, total))
-    head.append(numBadge)
 
     const h1 = elClass('h1', 'tf-h1')
     h1.id = 'tf-question-title'
     h1.tabIndex = -1
-    h1.append(def ? annotateText(title) : annotateText(title, { questionId: key }))
+    h1.append(numBadge, def ? annotateText(title) : annotateText(title, { questionId: key }))
     head.append(h1)
 
     const sub = elClass('p', 'tf-subtitle')
