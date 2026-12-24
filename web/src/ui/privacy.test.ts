@@ -124,6 +124,11 @@ test('privacy page renders production Cloudflare Pages boundaries, 4-row lifecyc
   expect(fullText).toContain('F12 → Network')
   expect(fullText).not.toContain('Bản thử nội bộ')
   expect(fullText).not.toContain('Dự thảo · Cloudflare Pages')
+  expect(fullText).not.toContain('không lưu vết')
+  expect(fullText).not.toContain('trống khi xem báo cáo mẫu')
+  expect(fullText).toContain('tuanthuso.session.v1')
+  expect(fullText).toContain('T101/T01')
+  expect(fullText).toContain('sessionStorage')
 
   const tbody = findAll(root, el => el.tagName === 'TBODY')[0]
   expect(tbody.children).toHaveLength(4)
@@ -151,8 +156,8 @@ test('privacy page obeys strict CSP, pure-DOM, and no-hash invariants', () => {
     /\bouterHTML\b/,
     /\binsertAdjacentHTML\b/,
     /\bdocument\.write\b/,
-    /\blocalStorage\b/,
-    /\bsessionStorage\b/,
+    /\b(?:window\.)?localStorage\s*\./,
+    /\b(?:window\.)?sessionStorage\s*\./,
     /\bindexedDB\b/,
     /\bdocument\.cookie\b/,
     /\bfetch\s*\(/,

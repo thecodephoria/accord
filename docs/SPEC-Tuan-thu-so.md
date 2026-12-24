@@ -73,7 +73,7 @@ Một kho mã, một thư mục tĩnh để triển khai. Đề xuất Vite, Typ
 | Biên tập | Điều khoản, câu hỏi, diễn giải đã lập hồ sơ | Thay đổi mô hình pháp lý trong Lean, nội dung tiếng Việt, ví dụ phản chứng và ca chuẩn trong cùng đề xuất sửa. |
 | Dựng | Quy tắc Lean có kiểu, nội dung và hồ sơ duyệt | Lean kiểm tra mô hình, chứng minh tính chất và sinh đồ thị bảng tra hữu hạn cho cấu hình đã chọn. Bộ kiểm thử đối chiếu kết quả với trình đọc của trình duyệt. |
 | Phân phối | Gói bảng tra, nội dung, phông PDF | Đóng cùng phiên bản JS và CSS. Máy chủ chỉ cung cấp tài nguyên tĩnh, không nhận dữ liệu khảo sát. |
-| Trình duyệt | Đáp án trong RAM | Xác định câu hiện, tra bảng, tạo một đối tượng báo cáo bất biến. Màn hình và PDF cùng dùng đối tượng này. |
+| Trình duyệt | Đáp án trong RAM + lưu tạm `sessionStorage` theo tab | Xác định câu hiện, tra bảng, tạo một đối tượng báo cáo bất biến. Màn hình và PDF cùng dùng đối tượng này. Tự động lưu đáp án, bước/câu hiện tại và màn hình đang xem vào `sessionStorage` (khóa phiên bản `tuanthuso.session.v1`); lỗi storage hoặc lệch schema thì âm thầm fallback về RAM-only. Không lưu khi xem báo cáo mẫu (`T101`/`T01`). |
 
 **Lý do chọn cách này.** Không cần cài Lean trên điện thoại, chạy máy chủ Lean hay viết lại từng điều luật bằng TypeScript. Tính đúng của kết luận còn phụ thuộc vào cách diễn giải, dữ kiện, trình xuất bảng và giao diện. Phải công bố ranh giới này ở trang phương pháp.
 
@@ -110,7 +110,7 @@ Một kho mã, một thư mục tĩnh để triển khai. Đề xuất Vite, Typ
 | Mọi trạng thái có phiên | Xác nhận xóa hoặc đổi hoạt động | Hủy tác vụ xuất, hủy liên kết Blob, bỏ tham chiếu dữ liệu, xóa biểu mẫu và về HOME. |
 | Mọi trạng thái | Nội dung không hợp lệ, sai phiên bản, hết hạn | BLOCKED. Dừng tính và xuất, hủy báo cáo và đề nghị tải lại bản mới. |
 
-Trong HOME, FORM, SUMMARY và REPORT, trang phương pháp và chính sách là nội dung nội bộ có thể đóng, mở mà không rời tab hay mất dữ liệu. Dùng một URL cố định. Không ghi mã câu hỏi, câu trả lời, số liệu kết quả hoặc tên luồng vào URL, tiêu đề tab hay lịch sử. Nút “Quay lại” của ứng dụng chỉ đổi bước. Việc tải lại hoặc rời trang có thể làm mất phiên, phải báo trước từ HOME.
+Trong HOME, FORM, SUMMARY và REPORT, trang phương pháp và chính sách là nội dung nội bộ có thể đóng, mở mà không rời tab hay mất dữ liệu. Dùng một URL cố định. Không ghi mã câu hỏi, câu trả lời, số liệu kết quả hoặc tên luồng vào URL, tiêu đề tab hay lịch sử. Nút “Quay lại” của ứng dụng chỉ đổi bước. Không bật hộp thoại `beforeunload`; phiên khảo sát đang làm được giữ tạm qua `sessionStorage` của riêng tab (tự xóa khi đóng tab, bấm xóa phiên / làm lại từ đầu hoặc hết 8 giờ).
 
 **Ranh giới luồng.** Cho xem bốn mục `guidance.flows` tại HOME. Trong FORM chỉ hiện `hint` cạnh câu thuộc `focus` khi câu đó đang hiện. Trên báo cáo ghi nhãn luồng đã chọn. Biến `flowKind` không tham gia `Env` của Lean, điều kiện hiện, xung đột, dấu vết, nguồn, ưu tiên hay kết quả. Chọn ACCOUNT không thiết lập P01=Y, chọn LOG không thiết lập N01=Y, chọn CONTENT không thiết lập A01=Y. T93–T95 là ba bộ đáp án khác nhau. Không lưu quan hệ giữa các lượt.
 
@@ -454,7 +454,7 @@ Chỉ gắn `dossier` từ `guidance.dossiers[ruleId]` khi mã ở bảng này c
 
 | Dữ liệu | Ở đâu và trong bao lâu | Ràng buộc |
 |---|---|---|
-| Đáp án và kết quả | Bộ nhớ tab đến khi xóa, tải lại hoặc rời trang | Không cookie, localStorage, sessionStorage, IndexedDB, Cache API, service worker, chuỗi truy vấn, fragment hoặc sao chép lên máy chủ. |
+| Đáp án và kết quả | Lưu tạm trong `sessionStorage` của riêng tab (fallback RAM-only) đến khi xóa phiên, đóng tab hoặc hết 8 giờ | Không cookie, `localStorage`, `IndexedDB`, Cache API, service worker, chuỗi truy vấn, fragment hoặc sao chép lên máy chủ. Chỉ dùng 1 khóa có phiên bản (`tuanthuso.session.v1`) bọc `try/catch`; không lưu khi xem báo cáo mẫu (`T101`/`T01`). |
 | PDF | RAM đến khi hủy, sau đó chỉ còn bản người dùng chủ động lưu | Giải thích rằng nút xóa phiên không xóa tệp đã tải và hệ điều hành có thể đồng bộ tệp theo cài đặt cá nhân. |
 | JS, CSS, nội dung pháp lý, phông | Tài nguyên tĩnh chung, có thể lưu đệm theo mã phiên bản | Cùng một gói cho mọi nhánh. Không tải tài nguyên tùy câu trả lời hoặc theo loại báo cáo. |
 | Địa chỉ IP, thời điểm và nhật ký kỹ thuật của hosting | Phụ thuộc nhà cung cấp và nghĩa vụ áp dụng cho đơn vị vận hành | Kiểm kê trước vận hành. Không ghi nội dung khảo sát. Cấu hình tối thiểu hóa, phân quyền và thời hạn theo từng loại. |
@@ -471,7 +471,7 @@ X-Content-Type-Options: nosniff
 Permissions-Policy: camera=(), microphone=(), geolocation=()
 ```
 
-Không nhúng script hoặc CSS nội tuyến. Hiện nội dung bằng text node, không đưa chuỗi vào `innerHTML`. Gửi các header từ hosting. Dùng `autocomplete="off"` và điều khiển giá trị biểu mẫu bằng trạng thái RAM. Xóa DOM chứa dữ liệu khi `pagehide`, dựng lại trang trống nếu `pageshow.persisted`. Không dựa duy nhất vào sự kiện đóng tab. Tham khảo [connect-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src) và [pageshow](https://developer.mozilla.org/en-US/docs/Web/API/Window/pageshow_event).
+Không nhúng script hoặc CSS nội tuyến. Hiện nội dung bằng text node, không đưa chuỗi vào `innerHTML`. Gửi các header từ hosting. Dùng `autocomplete="off"` và điều khiển giá trị biểu mẫu bằng trạng thái trong bộ nhớ (đồng bộ tạm thời vào `sessionStorage` của tab). Xóa DOM chứa dữ liệu khi `pagehide` (giữ `sessionStorage` để khôi phục khi tải lại tab), và khôi phục lại nếu `pageshow.persisted` còn phiên hợp lệ. Không bật `beforeunload`; không dựa duy nhất vào sự kiện đóng tab. Tham khảo [connect-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src) và [pageshow](https://developer.mozilla.org/en-US/docs/Web/API/Window/pageshow_event).
 
 ### Nghĩa vụ của chính website
 

@@ -41,6 +41,20 @@ import { results, type EditQuestionOptions } from './results'
 import { renderSummaryView } from './summary-view'
 
 export type ViewMode = 'HOME' | 'INFO' | 'FORM' | 'SUMMARY' | 'REPORT' | 'BLOCKED'
+export type PersistedViewKind = 'FORM' | 'SUMMARY' | 'REPORT'
+export type PersistedFormMode = 'briefing' | 'question' | 'roadmap'
+
+export interface PersistedSurveySession {
+  version: number
+  flow: FlowKind
+  answers: Record<string, string>
+  viewKind: PersistedViewKind
+  formMode: PersistedFormMode
+  currentKey: string
+  roadmapSeen: boolean
+  startedAt: number
+  lastSeenAt: number
+}
 
 export interface ActiveSession {
   label: () => string
@@ -48,6 +62,7 @@ export interface ActiveSession {
   resume: () => void
   reset: () => void
   hasAnswers: () => boolean
+  persist: () => void
 }
 
 export interface SurveyDeps {
@@ -62,13 +77,15 @@ export interface SurveyDeps {
   updateSessionBar: () => void
   clearFormShortcuts: () => void
   setFormShortcutHandler: (handler: (e: KeyboardEvent) => void) => void
-  setBeforeUnload: (enabled: boolean) => void
   clearResetEscape: () => void
   setResetEscapeHandler: (handler: (e: KeyboardEvent) => void) => void
   setActiveSession: (session: ActiveSession | null) => void
   setNavigationState: (opts: { activeHomeView: boolean; activeInfoPage: InfoPageId | null }) => void
   setExpiryTimers: (opts: { age: () => number; onWarning: () => void; onExpire: () => void }) => void
   pauseToHome: () => void
+  initialSession?: PersistedSurveySession | null
+  saveSession?: (snapshot: PersistedSurveySession) => void
+  clearSession?: () => void
 }
 
 type SurveyState = ReturnType<typeof normalize>
@@ -216,33 +233,70 @@ export function runSurveySession(
     updateSessionBar,
     clearFormShortcuts,
     setFormShortcutHandler,
-    setBeforeUnload,
     clearResetEscape,
     setResetEscapeHandler,
     setActiveSession,
     setNavigationState,
     setExpiryTimers,
+    initialSession,
+    saveSession,
+    clearSession,
   } = deps
 
   if (!current()) return
   closeGlossaryPopover()
   clearResetEscape()
-  setBeforeUnload(false)
   setNavigationState({ activeHomeView: false, activeInfoPage: null })
 
-  const age = startClock()
+  let restoredSession: PersistedSurveySession | null = null
+  let restoredState: SurveyState
+  try {
+    if (initialSession) {
+      restoredState = normalize(initialSession.answers)
+      const dropped = Object.entries(initialSession.answers).some(
+        ([key, code]) => restoredState.answers[key] !== code,
+      )
+      if (dropped) {
+        clearSession?.()
+        restoredState = normalize({})
+      } else {
+        restoredSession = initialSession
+      }
+    } else {
+      restoredState = normalize({})
+    }
+  } catch {
+    clearSession?.()
+    restoredState = normalize({})
+  }
+
+  const sessionStartedAt = restoredSession?.startedAt ?? Date.now()
+  let lastSeenAt = restoredSession?.lastSeenAt ?? sessionStartedAt
+  const baseAge = startClock()
+  const age = restoredSession
+    ? () => {
+        const now = Date.now()
+        const base = baseAge()
+        if (now < sessionStartedAt || now < lastSeenAt || base < 0) return -1
+        lastSeenAt = now
+        return Math.max((now - sessionStartedAt) / 60_000, base)
+      }
+    : baseAge
   setExpiryTimers({
     age,
     onWarning: () => renderNotice(),
-    onExpire: () => blocked('SESSION_EXPIRED'),
+    onExpire: () => {
+      clearSession?.()
+      blocked('SESSION_EXPIRED')
+    },
   })
 
-  let state: SurveyState = normalize({})
+  let state: SurveyState = restoredState
   let checkSelections: ChecklistSelections = hydrateChecklists(state.answers)
   let draftChecklist: { id: ChecklistId; selections: string[] } | null = null
-  let mode: FormMode = 'briefing'
-  let currentKey = ''
-  let viewKind: 'FORM' | 'SUMMARY' | 'REPORT' = 'FORM'
+  let mode: FormMode = restoredSession ? restoredSession.formMode : 'briefing'
+  let currentKey = restoredSession ? restoredSession.currentKey : ''
+  let viewKind: 'FORM' | 'SUMMARY' | 'REPORT' = restoredSession ? restoredSession.viewKind : 'FORM'
   let latestReport: Report | null = null
   let detour: DetourState | null = null
   const invalidIds = new Set<string>()
@@ -252,7 +306,7 @@ export function runSurveySession(
   let scopePanelOpen = false
   let pendingScopeCode: 'N' | 'U' | null = null
   let pendingBranchLoss: PendingBranchLoss | null = null
-  let roadmapSeen = false
+  let roadmapSeen = restoredSession ? restoredSession.roadmapSeen : false
   let highWaterRatio = 0
   let animDir: 'next' | 'prev' = 'next'
   let enterDirection: 'next' | 'prev' | 'none' = 'none'
@@ -296,6 +350,25 @@ export function runSurveySession(
 
   function hasAnyAnswer(): boolean {
     return Object.keys(state.answers).length > 0
+  }
+
+  function persistSession(): void {
+    const cleanAnswers: Record<string, string> = {}
+    for (const [k, v] of Object.entries(state.answers)) {
+      if (typeof v === 'string') cleanAnswers[k] = v
+    }
+    lastSeenAt = Math.max(lastSeenAt, Date.now())
+    saveSession?.({
+      version: 1,
+      flow,
+      answers: cleanAnswers,
+      viewKind,
+      formMode: mode,
+      currentKey,
+      roadmapSeen,
+      startedAt: sessionStartedAt,
+      lastSeenAt,
+    })
   }
 
   function setInputLocked(locked: boolean): void {
@@ -480,7 +553,6 @@ export function runSurveySession(
     pendingBranchLoss = null
     scopePanelOpen = false
     mode = 'briefing'
-    setBeforeUnload(hasAnyAnswer())
     renderForm({ keepScroll: true, focus: 'start' })
   }
 
@@ -742,7 +814,6 @@ export function runSurveySession(
       invalidIds.delete(id)
     }
     for (const id of affected) revisit.add(id)
-    setBeforeUnload(hasAnyAnswer())
 
     const newSeq = getSequence()
     syncDetourAfterNav(newSeq)
@@ -829,7 +900,6 @@ export function runSurveySession(
     checkSelections.CHK_CLOUD = [CLOUD_UNSPECIFIED_SELECTION]
     reconcileChecklists()
     revisit.delete(id)
-    setBeforeUnload(hasAnyAnswer())
     detour = { kind: 'unlock_cloud', returnKey: id }
     mode = 'question'
     currentKey = id
@@ -844,6 +914,7 @@ export function runSurveySession(
     clearResetEscape()
     const exitBtn = button(UI_COPY.survey.restartBtn, () => {
       if (!hasAnyAnswer()) {
+        clearSession?.()
         begin()
         return
       }
@@ -860,6 +931,7 @@ export function runSurveySession(
     }, 'btn-sm reset-confirm-cancel')
     const confirmBtn = button(UI_COPY.survey.resetConfirmOk, () => {
       clearResetEscape()
+      clearSession?.()
       begin()
     }, 'btn-sm btn-danger reset-confirm-ok')
     const bar = elClass(
@@ -883,12 +955,16 @@ export function runSurveySession(
 
   function reset(): void {
     if (!hasAnyAnswer()) {
+      clearSession?.()
       begin()
       return
     }
     const actionsEl = main.querySelector<HTMLElement>('.tf-drawer-actions')
     if (actionsEl) showResetConfirm(actionsEl)
-    else begin()
+    else {
+      clearSession?.()
+      begin()
+    }
   }
 
   function edit(id: string, opts?: EditQuestionOptions): void {
@@ -967,6 +1043,7 @@ export function runSurveySession(
       pendingBranchLoss = null
       drawerOpen = false
       renderedStageId = ''
+      persistSession()
       const opProfile = activeOperationalProfile()
       show(results(result.report, edit, current, targetRuleId, {
         onStartAnother: reset,
@@ -1009,9 +1086,11 @@ export function runSurveySession(
     clearStageTimer()
     renderedStageId = ''
     viewKind = 'SUMMARY'
+    persistSession()
     const backToReport = () => {
       if (latestReport) {
         viewKind = 'REPORT'
+        persistSession()
         show(results(latestReport, edit, current, null, {
           onStartAnother: reset,
           onOpenSummary: () => summary(),
@@ -1074,6 +1153,7 @@ export function runSurveySession(
     },
     reset,
     hasAnswers: hasAnyAnswer,
+    persist: persistSession,
   })
 
   function drawerFocusables(drawer: HTMLElement): HTMLElement[] {
@@ -2289,8 +2369,19 @@ export function runSurveySession(
     show(shell!, opts.keepScroll ?? false, afterShellMount)
     formKeyboardHandler = handleKeydown
     setFormShortcutHandler(formKeyboardHandler)
+    persistSession()
   }
 
+  if (restoredSession && hasAnyAnswer()) {
+    if (restoredSession.viewKind === 'REPORT') {
+      openReport()
+      return
+    }
+    if (restoredSession.viewKind === 'SUMMARY') {
+      summary()
+      return
+    }
+  }
   // Initial paint: Briefing (xác nhận phạm vi trước khi vào Focus Canvas).
   renderForm({ focus: 'heading' })
 }

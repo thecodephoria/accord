@@ -68,27 +68,26 @@ function attachErrorGuards(page: Page): { errors: string[] } {
 }
 
 async function gotoHome(page: Page) {
-  const onDialog = (dialog: import('@playwright/test').Dialog) => {
-    if (dialog.type() === 'beforeunload') {
-      void dialog.accept()
-    }
+  if (page.url().startsWith('http')) {
+    await page.evaluate(() => window.sessionStorage.clear())
   }
-  page.on('dialog', onDialog)
-  try {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    const response = await page.goto('/')
-    expect(response?.status()).toBe(200)
-    await expect(page.locator('#start')).toBeVisible()
-    return response!
-  } finally {
-    page.off('dialog', onDialog)
-  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const response = await page.goto('/')
+  expect(response?.status()).toBe(200)
+  await expect(page.locator('#start')).toBeVisible()
+  return response!
 }
 
-async function assertCleanStorageAndUrl(page: Page, expectedBaseUrl: string, expectedPath = '/') {
+async function assertCleanStorageAndUrl(
+  page: Page,
+  expectedBaseUrl: string,
+  expectedPath = '/',
+  opts?: { allowSession?: boolean },
+) {
   const state = await page.evaluate(() => ({
     localLen: window.localStorage.length,
     sessionLen: window.sessionStorage.length,
+    sessionKeys: Object.keys(window.sessionStorage),
     cookie: document.cookie,
     href: window.location.href,
     pathname: window.location.pathname,
@@ -96,7 +95,12 @@ async function assertCleanStorageAndUrl(page: Page, expectedBaseUrl: string, exp
     hash: window.location.hash,
   }))
   expect(state.localLen).toBe(0)
-  expect(state.sessionLen).toBe(0)
+  if (opts?.allowSession) {
+    expect(state.sessionKeys.every(k => k === 'tuanthuso.session.v1')).toBe(true)
+    expect(state.sessionLen).toBeLessThanOrEqual(1)
+  } else {
+    expect(state.sessionLen).toBe(0)
+  }
   expect(state.cookie).toBe('')
   expect(state.pathname).toBe(expectedPath)
   expect(state.search).toBe('')
@@ -767,7 +771,7 @@ test('S03, S04, and parent-branch pruning clears hidden child answers cleanly', 
   expect(guard.errors).toEqual([])
 })
 
-test('zero network requests after HOME, empty Web Storage/cookie/URL, and pagehide/pageshow reset', async ({ page, baseURL }) => {
+test('zero network requests after HOME, scoped sessionStorage persistence, restore on pagehide/pageshow, and full reset', async ({ page, baseURL }) => {
   const guard = attachErrorGuards(page)
   await gotoHome(page)
   const expectedBase = baseURL ?? 'http://127.0.0.1:4179'
@@ -784,13 +788,28 @@ test('zero network requests after HOME, empty Web Storage/cookie/URL, and pagehi
 
   const t01 = getCoreCase('T01')
   expect(await completeSurvey(page, t01.answers)).toBe('REPORT')
-  await assertCleanStorageAndUrl(page, expectedBase)
+  await assertCleanStorageAndUrl(page, expectedBase, '/', { allowSession: true })
+  const persistedReport = await page.evaluate(() => {
+    const raw = window.sessionStorage.getItem('tuanthuso.session.v1')
+    return raw ? JSON.parse(raw) as Record<string, unknown> : null
+  })
+  expect(persistedReport).toMatchObject({ version: 1, viewKind: 'REPORT' })
+  expect(typeof persistedReport?.startedAt).toBe('number')
+  expect(Object.keys((persistedReport?.answers ?? {}) as Record<string, unknown>).length).toBeGreaterThan(0)
 
   // Visit all 4 unified info pages while preserving session, then return
   for (const pageId of ['scope', 'privacy', 'about', 'contact'] as const) {
     await page.locator(`footer [data-page="${pageId}"]`).click()
-    await assertCleanStorageAndUrl(page, expectedBase, `/${pageId}`)
+    await assertCleanStorageAndUrl(page, expectedBase, `/${pageId}`, { allowSession: true })
   }
+  // bfcache restore on an info route keeps the info page and paused session bar
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+  })
+  await expect(page.locator('h1', { hasText: 'Liên hệ & Góp ý' })).toBeVisible()
+  await expect(page.locator('#session-bar')).toBeVisible()
+  await expect(page.locator('#session-return')).toContainText('Quay lại kết quả')
   await page.locator('#session-return').click()
   await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
 
@@ -801,14 +820,19 @@ test('zero network requests after HOME, empty Web Storage/cookie/URL, and pagehi
   ])
   const dlPath = await download.path()
   expect(dlPath).toBeTruthy()
-  await assertCleanStorageAndUrl(page, expectedBase)
+  await assertCleanStorageAndUrl(page, expectedBase, '/', { allowSession: true })
   expect(requestsAfterHome).toEqual([])
 
-  // Simulate pagehide + bfcache pageshow (persisted=true)
+  // Simulate pagehide + bfcache pageshow (persisted=true): sessionStorage restores report
   await page.evaluate(() => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
   })
+  await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
+  await assertCleanStorageAndUrl(page, expectedBase, '/', { allowSession: true })
+
+  // Explicit reset clears both RAM and sessionStorage
+  await page.getByRole('button', { name: 'Làm khảo sát mới' }).first().click()
   await expect(page.locator('#start')).toBeVisible()
   await expect(page.locator('#session-bar')).toBeHidden()
   await assertCleanStorageAndUrl(page, expectedBase)
@@ -821,6 +845,154 @@ test('zero network requests after HOME, empty Web Storage/cookie/URL, and pagehi
   await expect(page.locator('.tf-choices .tf-choice.is-selected')).toHaveCount(0)
 
   page.off('request', onRequest)
+  expect(guard.errors).toEqual([])
+})
+
+test('sessionStorage double-click start-new keeps reset confirm bar and preserves paused session', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+  await gotoHome(page)
+  await page.locator('#start').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'briefing')
+  await page.locator('#tf-start-btn').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
+  await page.locator('.tf-choices .tf-choice[data-code="ORG"]').click()
+  await expect(page.locator('.tf-choice[data-code="ORG"]')).toHaveAttribute('aria-checked', 'true')
+  await page.locator('#tf-pause-btn').click()
+  await expect(page.locator('#start')).toBeVisible()
+
+  const before = await page.evaluate(() => {
+    const raw = window.sessionStorage.getItem('tuanthuso.session.v1')
+    return raw ? JSON.parse(raw) as { startedAt: number; answers: Record<string, string> } : null
+  })
+  expect(before?.answers.S03).toBe('ORG')
+
+  await page.locator('#start').dblclick()
+  const bar = page.locator('.reset-confirm-bar')
+  await expect(bar).toHaveCount(1)
+  await expect(page.locator('.tf-shell')).toHaveCount(0)
+  await page.locator('#start').click()
+  await expect(bar).toHaveCount(1)
+  await expect(bar.locator('.reset-confirm-cancel')).toBeFocused()
+  await expect(page.locator('.tf-shell')).toHaveCount(0)
+
+  const after = await page.evaluate(() => {
+    const raw = window.sessionStorage.getItem('tuanthuso.session.v1')
+    return raw ? JSON.parse(raw) as { startedAt: number; answers: Record<string, string> } : null
+  })
+  expect(after?.startedAt).toBe(before?.startedAt)
+  expect(after?.answers.S03).toBe('ORG')
+
+  await bar.locator('.reset-confirm-ok').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'briefing')
+  await expect.poll(() => page.evaluate(() => window.sessionStorage.getItem('tuanthuso.session.v1'))).toBeNull()
+  expect(guard.errors).toEqual([])
+})
+
+test('sessionStorage clock rollback after reload fails closed and clears storage', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+  await gotoHome(page)
+  await page.locator('#start').click()
+  await page.locator('#tf-start-btn').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
+  await page.locator('.tf-choices .tf-choice[data-code="ORG"]').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S03')
+
+  await page.reload()
+  await expect(page.locator('.tf-shell')).toBeVisible()
+  await expect(page.locator('.tf-choice[data-code="ORG"]')).toHaveAttribute('aria-checked', 'true')
+
+  await page.evaluate(() => {
+    const realNow = Date.now.bind(Date)
+    Date.now = () => realNow() - 10 * 60_000
+    window.dispatchEvent(new Event('focus'))
+  })
+  await expect(page.locator('h1', { hasText: 'Thời gian phiên không hợp lệ' })).toBeVisible()
+  expect(await page.evaluate(() => window.sessionStorage.getItem('tuanthuso.session.v1'))).toBeNull()
+  await expect(page.locator('#session-bar')).toBeHidden()
+  expect(guard.errors).toEqual([])
+})
+
+test('sessionStorage clock rollback before reload fails closed and clears storage', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+  await gotoHome(page)
+  await page.locator('#start').click()
+  await page.locator('#tf-start-btn').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
+  await page.locator('.tf-choices .tf-choice[data-code="ORG"]').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S03')
+
+  const rolledBackOffsetMs = await page.evaluate(() => {
+    const key = 'tuanthuso.session.v1'
+    const raw = window.sessionStorage.getItem(key)
+    if (!raw) throw new Error('Missing persisted session')
+    const rec = JSON.parse(raw) as { startedAt: number; lastSeenAt: number }
+    const now = Date.now()
+    rec.startedAt = now - 120_000
+    rec.lastSeenAt = now - 30_000
+    window.sessionStorage.setItem(key, JSON.stringify(rec))
+    return 60_000
+  })
+  await page.addInitScript(({ offsetMs }) => {
+    const realNow = Date.now.bind(Date)
+    Date.now = () => realNow() - offsetMs
+  }, { offsetMs: rolledBackOffsetMs })
+  await page.reload()
+
+  await expect(page.locator('h1', { hasText: 'Thời gian phiên không hợp lệ' })).toBeVisible()
+  expect(await page.evaluate(() => window.sessionStorage.getItem('tuanthuso.session.v1'))).toBeNull()
+  await expect(page.locator('#session-bar')).toBeHidden()
+  expect(guard.errors).toEqual([])
+})
+
+test('sessionStorage lastSeenAt persists on focus, visibilitychange, and pagehide to block rollback', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+  await gotoHome(page)
+  await page.locator('#start').click()
+  await page.locator('#tf-start-btn').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
+  await page.locator('.tf-choices .tf-choice[data-code="ORG"]').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S03')
+
+  const readLastSeenAt = () => page.evaluate(() => {
+    const raw = window.sessionStorage.getItem('tuanthuso.session.v1')
+    return raw ? (JSON.parse(raw) as { lastSeenAt: number }).lastSeenAt : null
+  })
+  const base = await readLastSeenAt()
+  expect(typeof base).toBe('number')
+  const persistAt = async (targetNow: number, target: 'focus' | 'visibility' | 'pagehide') => {
+    await page.evaluate(({ targetNow, target }) => {
+      const realNow = Date.now.bind(Date)
+      Date.now = () => targetNow
+      try {
+        if (target === 'focus') {
+          window.dispatchEvent(new Event('focus'))
+        } else if (target === 'visibility') {
+          document.dispatchEvent(new Event('visibilitychange'))
+        } else {
+          window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+        }
+      } finally {
+        Date.now = realNow
+      }
+    }, { targetNow, target })
+    return readLastSeenAt()
+  }
+
+  const focusedAt = base! + 5 * 60_000
+  expect(await persistAt(focusedAt, 'focus')).toBeGreaterThanOrEqual(focusedAt)
+  const visibleAt = base! + 6 * 60_000
+  expect(await persistAt(visibleAt, 'visibility')).toBeGreaterThanOrEqual(visibleAt)
+  const hiddenAt = base! + 7 * 60_000
+  expect(await persistAt(hiddenAt, 'pagehide')).toBeGreaterThanOrEqual(hiddenAt)
+
+  // Roll the wall clock back between the initial and last persisted timestamps.
+  await page.addInitScript(({ now }) => {
+    Date.now = () => now
+  }, { now: base! + 60_000 })
+  await page.reload()
+  await expect(page.locator('h1', { hasText: 'Thời gian phiên không hợp lệ' })).toBeVisible()
+  expect(await page.evaluate(() => window.sessionStorage.getItem('tuanthuso.session.v1'))).toBeNull()
+  await expect(page.locator('#session-bar')).toBeHidden()
   expect(guard.errors).toEqual([])
 })
 

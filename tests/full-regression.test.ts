@@ -414,18 +414,13 @@ function attachErrorGuards(page: Page): { errors: string[] } {
 }
 
 async function gotoHome(page: Page, baseUrl: string): Promise<void> {
-  const onDialog = (dialog: import('@playwright/test').Dialog) => {
-    if (dialog.type() === 'beforeunload') void dialog.accept()
+  if (page.url().startsWith(baseUrl)) {
+    await page.evaluate(() => window.sessionStorage.clear())
   }
-  page.on('dialog', onDialog)
-  try {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    const res = await page.goto(`${baseUrl}/`)
-    expect(res?.status()).toBe(200)
-    await pwExpect(page.locator('#start')).toBeVisible()
-  } finally {
-    page.off('dialog', onDialog)
-  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const res = await page.goto(`${baseUrl}/`)
+  expect(res?.status()).toBe(200)
+  await pwExpect(page.locator('#start')).toBeVisible()
 }
 
 async function scrollCenterAndClick(locator: Locator): Promise<void> {
@@ -729,10 +724,16 @@ async function assertReportMatchesExpected(
   expect(new Set(actualSanctionRules)).toEqual(sanctionSet)
 }
 
-async function assertCleanStorageAndUrl(page: Page, expectedBaseUrl: string, expectedPath = '/'): Promise<void> {
+async function assertCleanStorageAndUrl(
+  page: Page,
+  expectedBaseUrl: string,
+  expectedPath = '/',
+  opts?: { allowSession?: boolean },
+): Promise<void> {
   const state = await page.evaluate(() => ({
     localLen: window.localStorage.length,
     sessionLen: window.sessionStorage.length,
+    sessionKeys: Object.keys(window.sessionStorage),
     cookie: document.cookie,
     href: window.location.href,
     pathname: window.location.pathname,
@@ -740,7 +741,12 @@ async function assertCleanStorageAndUrl(page: Page, expectedBaseUrl: string, exp
     hash: window.location.hash,
   }))
   expect(state.localLen).toBe(0)
-  expect(state.sessionLen).toBe(0)
+  if (opts?.allowSession) {
+    expect(state.sessionKeys.every(k => k === 'tuanthuso.session.v1')).toBe(true)
+    expect(state.sessionLen).toBeLessThanOrEqual(1)
+  } else {
+    expect(state.sessionLen).toBe(0)
+  }
   expect(state.cookie).toBe('')
   expect(state.pathname).toBe(expectedPath)
   expect(state.search).toBe('')
@@ -1444,7 +1450,7 @@ describe('QA02 Browser Regression (core + full), SLA Benchmarks, Offline, Multi-
         expect(docxText).not.toContain('Mục lục')
 
         expect(requestsAfterHome).toEqual([])
-        await assertCleanStorageAndUrl(page, srv.url)
+        await assertCleanStorageAndUrl(page, srv.url, '/', { allowSession: true })
         expect(guard.errors).toEqual([])
       } finally {
         page.off('request', onRequest)

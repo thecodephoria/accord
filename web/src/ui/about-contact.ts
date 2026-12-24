@@ -187,7 +187,7 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
           externalLink(CONTACT_CONFIG.partners.qoreveilName, CONTACT_CONFIG.partners.qoreveilUrl),
           ' (',
           externalLink(CONTACT_CONFIG.author.name, CONTACT_CONFIG.author.linkedinUrl),
-          ') · Chạy trực tiếp trên thiết bị, không lưu dữ liệu',
+          ') · Chạy trực tiếp trên thiết bị, lưu tạm theo tab',
         ),
       ),
       elClass(
@@ -305,7 +305,7 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
         'div',
         'info-dl-row',
         el('dt', UI_COPY.aboutPage.techReleaseLabel),
-        el('dd', codeSpan(release), ` · hiệu lực ${validFromVn} đến trước ${validUntilVn} · múi giờ ${policy?.timezone ?? 'Asia/Ho_Chi_Minh'} · phiên RAM tối đa ${sessionMaxAgeMinutes} phút.`),
+        el('dd', codeSpan(release), ` · hiệu lực ${validFromVn} đến trước ${validUntilVn} · múi giờ ${policy?.timezone ?? 'Asia/Ho_Chi_Minh'} · phiên tối đa ${sessionMaxAgeMinutes} phút.`),
       ),
       elClass(
         'div',

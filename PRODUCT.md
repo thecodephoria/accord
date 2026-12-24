@@ -16,7 +16,7 @@ Designed first for **non-IT household businesses and SMEs in Vietnam without ded
 
 ## Positioning
 
-A calm, approachable, trustworthy public-interest compliance tool co-created by **Qoreveil × Luật Tân Sơn** (Công ty TNHH Luật Tân Sơn). Every rule is mathematically verified in Lean 4 and evaluated 100% locally in browser RAM with zero login, zero tracking, and zero data leaving the device — while speaking plain, natural Vietnamese up front and placing deep technical verification (Lean 4 theorems `L1–L19`, SHA-256 integrity, CSP, vibe-coding/BaaS tips) cleanly in an expandable secondary layer.
+A calm, approachable, trustworthy public-interest compliance tool co-created by **Qoreveil × Luật Tân Sơn** (Công ty TNHH Luật Tân Sơn). Every rule is mathematically verified in Lean 4 and evaluated 100% locally in the browser (temporary per-tab `sessionStorage` with silent RAM-only fallback) with zero login, zero tracking, and zero data leaving the device — while speaking plain, natural Vietnamese up front and placing deep technical verification (Lean 4 theorems `L1–L19`, SHA-256 integrity, CSP, vibe-coding/BaaS tips) cleanly in an expandable secondary layer.
 
 ## Operating Context
 
@@ -28,13 +28,13 @@ A calm, approachable, trustworthy public-interest compliance tool co-created by 
 ## Capabilities and Constraints
 
 - **Strict technical invariants (never break):**
-  - 100% RAM-only, single fixed URL (no query/hash routing), zero network calls after load (`connect-src 'none'`), zero `localStorage`/`sessionStorage`/`IndexedDB`/cookies/service workers.
+  - Local-only processing, single fixed URL (no query/hash routing), zero network calls after load (`connect-src 'none'`), zero `localStorage`/`IndexedDB`/cookies/service workers. Active survey sessions (answers, current step/question, active screen) persist by default in versioned per-tab `sessionStorage` (`tuanthuso.session.v1`) wrapped in `try/catch` with silent RAM-only fallback on storage error or schema mismatch; sample reports (`T101`/`T01`) are never saved; no `beforeunload` prompt is enabled; reset clears both RAM and `sessionStorage`.
   - Strict CSP (`web/public/_headers`): `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; worker-src 'none'`. No external CDNs, no inline scripts/styles, zero `innerHTML`.
   - Vanilla TypeScript + Vite + static CSS architecture; total gzipped bundle ≤ 2 MiB (including bundled Vietnamese fonts for PDF).
   - Never display compliance percentages, overall scores, or "Đã tuân thủ" labels.
   - Keep all 6 semantic statuses unmistakable with both color and non-color icons/symbols (`GAP`, `REVIEW`, `UNKNOWN`, `OK`, `EXEMPT`, `NA`).
   - Centralize all UI copy strings into a dedicated single file (`web/src/ui/copy.ts`) so the owner can easily revise wording later.
-  - Clear all session DOM on `pagehide` and reset cleanly on `pageshow.persisted` (bfcache).
+  - Clear all in-memory session DOM on `pagehide` (preserving `sessionStorage` for reloads) and restore cleanly on `pageshow.persisted` (bfcache) when a valid session exists.
 
 ## Brand Commitments
 

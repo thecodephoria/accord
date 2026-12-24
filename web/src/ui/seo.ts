@@ -53,7 +53,7 @@ export const SEO_ROUTES: Record<SeoPageKey, SeoRouteMeta> = {
     lead: 'Câu trả lời và tệp PDF chỉ xử lý trên thiết bị của bạn, không gửi về máy chủ.',
     bullets: [
       'Không tài khoản, không yêu cầu nhập tên công ty, mã số thuế hay dữ liệu khách hàng thật.',
-      'Chính sách CSP connect-src \'none\', 0 cookie, 0 Web Storage; dữ liệu phiên tự xóa khi đóng tab hoặc sau 8 giờ.',
+      'Chính sách CSP connect-src \'none\', 0 cookie, 0 localStorage, 0 IndexedDB; chỉ lưu tạm phiên trong sessionStorage của tab (không lưu mẫu T101/T01), tự xóa khi đóng tab hoặc sau 8 giờ.',
       'Báo cáo PDF, Word và Markdown được tạo trực tiếp trên trình duyệt của bạn.',
     ],
   },
