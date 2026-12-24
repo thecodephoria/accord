@@ -285,12 +285,22 @@ export function tagReveal(root: ParentNode): void {
   for (const sel of selectors) root.querySelectorAll(sel).forEach(el => el.classList.add('reveal'))
 }
 
+type ViewTransitionLike = {
+  ready?: Promise<unknown>
+  finished?: Promise<unknown>
+}
+
 export function withViewTransition(update: () => void): void {
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
+  const doc = document as Document & {
+    startViewTransition?: (cb: () => void) => ViewTransitionLike | undefined
+  }
   if (prefersReducedMotion() || typeof doc.startViewTransition !== 'function') {
     update()
     return
   }
-  doc.startViewTransition(update)
+  const transition = doc.startViewTransition(update)
+  // A newer transition skips an active one; consume those rejections so rapid navigation stays error-free.
+  void transition?.ready?.catch(() => {})
+  void transition?.finished?.catch(() => {})
 }
 

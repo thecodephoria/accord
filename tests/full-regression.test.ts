@@ -415,6 +415,8 @@ function attachErrorGuards(page: Page): { errors: string[] } {
 
 async function gotoHome(page: Page, baseUrl: string): Promise<void> {
   if (page.url().startsWith(baseUrl)) {
+    // Leave the app first so its pagehide persist cannot refill the cleared session.
+    await page.goto(`${baseUrl}/favicon.svg`)
     await page.evaluate(() => window.sessionStorage.clear())
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })

@@ -36,6 +36,7 @@ function savePersistedSession(snapshot: PersistedSurveySession) {
     }
     window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
       ...snapshot,
+      paused: activeHomeView || activeInfoPage !== null,
       version: SESSION_SCHEMA_VERSION,
     }))
   } catch {
@@ -63,6 +64,7 @@ function loadPersistedSession(): PersistedSurveySession | null {
       typeof rec.roadmapSeen !== 'boolean' ||
       typeof rec.startedAt !== 'number' || !Number.isFinite(rec.startedAt) ||
       typeof rec.lastSeenAt !== 'number' || !Number.isFinite(rec.lastSeenAt) || rec.lastSeenAt < rec.startedAt ||
+      (rec.paused !== undefined && typeof rec.paused !== 'boolean') ||
       !rec.answers || typeof rec.answers !== 'object' || Array.isArray(rec.answers)
     ) {
       clearPersistedSession()
@@ -98,6 +100,7 @@ function loadPersistedSession(): PersistedSurveySession | null {
       roadmapSeen: rec.roadmapSeen,
       startedAt: rec.startedAt,
       lastSeenAt: rec.lastSeenAt,
+      paused: rec.paused === true,
     }
   } catch {
     clearPersistedSession()
@@ -600,6 +603,7 @@ function openHome(historyMode: HistorySyncMode = 'push') {
   syncRoute('home', historyMode)
   updateNavActive(null)
   updateSessionBar()
+  currentSession?.persist()
   syncUrgentVisibility('HOME')
   renderNotice()
   const homeView = home(startSurveyFromHome, openInfoPage, {
@@ -626,6 +630,7 @@ function openInfoPage(pageId: InfoPageId, historyMode: HistorySyncMode = 'push')
   syncRoute(pageId, historyMode)
   updateNavActive(pageId)
   updateSessionBar()
+  currentSession?.persist()
   syncUrgentVisibility('INFO')
   renderNotice()
 
@@ -747,7 +752,7 @@ function openSampleReport(sampleId: SampleCaseId) {
   main.focus({ preventScroll: true })
 }
 
-function survey(flow: FlowKind, restore?: PersistedSurveySession | null) {
+function survey(flow: FlowKind, restore?: PersistedSurveySession | null, paused = false) {
   if (!restore) clearPersistedSession()
   runSurveySession(flow, {
     main,
@@ -798,6 +803,7 @@ function survey(flow: FlowKind, restore?: PersistedSurveySession | null) {
       }, expireDelayMs)
     },
     initialSession: restore ?? null,
+    initialPaused: paused,
     saveSession: savePersistedSession,
     clearSession: clearPersistedSession,
   })
@@ -956,8 +962,12 @@ function startPage() {
         persistedSessionRollback = false
         blocked('INVALID_SESSION_AGE')
       } else if (persisted && allowed(new Date(), Math.max(0, (Date.now() - persisted.startedAt) / 60_000))) {
-        survey(persisted.flow, persisted)
-        if (initialRoute !== 'home') openInfoPage(initialRoute, 'none')
+        if (initialRoute !== 'home' || persisted.paused) {
+          survey(persisted.flow, persisted, true)
+          updateSessionBar()
+        } else {
+          survey(persisted.flow, persisted)
+        }
       }
       dismissLoader()
       if (initialRoute === 'home') warmExportAfterHomePaint()
