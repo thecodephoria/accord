@@ -1041,7 +1041,7 @@ test('ADR-005 Focus Canvas review fixes: icons, selected hover, sticky footer, f
   await expect(selected).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   const selectedStyle = await selected.evaluate(el => {
     const c = getComputedStyle(el)
-    const icon = el.querySelector('.tf-choice-check .ic')
+    const icon = el.querySelector('.tf-checkbox .ic')
     return {
       bg: c.backgroundColor,
       border: c.borderColor,
