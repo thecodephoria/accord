@@ -1553,7 +1553,7 @@ export function runSurveySession(
         const letter = KEYS[i] ?? String(i + 1)
         const btn = mkBtn(
           ['tf-choice', picked ? 'is-selected' : '', pendingChoice === letter ? 'is-pending' : ''].filter(Boolean).join(' '),
-          elClass('span', 'tf-checkbox tf-choice-check', svgIcon('check', 'ic ic-xs')),
+          elClass('span', 'tf-checkbox', svgIcon('check', 'ic ic-xs')),
           elClass(
             'span',
             'tf-choice-body',
