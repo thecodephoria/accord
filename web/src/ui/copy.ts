@@ -84,7 +84,7 @@ export const UI_COPY = {
     briefingResumeBtn: 'Tiếp tục khảo sát',
     briefingScopeNote: 'Áp dụng cho đơn vị hoạt động hoặc sắp ra mắt tại VN.',
     briefingDuration: '5–10 phút',
-    briefingPrivacy: 'Tự xóa khi đóng tab · Không gửi máy chủ',
+    briefingPrivacy: 'Lưu tạm trong tab · Tự xóa khi đóng tab · Không gửi máy chủ',
     scopeAltBtn: 'Ngoài phạm vi hoặc chưa rõ?',
     scopeAltTitle: 'Phạm vi áp dụng của Tuân thủ số (S01)',
     scopeAltBody: 'Công cụ dành cho doanh nghiệp, hộ kinh doanh, nhóm làm việc hoặc cá nhân ngoài khu vực nhà nước tại Việt Nam đang hoạt động hoặc chuẩn bị ra mắt. Nếu dự án mới ở mức ý tưởng cục bộ chưa có dữ liệu thật hoặc thuộc cơ quan nhà nước, công cụ chưa áp dụng.',
@@ -98,7 +98,7 @@ export const UI_COPY = {
     scopeChangeCancelBtn: 'Giữ lại câu trả lời',
     pauseBtn: 'Tạm dừng',
     homeBtn: 'Về trang chủ',
-    localMeta: '100% chạy tại máy · Tự xóa khi đóng tab',
+    localMeta: '100% chạy tại máy · Lưu tạm theo tab',
     tocBtn: 'Mục lục',
     drawerTitle: 'Mục lục & chuyên đề thích ứng',
     drawerAria: 'Mục lục chuyên đề khảo sát',
@@ -400,8 +400,8 @@ export const UI_COPY = {
       },
       {
         icon: 'clock' as const,
-        title: 'Chỉ chạy trên máy bạn, tự xóa sạch',
-        body: 'Câu trả lời tự xóa khi đóng tab, tải lại trang hoặc sau 8 giờ. Không lưu vết trên trình duyệt.',
+        title: 'Chỉ chạy trên máy bạn, tự xóa khi đóng tab',
+        body: 'Phiên đang làm được lưu tạm trong sessionStorage của riêng tab (để không mất khi tải lại trang), tự xóa khi đóng tab, bấm xóa phiên hoặc sau 8 giờ. Không dùng localStorage, cookie hay IndexedDB.',
       },
       {
         icon: 'shield' as const,
@@ -412,13 +412,13 @@ export const UI_COPY = {
     tableHeading: 'Thông tin nằm ở đâu và khi nào xóa',
     tableHeaders: ['Loại thông tin', 'Nơi xử lý', 'Thời điểm xóa & ranh giới'],
     lifecycleRows: [
-      ['Câu trả lời & kết quả', 'Ngay trên tab trình duyệt đang mở.', 'Tự xóa khi bấm làm mới, tải lại, đóng tab hoặc sau 8 giờ.'],
+      ['Câu trả lời & kết quả', 'Lưu tạm trong sessionStorage của riêng tab đang mở (hoặc chỉ trong RAM nếu trình duyệt chặn).', 'Tự xóa khi bấm xóa phiên / làm lại từ đầu, đóng tab hoặc sau 8 giờ. Tải lại trang vẫn giữ phiên trong tab; không lưu khi xem báo cáo mẫu.'],
       ['Tệp PDF, Word, Markdown & bản in', 'Tạo trực tiếp trên thiết bị của bạn.', 'Tệp tải về máy hoặc bản in giấy do bạn tự lưu giữ.'],
       ['Lưu lượng tải trang web', 'Hệ thống phân phối Cloudflare Pages.', 'Chỉ xử lý kết nối tải trang tĩnh; không thu thập đáp án hay theo dõi hành vi.'],
       ['Liên kết văn bản luật gốc', 'Chỉ mở khi bạn bấm sang Cổng Chính phủ.', 'Mở tab mới không kèm dữ liệu phiên.'],
     ],
     verifyHeading: 'Dành cho bộ phận kỹ thuật / IT',
-    verifySummaryMeta: 'Tự kiểm chứng qua DevTools · CSP · Bộ nhớ phiên RAM',
+    verifySummaryMeta: 'Tự kiểm chứng qua DevTools · CSP · sessionStorage theo tab',
     verifyTableHeading: 'Các bước tự kiểm chứng trên trình duyệt',
     verifyTableHeaders: ['Mục kiểm tra', 'Thao tác', 'Kết quả mong đợi'],
     verifyRows: [
@@ -431,7 +431,7 @@ export const UI_COPY = {
       {
         label: 'Lưu trữ cục bộ',
         action: 'Kiểm tra mục Application / Storage trên DevTools.',
-        expected: '0 cookie, 0 Web Storage, 0 cơ sở dữ liệu cục bộ; phiên chỉ lưu trong RAM.',
+        expected: '0 cookie, 0 localStorage, 0 IndexedDB; chỉ 1 khóa sessionStorage có phiên bản (tuanthuso.session.v1) khi có phiên khảo sát đang làm; không lưu dữ liệu báo cáo mẫu T101/T01.',
         code: '',
       },
     ],

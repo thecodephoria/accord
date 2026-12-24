@@ -20,6 +20,7 @@ import { UI_COPY } from './copy'
 import { buildSurveySequence, computeSurveyProgress, getQuestionDisplayTitle, QUESTION_DISPLAY_TITLES, QUESTION_SHORT_LABELS, SURVEY_CHAPTERS } from './question-ui'
 import { CHECKLISTS, buildOperationalProfile, hydrateChecklists } from '../operational-profile'
 import { buildPriorityBrief, results } from './results'
+import { runSurveySession, type PersistedSurveySession } from './survey-view'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
 const read = (rel: string) => readFileSync(resolve(repoRoot, rel), 'utf8')
@@ -38,6 +39,14 @@ const readAppSuite = () => [
   'web/src/ui/survey-view.ts',
   'web/src/ui/summary-view.ts',
 ].map(read).join('\n')
+
+function functionBody(src: string, name: string): string {
+  const start = src.indexOf(`function ${name}(`)
+  expect(start, `${name} must exist`).toBeGreaterThanOrEqual(0)
+  const rest = src.slice(start)
+  const next = rest.slice(1).search(/\n(?:export )?(?:async )?(?:function|interface) /)
+  return next === -1 ? rest : rest.slice(0, next + 1)
+}
 
 interface FakeClassList {
   add: (...tokens: string[]) => void
@@ -323,6 +332,7 @@ function installFakeDocument() {
     clearTimeout: globalThis.clearTimeout.bind(globalThis),
     addEventListener: () => {},
     print: () => {},
+    scrollTo: () => {},
   }
   ;(globalThis as { Option: unknown }).Option = function (text = '', value = '') {
     const opt = makeNode('option', text, docState)
@@ -436,7 +446,6 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
     /\binsertAdjacentHTML\b/,
     /\bdocument\.write\b/,
     /\blocalStorage\b/,
-    /\bsessionStorage\b/,
     /\bindexedDB\b/,
     /\bdocument\.cookie\b/,
     /\bfetch\s*\(/,
@@ -446,8 +455,26 @@ test('WEB04 security, CSP, pure-DOM, and WEB05/WEB06 contract invariants hold', 
   for (const file of uiFiles) {
     const src = read(file)
     for (const pattern of forbidden) {
+      if (file === 'web/src/ui/copy.ts' && (pattern.source === '\\blocalStorage\\b' || pattern.source === '\\bindexedDB\\b')) {
+        const apiPattern = new RegExp(`\\b(?:window\\.)?${pattern.source.replace(/\\b/g, '')}\\s*\\.`)
+        expect(apiPattern.test(src), `${file} matched forbidden API ${apiPattern}`).toBe(false)
+        continue
+      }
       expect(pattern.test(src), `${file} matched forbidden ${pattern}`).toBe(false)
     }
+    if (file !== 'web/src/ui/app.ts') {
+      const apiPattern = file === 'web/src/ui/copy.ts'
+        ? /\b(?:window\.)?sessionStorage\s*\./
+        : /\bsessionStorage\b/
+      expect(apiPattern.test(src), `${file} must not access sessionStorage directly`).toBe(false)
+    }
+  }
+  const appOnlySrc = read('web/src/ui/app.ts')
+  expect(appOnlySrc.includes("SESSION_STORAGE_KEY = 'tuanthuso.session.v1'")).toBe(true)
+  expect(appOnlySrc.includes('if (activeSampleView) return')).toBe(true)
+  expect(appOnlySrc.includes('beforeunload')).toBe(false)
+  for (const file of uiFiles) {
+    expect(read(file), `${file} must not register beforeunload`).not.toMatch(/\bbeforeunload\b/)
   }
 
   const html = read('web/index.html')
@@ -689,8 +716,12 @@ test('WEB04 F3/F5/F6/F7/F8/F10/F11/F12/F17/F18/F19/F20/F23 app.ts structural & b
   expect(appSrc.includes('CLOZE_TEMPLATES')).toBe(false)
   expect(appSrc.includes('progress-ruler')).toBe(false)
 
-  // Lifecycle, fail-closed gates, and Step 1 inline-only S02 urgent alert
-  expect(appSrc.includes('beforeunload')).toBe(true)
+  // Lifecycle, fail-closed gates, sessionStorage persistence (no beforeunload), and Step 1 inline-only S02 urgent alert
+  expect(appSrc.includes('beforeunload')).toBe(false)
+  expect(appSrc.includes('tuanthuso.session.v1')).toBe(true)
+  expect(appSrc.includes('savePersistedSession')).toBe(true)
+  expect(appSrc.includes('loadPersistedSession')).toBe(true)
+  expect(appSrc.includes('clearPersistedSession')).toBe(true)
   expect(appSrc.includes('sessionMaxAgeMinutes - 15')).toBe(true)
   expect(appSrc.includes('INTEGRITY_MISMATCH')).toBe(true)
   expect(appSrc.includes('SESSION_EXPIRED')).toBe(true)
@@ -698,6 +729,283 @@ test('WEB04 F3/F5/F6/F7/F8/F10/F11/F12/F17/F18/F19/F20/F23 app.ts structural & b
   expect(appSrc.includes('syncUrgentVisibility')).toBe(true)
   expect(appSrc.includes('(currentStep ?? 1) > 1')).toBe(true)
   expect(appSrc.includes('summary-disabled-note')).toBe(false)
+})
+
+test('WEB04 sessionStorage contract: fixed versioned key, RAM-only fallback, expiry clearing, info-route restore, SUMMARY-to-REPORT persist, and no sample writes', () => {
+  const appSrc = read('web/src/ui/app.ts')
+  const surveySrc = read('web/src/ui/survey-view.ts')
+  const copySrc = read('web/src/ui/copy.ts')
+  const privacySrc = read('web/src/ui/pages/privacy.ts')
+
+  // 1 fixed key only; every storage operation uses the key constant
+  expect(appSrc.match(/tuanthuso\.session\.v1/g) ?? []).toHaveLength(1)
+  expect(appSrc).toContain("const SESSION_STORAGE_KEY = 'tuanthuso.session.v1'")
+  const storageLines = appSrc.split('\n').filter(line => line.includes('sessionStorage.'))
+  expect(storageLines.length).toBeGreaterThanOrEqual(4)
+  for (const line of storageLines) expect(line).toContain('SESSION_STORAGE_KEY')
+  expect(appSrc).not.toMatch(/sessionStorage\.(?:getItem|setItem|removeItem)\(\s*['"`]/)
+
+  // try/catch silent RAM-only fallback for every storage helper
+  for (const fn of ['clearPersistedSession', 'savePersistedSession', 'loadPersistedSession']) {
+    const body = functionBody(appSrc, fn)
+    expect(body).toContain('try {')
+    expect(body).toContain('} catch {')
+    expect(body).not.toMatch(/\b(?:console\.|throw\b)/)
+  }
+
+  // Empty answers remove the key; sample reports (T101/T01) are never written
+  const saveBody = functionBody(appSrc, 'savePersistedSession')
+  expect(saveBody).toMatch(/if \(activeSampleView\) return/)
+  expect(saveBody.indexOf('if (activeSampleView) return')).toBeLessThan(saveBody.indexOf('sessionStorage.setItem'))
+  expect(saveBody).toContain('Object.keys(snapshot.answers).length === 0')
+  expect(saveBody).toContain('removeItem(SESSION_STORAGE_KEY)')
+
+  // Schema mismatch and expiry clear the stored key on load
+  const loadBody = functionBody(appSrc, 'loadPersistedSession')
+  expect(loadBody).toContain('rec.version !== SESSION_SCHEMA_VERSION')
+  expect(loadBody).toContain("typeof rec.lastSeenAt !== 'number'")
+  expect(loadBody).toContain('now < rec.lastSeenAt')
+  expect(loadBody).toMatch(/elapsedMin >= sessionMaxAgeMinutes[\s\S]*clearPersistedSession\(\)[\s\S]*return null/)
+  expect(loadBody).toMatch(/catch \{\s*clearPersistedSession\(\)\s*return null/)
+
+  // lastSeenAt is persisted and restored age fails closed on clock rollback
+  expect(surveySrc).toContain('lastSeenAt: number')
+  expect(surveySrc).toContain('lastSeenAt = Math.max(lastSeenAt, Date.now())')
+  expect(surveySrc).toContain('lastSeenAt,')
+  expect(surveySrc).toMatch(/now < lastSeenAt[\s\S]*return -1/)
+  expect(surveySrc).toMatch(/base < 0\) return -1/)
+
+  // Lifecycle focus/visibility/pagehide persist fresh lastSeenAt to catch rollback
+  expect(surveySrc).toContain('persist: persistSession')
+  expect(appSrc).toMatch(/function refreshActiveSession\(\)[\s\S]*current\(\)[\s\S]*currentSession\?\.persist\(\)/)
+  expect(appSrc).toMatch(/addEventListener\('visibilitychange'[\s\S]*refreshActiveSession\(\)/)
+  expect(appSrc).toMatch(/addEventListener\('focus'[\s\S]*refreshActiveSession\(\)/)
+  const pagehideBody = appSrc.slice(
+    appSrc.indexOf("window.addEventListener('pagehide'"),
+    appSrc.indexOf("window.addEventListener('pageshow'"),
+  )
+  expect(pagehideBody).toContain('currentSession?.persist()')
+  expect(pagehideBody.indexOf('currentSession?.persist()')).toBeLessThan(pagehideBody.indexOf('clear()'))
+
+  // Expiry timer and every terminal blocked branch remove the stored key
+  expect(surveySrc).toMatch(/onExpire:\s*\(\)\s*=>\s*\{\s*clearSession\?\.\(\)\s*blocked\('SESSION_EXPIRED'\)\s*,?\s*\}/)
+  expect(appSrc).toMatch(/expiry = window\.setTimeout\(\(\) => \{\s*clearPersistedSession\(\)\s*onExpire\(\)\s*\}, expireDelayMs\)/)
+  expect(functionBody(appSrc, 'blocked')).toMatch(/\{\s*clearPersistedSession\(\)\s*\n\s*const info = describeBlockedReason/)
+
+  // Restore runs on HOME and info routes; info route stays visible with paused session
+  const startPageBody = appSrc.slice(appSrc.indexOf('function startPage()'), appSrc.indexOf('\nstartPage()'))
+  expect(startPageBody).toContain('const persisted = loadPersistedSession()')
+  expect(startPageBody).toMatch(/if \(persisted && allowed\(/)
+  expect(startPageBody).toContain('survey(persisted.flow, persisted)')
+  expect(startPageBody).toContain("if (initialRoute !== 'home') openInfoPage(initialRoute, 'none')")
+  expect(startPageBody.indexOf('loadPersistedSession')).toBeLessThan(startPageBody.indexOf("openInfoPage(initialRoute, 'none')"))
+
+  // SUMMARY -> REPORT persists the restored/reused report view
+  const summaryStart = surveySrc.indexOf('function summary(): void')
+  const summaryBody = surveySrc.slice(summaryStart, surveySrc.indexOf('\n  function form(', summaryStart))
+  expect(summaryBody).toMatch(/viewKind = 'REPORT'\s*\n\s*persistSession\(\)/)
+
+  // Wording matches behavior: no "không lưu vết" / "trống khi xem mẫu" claims
+  expect(copySrc).not.toContain('không lưu vết')
+  expect(copySrc).not.toContain('trống khi xem báo cáo mẫu')
+  expect(copySrc).not.toContain('trống khi xem mẫu')
+  expect(copySrc).toContain('tuanthuso.session.v1')
+  expect(copySrc).toContain('T101/T01')
+  expect(privacySrc).not.toContain('không lưu vết')
+  expect(privacySrc).not.toContain('trống khi xem báo cáo mẫu')
+  expect(privacySrc).toContain('sessionStorage')
+
+  // No alternate persistence/network APIs in the persistence path
+  for (const src of [appSrc, surveySrc]) {
+    expect(src).not.toMatch(/\bbeforeunload\b/)
+    expect(src).not.toMatch(/\blocalStorage\b/)
+    expect(src).not.toMatch(/\bindexedDB\b/)
+    expect(src).not.toMatch(/\bdocument\.cookie\b/)
+    expect(src).not.toMatch(/\bfetch\s*\(/)
+    expect(src).not.toMatch(/\bXMLHttpRequest\b/)
+    expect(src).not.toMatch(/\bsendBeacon\b/)
+    expect(src).not.toMatch(/\bWebSocket\b/)
+  }
+})
+
+test('WEB04 start-new double-click keeps existing reset confirm bar focused and only overwrite calls survey(flow)', () => {
+  const appSrc = read('web/src/ui/app.ts')
+  const body = functionBody(appSrc, 'startSurveyFromHome')
+  const existingIdx = body.indexOf("main.querySelector<HTMLElement>('.reset-confirm-bar')")
+  expect(existingIdx).toBeGreaterThanOrEqual(0)
+  const heroIdx = body.indexOf('const heroActions')
+  expect(heroIdx).toBeGreaterThan(existingIdx)
+  const existingBlock = body.slice(existingIdx, heroIdx)
+  expect(existingBlock).toMatch(/if \(existingBar\)[\s\S]*focus\(\)[\s\S]*return/)
+  const overwriteIdx = body.indexOf('const overwriteBtn')
+  const overwriteBlock = body.slice(overwriteIdx, body.indexOf('const closeBtn', overwriteIdx))
+  expect(overwriteBlock).toContain('survey(flow)')
+  expect(body.slice(0, overwriteIdx)).not.toContain('survey(flow)')
+  expect(body.match(/\bsurvey\(flow\)/g) ?? []).toHaveLength(2)
+})
+
+test('WEB04 restored session with clock rollback after reload fails closed via lastSeenAt', () => {
+  restoreDoc = installFakeDocument()
+  const main = (document as unknown as { createElement: (tag: string) => FakeNode }).createElement('main')
+  const now = Date.now()
+  let ageFn: (() => number) | undefined
+  let blockedReason: string | null = null
+  runSurveySession('CONTENT', {
+    main: main as unknown as HTMLElement,
+    current: () => true,
+    begin: () => {},
+    blocked: reason => { blockedReason = reason },
+    resolveBlockedReason: () => 'INVALID_SESSION_AGE',
+    renderNotice: () => {},
+    syncUrgentVisibility: () => {},
+    updateNavActive: () => {},
+    updateSessionBar: () => {},
+    clearFormShortcuts: () => {},
+    setFormShortcutHandler: () => {},
+    clearResetEscape: () => {},
+    setResetEscapeHandler: () => {},
+    setActiveSession: () => {},
+    setNavigationState: () => {},
+    setExpiryTimers: ({ age }) => { ageFn = age },
+    pauseToHome: () => {},
+    initialSession: {
+      version: 1,
+      flow: 'CONTENT',
+      answers: { S01: 'Y' },
+      viewKind: 'REPORT',
+      formMode: 'question',
+      currentKey: 'S03',
+      roadmapSeen: true,
+      startedAt: now - 120_000,
+      lastSeenAt: now + 60_000,
+    },
+  })
+  expect(ageFn).toBeDefined()
+  expect(ageFn!()).toBe(-1)
+  expect(blockedReason).toBe('INVALID_SESSION_AGE')
+})
+
+test('WEB04 blocked() always clears persisted session for every terminal reason', () => {
+  const appSrc = read('web/src/ui/app.ts')
+  const body = functionBody(appSrc, 'blocked')
+  expect(body).toMatch(/\{\s*clearPersistedSession\(\)\s*\n\s*const info = describeBlockedReason\(reason\)/)
+  expect(body).not.toMatch(/if\s*\([^\n]*clearPersistedSession\(\)/)
+  expect(body).not.toContain("reason === 'SESSION_EXPIRED'")
+  expect(body).not.toContain("reason === 'INVALID_SESSION_AGE'")
+})
+
+test('WEB04 invalid persisted answers reset restored session metadata to defaults and clear session', () => {
+  restoreDoc = installFakeDocument()
+  const main = (document as unknown as { createElement: (tag: string) => FakeNode }).createElement('main')
+  let cleared = 0
+  const saved: PersistedSurveySession[] = []
+  const oldStartedAt = Date.now() - 60 * 60_000
+  const oldLastSeenAt = Date.now() - 30 * 60_000
+  const before = Date.now()
+  runSurveySession('ACCOUNT', {
+    main: main as unknown as HTMLElement,
+    current: () => true,
+    begin: () => {},
+    blocked: () => {},
+    resolveBlockedReason: () => 'UNAVAILABLE',
+    renderNotice: () => {},
+    syncUrgentVisibility: () => {},
+    updateNavActive: () => {},
+    updateSessionBar: () => {},
+    clearFormShortcuts: () => {},
+    setFormShortcutHandler: () => {},
+    clearResetEscape: () => {},
+    setResetEscapeHandler: () => {},
+    setActiveSession: () => {},
+    setNavigationState: () => {},
+    setExpiryTimers: () => {},
+    pauseToHome: () => {},
+    initialSession: {
+      version: 1,
+      flow: 'ACCOUNT',
+      answers: { S01: 'INVALID_CODE' },
+      viewKind: 'REPORT',
+      formMode: 'question',
+      currentKey: 'H01',
+      roadmapSeen: true,
+      startedAt: oldStartedAt,
+      lastSeenAt: oldLastSeenAt,
+    },
+    saveSession: snapshot => { saved.push(snapshot) },
+    clearSession: () => { cleared++ },
+  })
+  expect(cleared).toBeGreaterThanOrEqual(1)
+  expect(saved.length).toBeGreaterThanOrEqual(1)
+  const snapshot = saved[saved.length - 1]
+  expect(snapshot).toMatchObject({
+    flow: 'ACCOUNT',
+    answers: {},
+    viewKind: 'FORM',
+    formMode: 'briefing',
+    currentKey: '',
+    roadmapSeen: false,
+  })
+  expect(snapshot.startedAt).toBeGreaterThanOrEqual(before)
+  expect(snapshot.startedAt).toBeLessThanOrEqual(Date.now())
+  expect(snapshot.lastSeenAt).toBeGreaterThanOrEqual(snapshot.startedAt)
+  expect(snapshot.lastSeenAt).toBeLessThanOrEqual(Date.now())
+})
+
+test('WEB04 normalize-dropped persisted answers reset restored metadata to defaults and clear session', () => {
+  restoreDoc = installFakeDocument()
+  const main = (document as unknown as { createElement: (tag: string) => FakeNode }).createElement('main')
+  let cleared = 0
+  const saved: PersistedSurveySession[] = []
+  const oldStartedAt = Date.now() - 60 * 60_000
+  const oldLastSeenAt = Date.now() - 30 * 60_000
+  const before = Date.now()
+  runSurveySession('ACCOUNT', {
+    main: main as unknown as HTMLElement,
+    current: () => true,
+    begin: () => {},
+    blocked: () => {},
+    resolveBlockedReason: () => 'UNAVAILABLE',
+    renderNotice: () => {},
+    syncUrgentVisibility: () => {},
+    updateNavActive: () => {},
+    updateSessionBar: () => {},
+    clearFormShortcuts: () => {},
+    setFormShortcutHandler: () => {},
+    clearResetEscape: () => {},
+    setResetEscapeHandler: () => {},
+    setActiveSession: () => {},
+    setNavigationState: () => {},
+    setExpiryTimers: () => {},
+    pauseToHome: () => {},
+    initialSession: {
+      version: 1,
+      flow: 'ACCOUNT',
+      answers: { S01: 'N', S03: 'ORG' },
+      viewKind: 'REPORT',
+      formMode: 'question',
+      currentKey: 'H01',
+      roadmapSeen: true,
+      startedAt: oldStartedAt,
+      lastSeenAt: oldLastSeenAt,
+    },
+    saveSession: snapshot => { saved.push(snapshot) },
+    clearSession: () => { cleared++ },
+  })
+  expect(cleared).toBeGreaterThanOrEqual(1)
+  expect(saved.length).toBeGreaterThanOrEqual(1)
+  const snapshot = saved[saved.length - 1]
+  expect(snapshot).toMatchObject({
+    flow: 'ACCOUNT',
+    answers: {},
+    viewKind: 'FORM',
+    formMode: 'briefing',
+    currentKey: '',
+    roadmapSeen: false,
+  })
+  expect(snapshot.startedAt).toBeGreaterThanOrEqual(before)
+  expect(snapshot.startedAt).toBeLessThanOrEqual(Date.now())
+  expect(snapshot.lastSeenAt).toBeGreaterThanOrEqual(snapshot.startedAt)
+  expect(snapshot.lastSeenAt).toBeLessThanOrEqual(Date.now())
 })
 
 test('WEB04 results renders attention urgent warning card when SC01 is REVIEW', () => {

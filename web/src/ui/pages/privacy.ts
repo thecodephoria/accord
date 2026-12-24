@@ -30,8 +30,8 @@ export function renderPrivacyPage(_ctx: InfoPageContext): HTMLElement {
     lead: UI_COPY.privacyPage.lead,
     facts: [
       { label: 'Nơi xử lý', icon: 'lock', value: [factStrong('Ngay trên máy bạn'), ' · không gửi máy chủ'] },
-      { label: 'Lưu vết', icon: 'shield', value: [factStrong('Không tài khoản'), ' · không lưu vết · không theo dõi'] },
-      { label: 'Tự xóa', icon: 'clock', value: ['Khi đóng tab, tải lại hoặc sau ', factStrong(`${sessionHours} giờ`)] },
+      { label: 'Theo dõi', icon: 'shield', value: [factStrong('Không tài khoản'), ' · không theo dõi · không quảng cáo'] },
+      { label: 'Tự xóa', icon: 'clock', value: ['Khi đóng tab, xóa phiên hoặc sau ', factStrong(`${sessionHours} giờ`)] },
     ],
   })
 
@@ -95,12 +95,12 @@ export function renderPrivacyPage(_ctx: InfoPageContext): HTMLElement {
       'div',
       'tech-fact-cell',
       el('dt', 'Lưu trữ trình duyệt'),
-      el('dd', elClass('span', 'tech-fact-val is-ok', '0 cookie · 0 Storage'), elClass('span', 'tech-fact-sub', 'Không cơ sở dữ liệu cục bộ')),
+      el('dd', elClass('span', 'tech-fact-val is-ok', '0 cookie · 0 localStorage'), elClass('span', 'tech-fact-sub', 'Chỉ sessionStorage theo tab (0 IndexedDB)')),
     ),
     elClass(
       'div',
       'tech-fact-cell',
-      el('dt', 'Bộ nhớ phiên RAM'),
+      el('dt', 'Thời hạn phiên'),
       el('dd', elClass('span', 'tech-fact-val', `Tối đa ${sessionMaxAgeMinutes} phút`), elClass('span', 'tech-fact-sub', `${sessionHours} giờ · cấu hình ${release}`)),
     ),
   )
@@ -121,7 +121,7 @@ export function renderPrivacyPage(_ctx: InfoPageContext): HTMLElement {
   }
   const tdTtlLabel = elClass('td', 'tech-verify-label', el('strong', 'Thời hạn tự xóa'))
   tdTtlLabel.dataset.label = verifyHeaders[0]
-  const tdTtlAction = elClass('td', 'tech-verify-action', 'Đóng tab, tải lại trang hoặc để yên quá thời hạn.')
+  const tdTtlAction = elClass('td', 'tech-verify-action', 'Đóng tab, bấm xóa phiên / làm lại từ đầu hoặc để yên quá thời hạn.')
   tdTtlAction.dataset.label = verifyHeaders[1]
   const tdTtlExpected = elClass(
     'td',

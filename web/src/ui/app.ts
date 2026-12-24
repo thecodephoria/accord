@@ -10,7 +10,100 @@ import { closeGlossaryPopover } from './glossary'
 import { home, type InfoPageId } from './home'
 import { results } from './results'
 import { resolveRouteFromPath, SEO_ROUTES, seoKeyFor, syncDocumentSeo } from './seo'
-import { runSurveySession, type ActiveSession, type ViewMode } from './survey-view'
+import { runSurveySession, type ActiveSession, type PersistedSurveySession, type ViewMode } from './survey-view'
+
+const SESSION_STORAGE_KEY = 'tuanthuso.session.v1'
+const SESSION_SCHEMA_VERSION = 1
+const VALID_FLOWS = new Set<FlowKind>(['ACCOUNT', 'LOG', 'CONTENT', 'OTHER'])
+const VALID_VIEW_KINDS = new Set<PersistedSurveySession['viewKind']>(['FORM', 'SUMMARY', 'REPORT'])
+const VALID_FORM_MODES = new Set<PersistedSurveySession['formMode']>(['briefing', 'question', 'roadmap'])
+let persistedSessionRollback = false
+
+function clearPersistedSession() {
+  try {
+    window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+  } catch {
+    // Fallback silently to RAM-only when storage is unavailable
+  }
+}
+
+function savePersistedSession(snapshot: PersistedSurveySession) {
+  if (activeSampleView) return
+  try {
+    if (Object.keys(snapshot.answers).length === 0) {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+      return
+    }
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+      ...snapshot,
+      version: SESSION_SCHEMA_VERSION,
+    }))
+  } catch {
+    // Fallback silently to RAM-only when storage is blocked or quota exceeded
+  }
+}
+
+function loadPersistedSession(): PersistedSurveySession | null {
+  persistedSessionRollback = false
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY)
+    if (!raw) return null
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      clearPersistedSession()
+      return null
+    }
+    const rec = parsed as Record<string, unknown>
+    if (
+      rec.version !== SESSION_SCHEMA_VERSION ||
+      typeof rec.flow !== 'string' || !VALID_FLOWS.has(rec.flow as FlowKind) ||
+      typeof rec.viewKind !== 'string' || !VALID_VIEW_KINDS.has(rec.viewKind as PersistedSurveySession['viewKind']) ||
+      typeof rec.formMode !== 'string' || !VALID_FORM_MODES.has(rec.formMode as PersistedSurveySession['formMode']) ||
+      typeof rec.currentKey !== 'string' ||
+      typeof rec.roadmapSeen !== 'boolean' ||
+      typeof rec.startedAt !== 'number' || !Number.isFinite(rec.startedAt) ||
+      typeof rec.lastSeenAt !== 'number' || !Number.isFinite(rec.lastSeenAt) || rec.lastSeenAt < rec.startedAt ||
+      !rec.answers || typeof rec.answers !== 'object' || Array.isArray(rec.answers)
+    ) {
+      clearPersistedSession()
+      return null
+    }
+    const now = Date.now()
+    const elapsedMin = (now - rec.startedAt) / 60_000
+    const rolledBack = now < rec.lastSeenAt
+    if (elapsedMin < 0 || rolledBack || elapsedMin >= sessionMaxAgeMinutes) {
+      clearPersistedSession()
+      persistedSessionRollback = rolledBack
+      return null
+    }
+    const answers: Record<string, string> = {}
+    for (const [k, v] of Object.entries(rec.answers as Record<string, unknown>)) {
+      if (typeof v !== 'string') {
+        clearPersistedSession()
+        return null
+      }
+      answers[k] = v
+    }
+    if (Object.keys(answers).length === 0) {
+      clearPersistedSession()
+      return null
+    }
+    return {
+      version: SESSION_SCHEMA_VERSION,
+      flow: rec.flow as FlowKind,
+      answers,
+      viewKind: rec.viewKind as PersistedSurveySession['viewKind'],
+      formMode: rec.formMode as PersistedSurveySession['formMode'],
+      currentKey: rec.currentKey,
+      roadmapSeen: rec.roadmapSeen,
+      startedAt: rec.startedAt,
+      lastSeenAt: rec.lastSeenAt,
+    }
+  } catch {
+    clearPersistedSession()
+    return null
+  }
+}
 
 export interface InfoPageContext {
   inSession: boolean
@@ -175,7 +268,6 @@ let activeInfoPage: InfoPageId | null = null
 let activeHomeView = false
 let activeSampleView = false
 let cleanupInfoPage: (() => void) | null = null
-let beforeUnloadHandler: ((e: BeforeUnloadEvent) => void) | null = null
 let resetEscapeHandler: ((e: KeyboardEvent) => void) | null = null
 let formShortcutHandler: ((e: KeyboardEvent) => void) | null = null
 
@@ -183,19 +275,6 @@ function clearFormShortcuts() {
   if (!formShortcutHandler) return
   document.removeEventListener('keydown', formShortcutHandler)
   formShortcutHandler = null
-}
-
-function setBeforeUnload(enabled: boolean) {
-  if (enabled && !beforeUnloadHandler) {
-    beforeUnloadHandler = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    window.addEventListener('beforeunload', beforeUnloadHandler)
-  } else if (!enabled && beforeUnloadHandler) {
-    window.removeEventListener('beforeunload', beforeUnloadHandler)
-    beforeUnloadHandler = null
-  }
 }
 
 function clearResetEscape() {
@@ -294,7 +373,6 @@ function updateSessionBar() {
 function clear() {
   document.body.classList.remove('survey-focus-mode')
   clearFormShortcuts()
-  setBeforeUnload(false)
   clearResetEscape()
   closeGlossaryPopover()
   cancelExport()
@@ -393,6 +471,7 @@ function describeBlockedReason(reason: string) {
 }
 
 function blocked(reason = resolveBlockedReason(new Date(), age())) {
+  clearPersistedSession()
   const info = describeBlockedReason(reason)
   clear()
   syncUrgentVisibility('BLOCKED')
@@ -431,60 +510,66 @@ function current() {
 
 function startSurveyFromHome(flow: FlowKind, anchor?: HTMLElement | null) {
   if (currentSession?.hasAnswers()) {
+    const existingBar = main.querySelector<HTMLElement>('.reset-confirm-bar')
+    if (existingBar) {
+      const focusTarget = existingBar.querySelector<HTMLButtonElement>('.reset-confirm-cancel') ??
+        existingBar.querySelector<HTMLButtonElement>('button')
+      focusTarget?.focus()
+      return
+    }
     const heroActions =
       anchor ??
       main.querySelector<HTMLElement>('.page-hero-actions') ??
       main.querySelector<HTMLElement>('.r1-hero-band') ??
       main.querySelector<HTMLElement>('.home-view')
-    if (heroActions && !main.querySelector('.reset-confirm-bar')) {
-      const dismissBar = (focusStart = false) => {
-        clearResetEscape()
-        bar.remove()
-        if (focusStart) {
-          (main.querySelector<HTMLButtonElement>('#start') ??
-            main.querySelector<HTMLButtonElement>('.res-hero-start-btn'))?.focus()
-        }
-      }
-      const resumeBtn = button(UI_COPY.sessionBar.resumeBtn, () => {
-        clearResetEscape()
-        currentSession?.resume()
-      }, 'btn-sm reset-confirm-cancel')
-      const overwriteBtn = button('Bắt đầu lượt mới', () => {
-        clearResetEscape()
-        survey(flow)
-      }, 'btn-sm btn-danger reset-confirm-ok')
-      const closeBtn = elClass('button', 'btn btn-ghost reset-confirm-close', svgIcon('close', 'icon icon-xs')) as HTMLButtonElement
-      closeBtn.type = 'button'
-      closeBtn.setAttribute('aria-label', UI_COPY.common.closeLabel)
-      closeBtn.title = `${UI_COPY.common.closeLabel} (Esc)`
-      closeBtn.onclick = () => dismissBar(true)
-      const bar = elClass(
-        'div',
-        'reset-confirm-bar is-callout is-entering',
-        svgIcon('alert', 'icon reset-confirm-icon'),
-        elClass(
-          'div',
-          'reset-confirm-body',
-          elClass('p', 'reset-confirm-title', 'Đang có phiên khảo sát tạm dừng'),
-          elClass('p', 'reset-confirm-text', 'Bắt đầu lượt mới sẽ xóa tiến độ hiện tại.'),
-        ),
-        closeBtn,
-        elClass('div', 'reset-confirm-actions', resumeBtn, overwriteBtn),
-      )
-      bar.setAttribute('role', 'region')
-      bar.setAttribute('aria-label', 'Xác nhận bắt đầu lượt khảo sát mới')
-      heroActions.insertAdjacentElement('afterend', bar)
-      resumeBtn.focus()
-
+    if (!heroActions) return
+    const dismissBar = (focusStart = false) => {
       clearResetEscape()
-      resetEscapeHandler = (e: KeyboardEvent) => {
-        if (e.key !== 'Escape' || e.defaultPrevented) return
-        e.preventDefault()
-        dismissBar(true)
+      bar.remove()
+      if (focusStart) {
+        (main.querySelector<HTMLButtonElement>('#start') ??
+          main.querySelector<HTMLButtonElement>('.res-hero-start-btn'))?.focus()
       }
-      document.addEventListener('keydown', resetEscapeHandler)
-      return
     }
+    const resumeBtn = button(UI_COPY.sessionBar.resumeBtn, () => {
+      clearResetEscape()
+      currentSession?.resume()
+    }, 'btn-sm reset-confirm-cancel')
+    const overwriteBtn = button('Bắt đầu lượt mới', () => {
+      clearResetEscape()
+      survey(flow)
+    }, 'btn-sm btn-danger reset-confirm-ok')
+    const closeBtn = elClass('button', 'btn btn-ghost reset-confirm-close', svgIcon('close', 'icon icon-xs')) as HTMLButtonElement
+    closeBtn.type = 'button'
+    closeBtn.setAttribute('aria-label', UI_COPY.common.closeLabel)
+    closeBtn.title = `${UI_COPY.common.closeLabel} (Esc)`
+    closeBtn.onclick = () => dismissBar(true)
+    const bar = elClass(
+      'div',
+      'reset-confirm-bar is-callout is-entering',
+      svgIcon('alert', 'icon reset-confirm-icon'),
+      elClass(
+        'div',
+        'reset-confirm-body',
+        elClass('p', 'reset-confirm-title', 'Đang có phiên khảo sát tạm dừng'),
+        elClass('p', 'reset-confirm-text', 'Bắt đầu lượt mới sẽ xóa tiến độ hiện tại.'),
+      ),
+      closeBtn,
+      elClass('div', 'reset-confirm-actions', resumeBtn, overwriteBtn),
+    )
+    bar.setAttribute('role', 'region')
+    bar.setAttribute('aria-label', 'Xác nhận bắt đầu lượt khảo sát mới')
+    heroActions.insertAdjacentElement('afterend', bar)
+    resumeBtn.focus()
+
+    clearResetEscape()
+    resetEscapeHandler = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      dismissBar(true)
+    }
+    document.addEventListener('keydown', resetEscapeHandler)
+    return
   }
   survey(flow)
 }
@@ -662,11 +747,15 @@ function openSampleReport(sampleId: SampleCaseId) {
   main.focus({ preventScroll: true })
 }
 
-function survey(flow: FlowKind) {
+function survey(flow: FlowKind, restore?: PersistedSurveySession | null) {
+  if (!restore) clearPersistedSession()
   runSurveySession(flow, {
     main,
     current,
-    begin,
+    begin: () => {
+      clearPersistedSession()
+      begin()
+    },
     pauseToHome: () => { openHome() },
     blocked,
     resolveBlockedReason,
@@ -679,7 +768,6 @@ function survey(flow: FlowKind) {
       formShortcutHandler = handler
       document.addEventListener('keydown', handler)
     },
-    setBeforeUnload,
     clearResetEscape,
     setResetEscapeHandler: handler => {
       resetEscapeHandler = handler
@@ -696,14 +784,22 @@ function survey(flow: FlowKind) {
       window.clearTimeout(expiryWarning)
       expiryWarned = false
       age = nextAge
-      const warningMinutes = Math.max(0, sessionMaxAgeMinutes - 15)
+      const elapsedMs = Math.max(0, nextAge() * 60_000)
+      const warningDelayMs = Math.max(0, Math.max(0, sessionMaxAgeMinutes - 15) * 60_000 - elapsedMs)
+      const expireDelayMs = Math.max(0, sessionMaxAgeMinutes * 60_000 - elapsedMs)
       expiryWarning = window.setTimeout(() => {
         if (!currentSession) return
         expiryWarned = true
         onWarning()
-      }, warningMinutes * 60_000)
-      expiry = window.setTimeout(onExpire, sessionMaxAgeMinutes * 60_000)
+      }, warningDelayMs)
+      expiry = window.setTimeout(() => {
+        clearPersistedSession()
+        onExpire()
+      }, expireDelayMs)
     },
+    initialSession: restore ?? null,
+    saveSession: savePersistedSession,
+    clearSession: clearPersistedSession,
   })
 }
 
@@ -855,6 +951,14 @@ function startPage() {
     .then(() => {
       if (departed) return
       begin(initialRoute, 'replace')
+      const persisted = loadPersistedSession()
+      if (persistedSessionRollback) {
+        persistedSessionRollback = false
+        blocked('INVALID_SESSION_AGE')
+      } else if (persisted && allowed(new Date(), Math.max(0, (Date.now() - persisted.startedAt) / 60_000))) {
+        survey(persisted.flow, persisted)
+        if (initialRoute !== 'home') openInfoPage(initialRoute, 'none')
+      }
       dismissLoader()
       if (initialRoute === 'home') warmExportAfterHomePaint()
     })
@@ -874,6 +978,7 @@ window.addEventListener('popstate', () => {
   else openInfoPage(route, 'none')
 })
 window.addEventListener('pagehide', () => {
+  currentSession?.persist()
   departed = true
   window.clearTimeout(loaderWaitTimer)
   window.clearTimeout(loaderRemoveTimer)
@@ -887,5 +992,9 @@ window.addEventListener('pagehide', () => {
   clear()
 })
 window.addEventListener('pageshow', e => { if (e.persisted) startPage() })
-document.addEventListener('visibilitychange', () => { if (active && !document.hidden) current() })
-window.addEventListener('focus', () => { if (active) current() })
+function refreshActiveSession() {
+  if (!active) return
+  if (current()) currentSession?.persist()
+}
+document.addEventListener('visibilitychange', () => { refreshActiveSession() })
+window.addEventListener('focus', () => { refreshActiveSession() })
