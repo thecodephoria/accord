@@ -412,7 +412,7 @@ export const UI_COPY = {
     tableHeading: 'Thông tin nằm ở đâu và khi nào xóa',
     tableHeaders: ['Loại thông tin', 'Nơi xử lý', 'Thời điểm xóa & ranh giới'],
     lifecycleRows: [
-      ['Câu trả lời & kết quả', 'Lưu tạm trong sessionStorage của riêng tab đang mở (hoặc chỉ trong RAM nếu trình duyệt chặn).', 'Tự xóa khi bấm xóa phiên / làm lại từ đầu, đóng tab hoặc sau 8 giờ. Tải lại trang vẫn giữ phiên trong tab; không lưu khi xem báo cáo mẫu.'],
+      ['Câu trả lời & kết quả', 'Lưu tạm trong sessionStorage của riêng tab đang mở (hoặc chỉ trong RAM nếu trình duyệt chặn).', 'Tự xóa khi bấm xóa phiên / làm lại từ đầu, đóng tab hoặc sau 8 giờ. Tải lại trang vẫn giữ phiên trong tab; không lưu khi xem báo cáo mẫu. Mỗi tab là một phiên độc lập: tab mới trống, còn bản nhân bản tab có thể giữ snapshot trình duyệt lúc mở (kèm hạn 8 giờ) rồi tách hoàn toàn; sửa, tải lại, xóa hoặc xuất ở một tab không ảnh hưởng tab khác.'],
       ['Tệp PDF, Word, Markdown & bản in', 'Tạo trực tiếp trên thiết bị của bạn.', 'Tệp tải về máy hoặc bản in giấy do bạn tự lưu giữ.'],
       ['Lưu lượng tải trang web', 'Hệ thống phân phối Cloudflare Workers.', 'Chỉ xử lý kết nối tải trang tĩnh; không thu thập đáp án hay theo dõi hành vi.'],
       ['Liên kết văn bản luật gốc', 'Chỉ mở khi bạn bấm sang Cổng Chính phủ.', 'Mở tab mới không kèm dữ liệu phiên.'],

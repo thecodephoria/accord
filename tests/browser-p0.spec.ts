@@ -43,9 +43,15 @@ function getCoreCase(id: string): CoreCase {
 function readExpectedHeaders(): Record<string, string> {
   const raw = fs.readFileSync(path.join(REPO_ROOT, 'web', 'public', '_headers'), 'utf8')
   const out: Record<string, string> = {}
+  let inRootBlock = false
   for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim()
-    if (!trimmed || trimmed.startsWith('/*') || trimmed.startsWith('#')) continue
+    if (!trimmed || trimmed.startsWith('#')) continue
+    if (trimmed.startsWith('/')) {
+      inRootBlock = trimmed === '/*'
+      continue
+    }
+    if (!inRootBlock) continue
     const idx = trimmed.indexOf(':')
     if (idx > 0) {
       out[trimmed.slice(0, idx).toLowerCase()] = trimmed.slice(idx + 1).trim()
@@ -79,6 +85,23 @@ async function gotoHome(page: Page) {
   expect(response?.status()).toBe(200)
   await expect(page.locator('#start')).toBeVisible()
   return response!
+}
+
+interface PersistedSessionSnapshot {
+  version: number
+  flow: string
+  answers: Record<string, string>
+  startedAt: number
+  lastSeenAt: number
+  viewKind: string
+  paused?: boolean
+}
+
+async function readPersistedSession(page: Page): Promise<PersistedSessionSnapshot | null> {
+  return page.evaluate(() => {
+    const raw = window.sessionStorage.getItem('tuanthuso.session.v1')
+    return raw ? JSON.parse(raw) as PersistedSessionSnapshot : null
+  })
 }
 
 async function assertCleanStorageAndUrl(
@@ -1217,15 +1240,15 @@ test('ADR-005 Focus Canvas: Briefing, 4 Phiếu nhận diện mapping, smart aut
   expect(Math.abs(h1TopChecklist - h1TopBefore)).toBeLessThanOrEqual(2)
 
   // Phiếu nhận diện thực tế highlights long-form choices and summarizes in plain Vietnamese
-  await expect(page.locator('.tf-mapping-strip')).toContainText('Chọn ít nhất 1 mục')
+  await expect(page.locator('.tf-stage-pane:not(.is-ghost) .tf-mapping-strip')).toContainText('Chọn ít nhất 1 mục')
   await page.locator('.tf-choice[data-choice-id="basic_contact"]').click()
   await expect(page.locator('.tf-choice[data-choice-id="basic_contact"]')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có dữ liệu cá nhân cơ bản, chưa ghi nhận dữ liệu nhạy cảm.')
+  await expect(page.locator('.tf-stage-pane:not(.is-ghost) .tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có dữ liệu cá nhân cơ bản, chưa ghi nhận dữ liệu nhạy cảm.')
   await expect(page.locator('#sheet-next-btn')).toBeEnabled()
 
   // Deselecting all items clears the derived Lean answers and disables confirmation
   await page.locator('.tf-choice[data-choice-id="basic_contact"]').click()
-  await expect(page.locator('.tf-mapping-strip')).toContainText('Chọn ít nhất 1 mục')
+  await expect(page.locator('.tf-stage-pane:not(.is-ghost) .tf-mapping-strip')).toContainText('Chọn ít nhất 1 mục')
   await expect(page.locator('#sheet-next-btn')).toBeDisabled()
   await page.locator('.tf-choice[data-choice-id="basic_contact"]').click()
   await expect(page.locator('#sheet-next-btn')).toBeEnabled()
@@ -1233,17 +1256,17 @@ test('ADR-005 Focus Canvas: Briefing, 4 Phiếu nhận diện mapping, smart aut
   await page.locator('#sheet-next-btn').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'CHK_CLOUD')
   await page.locator('.tf-choice[data-choice-id="cloud_office"]').click()
-  await expect(page.locator('.tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có dùng dịch vụ đám mây')
+  await expect(page.locator('.tf-stage-pane:not(.is-ghost) .tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có dùng dịch vụ đám mây')
   await page.locator('#sheet-next-btn').click()
 
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'CHK_AI')
   await page.locator('.tf-choice[data-choice-id="ai_paste"]').click()
-  await expect(page.locator('.tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có dùng AI xử lý dữ liệu thật')
+  await expect(page.locator('.tf-stage-pane:not(.is-ghost) .tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có dùng AI xử lý dữ liệu thật')
   await page.locator('#sheet-next-btn').click()
 
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'CHK_ONLINE')
   await page.locator('.tf-choice[data-choice-id="web_portal"]').click()
-  await expect(page.locator('.tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có cung cấp dịch vụ trực tuyến tại Việt Nam.')
+  await expect(page.locator('.tf-stage-pane:not(.is-ghost) .tf-mapping-strip')).toContainText('Ghi nhận tự khai: Có cung cấp dịch vụ trực tuyến tại Việt Nam.')
   await page.locator('#sheet-next-btn').click()
   await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'H01')
   // Completing H01 (last Stage 1 screen) enters single Roadmap screen with no eyebrow
@@ -2009,4 +2032,168 @@ test('Critique fixes: F19 mobile nav collapsed, F20 unique view-transition-name,
     await expect(page.locator('[data-filter-chip="ACTIONABLE"]')).toHaveAttribute('aria-pressed', 'true')
   }
   expect(guard.errors).toEqual([])
+})
+
+test('multi-tab contract: fresh new tab is empty; sibling sessions diverge, survive reload, and reset independently', async ({ page, context, baseURL }) => {
+  const guardA = attachErrorGuards(page)
+  const expectedBase = baseURL ?? 'http://127.0.0.1:4179'
+  await gotoHome(page)
+
+  // Tab A opens a session with its own answers.
+  await page.locator('#start').click()
+  await selectQuestionOption(page, 'S01', 'Y')
+  await selectQuestionOption(page, 'S03', 'ORG')
+  await selectQuestionOption(page, 'S04', 'LIVE')
+  await selectQuestionOption(page, 'S02', 'N')
+  const stateAStart = await readPersistedSession(page)
+  expect(stateAStart).toMatchObject({ version: 1, answers: { S03: 'ORG', S04: 'LIVE', S02: 'N' } })
+  expect(typeof stateAStart?.startedAt).toBe('number')
+
+  // Fresh new tab in the same browser context starts empty, not from tab A's session.
+  const tabB = await context.newPage()
+  const guardB = attachErrorGuards(tabB)
+  await tabB.emulateMedia({ reducedMotion: 'reduce' })
+  const responseB = await tabB.goto('/')
+  expect(responseB?.status()).toBe(200)
+  await expect(tabB.locator('#start')).toBeVisible()
+  await expect(tabB.locator('#session-return')).toBeHidden()
+  await expect(tabB.locator('.tf-shell')).toHaveCount(0)
+  await assertCleanStorageAndUrl(tabB, expectedBase)
+
+  // Tab B starts a separate session with different answers; tab A is unchanged.
+  await tabB.locator('#start').click()
+  await selectQuestionOption(tabB, 'S01', 'Y')
+  await selectQuestionOption(tabB, 'S03', 'INDIV')
+  await selectQuestionOption(tabB, 'S04', 'PRE_BETA')
+  await selectQuestionOption(tabB, 'S02', 'N')
+  const stateBStart = await readPersistedSession(tabB)
+  expect(stateBStart).toMatchObject({ version: 1, answers: { S03: 'INDIV', S04: 'PRE_BETA', S02: 'N' } })
+  expect(typeof stateBStart?.startedAt).toBe('number')
+  expect(await readPersistedSession(page)).toMatchObject({ answers: { S03: 'ORG', S04: 'LIVE', S02: 'N' } })
+
+  // Reloading tab A restores A's own answers and start time; tab B is untouched.
+  await page.reload()
+  await expect(page.locator('.tf-shell')).toBeVisible()
+  const stateAReload = await readPersistedSession(page)
+  expect(stateAReload).toMatchObject({ answers: { S03: 'ORG', S04: 'LIVE', S02: 'N' } })
+  expect(stateAReload?.startedAt).toBe(stateAStart?.startedAt)
+  expect(await readPersistedSession(tabB)).toMatchObject({
+    answers: { S03: 'INDIV', S04: 'PRE_BETA', S02: 'N' },
+    startedAt: stateBStart?.startedAt,
+  })
+
+  // Divergence: changing an answer in tab A does not alter tab B.
+  await gotoSurveyScreen(page, 'S02')
+  await selectQuestionOption(page, 'S02', 'Y')
+  await expect(page.locator('.tf-choice[data-code="Y"]')).toHaveAttribute('aria-checked', 'true')
+  expect((await readPersistedSession(page))?.answers.S02).toBe('Y')
+  expect((await readPersistedSession(tabB))?.answers.S02).toBe('N')
+
+  // Reset in tab A clears only tab A; tab B keeps its session and restores on reload.
+  await page.locator('#tf-pause-btn').click()
+  await expect(page.locator('#start')).toBeVisible()
+  await page.locator('#start').click()
+  const resetBar = page.locator('.reset-confirm-bar')
+  await expect(resetBar).toBeVisible()
+  await resetBar.locator('.reset-confirm-ok').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'briefing')
+  expect(await readPersistedSession(page)).toBeNull()
+  expect(await readPersistedSession(tabB)).toMatchObject({
+    answers: { S03: 'INDIV', S04: 'PRE_BETA', S02: 'N' },
+    startedAt: stateBStart?.startedAt,
+  })
+  await tabB.reload()
+  await expect(tabB.locator('.tf-shell')).toBeVisible()
+  expect(await readPersistedSession(tabB)).toMatchObject({
+    answers: { S03: 'INDIV', S04: 'PRE_BETA', S02: 'N' },
+    startedAt: stateBStart?.startedAt,
+  })
+  expect(guardA.errors).toEqual([])
+  expect(guardB.errors).toEqual([])
+})
+
+test('multi-tab contract: opener snapshot keeps startedAt/8h, then splits completely and exports each tab own report', async ({ page, context }) => {
+  const guardA = attachErrorGuards(page)
+  await gotoHome(page)
+  const t01 = getCoreCase('T01')
+  expect(await completeSurvey(page, t01.answers)).toBe('REPORT')
+  const snapshotA = await readPersistedSession(page)
+  expect(snapshotA).toMatchObject({ version: 1, viewKind: 'REPORT' })
+  expect(snapshotA?.answers.X06).toBe('MISSING')
+  expect(typeof snapshotA?.startedAt).toBe('number')
+
+  // Opening with an opener makes Chromium copy the opener's sessionStorage snapshot into the new tab.
+  const popupPromise = context.waitForEvent('page')
+  await page.evaluate(() => { window.open('/', '_blank') })
+  const tabB = await popupPromise
+  const guardB = attachErrorGuards(tabB)
+  await tabB.waitForLoadState()
+  await expect(tabB.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
+  const clonedB = await readPersistedSession(tabB)
+  expect(clonedB?.startedAt).toBe(snapshotA?.startedAt)
+  expect(clonedB?.answers).toEqual(snapshotA?.answers)
+  expect(snapshotA!.startedAt + 480 * 60_000).toBe(clonedB!.startedAt + 480 * 60_000)
+  await expect(tabB.locator('details.rule-card[data-rule="XB01"]')).toHaveAttribute('data-status', 'GAP')
+
+  // Diverge in the copied tab: change X06 to U so XB01 becomes UNKNOWN and loses its sanction ref.
+  const xb01B = tabB.locator('details.rule-card[data-rule="XB01"]')
+  await xb01B.locator('summary.rule-summary').click()
+  await xb01B.locator('summary', { hasText: 'Chỉnh câu trả lời liên quan' }).click()
+  await xb01B.locator('button[data-question-id="X06"]').click()
+  await expect(tabB.locator('.tf-shell')).toHaveAttribute('data-screen', 'X06')
+  await selectQuestionOption(tabB, 'X06', 'U')
+  await tabB.locator('#sheet-return-results-btn').click()
+  await expect(tabB.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
+  await tabB.locator('[data-filter-chip="ALL"]').click()
+  await expect(tabB.locator('details.rule-card[data-rule="XB01"]')).toHaveAttribute('data-status', 'UNKNOWN')
+  expect((await readPersistedSession(tabB))?.answers.X06).toBe('U')
+  expect((await readPersistedSession(page))?.answers.X06).toBe('MISSING')
+  await page.locator('[data-filter-chip="ALL"]').click()
+  await expect(page.locator('details.rule-card[data-rule="XB01"]')).toHaveAttribute('data-status', 'GAP')
+
+  // Each tab reloads its own state; startedAt remains the original snapshot deadline on both.
+  await tabB.reload()
+  await expect(tabB.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
+  await tabB.locator('[data-filter-chip="ALL"]').click()
+  await expect(tabB.locator('details.rule-card[data-rule="XB01"]')).toHaveAttribute('data-status', 'UNKNOWN')
+  expect((await readPersistedSession(tabB))?.startedAt).toBe(snapshotA?.startedAt)
+  await page.reload()
+  await expect(page.locator('h1', { hasText: 'Kết quả tự rà soát' })).toBeVisible()
+  await page.locator('[data-filter-chip="ALL"]').click()
+  await expect(page.locator('details.rule-card[data-rule="XB01"]')).toHaveAttribute('data-status', 'GAP')
+  expect((await readPersistedSession(page))?.startedAt).toBe(snapshotA?.startedAt)
+
+  const exportMarkdown = async (target: Page): Promise<string> => {
+    await target.getByRole('button', { name: 'Chọn định dạng khác' }).click()
+    const [download] = await Promise.all([
+      target.waitForEvent('download'),
+      target.getByRole('menuitem', { name: 'Xuất Markdown (.md)' }).click(),
+    ])
+    const filePath = await download.path()
+    expect(filePath).toBeTruthy()
+    return fs.readFileSync(filePath!, 'utf8')
+  }
+
+  // Correct export: each download reflects that tab's own report state.
+  const stateABeforeExport = await readPersistedSession(page)
+  const mdA = await exportMarkdown(page)
+  const mdB = await exportMarkdown(tabB)
+  expect(mdA).toContain('44 nghĩa vụ')
+  expect(mdB).toContain('44 nghĩa vụ')
+  expect(mdA).toContain('X06: Chưa hoàn tất việc lập, lưu sẵn hoặc gửi')
+  expect(mdB).not.toContain('X06: Chưa hoàn tất việc lập, lưu sẵn hoặc gửi')
+  expect(mdA).not.toContain('- **`X06` ·')
+  expect(mdB).toContain('- **`X06` ·')
+  expect(mdA).toContain('V Điều 56 khoản 1 điểm a, b, đ')
+  expect(mdB).not.toContain('V Điều 56 khoản 1 điểm a, b, đ')
+
+  // Exporting in tab B left tab A's session intact and its export still uses A's original answers.
+  const stateAAfterExport = await readPersistedSession(page)
+  expect(stateAAfterExport?.answers).toEqual(stateABeforeExport?.answers)
+  expect(stateAAfterExport?.startedAt).toBe(stateABeforeExport?.startedAt)
+  const mdAAgain = await exportMarkdown(page)
+  expect(mdAAgain).toContain('X06: Chưa hoàn tất việc lập, lưu sẵn hoặc gửi')
+  expect(mdAAgain).not.toContain('- **`X06` ·')
+  expect(guardA.errors).toEqual([])
+  expect(guardB.errors).toEqual([])
 })

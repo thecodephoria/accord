@@ -129,6 +129,9 @@ test('privacy page renders production Cloudflare Workers boundaries, 4-row lifec
   expect(fullText).toContain('tuanthuso.session.v1')
   expect(fullText).toContain('T101/T01')
   expect(fullText).toContain('sessionStorage')
+  const multiTabSentence = 'Mỗi tab là một phiên độc lập: tab mới trống, còn bản nhân bản tab có thể giữ snapshot trình duyệt lúc mở (kèm hạn 8 giờ) rồi tách hoàn toàn; sửa, tải lại, xóa hoặc xuất ở một tab không ảnh hưởng tab khác.'
+  expect(fullText).toContain(multiTabSentence)
+  expect(fullText.split(multiTabSentence)).toHaveLength(2)
 
   const tbody = findAll(root, el => el.tagName === 'TBODY')[0]
   expect(tbody.children).toHaveLength(4)
@@ -146,6 +149,26 @@ test('privacy page omits redundant bottom action strip in both idle and inSessio
     const root = renderPage('privacy', makeCtx({ inSession })) as unknown as FakeElement
     expect(findAll(root, el => el.className.includes('info-bottom-actions'))).toHaveLength(0)
     expect(findAll(root, el => el.tagName === 'BUTTON')).toHaveLength(0)
+  }
+})
+
+test('multi-tab contract forbids cross-tab coordination APIs and session IDs in session code', () => {
+  const files = ['web/src/ui/app.ts', 'web/src/ui/survey-view.ts', 'web/src/session.ts']
+  const forbidden = [
+    /\blocalStorage\b/,
+    /\bBroadcastChannel\b/,
+    /\bnavigator\.locks\b/,
+    /\blocks\s*\.\s*(?:request|query)\b/,
+    /\brandomUUID\b/,
+    /\bsessionId\b/,
+    /\bsessionID\b/,
+    /\baddEventListener\(\s*['"]storage['"]/,
+  ]
+  for (const rel of files) {
+    const src = read(rel)
+    for (const pattern of forbidden) {
+      expect(pattern.test(src), `${rel} matched forbidden ${pattern}`).toBe(false)
+    }
   }
 })
 
