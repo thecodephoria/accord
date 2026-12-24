@@ -756,7 +756,7 @@ function wireGlobalMotion() {
   onScroll()
 }
 
-const LOADER_MIN_MS = 980
+const LOADER_MIN_MS = 0
 const LOADER_EXIT_MS = 340
 const appLoader = document.getElementById('app-loader')
 const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now())
@@ -772,28 +772,40 @@ if (appLoader && !prefersReducedMotion()) {
   document.body.classList.add('app-ready')
 }
 
+function revealApp() {
+  document.body.classList.remove('is-loading')
+  document.body.classList.add('app-ready')
+}
+
+function exitLoader() {
+  revealApp()
+  if (!appLoader || !appLoader.isConnected) return
+  appLoader.setAttribute('aria-hidden', 'true')
+  appLoader.classList.add('is-exiting')
+  loaderRemoveTimer = window.setTimeout(() => {
+    loaderRemoveTimer = undefined
+    appLoader?.remove()
+  }, LOADER_EXIT_MS)
+}
+
 function dismissLoader() {
   if (loaderDismissed) return
   loaderDismissed = true
   if (!appLoader || !appLoader.isConnected || prefersReducedMotion()) {
     appLoader?.remove()
-    document.body.classList.remove('is-loading')
-    document.body.classList.add('app-ready')
+    revealApp()
     return
   }
   const wait = Math.max(0, LOADER_MIN_MS - (nowMs() - loaderStart))
-  loaderWaitTimer = window.setTimeout(() => {
-    loaderWaitTimer = undefined
-    if (departed) return
-    document.body.classList.remove('is-loading')
-    document.body.classList.add('app-ready')
-    appLoader.setAttribute('aria-hidden', 'true')
-    appLoader.classList.add('is-exiting')
-    loaderRemoveTimer = window.setTimeout(() => {
-      loaderRemoveTimer = undefined
-      appLoader.remove()
-    }, LOADER_EXIT_MS)
-  }, wait)
+  if (wait > 0) {
+    loaderWaitTimer = window.setTimeout(() => {
+      loaderWaitTimer = undefined
+      if (departed) return
+      exitLoader()
+    }, wait)
+    return
+  }
+  exitLoader()
 }
 
 type LcpEntry = PerformanceEntry & { element?: Element | null }
@@ -867,6 +879,11 @@ window.addEventListener('pagehide', () => {
   window.clearTimeout(loaderRemoveTimer)
   loaderWaitTimer = undefined
   loaderRemoveTimer = undefined
+  loaderDismissed = false
+  appLoader?.classList.remove('is-exiting')
+  appLoader?.removeAttribute('aria-hidden')
+  appLoader?.remove()
+  revealApp()
   clear()
 })
 window.addEventListener('pageshow', e => { if (e.persisted) startPage() })

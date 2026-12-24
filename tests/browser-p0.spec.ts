@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
-import { expect, test, type Page, type Request } from '@playwright/test'
+import { expect, test, type Locator, type Page, type Request } from '@playwright/test'
 
 type Status = 'GAP' | 'UNKNOWN' | 'REVIEW' | 'OK' | 'EXEMPT' | 'NA'
 type FlowKind = 'CONTENT' | 'ACCOUNT' | 'LOG' | 'OTHER'
@@ -821,6 +821,79 @@ test('zero network requests after HOME, empty Web Storage/cookie/URL, and pagehi
   await expect(page.locator('.tf-choices .tf-choice.is-selected')).toHaveCount(0)
 
   page.off('request', onRequest)
+  expect(guard.errors).toEqual([])
+})
+
+test('Loader has no fixed 980ms hold and stays dismissed across bfcache restore', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+  await page.addInitScript(() => {
+    const state = window as unknown as {
+      __loaderTimes: { loading?: number; ready?: number }
+      __bfcacheCycle?: boolean
+    }
+    state.__loaderTimes = {}
+    new MutationObserver(() => {
+      const body = document.body
+      if (!body) return
+      if (state.__loaderTimes.loading === undefined && body.classList.contains('is-loading')) {
+        state.__loaderTimes.loading = performance.now()
+      }
+      if (state.__loaderTimes.ready === undefined && body.classList.contains('app-ready')) {
+        state.__loaderTimes.ready = performance.now()
+        if (!state.__bfcacheCycle) {
+          state.__bfcacheCycle = true
+          window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+          window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+        }
+      }
+    }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await expect(page.locator('#start')).toBeVisible()
+  await expect(page.locator('body')).toHaveClass(/app-ready/)
+  await expect(page.locator('#app-loader')).toHaveCount(0)
+  await expect(page.locator('body')).not.toHaveClass(/is-loading/)
+  const times = await page.evaluate(() => {
+    return (window as unknown as { __loaderTimes: { loading?: number; ready?: number } }).__loaderTimes
+  })
+  expect(times.loading).toBeGreaterThan(0)
+  expect(times.ready).toBeGreaterThan(0)
+  expect(times.ready! - times.loading!).toBeLessThan(700)
+  expect(guard.errors).toEqual([])
+})
+
+test('PR #8 mobile touch targets: brand, trust link, and reset-confirm callout stay 44px', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await gotoHome(page)
+
+  const assertTarget = async (locator: Locator, label: string) => {
+    const box = await locator.boundingBox()
+    expect(box, label).not.toBeNull()
+    expect(box!.width, `${label} width`).toBeGreaterThanOrEqual(44)
+    expect(box!.height, `${label} height`).toBeGreaterThanOrEqual(44)
+  }
+
+  await assertTarget(page.locator('#brand-home'), 'brand home')
+  await assertTarget(page.locator('.d1a-trust-link').first(), 'trust link')
+
+  await page.locator('#start').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'briefing')
+  await page.locator('#tf-start-btn').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-screen', 'S03')
+  await page.locator('.tf-choice[data-code="ORG"]').click()
+  await expect(page.locator('.tf-choice[data-code="ORG"]')).toHaveAttribute('aria-checked', 'true')
+  await page.locator('#tf-pause-btn').click()
+  await expect(page.locator('#start')).toBeVisible()
+  await page.locator('#start').click()
+
+  const bar = page.locator('.reset-confirm-bar')
+  await expect(bar).toBeVisible()
+  await assertTarget(bar.locator('.reset-confirm-close'), 'reset close')
+  await assertTarget(bar.locator('.reset-confirm-cancel'), 'reset cancel')
+  await assertTarget(bar.locator('.reset-confirm-ok'), 'reset overwrite')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
   expect(guard.errors).toEqual([])
 })
 
