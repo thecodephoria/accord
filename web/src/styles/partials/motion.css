@@ -227,6 +227,17 @@
   to { transform: scaleX(1); }
 }
 
+@keyframes distSegIn {
+  from {
+    opacity: 0;
+    transform: scaleX(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
 body.is-loading .home-view .page-hero-main .page-h1,
 body.is-loading .home-view .page-hero-main .page-lead,
 body.is-loading .home-view .page-hero-main .page-hero-actions,
@@ -234,6 +245,10 @@ body.is-loading .home-view .d1a-dossier,
 body.is-loading .home-view .d1a-trust-ledger {
   opacity: 0;
   transform: translateY(12px);
+}
+body.is-loading .home-view .d1a-dist-seg {
+  opacity: 0;
+  transform: scaleX(0.84);
 }
 
 body.app-ready .home-view .page-hero-main .page-h1 {
@@ -248,6 +263,15 @@ body.app-ready .home-view .page-hero-main .page-hero-actions {
 body.app-ready .home-view .d1a-dossier {
   animation: riseIn 460ms var(--ease-optical) 190ms backwards;
 }
+body.app-ready .home-view .d1a-dist-seg {
+  transform-origin: left center;
+  animation: distSegIn var(--dur-calm-med) cubic-bezier(0.25, 0.1, 0.25, 1) 260ms backwards;
+}
+body.app-ready .home-view .d1a-dist-seg:nth-child(2) { animation-delay: 310ms; }
+body.app-ready .home-view .d1a-dist-seg:nth-child(3) { animation-delay: 360ms; }
+body.app-ready .home-view .d1a-dist-seg:nth-child(4) { animation-delay: 410ms; }
+body.app-ready .home-view .d1a-dist-seg:nth-child(5) { animation-delay: 460ms; }
+body.app-ready .home-view .d1a-dist-seg:nth-child(6) { animation-delay: 510ms; }
 body.app-ready .home-view .d1a-trust-ledger {
   animation: riseIn var(--dur-calm-slow) var(--ease-optical) 250ms backwards;
 }
@@ -260,6 +284,7 @@ body.app-ready .home-view .d1a-trust-ledger {
   .home-view .page-hero-main .page-lead,
   .home-view .page-hero-main .page-hero-actions,
   .home-view .d1a-dossier,
+  .home-view .d1a-dist-seg,
   .home-view .d1a-trust-ledger {
     animation: none !important;
     opacity: 1 !important;
