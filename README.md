@@ -18,25 +18,31 @@
 </p>
 
 <p align="center">
+  <strong>Tiếng Việt</strong> · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   <a href="https://tuanthuso.qoreveil.com">
-    <img src="docs/assets/readme-showcase.gif" alt="Tuân thủ số — slideshow: Trang chủ, câu hỏi khảo sát và kết quả mẫu (Qoreveil × Luật Tân Sơn)" width="100%">
+    <img src="docs/assets/readme-showcase.gif" alt="Tuân thủ số — slideshow: Trang chủ, phiếu nhận diện, câu hỏi khảo sát và kết quả mẫu (Qoreveil × Luật Tân Sơn)" width="100%">
   </a>
 </p>
 
 - **Trang web:** [tuanthuso.qoreveil.com](https://tuanthuso.qoreveil.com)
 - **Thực hiện:** [Qoreveil](https://qoreveil.com) × [Công ty TNHH Luật Tân Sơn](https://thuvienphapluat.vn/ma-so-thue/cong-ty-tnhh-luat-tan-son-mst-0109413968.html) (MST: `0109413968`)
 - **Liên hệ:** `contact@qoreveil.com`
+- **Mã nguồn:** [github.com/thecodephoria/accord](https://github.com/thecodephoria/accord)
 
 ---
 
 ## Điểm nổi bật
 
-- **100% chạy cục bộ trong trình duyệt:** không đăng nhập, không gọi API đánh giá, không lưu câu trả lời bền trên máy chủ.
-- **Quy tắc kiểm chứng hình thức bằng Lean 4:** toàn bộ logic quyết định và các tính chất cấu trúc (`L1–L19`) được mô hình hóa và chứng minh trong `policy/` trước khi xuất bảng tra cho trình duyệt.
-- **Bao phủ 15 nguồn pháp lý Việt Nam:** 11 nguồn cốt lõi P0 (9 nguồn tiêu chí + 2 nguồn tra cứu chế tài), 3 nguồn chuyên về AI (P1) và 1 nguồn chờ hiệu lực (`Z`, chưa bật trong bản phát hành hiện hành).
-- **Hỗ trợ đa đối tượng & giai đoạn:** phân biệt rõ doanh nghiệp, hộ kinh doanh và cá nhân/nhóm nhỏ (kể cả sản phẩm làm bằng *vibe coding*) ở giai đoạn **chuẩn bị mở beta (`PRE_BETA`)** và **đã có người dùng thật (`LIVE`)**.
-- **Xuất báo cáo ngay trên thiết bị:** tải báo cáo PDF A4 ("Hồ sơ tư vấn"), DOCX và Markdown kèm căn cứ pháp lý, dữ kiện quyết định và bằng chứng cần kiểm tra.
-- **Trạng thái hiện tại:** gói dữ liệu và mô hình Lean 4 đã hoàn tất cả hai cấu hình `core` (`66` câu / `44` tiêu chí) và `full` (`74` câu / `49` tiêu chí) ở bản phát hành `vn-2026.12.18` (`state=approved`, `reviewed=true`, `enableZ=false`); sổ rà `data/legal-review.csv` (`118/118`) đã ký duyệt với `releaseSha256` khớp gói xuất.
+- **100% chạy cục bộ trên trình duyệt:** không đăng nhập, không gọi API đánh giá, không có backend hay cơ sở dữ liệu. Sau khi tải trang, ứng dụng không phát sinh kết nối mạng (`connect-src 'none'`); đáp án và kết quả chỉ sống trong RAM và một khóa `sessionStorage` theo tab (`tuanthuso.session.v1`, tự xóa khi đóng tab, xóa phiên hoặc sau 8 giờ; fallback RAM-only nếu trình duyệt chặn lưu trữ).
+- **Quy tắc kiểm chứng hình thức bằng Lean 4:** toàn bộ logic quyết định và 19 nhóm tính chất (`L1–L19`) được mô hình hóa, chứng minh trong `policy/` (145 định lý công khai, không `sorry`/`admit`/tiên đề tự thêm) rồi xuất bảng tra tĩnh cho trình duyệt. Hợp đồng `schemaVersion=4` / `manifestVersion=4` đã triệt tiêu 4/4 mâu thuẫn hậu kiểm cũ bằng thiết kế (`L19`).
+- **Bao phủ 15 nguồn pháp lý Việt Nam:** 14 văn bản đang áp dụng — 11 nguồn P0 (9 nguồn tiêu chí + 2 nguồn tra cứu chế tài `V`, `W`) và 3 nguồn chuyên về AI (`A`, `I`, `J`) — cùng 1 nguồn chờ hiệu lực (`Z`, Luật An ninh dữ liệu 39/2026/QH16, khóa cứng trước `01/07/2027`, chưa bật).
+- **Hỗ trợ đa đối tượng & giai đoạn:** phân biệt rõ doanh nghiệp (`ORG`), hộ kinh doanh (`HOUSEHOLD`) và cá nhân/nhóm nhỏ (`INDIV`, kể cả sản phẩm làm bằng *vibe coding*) ở giai đoạn **đang hoạt động (`LIVE`)** và **đang chuẩn bị ra mắt (`PRE_BETA`)** trên phạm vi **toàn bộ hoạt động số của đơn vị**.
+- **Khảo sát thích ứng một quyết định/màn (ADR-005):** Home → Briefing 7 chuyên đề → 4 **Phiếu nhận diện thực tế** (`CHK_DATA`, `CHK_CLOUD`, `CHK_AI`, `CHK_ONLINE`) ánh xạ tường minh sang biến Lean 4 → các câu hỏi thích ứng (tự ẩn/hiện theo nhánh, khóa lựa chọn mâu thuẫn bằng `disallowWhen`) → **Bảng kết quả** dạng dashboard. Không chấm điểm phần trăm hay nhãn “Đã tuân thủ”.
+- **Xuất báo cáo ngay trên thiết bị:** tải **PDF A4** (“Hồ sơ tư vấn”), **Word (`.docx`)** và **Markdown** kèm căn cứ pháp lý, dữ kiện quyết định, hồ sơ vận hành tự khai và bằng chứng cần kiểm tra; báo cáo mẫu `T103`/`T101`/`T01` được đóng dấu `BÁO CÁO MẪU`.
+- **Trạng thái phát hành hiện tại:** gói dữ liệu và mô hình Lean 4 hoàn tất cả hai cấu hình `core` (`66` câu / `44` tiêu chí) và `full` (`74` câu / `49` tiêu chí) ở bản `vn-2026.12.18` (`state="approved"`, `reviewed=true`, hiệu lực `2026-12-18` đến trước `2027-07-01`, `enableZ=false`); sổ rà `data/legal-review.csv` (`118/118`) đã được Công ty TNHH Luật Tân Sơn ký duyệt ngày `2026-12-16` với `releaseSha256` khớp gói xuất.
 
 ## Phù hợp với ai?
 
@@ -56,23 +62,23 @@
 ```mermaid
 flowchart LR
   subgraph SRC["Nguồn & Rà soát pháp lý"]
-    L["15 văn bản pháp luật\n(P0 · P1 · Z chờ hiệu lực)"]
-    R["data/legal-review.csv\n118/118 mục đã ký duyệt"]
-    C["data/cases.json\n120 ca chuẩn · 20 ca biên"]
+    L["15 văn bản pháp luật\n14 hiện hành + Z chờ hiệu lực"]
+    R["data/legal-review.csv\n118/118 đã ký duyệt"]
+    C["data/cases.json · core-cases.json\n120 ca chuẩn · 20 ca biên"]
   end
 
   subgraph LEAN["Kiểm chứng hình thức (Lean 4)"]
-    P["policy/\nDecide.lean · Proofs.lean\nChứng minh L1–L19"]
-    AX["check-axioms.mjs\nKhông sorry / axiom thừa"]
+    P["policy/\nModel · Law/* · Decide\nProofs: L1–L19 · 145 định lý"]
+    AX["scripts/check-axioms.mjs\n0 sorry / 0 tiên đề thừa"]
   end
 
   subgraph BUILD["Đóng gói an toàn"]
     BR["scripts/build-release.mjs\nSHA-256 · CSP · ≤ 2 MiB"]
-    TAB["Bảng tra tĩnh + Manifest\n(core & full)"]
+    TAB["Bảng tra tĩnh v4 + Manifest\ncore (66/44) & full (74/49)"]
   end
 
   subgraph CLIENT["Trình duyệt người dùng (Zero Backend)"]
-    WEB["web/ (TypeScript + Vite)\nChạy hoàn toàn cục bộ"]
+    WEB["web/ (TypeScript + Vite)\nFocus Canvas · Dashboard"]
     OUT["Xuất tệp offline\nPDF A4 · DOCX · Markdown"]
   end
 
@@ -88,28 +94,25 @@ flowchart LR
   style CLIENT fill:#fffbeb,stroke:#d97706,color:#0f172a
 ```
 
-- **Formal Policy Engine:** Lean 4 (`policy/`) → xuất bảng tra quyết định tĩnh & manifest có kiểm chứng SHA-256.
-- **Frontend:** TypeScript + Vite (`web/`), không cần backend hay cơ sở dữ liệu — câu trả lời chỉ sống trong tab hiện tại.
-- **Xuất báo cáo:** `pdf-lib` + `@pdf-lib/fontkit` (PDF A4 nhúng phông tiếng Việt), `docx` (Word), và Markdown thuần.
-- **Kiểm thử & Đảm bảo chất lượng:** Vitest (đối xứng Lean ↔ TS, xuất tài liệu, UI unit tests), Playwright (E2E trình duyệt), Ajv (JSON Schema catalog).
-- **Hạ tầng triển khai:** Cloudflare Workers (static assets) kèm header bảo mật CSP nghiêm ngặt.
+- **Formal Policy Engine:** Lean 4 v4.36.0 (`policy/`) → `lake exe exportPolicy` xuất bảng tra quyết định tĩnh, `guidance.json` và `manifest.json` có kiểm chứng SHA-256; 81 tổ hợp quyết định, 120 ca chuẩn (`T01–T120`) và 10.000 lượt đối chiếu ngẫu nhiên khớp Lean ↔ TypeScript.
+- **Frontend:** TypeScript + Vite (`web/`), Vanilla DOM + CSS thuần, không cần backend hay cơ sở dữ liệu. Bốn trang thông tin `/scope`, `/privacy`, `/about`, `/contact` được prerender tĩnh cho SEO, đồng thời chạy như SPA không tải lại.
+- **Xuất báo cáo:** `pdf-lib` + `@pdf-lib/fontkit` (PDF A4 nhúng phông tiếng Việt), `docx` (Word), và Markdown thuần; thư viện xuất được tải lười sau khi Home sẵn sàng.
+- **Kiểm thử & Đảm bảo chất lượng:** Vitest (đối xứng Lean ↔ TS, PDF/DOCX/Markdown, UI unit tests), Playwright (E2E trên bản dựng tĩnh `dist/` cho cả `core` và `full`), Ajv (JSON Schema catalog).
+- **Hạ tầng triển khai:** Cloudflare Workers (static assets) kèm header bảo mật CSP nghiêm ngặt từ `web/public/_headers`; không cookie, không `localStorage`, không `IndexedDB`, không service worker, không theo dõi.
 
-### 2. Hành trình đánh giá 7 bước trong trình duyệt
+### 2. Hành trình rà soát trong trình duyệt (ADR-005)
 
 ```mermaid
 flowchart TD
-  START(["Bắt đầu lượt mới\n(Chọn 1 luồng dữ liệu)"]) --> S1["Bước 1 · Phạm vi (S01–S04)\nTư cách: Cá nhân / Hộ KD / DN\nGiai đoạn: PRE_BETA / LIVE"]
-  S1 -->|"S01 = N\n(Dữ liệu giả / thử cục bộ)"| STOP(["Dừng sớm +\nHướng dẫn chuẩn bị"])
-  S1 -->|"S02 = Y\n(Có sự cố / lộ dữ liệu)"| INC["Cảnh báo khẩn SC01\nƯu tiên xử lý ngay"]
-  S1 -->|"Đúng phạm vi"| S2["Bước 2 · Dữ liệu số\n(D01–D06)"]
-  INC --> S2
-  S2 --> S3["Bước 3 · Dữ liệu cá nhân\n(P01–P14)"]
-  S3 --> S4["Bước 4 · Quy mô & Chủ thể\n(E01–E07 · Miễn trừ Điều 38)"]
-  S4 --> S5["Bước 5 · Cloud & AI\n(C01–C09 · A01–A14)"]
-  S5 --> S6["Bước 6 · Chuyển xuyên biên giới\n(X01–X07)"]
-  S6 --> S7["Bước 7 · Dịch vụ & Hệ thống\n(N01–N08 · H01–H05)"]
-  S7 --> REV["Rà soát câu 'Chưa rõ' & mâu thuẫn"]
-  REV --> RES(["Kết quả & Hồ sơ\n• Tối đa 3 việc ưu tiên\n• 6 trạng thái tiêu chí\n• Tải PDF / DOCX / MD"])
+  START(["Trang chủ\nBáo cáo mẫu T103 + Bắt đầu rà soát"]) --> BRIEF["Briefing 7 chuyên đề\nXác nhận phạm vi S01"]
+  BRIEF -->|"S01 = N / U"| STOP(["Ngoài phạm vi / Chưa rõ\nHướng dẫn chuẩn bị"])
+  BRIEF -->|"S01 = Y"| CHK["4 Phiếu nhận diện thực tế\nCHK_DATA · CHK_CLOUD · CHK_AI · CHK_ONLINE"]
+  CHK --> Q["Câu hỏi thích ứng\nBối cảnh → DLCN → Quy mô/miễn trừ → Cloud → AI → Dữ liệu & Chuyển QG → An ninh mạng & Hệ thống"]
+  Q -->|"S02 = Y"| INC["Cảnh báo sự cố khẩn SC01\nƯu tiên xử lý ngay"]
+  INC --> Q
+  Q --> REV["Xem lại & sửa câu trả lời\nTheo yêu cầu · lọc câu Chưa rõ"]
+  REV --> RES(["Kết quả dạng dashboard\n• Tối đa 3 việc ưu tiên\n• 6 trạng thái · 9 lĩnh vực\n• Hồ sơ vận hành tự khai\n• Xuất PDF / DOCX / MD"])
+  RES -->|"Sửa câu trả lời"| Q
 
   style START fill:#0A58E5,stroke:#0A58E5,color:#ffffff
   style RES fill:#0F172A,stroke:#0F172A,color:#ffffff
@@ -117,28 +120,39 @@ flowchart TD
   style STOP fill:#f1f5f9,stroke:#64748b,color:#334155
 ```
 
-> Mỗi nhánh câu hỏi tự ẩn/hiện theo tư cách chủ thể (`S03`) và giai đoạn (`S04`). Khi đổi câu cha làm mất nhánh, dữ liệu nhánh cũ bị xóa ngay để tránh giữ kết quả sai.
+> Mỗi nhánh câu hỏi tự ẩn/hiện theo tư cách chủ thể (`S03`), giai đoạn (`S04`) và dữ kiện đã khai. Khi đổi câu cha làm mất nhánh, dữ liệu nhánh cũ bị xóa ngay; lựa chọn không hợp lệ bị khóa mềm (`disallowWhen`) thay vì chặn ở cuối bài.
 
 ## Cấu trúc thư mục
 
 | Thư mục | Vai trò |
 |---|---|
-| `docs/` | Tài liệu sản phẩm, đặc tả kỹ thuật, kế hoạch bàn giao, ADR, ghi chú pháp lý và tự kiểm toán website. |
-| `data/` | Danh mục câu hỏi/tiêu chí (`catalog.json`), cấu hình giai đoạn (`phase1.json`), hướng dẫn (`guidance.json`), 120 ca chuẩn (`cases.json`, `core-cases.json`), 20 ca biên (`boundaries.json`), sổ rà pháp lý (`legal-review.csv`) và bảng đối chiếu nội bộ (`abc-34.csv`, `abc-34.json` — không phát hành ra `dist/`). |
-| `fixtures/` | Bảng tra và kê khai xem trước (`policy.preview.json`, `manifest.preview.json`), kết quả mẫu và PDF mẫu. |
-| `policy/` | Mã nguồn Lean 4 (`Model.lean`, `Sources.lean`, `Law/*`, `Decide.lean`, `Profiles.lean`, `Proofs.lean`, `Export.lean`). |
-| `web/` | Ứng dụng trình duyệt TypeScript + Vite (`src/`, `public/_headers`, phông tiếng Việt nhúng, bộ dựng PDF/DOCX/Markdown). |
-| `scripts/` | Kiểm tra tiên đề Lean 4 (`check-axioms.mjs`) và đóng gói phát hành (`build-release.mjs` xác minh chữ ký/SHA-256/hiệu lực/CSP/`≤ 2 MiB` trước khi xuất `dist/`). |
+| `docs/` | PRD, đặc tả kỹ thuật, kế hoạch bàn giao, ADR (`ADR-001`–`ADR-005`), ghi chú pháp lý, tài liệu vận hành và `ui-text.md`. |
+| `data/` | Danh mục câu hỏi/tiêu chí (`catalog.json`, `catalog.schema.json`), cấu hình hồ sơ & duyệt (`phase1.json`), hướng dẫn (`guidance.json`), 120 ca chuẩn (`cases.json`, `core-cases.json`), 20 ca biên (`boundaries.json`), sổ rà pháp lý (`legal-review.csv`), bảng đối chiếu nội bộ (`abc-34.*`, không phát hành ra `dist/`) và `decision-81.json`. |
+| `fixtures/` | Bảng tra và kê khai xem trước (`policy.preview.json`, `manifest.preview.json`), báo cáo mẫu `report.T01.json`, `report.T101.json` và PDF mẫu. |
+| `policy/` | Mã nguồn Lean 4 (`Model.lean`, `Sources.lean`, `Law/*`, `Decide.lean`, `Profiles.lean`, `Proofs.lean`, `Export.lean`, `EvalCases.lean`, `ExportPolicy.lean`). |
+| `web/` | Ứng dụng trình duyệt TypeScript + Vite (`src/ui/` Focus Canvas & dashboard, `src/{docx,markdown,pdf,report-doc,operational-profile,session}.ts`, `public/_headers`, phông tiếng Việt nhúng). |
+| `scripts/` | Kiểm tra tiên đề Lean 4 (`check-axioms.mjs`) và đóng gói phát hành (`build-release.mjs` xác minh phê duyệt/SHA-256/hiệu lực/CSP/`≤ 2 MiB` trước khi xuất `dist/`). |
 | `qa/`, `tests/` | Kiểm tra danh mục (`qa/validate-catalog.mjs`, `qa/verify-preview.mjs`), đối xứng Lean ↔ TS, kiểm thử PDF/DOCX/Markdown và E2E Playwright. |
+| `build/` | Sản phẩm xuất Lean cho từng cấu hình (`build/core/*`, `build/full/*`) — sinh lại bằng `lake exe exportPolicy`, không commit. |
 | `graphify-out/` | Đồ thị tri thức dự án phục vụ tra cứu kiến trúc và liên kết tài liệu. |
 
 ## Chạy cục bộ & Kiểm tra
 
-Yêu cầu: **Node.js `>=24.22.3 <25.0.0`** (và Lean 4 / `lake` nếu biên dịch lại phần chứng minh trong `policy/`).
+Yêu cầu: **Node.js `>=24.22.3 <25.0.0`** (khóa trong `.nvmrc`) và **Lean 4 `v4.36.0` / `lake`** (nếu biên dịch lại phần chứng minh trong `policy/`).
 
 ```sh
 npm ci
 npm run dev                  # chạy môi trường phát triển cục bộ
+```
+
+Xuất gói Lean 4 và dựng bản tĩnh:
+
+```sh
+lake build
+lake exe exportPolicy --profile core --out build/core
+lake exe exportPolicy --profile full --out build/full
+npm run build -- --mode core
+npm run build -- --mode full
 ```
 
 Kiểm tra toàn bộ trước khi phát hành:
@@ -148,13 +162,10 @@ npm run validate:scaffold
 npm run validate:catalog
 node qa/verify-preview.mjs
 npm run typecheck
-lake build
 node scripts/check-axioms.mjs
 npm test
 npm run test:browser
-npm run build -- --mode core
-npm run build -- --mode full
-npm run build:release -- --profile full   # chặn thoát khác 0 nếu chưa duyệt approved + đủ chữ ký
+npm run build:release -- --profile full   # thoát khác 0 nếu chưa approved, thiếu chữ ký hoặc sai SHA-256
 ```
 
 ## Tài liệu tham khảo
@@ -166,11 +177,15 @@ npm run build:release -- --profile full   # chặn thoát khác 0 nếu chưa du
 | [docs/HANDOFF-Tuan-thu-so.md](docs/HANDOFF-Tuan-thu-so.md) | Kế hoạch bàn giao triển khai theo từng Wave (`Wave 0` → `Wave 5`). |
 | [docs/adr/ADR-001.md](docs/adr/ADR-001.md) | Quyết định chốt 15 nguồn pháp lý (`D, H, Q, P, G, M, N, K, R, V, W, A, I, J, Z`), kiến trúc tĩnh + Lean 4. |
 | [docs/adr/ADR-002.md](docs/adr/ADR-002.md) | Mở rộng Phase 1 cho cá nhân, hộ kinh doanh và nhóm nhỏ làm sản phẩm bằng vibe coding (`PRE_BETA` và `LIVE`). |
+| [docs/adr/ADR-003.md](docs/adr/ADR-003.md) | Định vị đại chúng ngoài ngành IT, phát hành production và tinh gọn kiến trúc giao diện. |
+| [docs/adr/ADR-004.md](docs/adr/ADR-004.md) | Triệt tiêu 4/4 điểm chưa khớp bằng thiết kế câu hỏi trong Lean 4 (hợp đồng v4, `L19`). |
+| [docs/adr/ADR-005.md](docs/adr/ADR-005.md) | Khảo sát Focus Canvas một quyết định/màn và lớp Phiếu nhận diện thực tế. |
+| [docs/ui-text.md](docs/ui-text.md) | Toàn bộ văn bản giao diện và ngân hàng câu hỏi hiện hành (sinh từ `copy.ts` + `catalog.json`). |
 | [docs/legal-notes/sources-sha256.md](docs/legal-notes/sources-sha256.md) | Hồ sơ kiểm chứng URL và mã băm SHA-256 của 15 nguồn pháp lý chính thức. |
 | [docs/legal-notes/data-transfer-cluster-review.md](docs/legal-notes/data-transfer-cluster-review.md) | Đối chiếu nguyên văn cụm chuyển dữ liệu và giao thoa (`XB01`, `DL06`, `DL07`, `AN03`, `DL03`, lộ trình `Z`). |
 | [docs/legal-notes/v13-review-findings.md](docs/legal-notes/v13-review-findings.md) | Biên bản rà soát pháp lý bản 1.2/1.3 (`LAW02`) và 10 phiếu yêu cầu hiệu chỉnh (`CR-01`–`CR-10`). |
 | [docs/ops/website-self-audit.md](docs/ops/website-self-audit.md) | Phiếu tự kiểm toán pháp lý cho chính website (`OPS01`) và cấu hình Cloudflare Workers. |
-| [docs/ops/privacy-notice-draft.md](docs/ops/privacy-notice-draft.md) | Dự thảo thông báo quyền riêng tư cho bản thử nội bộ và hạ tầng tĩnh dự kiến. |
+| [docs/ops/privacy-notice-draft.md](docs/ops/privacy-notice-draft.md) | Thông báo quyền riêng tư đồng bộ với trang `/privacy` cho bản phát hành `vn-2026.12.18`. |
 
 ## Đóng góp & Giấy phép
 

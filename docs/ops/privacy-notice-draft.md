@@ -1,35 +1,30 @@
 # Quyền riêng tư khi dùng Tuân thủ số
 
-**Bản thử nội bộ ngày 14/12/2026** · Bộ quy tắc `vn-2026.12.14-draft.4`, phiên bản 1.3, chưa được duyệt để phát hành công khai.
+**Bản phát hành `vn-2026.12.18`** · Đồng bộ với trang công khai [/privacy](https://tuanthuso.qoreveil.com/privacy) · Cập nhật `24/12/2026`.
 
-Người phụ trách đã mời bạn thử nghiệm là đầu mối vận hành và tiếp nhận yêu cầu qua chính kênh mời. Hiện chưa có website, hộp thư hay biểu mẫu tiếp nhận công khai.
+Tuân thủ số là công cụ tự rà soát miễn phí của **Qoreveil × Công ty TNHH Luật Tân Sơn** (MST `0109413968`). Bạn không cần đăng nhập, không cần nhập tên công ty, mã số thuế, mã nguồn, khóa API, dữ liệu khách hàng thật hay tài liệu nội bộ.
 
 ## Khi bạn tự đánh giá
 
-Bạn chọn một hoạt động, trả lời các câu hỏi có sẵn và nhận hướng dẫn đối chiếu quy định về dữ liệu, an ninh mạng và AI. Hãy dùng tình huống giả. Công cụ không yêu cầu đăng nhập, tên, email, địa chỉ hệ thống, khóa API, mã nguồn hoặc tài liệu nội bộ.
+Bạn trả lời các câu hỏi có sẵn trong phạm vi **toàn bộ hoạt động số của đơn vị** và nhận kết quả tự rà soát theo 6 trạng thái kèm điều khoản luật. Hãy dùng dữ liệu giả khi thử nghiệm hoặc chỉ tự khai thông tin chung, không gửi dữ liệu thật của khách hàng/nhân sự.
 
-Ứng dụng xử lý lựa chọn và kết quả trong bộ nhớ của tab. Ứng dụng không gửi câu trả lời, kết quả hay tệp PDF lên máy chủ, không đưa chúng vào địa chỉ trang và không dùng cookie hoặc bộ nhớ lâu dài để lưu phiên. Bạn có thể xem lại và sửa lựa chọn trong phiên.
-
-Khi bạn xóa phiên, tải lại, rời trang hoặc phiên hết hạn, ứng dụng bỏ dữ liệu phiên. Nếu bạn lưu hoặc in báo cáo, hãy bảo quản tệp và bản in. Xóa phiên không xóa tệp đã tải, bản sao đồng bộ, lịch sử in hay dữ liệu do trình duyệt và hệ điều hành quản lý.
+- **Xử lý tại chỗ:** Mọi tính toán, đánh giá và tạo báo cáo diễn ra 100% trên thiết bị của bạn. Ứng dụng không gửi câu trả lời, kết quả hay tệp xuất lên máy chủ; chính sách CSP khóa `connect-src 'none'` sau khi tải trang.
+- **Lưu tạm theo tab:** Phiên đang làm (câu trả lời, màn hình/câu hiện tại, chế độ xem) được lưu tạm trong `sessionStorage` của riêng tab đang mở dưới khóa có phiên bản `tuanthuso.session.v1` để không mất khi tải lại trang. Dữ liệu này tự xóa khi bạn đóng tab, bấm xóa phiên / làm mới hoặc sau tối đa `480` phút (`8` giờ). Nếu trình duyệt chặn lưu trữ, ứng dụng tự chuyển sang chỉ giữ trong RAM. Không dùng cookie, `localStorage`, `IndexedDB` hay service worker; không lưu phiên khi xem báo cáo mẫu (`T103`/`T101`/`T01`); không bật hộp thoại `beforeunload`.
+- **Tệp do bạn giữ:** Báo cáo PDF A4, Word (`.docx`), Markdown và bản in được tạo trực tiếp trên thiết bị. Tệp tải về hoặc bản in do bạn tự quản lý; xóa phiên trên web không xóa tệp đã tải hay bản sao đồng bộ của hệ điều hành.
 
 ## Khi tải trang và mở nguồn luật
 
-Bản nội bộ hiện chạy trên máy thử, chưa bật thống kê. Ứng dụng không gắn mã theo dõi thao tác, ghi lại phiên, chạy quảng cáo hoặc tự gửi báo lỗi.
+- **Hạ tầng phân phối:** Trang tĩnh được phục vụ qua Cloudflare Workers. Khi nhận yêu cầu tải trang, hạ tầng Cloudflare có thể xử lý địa chỉ IP, thời điểm, đường dẫn và thông tin trình duyệt để cung cấp và bảo vệ dịch vụ theo [chính sách của Cloudflare](https://www.cloudflare.com/privacypolicy/). Ứng dụng không chèn mã theo dõi, quảng cáo, báo lỗi từ xa hay pixel và không ghi nội dung khảo sát vào nhật ký hạ tầng.
+- **Liên kết văn bản luật:** Khi bạn bấm mở văn bản gốc (Cổng Chính phủ/Công báo), trình duyệt mở tab mới không kèm dữ liệu phiên. Bên xuất bản có thể nhận IP, thời điểm và thông tin trình duyệt theo chính sách của họ.
 
-Khi bạn chọn mở văn bản gốc, trình duyệt hoặc trình đọc PDF sẽ truy cập website của bên xuất bản. Địa chỉ văn bản cố định, không chứa lựa chọn của bạn. Bên xuất bản có thể nhận địa chỉ IP, thời điểm và thông tin trình duyệt theo chính sách của họ.
+## Khi báo sai, góp ý hoặc yêu cầu hỗ trợ
 
-## Khi báo sai hoặc yêu cầu hỗ trợ
+Trang Liên hệ chỉ dựng liên kết `mailto:` cục bộ trên máy bạn hoặc sao chép mẫu thư để gửi tới `contact@qoreveil.com`; ô lời nhắn tự xóa khi rời trang và không đi qua máy chủ web. Khi báo lỗi hoặc góp ý nội dung pháp lý, chỉ nên gửi mã tiêu chí và phiên bản (ví dụ `XB01 · vn-2026.12.18`) — **không đính kèm PDF kết quả, câu trả lời, ảnh chụp hay dữ liệu khách hàng thật**.
 
-Liên hệ người phụ trách qua kênh mời thử. **Chỉ gửi mã tiêu chí và phiên bản** khi báo sai, ví dụ `XB01 · vn-2026.12.14-draft.4`. Đừng gửi câu trả lời, PDF, ảnh chụp, dữ liệu khách hàng, tài liệu nội bộ hoặc bí mật truy cập.
+Bạn có thể dùng cùng địa chỉ trên để hỏi về dữ liệu liên hệ của mình hoặc yêu cầu xem, sửa, xóa, hạn chế xử lý, phản đối hay rút lại sự đồng ý nếu áp dụng. Hộp thư tiếp nhận do đơn vị vận hành quản lý; chúng tôi không có bản sao khảo sát trên máy chủ để tra cứu hay khôi phục.
 
-Bạn có thể dùng cùng kênh để hỏi về dữ liệu liên hệ của mình, yêu cầu xem, sửa, xóa, hạn chế xử lý, phản đối hoặc rút lại sự đồng ý nếu áp dụng. Người phụ trách sẽ xác minh ở mức cần thiết và trả lời về cách xử lý, kể cả khi phải giữ lại thông tin theo quy định. Người phụ trách không có bản sao khảo sát trên máy chủ để tra cứu hoặc khôi phục. Tin nhắn và thông tin người gửi do kênh liên hệ quản lý riêng. Nếu gửi nhầm thông tin nhạy cảm, hãy báo ngay qua kênh đó và không gửi lại nội dung đã lộ.
+## Tự kiểm chứng kỹ thuật
 
----
+Mở DevTools → **Network** trong lúc trả lời khảo sát và xuất báo cáo: không có kết nối gửi dữ liệu ra ngoài (`connect-src 'none'`). Mở **Application / Storage**: `0` cookie, `0` `localStorage`, `0` `IndexedDB`; chỉ có tối đa 1 khóa `sessionStorage` tên `tuanthuso.session.v1` khi đang làm khảo sát và không ghi khi xem báo cáo mẫu. Xóa phiên, đóng tab hoặc chờ quá thời hạn để dữ liệu tạm tự mất.
 
-## Dự thảo cho Cloudflare Pages, chưa áp dụng
-
-> Chỉ dùng đoạn dưới sau khi xác nhận hạ tầng thực tế theo [phiếu OPS01](website-self-audit.md). Khi phát hành, thay phần nội bộ bằng tên, địa chỉ, kênh quyền riêng tư và báo sai của đơn vị vận hành. Công bố mục đích, căn cứ, nơi xử lý, bên nhận, thời hạn lưu, cách xóa từng loại log và lịch sử phiên bản đã xác minh. Bỏ phần thống kê nào không sử dụng.
-
-Cloudflare Pages phân phối các tệp tĩnh của website. Khi nhận yêu cầu tải trang, nhà cung cấp hạ tầng có thể xử lý địa chỉ IP, thời điểm, đường dẫn và thông tin trình duyệt để cung cấp và bảo vệ dịch vụ. Xem [chính sách của Cloudflare](https://www.cloudflare.com/privacypolicy/).
-
-Để biết quy mô sử dụng, người vận hành chỉ xem hai số tổng hợp theo kỳ cho website này, gồm lượt xem trang và số khách duy nhất ước tính theo IP. Nhiều người có thể dùng chung IP và một người có thể sử dụng nhiều IP. Thống kê này không đếm từng bước khảo sát, câu trả lời, kết quả hay lượt xuất PDF. Ứng dụng không đặt mã định danh để theo dõi bạn qua các lần truy cập.
+Xem thêm [phiếu tự kiểm toán website](website-self-audit.md) và [chính sách quyền riêng tư trên website](https://tuanthuso.qoreveil.com/privacy).

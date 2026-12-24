@@ -13,7 +13,7 @@ Nhãn hợp tác chính thức giữa đơn vị phát triển công nghệ (Qor
 _Avoid_: Qorreveil
 
 **Bản phát hành chính thức**:
-Phiên bản đầy đủ (`full`, 49 tiêu chí, 14 văn bản pháp luật hiện hành) đã được Công ty TNHH Luật Tân Sơn phê duyệt và công bố công khai trên Cloudflare Pages.
+Phiên bản đầy đủ (`full`, 49 tiêu chí, 14 văn bản pháp luật hiện hành + 1 nguồn chờ hiệu lực `Z`, bản `vn-2026.12.18`) đã được Công ty TNHH Luật Tân Sơn phê duyệt (`118/118` dòng sổ rà) và công bố công khai bằng tệp tĩnh trên Cloudflare Workers.
 _Avoid_: Bản thử nội bộ, bản dự thảo, bản preview
 
 ## Chủ thể và ngôi xưng khảo sát
@@ -39,7 +39,7 @@ Phạm vi đánh giá mặc định của một lượt rà soát hợp nhất. 
 Luồng khảo sát từng quyết định một theo tối đa 7 chuyên đề (`Bối cảnh đơn vị` → `Dữ liệu cá nhân` → `Quy mô & miễn trừ` → `Dịch vụ đám mây` → `Trí tuệ nhân tạo (AI)` → `Quản trị dữ liệu & Chuyển ra nước ngoài` → `An ninh mạng & Hệ thống tại VN`), tự ẩn chuyên đề không áp dụng và hiển thị bản đồ chuyên đề ngay từ màn mở đầu.
 
 **Phiếu nhận diện thực tế**:
-Các màn hình chọn nhiều mục mô tả loại dữ liệu, hạ tầng đám mây, cách dùng AI và kênh dịch vụ đời thường, ánh xạ minh bạch vào các câu công tắc pháp lý tương ứng để tăng độ chính xác tự khai mà không hỏi lặp lại.
+Bốn màn hình chọn nhiều mục đời thường (`CHK_DATA`, `CHK_CLOUD`, `CHK_AI`, `CHK_ONLINE`) mô tả nhóm dữ liệu, hạ tầng đám mây, cách dùng AI và kênh dịch vụ trực tuyến, ánh xạ tường minh vào các câu công tắc pháp lý `P01`/`P03`, `C01`, `A01`, `N01` để tăng độ chính xác tự khai mà không hỏi lặp lại.
 _Avoid_: Câu hỏi phụ trợ, khảo sát sơ bộ, pre-survey
 
 **Hồ sơ vận hành tự khai**:
@@ -47,7 +47,7 @@ Bản tóm tắt bối cảnh hoạt động thực tế được tổng hợp t
 _Avoid_: Hồ sơ pháp lý, kết quả chấm điểm
 
 **Xem lại & sửa câu trả lời (theo yêu cầu)**:
-Màn hình tổng hợp tùy chọn mở từ trang Kết quả để rà nhanh theo từng bước thích ứng hoặc lọc riêng các câu `Chưa rõ`. Không còn là chốt chặn bắt buộc trước khi xem Kết quả.
+Màn hình tổng hợp tùy chọn mở từ trang Kết quả để rà nhanh theo từng chuyên đề thích ứng hoặc lọc riêng các câu `Chưa rõ`. Không còn là chốt chặn bắt buộc trước khi xem Kết quả.
 
 **Ranh giới vai trò & hệ thống AI**:
 Hai lưu ý ranh giới hiển thị trên Kết quả và báo cáo xuất (PDF/DOCX/MD): (1) đơn vị kiêm vai trò xử lý dữ liệu thuê B2B (`PROC`), và (2) đơn vị vận hành nhiều hệ thống AI khác mức độ rủi ro.

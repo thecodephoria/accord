@@ -1,5 +1,7 @@
 # LAW02 · Biên bản rà soát pháp lý nhánh bản 1.2 và mở rộng chủ thể / giai đoạn bản 1.3
 
+> **Trạng thái cuối (đồng bộ 24/12/2026):** Đây là biên bản lịch sử lập ngày 14/12/2026 cho gói `vn-2026.12.14-draft.4` (`schemaVersion=3`). Bản phát hành hiện hành `vn-2026.12.18` (`schemaVersion=4`, `manifestVersion=4`, `state=approved`, `reviewed=true`) đã được Công ty TNHH Luật Tân Sơn phê duyệt `118/118` dòng `data/legal-review.csv` ngày `2026-12-16` (gồm `reviewer`, `releaseSha256`), và các phiếu `CR-01`–`CR-10`/`LAW01-F01`–`F03` đã được xử lý hoặc ghi nhận trong gói phê duyệt. Các trạng thái `pending`/`chờ duyệt` bên dưới phản ánh thời điểm lập biên bản; xem [SPEC 1.4](../SPEC-Tuan-thu-so.md) và [README](../../README.md) cho trạng thái hiện hành.
+
 **Ngày rà soát:** 14/12/2026 · **Commit cơ sở:** `1266e14` (`main`)  
 **Gói đối chiếu:** `vn-2026.12.14-draft.4` (`schemaVersion=3`, `manifestVersion=3`, `guidance` v2)  
 **Tài liệu đầu vào:** [ADR-001](../adr/ADR-001.md) · [ADR-002](../adr/ADR-002.md) · [PRD 1.3](../PRD-Tuan-thu-so.md) · [SPEC 1.3](../SPEC-Tuan-thu-so.md) · [fixtures/Bao-cao-mau.pdf](../../fixtures/Bao-cao-mau.pdf) (bản 1.2)  
