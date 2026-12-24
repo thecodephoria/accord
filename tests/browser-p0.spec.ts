@@ -68,7 +68,10 @@ function attachErrorGuards(page: Page): { errors: string[] } {
 }
 
 async function gotoHome(page: Page) {
-  if (page.url().startsWith('http')) {
+  const base = page.url().match(/^https?:\/\/[^/]+/)?.[0]
+  if (base) {
+    // Leave the app first so its pagehide persist cannot refill the cleared session.
+    await page.goto(`${base}/favicon.svg`)
     await page.evaluate(() => window.sessionStorage.clear())
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -993,6 +996,84 @@ test('sessionStorage lastSeenAt persists on focus, visibilitychange, and pagehid
   await expect(page.locator('h1', { hasText: 'Thời gian phiên không hợp lệ' })).toBeVisible()
   expect(await page.evaluate(() => window.sessionStorage.getItem('tuanthuso.session.v1'))).toBeNull()
   await expect(page.locator('#session-bar')).toBeHidden()
+  expect(guard.errors).toEqual([])
+})
+
+test('refresh while paused keeps the current home/info page and restores the paused session', async ({ page, baseURL }) => {
+  const guard = attachErrorGuards(page)
+  const base = baseURL ?? 'http://127.0.0.1:4179'
+  await gotoHome(page)
+  await page.locator('#start').click()
+  await page.locator('#tf-start-btn').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
+  await page.locator('.tf-choices .tf-choice[data-code="ORG"]').click()
+  await expect(page.locator('.tf-choice[data-code="ORG"]')).toHaveAttribute('aria-checked', 'true')
+  await page.locator('#tf-pause-btn').click()
+  await expect(page.locator('#start')).toBeVisible()
+  expect(await page.evaluate(() => {
+    const raw = window.sessionStorage.getItem('tuanthuso.session.v1')
+    return raw ? JSON.parse(raw) as Record<string, unknown> : null
+  })).toMatchObject({ version: 1, paused: true })
+
+  // Refresh on HOME stays on HOME with the paused session bar.
+  await page.reload()
+  await expect(page.locator('#start')).toBeVisible()
+  await expect(page.locator('.tf-shell')).toHaveCount(0)
+  await expect(page.locator('body')).not.toHaveClass(/survey-focus-mode/)
+  await expect(page.locator('#session-bar')).toBeVisible()
+  await expect(page.locator('#session-return')).toContainText('Quay lại khảo sát')
+
+  // Refresh on ABOUT stays on ABOUT with header/footer and paused session bar.
+  await page.locator('header [data-page="about"]').click()
+  await expect(page.locator('h1')).toHaveText('Giới thiệu & Minh bạch')
+  expect(page.url()).toBe(`${base}/about`)
+  await page.reload()
+  await expect(page.locator('h1')).toHaveText('Giới thiệu & Minh bạch')
+  await expect(page.locator('.tf-shell')).toHaveCount(0)
+  await expect(page.locator('body')).not.toHaveClass(/survey-focus-mode/)
+  await expect(page.locator('.site-header')).toBeVisible()
+  await expect(page.locator('#session-bar')).toBeVisible()
+  await expect(page.locator('#session-return')).toContainText('Quay lại khảo sát')
+
+  // Refresh on PRIVACY also stays on PRIVACY with the paused session bar.
+  await page.locator('header [data-page="privacy"]').click()
+  await expect(page.locator('h1')).toHaveText('Quyền riêng tư')
+  expect(page.url()).toBe(`${base}/privacy`)
+  await page.reload()
+  await expect(page.locator('h1')).toHaveText('Quyền riêng tư')
+  await expect(page.locator('.tf-shell')).toHaveCount(0)
+  await expect(page.locator('body')).not.toHaveClass(/survey-focus-mode/)
+  await expect(page.locator('#session-bar')).toBeVisible()
+  await expect(page.locator('#session-return')).toContainText('Quay lại khảo sát')
+
+  // Resume from the session bar returns to survey with the saved answer intact.
+  await page.locator('#session-return').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
+  await gotoSurveyScreen(page, 'S03')
+  await expect(page.locator('.tf-choice[data-code="ORG"]')).toHaveAttribute('aria-checked', 'true')
+  expect(guard.errors).toEqual([])
+})
+
+test('overlapping ViewTransitions during rapid paused navigation do not raise page errors', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+  await page.goto('/')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect(page.locator('#start')).toBeVisible()
+  await page.locator('#start').click()
+  await page.locator('#tf-start-btn').click()
+  await expect(page.locator('.tf-shell')).toHaveAttribute('data-mode', 'question')
+  await page.locator('.tf-choices .tf-choice[data-code="ORG"]').click()
+  await expect(page.locator('.tf-choice[data-code="ORG"]')).toHaveAttribute('aria-checked', 'true')
+
+  // Start pause + two route transitions in the same task so transitions overlap.
+  await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>('#tf-pause-btn')!.click()
+    document.querySelector<HTMLButtonElement>('header [data-page="about"]')!.click()
+    document.querySelector<HTMLButtonElement>('header [data-page="privacy"]')!.click()
+  })
+  await expect(page.locator('h1')).toHaveText('Quyền riêng tư')
+  await expect(page.locator('#session-bar')).toBeVisible()
+  await page.waitForTimeout(400)
   expect(guard.errors).toEqual([])
 })
 

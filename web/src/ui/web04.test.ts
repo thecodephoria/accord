@@ -759,12 +759,15 @@ test('WEB04 sessionStorage contract: fixed versioned key, RAM-only fallback, exp
   expect(saveBody.indexOf('if (activeSampleView) return')).toBeLessThan(saveBody.indexOf('sessionStorage.setItem'))
   expect(saveBody).toContain('Object.keys(snapshot.answers).length === 0')
   expect(saveBody).toContain('removeItem(SESSION_STORAGE_KEY)')
+  expect(saveBody).toContain('paused: activeHomeView || activeInfoPage !== null')
 
   // Schema mismatch and expiry clear the stored key on load
   const loadBody = functionBody(appSrc, 'loadPersistedSession')
   expect(loadBody).toContain('rec.version !== SESSION_SCHEMA_VERSION')
   expect(loadBody).toContain("typeof rec.lastSeenAt !== 'number'")
   expect(loadBody).toContain('now < rec.lastSeenAt')
+  expect(loadBody).toContain("rec.paused !== undefined && typeof rec.paused !== 'boolean'")
+  expect(loadBody).toContain('paused: rec.paused === true')
   expect(loadBody).toMatch(/elapsedMin >= sessionMaxAgeMinutes[\s\S]*clearPersistedSession\(\)[\s\S]*return null/)
   expect(loadBody).toMatch(/catch \{\s*clearPersistedSession\(\)\s*return null/)
 
@@ -792,13 +795,18 @@ test('WEB04 sessionStorage contract: fixed versioned key, RAM-only fallback, exp
   expect(appSrc).toMatch(/expiry = window\.setTimeout\(\(\) => \{\s*clearPersistedSession\(\)\s*onExpire\(\)\s*\}, expireDelayMs\)/)
   expect(functionBody(appSrc, 'blocked')).toMatch(/\{\s*clearPersistedSession\(\)\s*\n\s*const info = describeBlockedReason/)
 
-  // Restore runs on HOME and info routes; info route stays visible with paused session
+  // Restore runs on HOME and info routes without replacing the active route with the survey
   const startPageBody = appSrc.slice(appSrc.indexOf('function startPage()'), appSrc.indexOf('\nstartPage()'))
   expect(startPageBody).toContain('const persisted = loadPersistedSession()')
   expect(startPageBody).toMatch(/if \(persisted && allowed\(/)
+  expect(startPageBody).toContain("if (initialRoute !== 'home' || persisted.paused)")
+  expect(startPageBody).toContain('survey(persisted.flow, persisted, true)')
   expect(startPageBody).toContain('survey(persisted.flow, persisted)')
-  expect(startPageBody).toContain("if (initialRoute !== 'home') openInfoPage(initialRoute, 'none')")
-  expect(startPageBody.indexOf('loadPersistedSession')).toBeLessThan(startPageBody.indexOf("openInfoPage(initialRoute, 'none')"))
+  expect(startPageBody).toContain('updateSessionBar()')
+  expect(startPageBody).not.toContain("openInfoPage(initialRoute, 'none')")
+  expect(startPageBody.indexOf('loadPersistedSession')).toBeLessThan(startPageBody.indexOf('updateSessionBar()'))
+  expect(surveySrc).toContain('initialPaused')
+  expect(surveySrc).toMatch(/if \(initialPaused\) \{\s*persistSession\(\)\s*return\s*\}/)
 
   // SUMMARY -> REPORT persists the restored/reused report view
   const summaryStart = surveySrc.indexOf('function summary(): void')

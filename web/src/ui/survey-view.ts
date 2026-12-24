@@ -54,6 +54,7 @@ export interface PersistedSurveySession {
   roadmapSeen: boolean
   startedAt: number
   lastSeenAt: number
+  paused?: boolean
 }
 
 export interface ActiveSession {
@@ -84,6 +85,7 @@ export interface SurveyDeps {
   setExpiryTimers: (opts: { age: () => number; onWarning: () => void; onExpire: () => void }) => void
   pauseToHome: () => void
   initialSession?: PersistedSurveySession | null
+  initialPaused?: boolean
   saveSession?: (snapshot: PersistedSurveySession) => void
   clearSession?: () => void
 }
@@ -239,6 +241,7 @@ export function runSurveySession(
     setNavigationState,
     setExpiryTimers,
     initialSession,
+    initialPaused,
     saveSession,
     clearSession,
   } = deps
@@ -246,7 +249,7 @@ export function runSurveySession(
   if (!current()) return
   closeGlossaryPopover()
   clearResetEscape()
-  setNavigationState({ activeHomeView: false, activeInfoPage: null })
+  if (!initialPaused) setNavigationState({ activeHomeView: false, activeInfoPage: null })
 
   let restoredSession: PersistedSurveySession | null = null
   let restoredState: SurveyState
@@ -1139,12 +1142,18 @@ export function runSurveySession(
     },
     resume: () => {
       if (!current()) return
-      if (viewKind === 'REPORT' && latestReport) {
-        show(results(latestReport, edit, current, null, {
-          onStartAnother: reset,
-          onOpenSummary: () => summary(),
-          operationalProfile: activeOperationalProfile(),
-        }))
+      setNavigationState({ activeHomeView: false, activeInfoPage: null })
+      persistSession()
+      if (viewKind === 'REPORT') {
+        if (latestReport) {
+          show(results(latestReport, edit, current, null, {
+            onStartAnother: reset,
+            onOpenSummary: () => summary(),
+            operationalProfile: activeOperationalProfile(),
+          }))
+        } else {
+          openReport()
+        }
       } else if (viewKind === 'SUMMARY') {
         summary()
       } else {
@@ -2372,6 +2381,10 @@ export function runSurveySession(
     persistSession()
   }
 
+  if (initialPaused) {
+    persistSession()
+    return
+  }
   if (restoredSession && hasAnyAnswer()) {
     if (restoredSession.viewKind === 'REPORT') {
       openReport()

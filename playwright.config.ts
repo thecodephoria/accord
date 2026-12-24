@@ -96,16 +96,21 @@ const MIME = {
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
   const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\\/+/, '');
-  const target = path.resolve(distDir, rel);
+  let target = path.resolve(distDir, rel);
   if (target !== distDir && !target.startsWith(distDir + path.sep)) {
     res.writeHead(403, securityHeaders);
     res.end('Forbidden');
     return;
   }
   if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
-    res.writeHead(404, securityHeaders);
-    res.end('Not found');
-    return;
+    const htmlTarget = path.resolve(distDir, rel + '.html');
+    if (htmlTarget !== distDir && htmlTarget.startsWith(distDir + path.sep) && fs.existsSync(htmlTarget)) {
+      target = htmlTarget;
+    } else {
+      res.writeHead(404, securityHeaders);
+      res.end('Not found');
+      return;
+    }
   }
   const ext = path.extname(target).toLowerCase();
   const headers = {
