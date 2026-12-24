@@ -453,15 +453,23 @@ function startSurveyFromHome(flow: FlowKind, anchor?: HTMLElement | null) {
         clearResetEscape()
         survey(flow)
       }, 'btn-sm btn-danger reset-confirm-ok')
-      const closeBtn = elClass('button', 'btn-sm btn-ghost reset-confirm-close', svgIcon('close', 'icon icon-xs')) as HTMLButtonElement
+      const closeBtn = elClass('button', 'btn btn-ghost reset-confirm-close', svgIcon('close', 'icon icon-xs')) as HTMLButtonElement
       closeBtn.type = 'button'
       closeBtn.setAttribute('aria-label', UI_COPY.common.closeLabel)
+      closeBtn.title = `${UI_COPY.common.closeLabel} (Esc)`
       closeBtn.onclick = () => dismissBar(true)
       const bar = elClass(
         'div',
-        'reset-confirm-bar is-entering',
-        elClass('span', 'reset-confirm-text', 'Đang có phiên khảo sát tạm dừng. Bắt đầu lượt mới sẽ xóa tiến độ hiện tại.'),
-        elClass('div', 'reset-confirm-actions', resumeBtn, overwriteBtn, closeBtn),
+        'reset-confirm-bar is-callout is-entering',
+        svgIcon('alert', 'icon reset-confirm-icon'),
+        elClass(
+          'div',
+          'reset-confirm-body',
+          elClass('p', 'reset-confirm-title', 'Đang có phiên khảo sát tạm dừng'),
+          elClass('p', 'reset-confirm-text', 'Bắt đầu lượt mới sẽ xóa tiến độ hiện tại.'),
+        ),
+        closeBtn,
+        elClass('div', 'reset-confirm-actions', resumeBtn, overwriteBtn),
       )
       bar.setAttribute('role', 'region')
       bar.setAttribute('aria-label', 'Xác nhận bắt đầu lượt khảo sát mới')
@@ -764,28 +772,40 @@ if (appLoader && !prefersReducedMotion()) {
   document.body.classList.add('app-ready')
 }
 
+function revealApp() {
+  document.body.classList.remove('is-loading')
+  document.body.classList.add('app-ready')
+}
+
+function exitLoader() {
+  revealApp()
+  if (!appLoader || !appLoader.isConnected) return
+  appLoader.setAttribute('aria-hidden', 'true')
+  appLoader.classList.add('is-exiting')
+  loaderRemoveTimer = window.setTimeout(() => {
+    loaderRemoveTimer = undefined
+    appLoader?.remove()
+  }, LOADER_EXIT_MS)
+}
+
 function dismissLoader() {
   if (loaderDismissed) return
   loaderDismissed = true
   if (!appLoader || !appLoader.isConnected || prefersReducedMotion()) {
     appLoader?.remove()
-    document.body.classList.remove('is-loading')
-    document.body.classList.add('app-ready')
+    revealApp()
     return
   }
   const wait = Math.max(0, LOADER_MIN_MS - (nowMs() - loaderStart))
-  loaderWaitTimer = window.setTimeout(() => {
-    loaderWaitTimer = undefined
-    if (departed) return
-    document.body.classList.remove('is-loading')
-    document.body.classList.add('app-ready')
-    appLoader.setAttribute('aria-hidden', 'true')
-    appLoader.classList.add('is-exiting')
-    loaderRemoveTimer = window.setTimeout(() => {
-      loaderRemoveTimer = undefined
-      appLoader.remove()
-    }, LOADER_EXIT_MS)
-  }, wait)
+  if (wait > 0) {
+    loaderWaitTimer = window.setTimeout(() => {
+      loaderWaitTimer = undefined
+      if (departed) return
+      exitLoader()
+    }, wait)
+    return
+  }
+  exitLoader()
 }
 
 type LcpEntry = PerformanceEntry & { element?: Element | null }
@@ -859,6 +879,11 @@ window.addEventListener('pagehide', () => {
   window.clearTimeout(loaderRemoveTimer)
   loaderWaitTimer = undefined
   loaderRemoveTimer = undefined
+  loaderDismissed = false
+  appLoader?.classList.remove('is-exiting')
+  appLoader?.removeAttribute('aria-hidden')
+  appLoader?.remove()
+  revealApp()
   clear()
 })
 window.addEventListener('pageshow', e => { if (e.persisted) startPage() })

@@ -413,21 +413,18 @@ body.survey-focus-mode .tf-header {
 
 .tf-q-wrap {
   position: relative;
-  padding-left: 36px;
 }
 .tf-q-wrap > .tf-stage-head {
   position: relative;
 }
 .tf-q-num-badge {
-  position: absolute;
-  left: -36px;
-  /* Optical alignment against IBM Plex Sans cap-height/baseline of 1.5rem heading */
-  top: 4px;
-  width: 24px;
-  height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  vertical-align: 4px;
+  margin-right: 10px;
+  width: 24px;
+  height: 24px;
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   color: var(--accent-strong);
@@ -1444,16 +1441,102 @@ body.survey-focus-mode .tf-header {
   padding: 12px 16px;
   background: var(--st-gap-bg);
   border: 1px solid var(--st-gap-bd);
+  border-left: 3px solid var(--st-gap-ink);
   border-radius: var(--radius);
 }
+.reset-confirm-bar.is-callout {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 44px;
+  column-gap: 12px;
+  row-gap: 12px;
+  align-items: start;
+  padding: 14px 12px 14px 16px;
+}
+.reset-confirm-icon {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--st-gap-ink);
+}
+.reset-confirm-body {
+  min-width: 0;
+}
+.reset-confirm-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
 .reset-confirm-text {
+  margin: 0;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--ink);
 }
+.reset-confirm-bar.is-callout .reset-confirm-text {
+  margin-top: 2px;
+  font-size: 0.84375rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.reset-confirm-close {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px -4px 0 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+.reset-confirm-close:hover:not(:disabled) {
+  background: var(--st-gap-hover);
+  border-color: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
 .reset-confirm-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+.reset-confirm-actions .btn {
+  min-height: 44px;
+}
+.reset-confirm-bar.is-callout .reset-confirm-actions {
+  grid-column: 2 / -1;
+}
+@media (max-width: 640px) {
+  .reset-confirm-bar.is-callout {
+    grid-template-columns: 18px minmax(0, 1fr) 44px;
+    column-gap: 10px;
+    padding: 12px 10px 12px 14px;
+  }
+  .reset-confirm-close {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .reset-confirm-bar.is-callout .reset-confirm-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .reset-confirm-bar.is-callout .reset-confirm-actions .btn {
+    width: 100%;
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 1024px) {
@@ -1493,8 +1576,7 @@ body.survey-focus-mode .tf-header {
   .tf-main.is-briefing { justify-content: flex-start; padding-top: 18px; padding-inline: 0; }
   .tf-main.is-top-aligned { padding-top: 20px; }
   .tf-toc-chap { max-width: 112px; }
-  .tf-q-wrap { padding-left: 32px; }
-  .tf-q-num-badge { left: -32px; top: 3px; width: 22px; height: 22px; font-size: 0.75rem; }
+  .tf-q-num-badge { width: 22px; height: 22px; margin-right: 8px; vertical-align: 3px; font-size: 0.75rem; }
   .tf-h1 { font-size: 1.25rem; }
   .tf-h1.is-cover { font-size: 1.75rem; line-height: 1.15; }
   .tf-brief-actions { margin-top: 24px; }

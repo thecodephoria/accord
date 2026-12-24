@@ -520,8 +520,10 @@
 .d1a-trust-ledger {
   border-top: 1px solid var(--line);
   padding-top: 22px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px 24px;
 }
 

@@ -225,12 +225,21 @@
     gap: 48px;
   }
   .d1a-trust-ledger {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 24px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, max-content));
+    justify-content: center;
+    gap: 4px clamp(20px, 8vw, 64px);
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
   }
   .d1a-trust-item {
     justify-content: flex-start;
-    padding: 8px 0;
+    text-align: left;
+    padding: 10px 4px;
+    min-height: 44px;
+    white-space: normal;
+    text-wrap: balance;
   }
   .info-pillars-grid,
   .status-guide-grid,
@@ -525,22 +534,23 @@
     grid-template-columns: auto;
     justify-items: start;
     align-content: center;
-    gap: 2px;
+    gap: 1px;
+    padding: 8px 0;
     min-width: 0;
   }
   .site-header .brand-btn {
     min-height: 44px;
-    padding: 4px 0;
-    gap: 7px;
+    padding: 2px 0;
+    gap: 8px;
   }
   .site-header .brand-sep {
     display: none;
   }
   .cobrand-header {
     display: inline-flex;
-    font-size: 0.75rem;
-    line-height: 1.25;
-    padding-left: 29px;
+    font-size: 0.72rem;
+    line-height: 1.2;
+    padding-left: 0;
     pointer-events: none;
     white-space: nowrap;
   }
@@ -603,6 +613,7 @@
   }
   .home-view.d1a-home {
     padding-top: 18px;
+    padding-bottom: 16px;
     gap: 24px;
   }
   .d1a-copy .d1a-h1 {
@@ -626,14 +637,12 @@
     text-wrap: pretty;
   }
   .d1a-trust-ledger {
-    grid-template-columns: 1fr;
-    gap: 4px;
-    padding-top: 16px;
+    gap: 4px 16px;
   }
   .d1a-trust-item {
-    padding: 10px 0;
-    white-space: normal;
-    text-wrap: pretty;
+    font-size: 0.8rem;
+    gap: 6px;
+    padding: 10px 2px;
   }
   .d1a-trust-link {
     min-height: 44px;

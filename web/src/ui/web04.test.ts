@@ -1132,6 +1132,7 @@ test('ADR-005 Results renders Hồ sơ vận hành tự khai tách biệt 49 ngh
 
 test('ADR-005 Focus Canvas review regressions: icons, selected hover, sticky footer, fixed drawer, 44px targets, plain branch copy & anchored notice', () => {
   const surveyCss = read('web/src/styles/partials/survey.css')
+  const responsiveCss = read('web/src/styles/partials/responsive.css')
   const appSrc = readAppSuite()
   const copySrc = read('web/src/ui/copy.ts')
 
@@ -1164,6 +1165,11 @@ test('ADR-005 Focus Canvas review regressions: icons, selected hover, sticky foo
   expect(touchBlock).toMatch(/\.tf-nav-prev\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/s)
   expect(touchBlock).toMatch(/\.tf-drawer-head \.tf-util-btn\s*\{[^}]*min-width:\s*44px;/s)
   expect(touchBlock).toMatch(/body\.survey-focus-mode \.term-trigger\s*\{[^}]*display:\s*inline;/s)
+  // PR #8 review: mobile brand, trust link, and reset-confirm callout keep 44px touch targets
+  expect(responsiveCss).toMatch(/\.site-header \.brand-btn\s*\{[^}]*min-height:\s*44px;/s)
+  expect(responsiveCss).toMatch(/\.d1a-trust-link\s*\{[^}]*min-height:\s*44px;/s)
+  expect(surveyCss).toMatch(/\.reset-confirm-close\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;/s)
+  expect(surveyCss).toMatch(/\.reset-confirm-bar\.is-callout \.reset-confirm-actions \.btn\s*\{[^}]*min-height:\s*44px;/s)
 
   // F8: branch-loss alert uses plain question labels, never raw question IDs
   expect(copySrc).toContain('branchLossBody: (chapters: string, labels: string)')
@@ -1238,6 +1244,7 @@ test('2-stage survey progress math (30%/70%), chapter dividers, and motion contr
   expect(surveyCss).toContain('.tf-stage-pane.is-ghost')
   expect(surveyCss).toContain('scale(0.985)')
   expect(appSrc).toContain('LOADER_MIN_MS = 0')
+  expect(appSrc).not.toContain('LOADER_MIN_MS = 980')
   expect(appSrc).toContain('dismissLoader')
   expect(surveySrc).not.toContain('is-tri-row')
   expect(surveySrc).not.toContain('tf-keycap')
