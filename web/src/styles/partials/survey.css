@@ -1444,16 +1444,97 @@ body.survey-focus-mode .tf-header {
   padding: 12px 16px;
   background: var(--st-gap-bg);
   border: 1px solid var(--st-gap-bd);
+  border-left: 3px solid var(--st-gap-ink);
   border-radius: var(--radius);
 }
+.reset-confirm-bar.is-callout {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 32px;
+  column-gap: 12px;
+  row-gap: 12px;
+  align-items: start;
+  padding: 14px 12px 14px 16px;
+}
+.reset-confirm-icon {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--st-gap-ink);
+}
+.reset-confirm-body {
+  min-width: 0;
+}
+.reset-confirm-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
 .reset-confirm-text {
+  margin: 0;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--ink);
 }
+.reset-confirm-bar.is-callout .reset-confirm-text {
+  margin-top: 2px;
+  font-size: 0.84375rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.reset-confirm-close {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  margin: -6px -4px 0 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+.reset-confirm-close:hover:not(:disabled) {
+  background: var(--st-gap-hover);
+  border-color: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
 .reset-confirm-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+.reset-confirm-bar.is-callout .reset-confirm-actions {
+  grid-column: 2 / -1;
+}
+@media (max-width: 640px) {
+  .reset-confirm-bar.is-callout {
+    grid-template-columns: 18px minmax(0, 1fr) 36px;
+    column-gap: 10px;
+    padding: 12px 10px 12px 14px;
+  }
+  .reset-confirm-close {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+  .reset-confirm-bar.is-callout .reset-confirm-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .reset-confirm-bar.is-callout .reset-confirm-actions .btn {
+    width: 100%;
+    min-height: 40px;
+  }
 }
 
 @media (max-width: 1024px) {
