@@ -74,7 +74,7 @@
 .app-loader-brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   color: var(--ink);
   animation: loaderSlideIn 420ms var(--ease-optical) both;
 }
@@ -102,6 +102,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  padding-right: 3px;
 }
 
 .app-loader-track {

@@ -756,7 +756,7 @@ function wireGlobalMotion() {
   onScroll()
 }
 
-const LOADER_MIN_MS = 0
+const LOADER_MIN_MS = 980
 const LOADER_EXIT_MS = 340
 const appLoader = document.getElementById('app-loader')
 const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now())
