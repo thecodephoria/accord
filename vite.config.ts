@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { hash } from 'node:crypto'
 import { validateGuidance } from './web/src/guidance'
-import { canonicalUrlFor, INDEXABLE_SUBPAGES, renderStaticMainHtml, SEO_ROUTES } from './web/src/ui/seo'
+import { ALL_SEO_PAGES, renderSitemapXml } from './web/src/ui/seo'
+import { renderPrerenderedHtml } from './web/src/ui/seo-static'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
@@ -68,25 +69,23 @@ export default defineConfig(async ({ mode }) => {
           },
           closeBundle() {
             const baseHtml = readFileSync(resolve(resolvedOutDir, 'index.html'), 'utf8')
-            const escapeAttr = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
-            for (const key of INDEXABLE_SUBPAGES) {
-              const meta = SEO_ROUTES[key]
-              const url = canonicalUrlFor(key)
-              const html = baseHtml
-                .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeAttr(meta.title)}</title>`)
-                .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escapeAttr(meta.description)}">`)
-                .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${url}">`)
-                .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`)
-                .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${escapeAttr(meta.title)}">`)
-                .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${escapeAttr(meta.description)}">`)
-                .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${escapeAttr(meta.title)}">`)
-                .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${escapeAttr(meta.description)}">`)
-                .replace(
-                  /(<main id="main-content" tabindex="-1">)[\s\S]*?(<\/main>)/,
-                  `$1\n        ${renderStaticMainHtml(key)}\n      $2`,
-                )
-              writeFileSync(resolve(resolvedOutDir, `${key}.html`), html, 'utf8')
+            const staticContext = {
+              policy: policy.value as {
+                asOf?: string
+                release?: string
+                sources?: Record<string, { title: string; url?: string; note?: string; effectiveDate?: string; kind?: string }>
+                statusLabels?: Record<string, string>
+              },
+              guidance: guidance.value as { excludedFromPhase1?: readonly string[] },
+              activeSourceIds: Object.keys(policy.value.sources),
+              activeRuleIds: policy.value.rules.map((rule: { id: string }) => rule.id),
             }
+            for (const key of ALL_SEO_PAGES) {
+              const fileName = key === 'home' ? 'index.html' : `${key}.html`
+              const html = renderPrerenderedHtml(baseHtml, key, staticContext)
+              writeFileSync(resolve(resolvedOutDir, fileName), html, 'utf8')
+            }
+            writeFileSync(resolve(resolvedOutDir, 'sitemap.xml'), renderSitemapXml(policy.value.asOf), 'utf8')
           },
         }
       })(),

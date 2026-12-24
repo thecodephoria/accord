@@ -130,9 +130,15 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
 
   const page = elClass('article', 'info-page scope-page')
 
+  const startLink = el('a', UI_COPY.scopePage.startCta)
+  startLink.className = 'btn btn-primary scope-start-cta'
+  startLink.href = '/'
+  startLink.dataset.page = 'home'
+
   const head = pageHero({
     title: UI_COPY.scopePage.title,
     lead: UI_COPY.scopePage.lead,
+    actions: [startLink],
     facts: [
       { label: 'Đối chiếu', icon: 'list-checks', value: [factStrong(`${activeRuleIds.length} nghĩa vụ`), ' · 6 trạng thái kết quả'] },
       { label: 'Văn bản luật', icon: 'scale', value: [factStrong(`${activeSourceIds.length} đang áp dụng`), ' · 1 văn bản sắp hiệu\u00A0lực'] },

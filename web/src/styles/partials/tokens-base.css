@@ -495,6 +495,7 @@ body:not(.survey-focus-mode) .site-header {
   border: 0;
   background: transparent;
   color: var(--ink);
+  text-decoration: none;
 }
 
 .brand-btn {
@@ -585,7 +586,8 @@ body:not(.survey-focus-mode) .site-header {
   align-self: stretch;
 }
 
-.site-nav button {
+.site-nav button,
+.site-nav a {
   position: relative;
   border: 0;
   border-radius: var(--r-xs) var(--r-xs) 0 0;
@@ -596,26 +598,34 @@ body:not(.survey-focus-mode) .site-header {
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition:
     color var(--dur-calm-fast) var(--ease-out),
     background-color var(--dur-calm-fast) var(--ease-out),
     transform var(--dur-calm-fast) var(--ease-settle);
 }
 
-.site-nav button:hover {
+.site-nav button:hover,
+.site-nav a:hover {
   color: var(--ink);
   background: var(--surface-soft);
 }
 
-.site-nav button:active {
+.site-nav button:active,
+.site-nav a:active {
   transform: scale(0.975);
 }
 
-.site-nav button[aria-current="page"] {
+.site-nav button[aria-current="page"],
+.site-nav a[aria-current="page"] {
   color: var(--accent-strong);
 }
 
-.site-nav:not(.has-indicator) button[aria-current="page"]::after {
+.site-nav:not(.has-indicator) button[aria-current="page"]::after,
+.site-nav:not(.has-indicator) a[aria-current="page"]::after {
   content: '';
   position: absolute;
   left: 0;
@@ -629,7 +639,8 @@ body:not(.survey-focus-mode) .site-header {
 
 /* Restrained desktop topbar hover micro-interaction (no sibling dim) */
 @media (hover: hover) and (pointer: fine) {
-  .site-nav button::before {
+  .site-nav button::before,
+  .site-nav a::before {
     content: '';
     position: absolute;
     left: 12px;
@@ -645,7 +656,8 @@ body:not(.survey-focus-mode) .site-header {
       transform var(--dur-moderate-01) var(--ease-out),
       opacity var(--dur-fast-02) var(--ease-out);
   }
-  .site-nav button:not([aria-current="page"]):hover::before {
+  .site-nav button:not([aria-current="page"]):hover::before,
+  .site-nav a:not([aria-current="page"]):hover::before {
     transform: scaleX(1);
     opacity: 1;
   }
@@ -730,7 +742,8 @@ body:not(.survey-focus-mode) .site-header {
   grid-row: 1;
 }
 
-.nav-home-mobile {
+.nav-home-mobile,
+.site-nav .nav-home-mobile {
   display: none;
 }
 

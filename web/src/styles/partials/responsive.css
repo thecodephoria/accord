@@ -61,7 +61,8 @@
   .btn-clear-quiet,
   .seg-opt,
   .ac-mini-copy,
-  .footer-links button {
+  .footer-links button,
+  .footer-links a {
     min-height: 44px;
   }
 }
@@ -79,7 +80,8 @@
   .nav-indicator {
     display: none !important;
   }
-  .site-nav button::before {
+  .site-nav button::before,
+  .site-nav a::before {
     display: none !important;
   }
   .session-bar {
@@ -107,12 +109,14 @@
     border-top: 1px solid var(--line);
     padding-top: 4px;
   }
-  .site-nav button {
+  .site-nav button,
+  .site-nav a {
     min-height: 44px;
     padding: 8px 10px;
     font-size: 0.84rem;
   }
-  .site-nav button[aria-current="page"] {
+  .site-nav button[aria-current="page"],
+  .site-nav a[aria-current="page"] {
     color: var(--accent-strong);
     background: var(--accent-soft);
     box-shadow: inset 0 -2px 0 var(--accent);
@@ -132,7 +136,8 @@
   .btn-clear-quiet,
   .seg-opt,
   .ac-mini-copy,
-  .footer-links button {
+  .footer-links button,
+  .footer-links a {
     min-height: 44px;
   }
   .tab-rail .tab-btn {
@@ -156,7 +161,8 @@
     min-width: 44px;
     min-height: 44px;
   }
-  .footer-links button {
+  .footer-links button,
+  .footer-links a {
     min-height: 44px;
     min-width: 44px;
     text-align: left;
@@ -520,8 +526,10 @@
     padding: 0 11px;
     gap: 6px;
   }
-  .site-nav button {
+  .site-nav button,
+  .site-nav a {
     width: 100%;
+    justify-content: flex-start;
     text-align: left;
     padding: 10px 12px;
     border-radius: var(--r-xs);
@@ -888,7 +896,9 @@
   .mobile-nav-backdrop,
   .site-nav,
   .site-nav button,
+  .site-nav a,
   .site-nav button::before,
+  .site-nav a::before,
   .nav-indicator,
   .duty-tab-indicator,
   .ruler-bar-fill,
@@ -920,7 +930,8 @@
   .brand-sep,
   .link,
   .ac-email-link,
-  .footer-links button::after {
+  .footer-links button::after,
+  .footer-links a::after {
     transition-duration: 0.01ms !important;
     filter: none !important;
   }
@@ -944,7 +955,9 @@
   .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-right,
   .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-x,
   .site-nav button:active,
+  .site-nav a:active,
   .site-nav button::before,
+  .site-nav a::before,
   .session-return-btn:hover .session-return-icon,
   .session-return-btn:focus-visible .session-return-icon,
   .source-link:hover .icon,

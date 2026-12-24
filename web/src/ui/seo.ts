@@ -32,9 +32,9 @@ export const SEO_ROUTES: Record<SeoPageKey, SeoRouteMeta> = {
   scope: {
     key: 'scope',
     path: '/scope',
-    title: 'Phạm vi & Pháp lý · Tuân thủ số',
+    title: 'Luật An ninh dữ liệu 39/2026/QH16 · Tuân thủ số',
     description:
-      '14 văn bản luật đang áp dụng, 1 văn bản sắp có hiệu lực (Luật An ninh dữ liệu 39/2026/QH16) và cách đọc 6 trạng thái kết quả tự rà soát.',
+      'Luật An ninh dữ liệu 39/2026/QH16 (dự kiến hiệu lực 01/07/2027), 14 văn bản luật đang áp dụng và cách đọc 6 trạng thái kết quả tự rà soát.',
     h1: 'Phạm vi & Pháp lý',
     lead: '14 văn bản luật đang áp dụng, 1 văn bản sắp có hiệu lực và cách đọc 6 trạng thái kết quả.',
     bullets: [
@@ -94,6 +94,12 @@ export const INDEXABLE_SUBPAGES: readonly Exclude<SeoPageKey, 'home'>[] = [
   'contact',
 ]
 
+export const ALL_SEO_PAGES: readonly SeoPageKey[] = ['home', ...INDEXABLE_SUBPAGES]
+
+const PUBLISHER_NAME = 'Qoreveil × Công ty TNHH Luật Tân Sơn'
+const WEBAPP_DESCRIPTION =
+  'Công cụ tự kiểm tra nghĩa vụ pháp lý về dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng theo pháp luật Việt Nam trong 10 phút. Miễn phí, 100% chạy cục bộ trên trình duyệt.'
+
 export function canonicalUrlFor(key: SeoPageKey): string {
   const path = SEO_ROUTES[key].path
   return path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`
@@ -113,6 +119,98 @@ export function seoKeyFor(route: 'home' | 'scope' | 'privacy' | 'about' | 'conta
   return route === 'transparency' ? 'about' : route
 }
 
+export function buildRouteJsonLd(key: SeoPageKey): Record<string, unknown> {
+  const meta = SEO_ROUTES[key]
+  const url = canonicalUrlFor(key)
+  const publisher = {
+    '@type': 'Organization',
+    name: PUBLISHER_NAME,
+    url: PUBLISHER_URL,
+  }
+  if (key === 'home') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'Tuân thủ số',
+      url: `${SITE_URL}/`,
+      alternateName: 'Qoreveil × Luật Tân Sơn',
+      description: WEBAPP_DESCRIPTION,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      inLanguage: 'vi',
+      isAccessibleForFree: true,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'VND',
+      },
+      publisher,
+    }
+  }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${url}#webpage`,
+    url,
+    name: meta.title,
+    description: meta.description,
+    inLanguage: 'vi',
+    isPartOf: {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: 'Tuân thủ số',
+      inLanguage: 'vi',
+      publisher,
+    },
+    about: {
+      '@type': 'WebApplication',
+      name: 'Tuân thủ số',
+      url: `${SITE_URL}/`,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      isAccessibleForFree: true,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'VND',
+      },
+    },
+    primaryImageOfPage: {
+      '@type': 'ImageObject',
+      url: OG_IMAGE_URL,
+    },
+    publisher,
+  }
+}
+
+export function serializeJsonLd(value: unknown): string {
+  return JSON.stringify(value, null, 2).replace(/</g, '\\u003c')
+}
+
+export function renderJsonLdScript(key: SeoPageKey): string {
+  return `<script type="application/ld+json">\n${serializeJsonLd(buildRouteJsonLd(key))}\n  </script>`
+}
+
+export function renderSitemapXml(lastmod: string): string {
+  const entries = ALL_SEO_PAGES.map(key => {
+    const url = canonicalUrlFor(key)
+    return [
+      '  <url>',
+      `    <loc>${url}</loc>`,
+      `    <lastmod>${lastmod}</lastmod>`,
+      '  </url>',
+    ].join('\n')
+  }).join('\n')
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    entries,
+    '</urlset>',
+    '',
+  ].join('\n')
+}
+
 export function syncDocumentSeo(route: 'home' | 'scope' | 'privacy' | 'about' | 'contact' | 'transparency'): void {
   if (typeof document === 'undefined') return
   const meta = SEO_ROUTES[seoKeyFor(route)]
@@ -125,14 +223,24 @@ export function syncDocumentSeo(route: 'home' | 'scope' | 'privacy' | 'about' | 
   document.querySelector('meta[property="og:description"]')?.setAttribute('content', meta.description)
   document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', meta.title)
   document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', meta.description)
+  const jsonLd = document.querySelector('script[type="application/ld+json"]')
+  if (jsonLd) jsonLd.textContent = serializeJsonLd(buildRouteJsonLd(meta.key))
 }
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+}
+
+export function escapeAttr(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
 }
 
 export function renderStaticMainHtml(key: SeoPageKey): string {

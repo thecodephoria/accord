@@ -130,9 +130,9 @@ const urgent = document.querySelector<HTMLElement>('#urgent')!
 const sessionBar = document.querySelector<HTMLElement>('#session-bar')!
 const sessionBarText = document.querySelector<HTMLElement>('#session-bar-text')!
 const sessionReturnBtn = document.querySelector<HTMLButtonElement>('#session-return')!
-const brandHomeBtn = document.querySelector<HTMLButtonElement>('#brand-home')!
-const footerHomeBtn = document.querySelector<HTMLButtonElement>('#footer-home')
-const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-page]'))
+const brandHomeBtn = document.querySelector<HTMLAnchorElement>('#brand-home')!
+const footerHomeBtn = document.querySelector<HTMLAnchorElement>('#footer-home')
+const navButtons = Array.from(document.querySelectorAll<HTMLElement>('[data-page]'))
 const siteHeader = document.querySelector<HTMLElement>('.site-header')
 const siteNav = document.querySelector<HTMLElement>('.site-nav')
 const siteFooter = document.querySelector<HTMLElement>('.site-footer')
@@ -146,12 +146,12 @@ if (siteNav) {
 }
 
 let mobileNavBackdrop: HTMLElement | null = null
-let mobileNavHomeBtn: HTMLButtonElement | null = null
+let mobileNavHomeBtn: HTMLAnchorElement | null = null
 if (siteNav && mobileMenuBtn) {
-  mobileNavHomeBtn = elClass('button', 'nav-home-mobile', UI_COPY.footer.homeLink) as HTMLButtonElement
-  mobileNavHomeBtn.type = 'button'
+  mobileNavHomeBtn = elClass('a', 'nav-home-mobile', UI_COPY.footer.homeLink) as HTMLAnchorElement
+  mobileNavHomeBtn.href = '/'
+  mobileNavHomeBtn.dataset.page = 'home'
   mobileNavHomeBtn.hidden = true
-  mobileNavHomeBtn.onclick = () => goHomePreservingSession()
   siteNav.prepend(mobileNavHomeBtn)
 
   mobileNavBackdrop = elClass('div', 'mobile-nav-backdrop')
@@ -180,8 +180,8 @@ function setMobileMenuOpen(open: boolean, returnFocus = false, focusFirstItem = 
   const lbl = mobileMenuBtn.querySelector<HTMLElement>('.mobile-menu-label')
   if (lbl) lbl.textContent = open ? 'Đóng' : 'Menu'
   if (open && focusFirstItem) {
-    const firstBtn = Array.from(siteNav.querySelectorAll<HTMLButtonElement>('button')).find(b => !b.hidden)
-    firstBtn?.focus()
+    const firstLink = Array.from(siteNav.querySelectorAll<HTMLElement>('a, button')).find(el => !el.hidden)
+    firstLink?.focus()
   } else if (!open && returnFocus) {
     mobileMenuBtn.focus()
   }
@@ -216,19 +216,19 @@ function syncNavIndicator() {
     navIndicator.classList.remove('is-visible')
     return
   }
-  const activeBtn = siteNav.querySelector<HTMLButtonElement>('button[aria-current="page"]')
-  if (!activeBtn || activeBtn.offsetWidth <= 0 || activeBtn.offsetTop > 8) {
+  const activeLink = siteNav.querySelector<HTMLAnchorElement>('a[aria-current="page"]')
+  if (!activeLink || activeLink.offsetWidth <= 0 || activeLink.offsetTop > 8) {
     navIndicator.classList.remove('is-visible')
     return
   }
   const wasVisible = navIndicator.classList.contains('is-visible')
   if (!wasVisible || prefersReducedMotion()) {
     navIndicator.classList.add('is-snapping')
-    navIndicator.style.transform = `translateX(${activeBtn.offsetLeft}px) scaleX(${activeBtn.offsetWidth})`
+    navIndicator.style.transform = `translateX(${activeLink.offsetLeft}px) scaleX(${activeLink.offsetWidth})`
     navIndicator.classList.add('is-visible')
     raf(() => navIndicator?.classList.remove('is-snapping'))
   } else {
-    navIndicator.style.transform = `translateX(${activeBtn.offsetLeft}px) scaleX(${activeBtn.offsetWidth})`
+    navIndicator.style.transform = `translateX(${activeLink.offsetLeft}px) scaleX(${activeLink.offsetWidth})`
   }
 }
 
@@ -809,14 +809,28 @@ function survey(flow: FlowKind, restore?: PersistedSurveySession | null, paused 
   })
 }
 
-// Wire global SPA navigation, home links & session return bar
-for (const btn of navButtons) {
-  btn.onclick = () => {
-    setMobileMenuOpen(false)
-    const id = btn.dataset.page as InfoPageId | undefined
-    if (id) openInfoPage(id)
-  }
+function isPlainPrimaryClick(e: MouseEvent): boolean {
+  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 }
+
+// Wire crawlable anchors for SPA navigation while preserving native new-tab/modified clicks.
+document.addEventListener('click', e => {
+  if (!isPlainPrimaryClick(e)) return
+  const target = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[data-page]') : null
+  if (!target || target.target || target.hasAttribute('download')) return
+  const href = target.getAttribute('href')
+  if (!href || !href.startsWith('/') || href.startsWith('//')) return
+  e.preventDefault()
+  setMobileMenuOpen(false)
+  const page = target.dataset.page
+  if (page === 'home') {
+    goHomePreservingSession()
+    return
+  }
+  if (page === 'scope' || page === 'privacy' || page === 'about' || page === 'contact' || page === 'transparency') {
+    openInfoPage(page)
+  }
+})
 
 function resumePausedSession() {
   setMobileMenuOpen(false)
@@ -840,9 +854,15 @@ function goHomePreservingSession(historyMode: HistorySyncMode = 'push') {
   else begin('home', historyMode)
 }
 
-brandHomeBtn.onclick = () => goHomePreservingSession()
+brandHomeBtn.onclick = e => {
+  if (!isPlainPrimaryClick(e)) return
+  e.preventDefault()
+  goHomePreservingSession()
+}
 if (footerHomeBtn) {
-  footerHomeBtn.onclick = () => {
+  footerHomeBtn.onclick = e => {
+    if (!isPlainPrimaryClick(e)) return
+    e.preventDefault()
     setMobileMenuOpen(false)
     if (activeHomeView) {
       window.scrollTo({ top: 0, behavior: scrollBehavior() })

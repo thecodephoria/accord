@@ -349,6 +349,7 @@ export const UI_COPY = {
   scopePage: {
     title: 'Phạm vi & Pháp lý',
     lead: '14 văn bản luật đang áp dụng, 1 văn bản sắp có hiệu lực và cách đọc 6 trạng thái kết quả.',
+    startCta: 'Bắt đầu rà soát',
     lawsHeading: 'Văn bản pháp luật đang đối chiếu',
     filterAria: 'Lọc nhóm văn bản pháp lý',
     searchPlaceholder: 'Tìm tên văn bản, số hiệu, nội dung…',
