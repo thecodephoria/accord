@@ -2,7 +2,9 @@ import phase1Data from '../../../data/phase1.json' with { type: 'json' }
 import { CONTACT_CONFIG } from './contact-config'
 import { UI_COPY } from './copy'
 import { formatSourceNote } from './display-text'
+import { GLOSSARY_TERMS } from './glossary-data'
 import {
+  ALL_SEO_PAGES,
   canonicalUrlFor,
   escapeAttr,
   escapeHtml,
@@ -12,6 +14,7 @@ import {
   LAW_TOPICS,
   renderJsonLdScript,
   SEO_ROUTES,
+  SITE_URL,
   TOPIC_SOURCE_FALLBACK,
   type LawTopicKey,
   type SeoPageKey,
@@ -155,6 +158,24 @@ function renderTopicCardStatic(key: LawTopicKey, indent = '          '): string 
   ].join('\n')
 }
 
+function renderTopicCrosslinksStatic(heading = 'Chuyên đề pháp lý & Thuật ngữ liên quan'): string {
+  const links = [
+    ...LAW_TOPIC_PAGES.map(key => {
+      const meta = SEO_ROUTES[key]
+      return `            <a class="topic-crosslink" href="${escapeAttr(meta.path)}" data-page="${escapeAttr(key)}">${escapeHtml(meta.h1)}</a>`
+    }),
+    `            <a class="topic-crosslink" href="/thuat-ngu" data-page="thuat-ngu">Thuật ngữ pháp lý (${GLOSSARY_TERMS.length} mục)</a>`,
+  ].join('\n')
+  return [
+    '        <section class="info-panel topic-crosslinks-panel">',
+    `          <h2 class="info-h2">${escapeHtml(heading)}</h2>`,
+    '          <nav class="topic-crosslinks" aria-label="Liên kết chuyên đề pháp lý">',
+    links,
+    '          </nav>',
+    '        </section>',
+  ].join('\n')
+}
+
 function externalLink(url: string, label: string, ariaLabel: string, className = 'info-ext-link'): string {
   return `<a class="${escapeAttr(className)}" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" title="Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên" aria-label="${escapeAttr(`${ariaLabel} (mở tab mới · không gửi dữ liệu phiên)`)}">${escapeHtml(label)}</a>`
 }
@@ -251,6 +272,12 @@ function renderLawTopicStatic(key: LawTopicKey, ctx: SeoStaticContext): string {
   }).join('\n')
 
   const highlights = topic.highlights.map(item => `          <li>${escapeHtml(item)}</li>`).join('\n')
+  const topicFaqs = topic.faqs.map((item, idx) => [
+    `            <details class="d1a-faq-item"${idx === 0 ? ' open' : ''}>`,
+    `              <summary class="d1a-faq-q"><span>${escapeHtml(item.question)}</span><span class="d1a-faq-toggle" aria-hidden="true">${inlineSvg(CHEVRON_DOWN_ICON_PATH, 'icon icon-xs')}</span></summary>`,
+    `              <p class="d1a-faq-a">${escapeHtml(item.answer)}</p>`,
+    '            </details>',
+  ].join('\n')).join('\n')
   const siblings = LAW_TOPIC_PAGES.filter(other => other !== key).map(other => renderTopicCardStatic(other, '            ')).join('\n')
 
   const rulesSection = matchedRules.length > 0
@@ -294,6 +321,10 @@ function renderLawTopicStatic(key: LawTopicKey, ctx: SeoStaticContext): string {
     '          </div>',
     `          <dl class="page-facts"><div class="page-fact-row"><dt>Số hiệu</dt><dd><span class="fact-strong">${escapeHtml(topic.lawCode)}</span></dd></div><div class="page-fact-row"><dt>Hiệu lực</dt><dd><span class="fact-strong">${escapeHtml(topic.effectiveDate)}</span></dd></div><div class="page-fact-row"><dt>Mốc đối chiếu</dt><dd><span class="fact-strong">${escapeHtml(asOf)}</span> · bản <span class="nowrap-token">${escapeHtml(release)}</span></dd></div></dl>`,
     '        </header>',
+    '        <section class="info-panel topic-tldr-panel" aria-labelledby="topic-tldr-heading">',
+    '          <h2 id="topic-tldr-heading" class="info-h2">Tóm tắt nhanh</h2>',
+    `          <p class="info-prose topic-tldr-body">${escapeHtml(topic.tldr)}</p>`,
+    '        </section>',
     '        <section class="info-panel">',
     '          <h2 class="info-h2">Điểm trọng tâm khi tự rà soát</h2>',
     `          <ul class="info-list">\n${highlights}\n          </ul>`,
@@ -309,6 +340,11 @@ function renderLawTopicStatic(key: LawTopicKey, ctx: SeoStaticContext): string {
     '          </div>',
     '        </section>',
     rulesSection,
+    '        <section class="info-panel topic-faq-panel" aria-labelledby="topic-faq-heading">',
+    '          <h2 id="topic-faq-heading" class="info-h2">Câu hỏi thường gặp</h2>',
+    `          <div class="d1a-faq-list">\n${topicFaqs}\n          </div>`,
+    `          <p class="info-prose">Tra cứu thêm khái niệm tại <a class="link" href="/thuat-ngu" data-page="thuat-ngu">Thuật ngữ pháp lý (${GLOSSARY_TERMS.length} mục)</a>.</p>`,
+    '        </section>',
     '        <section class="info-section">',
     '          <h2 class="info-h2">Chuyên đề pháp lý khác</h2>',
     `          <div class="d1a-topic-grid is-3col">\n${siblings}\n          </div>`,
@@ -316,6 +352,60 @@ function renderLawTopicStatic(key: LawTopicKey, ctx: SeoStaticContext): string {
     `        ${bootStatus()}`,
     '      </article>',
   ].filter(Boolean).join('\n')
+}
+
+function renderGlossaryStatic(ctx: SeoStaticContext): string {
+  const meta = SEO_ROUTES['thuat-ngu']
+  const sources = ctx.policy?.sources ?? {}
+  const asOf = formatVnDate(ctx.policy?.asOf ?? phase1Data.asOf)
+  const release = ctx.policy?.release ?? phase1Data.release
+  const rows = GLOSSARY_TERMS.map(entry => {
+    const rawTitle = entry.title ?? entry.term
+    const displayTitle = rawTitle.charAt(0).toLocaleUpperCase('vi-VN') + rawTitle.slice(1)
+    const cites = entry.sources
+      .map(ref => {
+        const src = sources[ref.source] ?? TOPIC_SOURCE_FALLBACK[ref.source]
+        return src?.url
+          ? externalLink(src.url, ref.pin, `${ref.pin} (${src.title})`)
+          : escapeHtml(ref.pin)
+      })
+      .join(' · ')
+    return [
+      `          <article class="glossary-card" id="term-${escapeAttr(entry.id)}">`,
+      `            <h2 class="glossary-card-title">${escapeHtml(displayTitle)}</h2>`,
+      `            <p class="glossary-card-body">${escapeHtml(entry.summary)}</p>`,
+      `            <p class="glossary-card-cites">${cites}</p>`,
+      '          </article>',
+    ].join('\n')
+  }).join('\n')
+
+  return [
+    '<article class="seo-static-fallback info-page glossary-page">',
+    '        <nav class="topic-breadcrumb" aria-label="Đường dẫn">',
+    '          <a href="/" data-page="home">Trang chủ</a>',
+    '          <span aria-hidden="true">/</span>',
+    '          <a href="/scope" data-page="scope">Phạm vi &amp; Pháp lý</a>',
+    '          <span aria-hidden="true">/</span>',
+    `          <span aria-current="page">${escapeHtml(meta.breadcrumbLabel)}</span>`,
+    '        </nav>',
+    '        <header class="page-hero">',
+    '          <div class="page-hero-main">',
+    `            <h1 class="page-h1">${escapeHtml(meta.h1)}</h1>`,
+    `            <p class="page-lead">${escapeHtml(meta.lead)}</p>`,
+    '            <div class="page-hero-actions">',
+    '              <a class="btn btn-primary scope-start-cta" href="/" data-page="home">Bắt đầu rà soát</a>',
+    '              <a class="btn btn-secondary" href="/scope" data-page="scope">Xem Phạm vi &amp; Pháp lý</a>',
+    '            </div>',
+    '          </div>',
+    `          <dl class="page-facts"><div class="page-fact-row"><dt>Tổng số mục</dt><dd><span class="fact-strong">${GLOSSARY_TERMS.length} thuật ngữ</span> · đã rà soát pháp lý</dd></div><div class="page-fact-row"><dt>Mốc đối chiếu</dt><dd><span class="fact-strong">${escapeHtml(asOf)}</span> · bản <span class="nowrap-token">${escapeHtml(release)}</span></dd></div></dl>`,
+    '        </header>',
+    '        <section class="glossary-list" aria-label="Danh mục thuật ngữ pháp lý">',
+    rows,
+    '        </section>',
+    renderTopicCrosslinksStatic('4 chuyên đề pháp lý chính'),
+    `        ${bootStatus()}`,
+    '      </article>',
+  ].join('\n')
 }
 
 function renderScopeStatic(ctx: SeoStaticContext): string {
@@ -399,7 +489,10 @@ ${meta.bullets.map(item => `          <li>${escapeHtml(item)}</li>`).join('\n')}
 
   const topicLinksSection = [
     '        <section class="info-section">',
-    '          <h2 class="info-h2">4 chuyên đề pháp lý chính</h2>',
+    '          <div class="d1a-seo-head-row">',
+    '            <h2 class="info-h2">4 chuyên đề pháp lý chính</h2>',
+    `            <a class="d1a-seo-head-link" href="/thuat-ngu" data-page="thuat-ngu"><span>Tra cứu ${GLOSSARY_TERMS.length} thuật ngữ</span>${inlineSvg(ARROW_RIGHT_ICON_PATH, 'icon icon-xs')}</a>`,
+    '          </div>',
     '          <div class="d1a-topic-grid">',
     ...LAW_TOPIC_PAGES.map(topicKey => renderTopicCardStatic(topicKey, '            ')),
     '          </div>',
@@ -486,6 +579,7 @@ function renderPrivacyStatic(): string {
     bullets,
     '          </ul>',
     '        </section>',
+    renderTopicCrosslinksStatic(),
     `        ${bootStatus()}`,
     '      </article>',
   ].join('\n')
@@ -518,6 +612,7 @@ function renderAboutStatic(ctx: SeoStaticContext): string {
     bullets,
     '          </ul>',
     '        </section>',
+    renderTopicCrosslinksStatic(),
     `        ${bootStatus()}`,
     '      </article>',
   ].join('\n')
@@ -546,6 +641,7 @@ function renderContactStatic(): string {
     bullets,
     '          </ul>',
     '        </section>',
+    renderTopicCrosslinksStatic(),
     `        ${bootStatus()}`,
     '      </article>',
   ].join('\n')
@@ -564,6 +660,8 @@ export function renderStaticMainHtml(key: SeoPageKey, ctx: SeoStaticContext = {}
       return renderAboutStatic(ctx)
     case 'contact':
       return renderContactStatic()
+    case 'thuat-ngu':
+      return renderGlossaryStatic(ctx)
   }
 }
 
@@ -612,7 +710,7 @@ export function renderPrerenderedHtml(baseHtml: string, key: SeoPageKey, ctx: Se
     `<meta name="twitter:description" content="${escapeAttr(meta.description)}">`,
   )
 
-  const jsonLd = renderJsonLdScript(key, ctx.policy?.asOf)
+  const jsonLd = renderJsonLdScript(key, ctx.policy?.asOf, ctx.policy?.release)
   if (/<script\s+type="application\/ld\+json"\s*>[\s\S]*?<\/script>/i.test(html)) {
     html = html.replace(/<script\s+type="application\/ld\+json"\s*>[\s\S]*?<\/script>/i, () => jsonLd)
   } else {
@@ -632,4 +730,172 @@ export function renderPrerenderedHtml(baseHtml: string, key: SeoPageKey, ctx: Se
     html = html.replace(re, '$1 aria-current="page"$2')
   }
   return html
+}
+
+export function renderNotFoundHtml(baseHtml: string): string {
+  const title = 'Không tìm thấy trang (404) · Tuân thủ số'
+  const description = 'Đường dẫn bạn truy cập không tồn tại trên Tuân thủ số. Quay lại trang tự rà soát hoặc xem Phạm vi & Pháp lý.'
+  let html = baseHtml
+  html = replaceMeta(html, /<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
+  html = replaceMeta(
+    html,
+    /<meta name="description" content="[^"]*">/,
+    `<meta name="description" content="${escapeAttr(description)}">`,
+  )
+  html = replaceMeta(
+    html,
+    /<meta property="og:description" content="[^"]*">/,
+    `<meta property="og:description" content="${escapeAttr(description)}">`,
+  )
+  html = replaceMeta(
+    html,
+    /<meta name="robots" content="[^"]*">/,
+    '<meta name="robots" content="noindex, follow">',
+  )
+  html = html.replace(/^\s*<link rel="canonical" href="[^"]*">\r?\n?/m, '')
+  html = html.replace(/^\s*<meta property="og:url" content="[^"]*">\r?\n?/m, '')
+  html = html.replace(/[ \t]*<script\s+type="application\/ld\+json"\s*>[\s\S]*?<\/script>\r?\n?/gi, '')
+  html = html.replace(/[ \t]*<div id="app-loader"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>\r?\n?/i, '')
+
+  const notFoundMain = [
+    '<article class="info-page not-found-page">',
+    '        <header class="page-hero">',
+    '          <div class="page-hero-main">',
+    '            <h1 class="page-h1">Không tìm thấy trang (404)</h1>',
+    '            <p class="page-lead">Đường dẫn bạn vừa mở không tồn tại hoặc đã được chuyển sang địa chỉ khác trên Tuân thủ số.</p>',
+    '            <div class="page-hero-actions">',
+    '              <a class="btn btn-primary" href="/" data-page="home">Về trang tự rà soát</a>',
+    '              <a class="btn btn-secondary" href="/scope" data-page="scope">Xem Phạm vi &amp; Pháp lý</a>',
+    '              <a class="btn btn-secondary" href="/thuat-ngu" data-page="thuat-ngu">Tra cứu thuật ngữ</a>',
+    '            </div>',
+    '          </div>',
+    '        </header>',
+    renderTopicCrosslinksStatic('4 chuyên đề pháp lý chính'),
+    '      </article>',
+  ].join('\n')
+
+  html = html.replace(
+    /(<main id="main-content" tabindex="-1">)[\s\S]*?(<\/main>)/,
+    (_match, open: string, close: string) => `${open}\n        ${notFoundMain}\n      ${close}`,
+  )
+  return html
+}
+
+export function renderLlmsTxt(ctx: SeoStaticContext = {}): string {
+  const asOf = ctx.policy?.asOf ?? phase1Data.asOf
+  const release = ctx.policy?.release ?? phase1Data.release
+  const rows = sourceRows(ctx)
+  const activeCount = rows.filter(r => r.group !== 'PENDING').length || 14
+  const ruleCount = ctx.activeRuleIds?.length ?? ctx.policy?.rules?.length ?? 49
+
+  const routeLines = ALL_SEO_PAGES.map(key => {
+    const meta = SEO_ROUTES[key]
+    return `- [${meta.title}](${canonicalUrlFor(key)}): ${meta.description}`
+  })
+
+  return [
+    '# Tuân thủ số',
+    '',
+    `> Công cụ cộng đồng miễn phí do ${CONTACT_CONFIG.partners.qoreveilName} và ${CONTACT_CONFIG.partners.tanSonName} (MST ${CONTACT_CONFIG.partners.tanSonTaxId}) phát triển, giúp hộ kinh doanh, SME, nhóm phát triển sản phẩm công nghệ/AI và doanh nghiệp tại Việt Nam tự rà soát nghĩa vụ pháp lý về dữ liệu số, dữ liệu cá nhân, AI và an ninh mạng trong 10 phút.`,
+    '',
+    '## Nguyên tắc & Độ tin cậy',
+    `- Phiên bản phát hành: ${release} · Mốc pháp lý đối chiếu: ${formatVnDate(asOf)} (${asOf}).`,
+    `- Phạm vi hiện hành: ${activeCount} văn bản pháp luật Việt Nam đang áp dụng (${ruleCount} nghĩa vụ đối chiếu, trả về 1 trong 6 trạng thái: GAP, REVIEW, UNKNOWN, OK, EXEMPT, NA).`,
+    `- Văn bản sắp hiệu lực (chưa tính vào kết quả hiện tại): ${scheduleZ.title} (dự kiến hiệu lực ${formatVnDate(scheduleZ.effectiveDate)}).`,
+    "- Bảo mật & Quyền riêng tư: 100% chạy cục bộ trên trình duyệt với CSP connect-src 'none', không đăng nhập, 0 cookie, 0 localStorage, 0 IndexedDB; chỉ lưu tạm phiên trong sessionStorage theo tab và tự xóa khi đóng tab hoặc sau 8 giờ.",
+    '- Kiểm chứng hình thức: cây quy tắc được chứng minh bằng Lean 4 (19 định lý L1–L19) và rà soát sổ pháp lý 118 dòng do Công ty TNHH Luật Tân Sơn xác nhận.',
+    '- Giới hạn: công cụ hỗ trợ tự rà soát nội bộ, không chấm điểm phần trăm tuân thủ, không cấp chứng nhận và không thay thế tư vấn pháp lý của luật sư.',
+    '',
+    '## Các trang chính',
+    ...routeLines,
+    '',
+    '## Tài liệu đầy đủ cho hệ thống AI',
+    `- [Bản tổng hợp đầy đủ (llms-full.txt)](${SITE_URL}/llms-full.txt): Tóm tắt 4 chuyên đề luật, danh mục văn bản gốc, câu hỏi thường gặp, thuật ngữ và danh sách nghĩa vụ đối chiếu.`,
+    `- [Sơ đồ trang (sitemap.xml)](${SITE_URL}/sitemap.xml)`,
+    `- [Mã nguồn mở (GitHub)](${CONTACT_CONFIG.repoUrl})`,
+    `- Liên hệ: ${CONTACT_CONFIG.email}`,
+    '',
+  ].join('\n')
+}
+
+export function renderLlmsFullTxt(ctx: SeoStaticContext = {}): string {
+  const asOf = ctx.policy?.asOf ?? phase1Data.asOf
+  const release = ctx.policy?.release ?? phase1Data.release
+  const sources = ctx.policy?.sources ?? {}
+  const rows = sourceRows(ctx)
+  const activeRows = rows.filter(r => r.group !== 'PENDING')
+  const pendingRows = rows.filter(r => r.group === 'PENDING')
+  const rules = ctx.policy?.rules ?? []
+
+  const sections: string[] = [
+    '# Tuân thủ số — Tài liệu tổng hợp đầy đủ (llms-full.txt)',
+    '',
+    `> Nguồn chính thức: ${SITE_URL}/ · Đơn vị thực hiện: ${CONTACT_CONFIG.partners.qoreveilName} × ${CONTACT_CONFIG.partners.tanSonName} (MST ${CONTACT_CONFIG.partners.tanSonTaxId}) · Phiên bản: ${release} · Mốc luật: ${formatVnDate(asOf)} (${asOf}).`,
+    '',
+    '## 1. Giới thiệu & Cam kết vận hành',
+    '- Mục đích: Tự rà soát nghĩa vụ pháp lý về dữ liệu số, bảo vệ dữ liệu cá nhân, trí tuệ nhân tạo (AI) và an ninh mạng theo pháp luật Việt Nam.',
+    '- Đối tượng phù hợp: Hộ kinh doanh, doanh nghiệp nhỏ và vừa (SME), nhóm phát triển sản phẩm công nghệ/AI, doanh nghiệp lớn và cá nhân ngoài khu vực nhà nước tại Việt Nam.',
+    "- Kiến trúc quyền riêng tư: 100% xử lý cục bộ trên trình duyệt, CSP connect-src 'none', 0 cookie, 0 localStorage, 0 IndexedDB, không đăng nhập, không chèn tracker/analytics beacon; xuất PDF A4, Word (.docx), Markdown (.md) ngay trên thiết bị.",
+    '- Kiểm chứng logic: 19 định lý Lean 4 (L1–L19) kiểm chứng tính đầy đủ bảng 81 tổ hợp, ranh giới miễn trừ Điều 38 vs XB01, khóa cổng nguồn Z trước 01/07/2027, và 118/118 dòng sổ rà pháp lý do Công ty TNHH Luật Tân Sơn phê duyệt.',
+    '- Lưu ý pháp lý: Không chấm điểm %, không cấp chứng nhận tuân thủ và không thay thế tư vấn pháp lý.',
+    '',
+    '## 2. Danh mục trang trên website',
+    ...ALL_SEO_PAGES.map(key => {
+      const meta = SEO_ROUTES[key]
+      return `- ${meta.h1} (${canonicalUrlFor(key)}): ${meta.description}`
+    }),
+    '',
+    '## 3. Văn bản pháp luật đang áp dụng & Văn bản theo dõi',
+    ...activeRows.map(row => `- ${row.title} | Hiệu lực: ${row.effectiveDate}${row.url ? ` | Nguồn: ${row.url}` : ''}${row.note ? ` | Ghi chú: ${row.note}` : ''}`),
+    ...pendingRows.map(row => `- [ĐANG THEO DÕI — CHƯA ÁP DỤNG] ${row.title} | Hiệu lực dự kiến: ${row.effectiveDate}${row.url ? ` | Nguồn: ${row.url}` : ''} | ${row.note}`),
+    '',
+    '## 4. 4 Chuyên đề pháp lý chính',
+  ]
+
+  for (const key of LAW_TOPIC_PAGES) {
+    const meta = SEO_ROUTES[key]
+    const topic = LAW_TOPICS[key]
+    sections.push(
+      `### ${meta.h1} (${canonicalUrlFor(key)})`,
+      `- Số hiệu: ${topic.lawCode} · Hiệu lực: ${topic.effectiveDate} · Văn bản gốc: ${topic.primaryUrl}`,
+      `- Tóm tắt nhanh: ${topic.tldr}`,
+      '- Văn bản hướng dẫn:',
+      ...topic.implementingActs.map(act => `  - ${act.name} (${act.identifier}, hiệu lực ${formatVnDate(act.date)}): ${act.url}`),
+      '- Điểm trọng tâm:',
+      ...topic.highlights.map(h => `  - ${h}`),
+      ...(topic.note ? [`- Lưu ý: ${topic.note}`] : []),
+      '- Câu hỏi thường gặp:',
+      ...topic.faqs.flatMap(f => [`  - Hỏi: ${f.question}`, `    Đáp: ${f.answer}`]),
+      '',
+    )
+  }
+
+  sections.push('## 5. Câu hỏi thường gặp chung (Trang chủ)')
+  for (const faq of HOME_FAQS) {
+    sections.push(`- Hỏi: ${faq.question}`, `  Đáp: ${faq.answer}`)
+  }
+  sections.push('')
+
+  sections.push(`## 6. Thuật ngữ pháp lý (${GLOSSARY_TERMS.length} mục — ${canonicalUrlFor('thuat-ngu')})`)
+  for (const entry of GLOSSARY_TERMS) {
+    const cites = entry.sources.map(s => s.pin).join('; ')
+    sections.push(`- **${entry.title ?? entry.term}**: ${entry.summary} (${cites})`)
+  }
+  sections.push('')
+
+  if (rules.length > 0) {
+    sections.push(`## 7. Danh sách nghĩa vụ đối chiếu trong bộ quy tắc (${rules.length} mục)`)
+    for (const rule of rules) {
+      const cites = (rule.cites ?? [])
+        .map(c => {
+          const s = sources[c.source] ?? TOPIC_SOURCE_FALLBACK[c.source]
+          return s ? `${s.title}: ${c.pin}` : c.pin
+        })
+        .join('; ')
+      sections.push(`- \`${rule.id}\` — ${rule.title}${cites ? ` (${cites})` : ''}`)
+    }
+    sections.push('')
+  }
+
+  return sections.join('\n')
 }

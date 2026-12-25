@@ -2,6 +2,7 @@ import { policy, sessionMaxAgeMinutes } from '../../gate'
 import type { InfoPageContext } from '../app'
 import { UI_COPY } from '../copy'
 import { details, el, elClass, svgIcon } from '../dom'
+import { buildTopicCrosslinks } from '../home'
 import { factStrong, formatVnDate, pageHero } from './shared'
 
 const CLOUDFLARE_POLICY_URL = 'https://www.cloudflare.com/privacypolicy/'
@@ -162,6 +163,6 @@ export function renderPrivacyPage(_ctx: InfoPageContext): HTMLElement {
   )
   techVerify.className = 'tech-drawer'
 
-  page.append(head, pillars, tablePanel, techVerify)
+  page.append(head, pillars, tablePanel, techVerify, buildTopicCrosslinks(undefined, _ctx.openPage))
   return page
 }

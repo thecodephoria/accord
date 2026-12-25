@@ -6,6 +6,7 @@ import { UI_COPY } from '../copy'
 import { formatSourceNote, normalizeSearchText } from '../display-text'
 import { button, el, elClass, statusBadge, svgIcon, type IconName } from '../dom'
 import { buildTopicCard } from '../home'
+import { GLOSSARY_TERMS } from '../glossary-data'
 import { LAW_TOPIC_PAGES } from '../seo'
 import { factStrong, formatVnDate, pageHero } from './shared'
 
@@ -516,10 +517,19 @@ export function renderScopePage(ctx: InfoPageContext): HTMLElement {
     ...pendingStrips,
   )
 
+  const glossaryLink = elClass(
+    'a',
+    'd1a-seo-head-link',
+    el('span', `Tra cứu ${GLOSSARY_TERMS.length} thuật ngữ`),
+    svgIcon('arrow-right', 'icon icon-xs'),
+  ) as HTMLAnchorElement
+  glossaryLink.href = '/thuat-ngu'
+  glossaryLink.dataset.page = 'thuat-ngu'
+
   const topicLinksSection = elClass(
     'section',
     'info-section',
-    elClass('h2', 'info-h2', '4 chuyên đề pháp lý chính'),
+    elClass('div', 'd1a-seo-head-row', elClass('h2', 'info-h2', '4 chuyên đề pháp lý chính'), glossaryLink),
     elClass('div', 'd1a-topic-grid', ...LAW_TOPIC_PAGES.map(topicKey => buildTopicCard(topicKey, ctx.openPage))),
   )
 

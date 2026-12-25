@@ -91,6 +91,8 @@ const MIME = {
   '.ttf': 'font/ttf',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
 };
 
 const server = http.createServer((req, res) => {
@@ -107,8 +109,14 @@ const server = http.createServer((req, res) => {
     if (htmlTarget !== distDir && htmlTarget.startsWith(distDir + path.sep) && fs.existsSync(htmlTarget)) {
       target = htmlTarget;
     } else {
-      res.writeHead(404, securityHeaders);
-      res.end('Not found');
+      const notFoundPath = path.resolve(distDir, '404.html');
+      if (fs.existsSync(notFoundPath)) {
+        res.writeHead(404, { ...securityHeaders, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        fs.createReadStream(notFoundPath).pipe(res);
+      } else {
+        res.writeHead(404, securityHeaders);
+        res.end('Not found');
+      }
       return;
     }
   }

@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { GLOSSARY_TERMS } from '../web/src/ui/glossary-data'
 import {
   ALL_SEO_PAGES,
   canonicalUrlFor,
@@ -11,6 +12,8 @@ import {
   LAW_TOPIC_PAGES,
   LAW_TOPICS,
   SEO_ROUTES,
+  SITE_URL,
+  webPageTypeFor,
 } from '../web/src/ui/seo'
 
 function parseJsonLd(html: string): Record<string, unknown> {
@@ -33,7 +36,7 @@ function attachErrorGuards(page: Page): { errors: string[] } {
   return { errors }
 }
 
-test('SEO: prerendered HTML for /scope, 4 law topics and all indexable routes is crawlable before JS boots', async ({ request }) => {
+test('SEO + GEO: prerendered HTML, llms.txt, robots.txt and static 404.html are crawlable before JS boots', async ({ request }) => {
   const scopeRes = await request.get('/scope')
   expect(scopeRes.status()).toBe(200)
   const scopeHtml = await scopeRes.text()
@@ -41,7 +44,7 @@ test('SEO: prerendered HTML for /scope, 4 law topics and all indexable routes is
   expect(scopeHtml).toContain(`<link rel="canonical" href="${canonicalUrlFor('scope')}">`)
   expect(scopeHtml).toContain(`<meta name="description" content="${SEO_ROUTES.scope.description.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`)
   const scopeGraph = graphOf(parseJsonLd(scopeHtml))
-  expect(scopeGraph.find(n => n['@type'] === 'WebPage')?.url).toBe(canonicalUrlFor('scope'))
+  expect(scopeGraph.find(n => n['@type'] === 'CollectionPage')?.url).toBe(canonicalUrlFor('scope'))
   expect(scopeHtml).toContain('seo-static-fallback info-page scope-page')
   expect(scopeHtml).toContain('scope-start-cta')
   expect(scopeHtml).toMatch(/<a\b[^>]*href="\/"[^>]*data-page="home"/)
@@ -53,6 +56,7 @@ test('SEO: prerendered HTML for /scope, 4 law topics and all indexable routes is
   const withoutJsonLd = scopeHtml.replace(/<script\s+type="application\/ld\+json"\s*>[\s\S]*?<\/script>/gi, '')
   expect(withoutJsonLd).not.toMatch(/<script(?![^>]*\bsrc="\/assets\/)[^>]*>/i)
   expect(withoutJsonLd).not.toMatch(/<style\b/i)
+
   // Pending Z renders once in the excluded warning strip, not duplicated in the regular exclusion grid.
   const excludedGridStart = scopeHtml.indexOf('<div class="scope-excluded-grid">')
   const pendingStripStart = scopeHtml.indexOf('<div class="scope-excluded-pending">')
@@ -75,7 +79,8 @@ test('SEO: prerendered HTML for /scope, 4 law topics and all indexable routes is
     expect(graph.find(n => n['@type'] === 'WebSite'), `${key} website`).toBeTruthy()
     expect(graph.find(n => n['@type'] === 'WebApplication'), `${key} webapp`).toBeTruthy()
     expect(graph.find(n => n['@type'] === 'BreadcrumbList'), `${key} breadcrumb`).toBeTruthy()
-    const targetNode = graph.find(n => n['@type'] === (key === 'home' ? 'WebApplication' : 'WebPage'))
+    const targetType = key === 'home' ? 'WebApplication' : webPageTypeFor(key)
+    const targetNode = graph.find(n => n['@type'] === targetType)
     expect(targetNode?.url, key).toBe(canonicalUrlFor(key))
     expect(html).toContain('seo-static-fallback')
     for (const navKey of ['home', ...INDEXABLE_INFO_PAGES] as const) {
@@ -90,9 +95,32 @@ test('SEO: prerendered HTML for /scope, 4 law topics and all indexable routes is
     expect(res.status(), topicKey).toBe(200)
     const html = await res.text()
     expect(html).toContain('topic-breadcrumb')
+    expect(html).toContain('topic-tldr-panel')
     expect(html).toContain(LAW_TOPICS[topicKey].lawCode)
     expect(html).toContain(LAW_TOPICS[topicKey].effectiveDate)
+    const graph = graphOf(parseJsonLd(html))
+    expect(graph.find(n => n['@type'] === 'FAQPage')).toBeTruthy()
   }
+
+  const llmsRes = await request.get('/llms.txt')
+  expect(llmsRes.status()).toBe(200)
+  expect(await llmsRes.text()).toContain(`${SITE_URL}/llms-full.txt`)
+
+  const llmsFullRes = await request.get('/llms-full.txt')
+  expect(llmsFullRes.status()).toBe(200)
+  expect(await llmsFullRes.text()).toContain('91/2025/QH15')
+
+  const robotsRes = await request.get('/robots.txt')
+  expect(robotsRes.status()).toBe(200)
+  const robotsTxt = await robotsRes.text()
+  expect(robotsTxt).toContain('OAI-SearchBot')
+  expect(robotsTxt).toContain('GPTBot')
+
+  const notFoundRes = await request.get('/khong-ton-tai-404')
+  expect(notFoundRes.status()).toBe(404)
+  const notFoundHtml = await notFoundRes.text()
+  expect(notFoundHtml).toContain('<meta name="robots" content="noindex, follow">')
+  expect(notFoundHtml).not.toContain('<link rel="canonical"')
 
   const sitemapRes = await request.get('/sitemap.xml')
   expect(sitemapRes.status()).toBe(200)
@@ -104,7 +132,7 @@ test('SEO: prerendered HTML for /scope, 4 law topics and all indexable routes is
   expect(fs.readFileSync(path.join(process.cwd(), 'dist', '_redirects'), 'utf8')).toMatch(/^\/transparency\s+\/about\s+301$/m)
 })
 
-test('SEO: /scope direct load hydrates, navigates via crawlable anchors and law topics with 0 network after boot and 0 cookies', async ({ page, context }) => {
+test('SEO + GEO: /scope hydrates, navigates to topics & /thuat-ngu offline with 0 network after boot and 0 cookies', async ({ page, context }) => {
   const guard = attachErrorGuards(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const response = await page.goto('/scope')
@@ -122,6 +150,7 @@ test('SEO: /scope direct load hydrates, navigates via crawlable anchors and law 
     await expect(page.locator(`.site-nav a[href="/${key}"]`)).toHaveAttribute('data-page', key)
     await expect(page.locator(`.footer-links a[href="/${key}"]`)).toHaveAttribute('data-page', key)
   }
+  await expect(page.locator('.footer-links a[href="/thuat-ngu"]')).toHaveAttribute('data-page', 'thuat-ngu')
   await expect(page.locator('#brand-home')).toHaveAttribute('href', '/')
   await expect(page.locator('#footer-home')).toHaveAttribute('href', '/')
 
@@ -147,23 +176,27 @@ test('SEO: /scope direct load hydrates, navigates via crawlable anchors and law 
   }
   await cleanState('/scope')
 
-  for (const key of ['privacy', 'about', 'contact', 'scope'] as const) {
+  for (const key of ['privacy', 'about', 'contact', 'thuat-ngu', 'scope'] as const) {
     await page.locator(`footer [data-page="${key}"]`).click()
     await expect(page).toHaveTitle(SEO_ROUTES[key].title)
     await expect(page.locator('h1')).toHaveText(SEO_ROUTES[key].h1)
     const graph = graphOf(parseJsonLd(await page.content()))
-    expect(graph.find(n => n['@type'] === 'WebPage')?.url).toBe(canonicalUrlFor(key))
+    expect(graph.find(n => n['@type'] === webPageTypeFor(key))?.url).toBe(canonicalUrlFor(key))
+    if (key === 'thuat-ngu') {
+      await expect(page.locator('.glossary-card')).toHaveCount(GLOSSARY_TERMS.length)
+      await page.locator('#glossary-search').fill('Điều 38')
+      const visibleCards = await page.locator('.glossary-card:visible').count()
+      expect(visibleCards).toBeGreaterThan(0)
+      expect(visibleCards).toBeLessThan(GLOSSARY_TERMS.length)
+    }
     await cleanState(`/${key}`)
   }
 
-  // Crawlable scope CTA navigates home without a full document load.
   await page.locator('a.scope-start-cta').click()
   await expect(page).toHaveTitle(SEO_ROUTES.home.title)
   await expect(page.locator('#start')).toBeVisible()
-  // Trust links are crawlable anchors on /
   await expect(page.locator('a.d1a-trust-link[href="/scope"]')).toHaveCount(2)
   await expect(page.locator('a.d1a-trust-link[href="/privacy"]')).toHaveCount(1)
-  // A3 below-the-fold law topic cards and FAQ accordion
   await expect(page.locator('.d1a-seo-section .d1a-topic-card')).toHaveCount(4)
   await expect(page.locator('.d1a-seo-section .d1a-faq-item')).toHaveCount(HOME_FAQS.length)
   const homeGraph = graphOf(parseJsonLd(await page.content()))
@@ -171,18 +204,19 @@ test('SEO: /scope direct load hydrates, navigates via crawlable anchors and law 
   expect(homeGraph.find(n => n['@type'] === 'FAQPage')?.url).toBe(canonicalUrlFor('home'))
   await cleanState('/')
 
-  // Navigate to a law topic page offline via crawlable card link
   await page.locator('.d1a-topic-card[href="/luat-bao-ve-du-lieu-ca-nhan"]').click()
   await expect(page).toHaveTitle(SEO_ROUTES['luat-bao-ve-du-lieu-ca-nhan'].title)
   await expect(page.locator('.topic-breadcrumb')).toBeVisible()
+  await expect(page.locator('.topic-tldr-panel')).toBeVisible()
+  await expect(page.locator('.topic-faq-panel .d1a-faq-item')).toHaveCount(LAW_TOPICS['luat-bao-ve-du-lieu-ca-nhan'].faqs.length)
   await expect(page.locator('h1')).toContainText('91/2025/QH15')
   await expect(page.locator('.page-lead')).toHaveText(SEO_ROUTES['luat-bao-ve-du-lieu-ca-nhan'].lead)
   const topicGraph = graphOf(parseJsonLd(await page.content()))
   const topicPageNode = topicGraph.find(n => n['@type'] === 'WebPage')
   expect((topicPageNode?.mainEntity as Record<string, unknown> | undefined)?.['@type']).toBe('Legislation')
+  expect(topicGraph.find(n => n['@type'] === 'FAQPage')?.url).toBe(canonicalUrlFor('luat-bao-ve-du-lieu-ca-nhan'))
   await cleanState('/luat-bao-ve-du-lieu-ca-nhan')
 
-  // AI law topic keeps all 3 P1 source links and responsive table labels after core hydration
   await page.locator('.d1a-topic-card[href="/luat-tri-tue-nhan-tao"]').click()
   await expect(page).toHaveTitle(SEO_ROUTES['luat-tri-tue-nhan-tao'].title)
   await expect(page.locator('.topic-page a.info-ext-link')).toHaveCount(3)
@@ -191,6 +225,42 @@ test('SEO: /scope direct load hydrates, navigates via crawlable anchors and law 
 
   expect(requestsAfterBoot).toEqual([])
   expect(guard.errors).toEqual([])
+})
+
+test('SEO: unknown route renders 404 with noindex instead of soft-404 home fallback', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+  const response = await page.goto('/duong-dan-la-404')
+  expect(response?.status()).toBe(404)
+  await expect(page.locator('h1')).toContainText('404')
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow')
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
+  await expect(page.locator('.not-found-page a[href="/"]')).toBeVisible()
+  await expect(page.locator('.not-found-page a[href="/scope"]')).toBeVisible()
+  expect(page.url()).toContain('/duong-dan-la-404')
+  expect(guard.errors.filter(e => !e.includes('status of 404'))).toEqual([])
+})
+
+test('SEO: navigating from 404 to /scope recreates canonical and JSON-LD', async ({ page }) => {
+  const guard = attachErrorGuards(page)
+  const response = await page.goto('/khong-ton-tai')
+  expect(response?.status()).toBe(404)
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0)
+
+  await page.locator('.not-found-page a[href="/scope"]').click()
+  await expect(page).toHaveURL(/\/scope$/)
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonicalUrlFor('scope'))
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonicalUrlFor('scope'))
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1)
+  const policy = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), 'build', 'core', 'policy.json'), 'utf8'),
+  ) as { asOf: string }
+  const graph = graphOf(parseJsonLd(await page.content()))
+  const scopeNode = graph.find(n => n['@type'] === 'CollectionPage')
+  expect(scopeNode?.url).toBe(canonicalUrlFor('scope'))
+  expect(scopeNode?.dateModified).toBe(policy.asOf)
+  expect(guard.errors.filter(e => !e.includes('status of 404'))).toEqual([])
 })
 
 test('SEO: desktop nav indicator tracks the active crawlable anchor', async ({ page }) => {

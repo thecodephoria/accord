@@ -2,11 +2,12 @@ import { policy } from '../gate'
 import { evaluateSampleCase, type SampleCase, type SampleCaseId } from '../sample-cases'
 import type { Finding, FlowKind, Report, Status } from '../types'
 import { UI_COPY } from './copy'
-import { formatPlainTitle, formatSourceNote } from './display-text'
+import { formatPlainTitle, formatSourceNote, normalizeSearchText } from './display-text'
 import { button, el, elClass, svgIcon, type IconName } from './dom'
+import { GLOSSARY_TERMS } from './glossary-data'
 import { HOME_FAQS, LAW_TOPIC_PAGES, LAW_TOPICS, SEO_ROUTES, TOPIC_SOURCE_FALLBACK, type LawTopicKey } from './seo'
 
-export type InfoPageId = 'about' | 'scope' | 'privacy' | 'contact' | 'transparency' | LawTopicKey
+export type InfoPageId = 'about' | 'scope' | 'privacy' | 'contact' | 'transparency' | 'thuat-ngu' | LawTopicKey
 
 export interface HomeOptions {
   onOpenSample?: (id: SampleCaseId) => void
@@ -379,6 +380,16 @@ export function renderLawTopicPage(
     facts,
   )
 
+  const tldrHeading = elClass('h2', 'info-h2', 'Tóm tắt nhanh')
+  tldrHeading.id = 'topic-tldr-heading'
+  const tldrPanel = elClass(
+    'section',
+    'info-panel topic-tldr-panel',
+    tldrHeading,
+    elClass('p', 'info-prose topic-tldr-body', topic.tldr),
+  )
+  tldrPanel.setAttribute('aria-labelledby', tldrHeading.id)
+
   const highlightNodes: Node[] = [
     elClass('h2', 'info-h2', 'Điểm trọng tâm khi tự rà soát'),
     elClass('ul', 'info-list', ...topic.highlights.map(item => el('li', item))),
@@ -386,7 +397,7 @@ export function renderLawTopicPage(
   if (topic.note) highlightNodes.push(elClass('p', 'info-prose', topic.note))
   const highlightsPanel = elClass('section', 'info-panel', ...highlightNodes)
 
-  page.append(breadcrumb, hero, highlightsPanel)
+  page.append(breadcrumb, hero, tldrPanel, highlightsPanel)
 
   const sources = policy.sources as Record<string, { title: string; url?: string; note?: string; effectiveDate?: string }>
   const docTrs: HTMLElement[] = []
@@ -475,6 +486,34 @@ export function renderLawTopicPage(
     )
   }
 
+  const topicFaqHeading = elClass('h2', 'info-h2', 'Câu hỏi thường gặp')
+  topicFaqHeading.id = 'topic-faq-heading'
+  const topicFaqItems = topic.faqs.map((item, idx) => {
+    const toggleBox = elClass('span', 'd1a-faq-toggle', svgIcon('chevron-down', 'icon icon-xs'))
+    toggleBox.setAttribute('aria-hidden', 'true')
+    const det = elClass(
+      'details',
+      'd1a-faq-item',
+      elClass('summary', 'd1a-faq-q', el('span', item.question), toggleBox),
+      elClass('p', 'd1a-faq-a', item.answer),
+    ) as HTMLDetailsElement
+    if (idx === 0) det.open = true
+    return det
+  })
+  const glossaryCta = el('a', `Thuật ngữ pháp lý (${GLOSSARY_TERMS.length} mục)`) as HTMLAnchorElement
+  glossaryCta.className = 'link'
+  glossaryCta.href = '/thuat-ngu'
+  glossaryCta.dataset.page = 'thuat-ngu'
+  const topicFaqPanel = elClass(
+    'section',
+    'info-panel topic-faq-panel',
+    topicFaqHeading,
+    elClass('div', 'd1a-faq-list', ...topicFaqItems),
+    elClass('p', 'info-prose', 'Tra cứu thêm khái niệm tại ', glossaryCta, '.'),
+  )
+  topicFaqPanel.setAttribute('aria-labelledby', topicFaqHeading.id)
+  page.append(topicFaqPanel)
+
   const siblings = LAW_TOPIC_PAGES.filter(other => other !== key).map(other => buildTopicCard(other, ctx.openPage))
   page.append(
     elClass(
@@ -486,4 +525,195 @@ export function renderLawTopicPage(
   )
 
   return page
+}
+
+export function buildTopicCrosslinks(
+  heading = 'Chuyên đề pháp lý & Thuật ngữ liên quan',
+  openPage?: (page: InfoPageId) => void,
+): HTMLElement {
+  const links: HTMLAnchorElement[] = [
+    ...LAW_TOPIC_PAGES.map(key => {
+      const meta = SEO_ROUTES[key]
+      const a = elClass('a', 'topic-crosslink', meta.h1) as HTMLAnchorElement
+      a.href = meta.path
+      a.dataset.page = key
+      if (openPage) {
+        a.onclick = (e: MouseEvent) => {
+          if (e && (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return
+          e?.preventDefault?.()
+          openPage(key)
+        }
+      }
+      return a
+    }),
+    (() => {
+      const a = elClass('a', 'topic-crosslink', `Thuật ngữ pháp lý (${GLOSSARY_TERMS.length} mục)`) as HTMLAnchorElement
+      a.href = '/thuat-ngu'
+      a.dataset.page = 'thuat-ngu'
+      if (openPage) {
+        a.onclick = (e: MouseEvent) => {
+          if (e && (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return
+          e?.preventDefault?.()
+          openPage('thuat-ngu')
+        }
+      }
+      return a
+    })(),
+  ]
+  const nav = elClass('nav', 'topic-crosslinks', ...links)
+  nav.setAttribute('aria-label', 'Liên kết chuyên đề pháp lý')
+  return elClass('section', 'info-panel topic-crosslinks-panel', elClass('h2', 'info-h2', heading), nav)
+}
+
+export function renderGlossaryPage(ctx: { openPage: (page: InfoPageId) => void; goHome: () => void }): HTMLElement {
+  const meta = SEO_ROUTES['thuat-ngu']
+  const page = elClass('article', 'info-page glossary-page')
+
+  const crumbHome = el('a', 'Trang chủ') as HTMLAnchorElement
+  crumbHome.href = '/'
+  crumbHome.dataset.page = 'home'
+  const crumbScope = el('a', 'Phạm vi & Pháp lý') as HTMLAnchorElement
+  crumbScope.href = '/scope'
+  crumbScope.dataset.page = 'scope'
+  const crumbCurrent = el('span', meta.breadcrumbLabel)
+  crumbCurrent.setAttribute('aria-current', 'page')
+  const sep1 = el('span', '/')
+  sep1.setAttribute('aria-hidden', 'true')
+  const sep2 = el('span', '/')
+  sep2.setAttribute('aria-hidden', 'true')
+  const breadcrumb = elClass('nav', 'topic-breadcrumb', crumbHome, sep1, crumbScope, sep2, crumbCurrent)
+  breadcrumb.setAttribute('aria-label', 'Đường dẫn')
+
+  const startLink = el('a', UI_COPY.scopePage.startCta) as HTMLAnchorElement
+  startLink.className = 'btn btn-primary scope-start-cta'
+  startLink.href = '/'
+  startLink.dataset.page = 'home'
+
+  const scopeLink = el('a', 'Xem Phạm vi & Pháp lý') as HTMLAnchorElement
+  scopeLink.className = 'btn btn-secondary'
+  scopeLink.href = '/scope'
+  scopeLink.dataset.page = 'scope'
+
+  const facts = elClass(
+    'dl',
+    'page-facts',
+    elClass('div', 'page-fact-row', el('dt', 'Tổng số mục'), el('dd', elClass('span', 'fact-strong', `${GLOSSARY_TERMS.length} thuật ngữ`), ' · đã rà soát pháp lý')),
+    elClass('div', 'page-fact-row', el('dt', 'Mốc đối chiếu'), el('dd', elClass('span', 'fact-strong', formatIsoVn(policy.asOf)), ' · bản ', elClass('span', 'nowrap-token', policy.release))),
+  )
+
+  const hero = elClass(
+    'header',
+    'page-hero',
+    elClass(
+      'div',
+      'page-hero-main',
+      elClass('h1', 'page-h1', meta.h1),
+      elClass('p', 'page-lead', meta.lead),
+      elClass('div', 'page-hero-actions', startLink, scopeLink),
+    ),
+    facts,
+  )
+
+  const searchInput = el('input') as HTMLInputElement
+  searchInput.type = 'search'
+  searchInput.id = 'glossary-search'
+  searchInput.className = 'search-input'
+  searchInput.autocomplete = 'off'
+  searchInput.placeholder = 'Tìm thuật ngữ, điều luật (vd: Điều 38, DPIA, AN05, API)...'
+  searchInput.setAttribute('aria-label', 'Tìm thuật ngữ pháp lý')
+
+  const countStatus = elClass('p', 'scope-count-status', `Hiển thị ${GLOSSARY_TERMS.length}/${GLOSSARY_TERMS.length} thuật ngữ`)
+  countStatus.setAttribute('role', 'status')
+
+  const toolbar = elClass(
+    'div',
+    'glossary-toolbar',
+    elClass('div', 'search-field', svgIcon('search', 'icon icon-xs search-field-icon'), searchInput),
+    countStatus,
+  )
+
+  const sources = policy.sources as Record<string, { title: string; url?: string }>
+  const listEl = elClass('section', 'glossary-list')
+  listEl.setAttribute('aria-label', 'Danh mục thuật ngữ pháp lý')
+
+  const cardRows = GLOSSARY_TERMS.map(entry => {
+    const rawTitle = entry.title ?? entry.term
+    const displayTitle = rawTitle.charAt(0).toLocaleUpperCase('vi-VN') + rawTitle.slice(1)
+    const citeNodes: (Node | string)[] = []
+    entry.sources.forEach((ref, idx) => {
+      if (idx > 0) citeNodes.push(' · ')
+      const src = sources[ref.source] ?? TOPIC_SOURCE_FALLBACK[ref.source]
+      if (src?.url) {
+        const a = el('a', ref.pin) as HTMLAnchorElement
+        a.className = 'info-ext-link'
+        a.href = src.url
+        a.target = '_blank'
+        a.rel = 'noopener noreferrer'
+        a.title = 'Mở liên kết ngoài ở tab mới · Không gửi dữ liệu phiên'
+        a.setAttribute('aria-label', `${ref.pin} (${src.title}) (mở tab mới · không gửi dữ liệu phiên)`)
+        citeNodes.push(a)
+      } else {
+        citeNodes.push(ref.pin)
+      }
+    })
+    const card = elClass(
+      'article',
+      'glossary-card',
+      elClass('h2', 'glossary-card-title', displayTitle),
+      elClass('p', 'glossary-card-body', entry.summary),
+      elClass('p', 'glossary-card-cites', ...citeNodes),
+    )
+    card.id = `term-${entry.id}`
+    const searchText = normalizeSearchText(
+      [displayTitle, ...(entry.aliases ?? []), entry.summary, ...entry.sources.map(s => s.pin)].join(' '),
+    )
+    return { card, searchText }
+  })
+
+  for (const row of cardRows) listEl.append(row.card)
+
+  searchInput.oninput = () => {
+    const q = normalizeSearchText(searchInput.value)
+    const tokens = q ? q.split(/\s+/) : []
+    let shown = 0
+    for (const row of cardRows) {
+      const match = tokens.length === 0 || tokens.every(tok => row.searchText.includes(tok))
+      row.card.hidden = !match
+      if (match) shown += 1
+    }
+    countStatus.textContent = `Hiển thị ${shown}/${GLOSSARY_TERMS.length} thuật ngữ`
+  }
+
+  page.append(breadcrumb, hero, toolbar, listEl, buildTopicCrosslinks('4 chuyên đề pháp lý chính', ctx.openPage))
+  return page
+}
+
+export function renderNotFoundPage(openPage?: (page: InfoPageId) => void): HTMLElement {
+  const homeLink = el('a', 'Về trang tự rà soát') as HTMLAnchorElement
+  homeLink.className = 'btn btn-primary'
+  homeLink.href = '/'
+  homeLink.dataset.page = 'home'
+
+  const scopeLink = el('a', 'Xem Phạm vi & Pháp lý') as HTMLAnchorElement
+  scopeLink.className = 'btn btn-secondary'
+  scopeLink.href = '/scope'
+  scopeLink.dataset.page = 'scope'
+
+  const glossaryLink = el('a', 'Tra cứu thuật ngữ') as HTMLAnchorElement
+  glossaryLink.className = 'btn btn-secondary'
+  glossaryLink.href = '/thuat-ngu'
+  glossaryLink.dataset.page = 'thuat-ngu'
+
+  const hero = elClass(
+    'header',
+    'page-hero',
+    elClass(
+      'div',
+      'page-hero-main',
+      elClass('h1', 'page-h1', 'Không tìm thấy trang (404)'),
+      elClass('p', 'page-lead', 'Đường dẫn bạn vừa mở không tồn tại hoặc đã được chuyển sang địa chỉ khác trên Tuân thủ số.'),
+      elClass('div', 'page-hero-actions', homeLink, scopeLink, glossaryLink),
+    ),
+  )
+  return elClass('article', 'info-page not-found-page', hero, buildTopicCrosslinks('4 chuyên đề pháp lý chính', openPage))
 }

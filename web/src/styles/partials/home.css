@@ -969,6 +969,85 @@
   text-underline-offset: 3px;
 }
 
+.topic-tldr-panel {
+  border-left: 3px solid var(--accent-strong);
+}
+
+.topic-tldr-body {
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+.topic-crosslinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.topic-crosslink {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--surface);
+  transition: border-color var(--dur-calm-fast) var(--ease-out), color var(--dur-calm-fast) var(--ease-out);
+}
+
+.topic-crosslink:hover {
+  border-color: var(--accent-strong);
+  color: var(--accent-strong);
+}
+
+.glossary-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.glossary-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.glossary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.glossary-card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.glossary-card-body {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.glossary-card-cites {
+  margin: auto 0 0;
+  padding-top: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 /* Shared interactive hover/active & Circular Semantic Radio Dot (used by survey & contact) */
 @media (hover: hover) and (pointer: fine) {
   .opt-card:hover,

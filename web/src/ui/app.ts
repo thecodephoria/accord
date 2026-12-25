@@ -7,9 +7,9 @@ import { UI_COPY } from './copy'
 import { button, el, elClass, scrollBehavior, prefersReducedMotion, observeReveal, tagReveal, raf, svgIcon, withViewTransition } from './dom'
 import { cancelExport, warmExportLibs } from './export'
 import { closeGlossaryPopover } from './glossary'
-import { home, renderLawTopicPage, type InfoPageId } from './home'
+import { home, renderGlossaryPage, renderLawTopicPage, renderNotFoundPage, type InfoPageId } from './home'
 import { results } from './results'
-import { isLawTopicKey, resolveRouteFromPath, SEO_ROUTES, seoKeyFor, syncDocumentSeo } from './seo'
+import { isLawTopicKey, resolveRouteFromPath, SEO_ROUTES, seoKeyFor, syncDocumentSeo, syncNotFoundSeo, type ResolvedRoute } from './seo'
 import { runSurveySession, type ActiveSession, type PersistedSurveySession, type ViewMode } from './survey-view'
 
 const SESSION_STORAGE_KEY = 'tuanthuso.session.v1'
@@ -580,7 +580,7 @@ function startSurveyFromHome(flow: FlowKind, anchor?: HTMLElement | null) {
 type HistorySyncMode = 'push' | 'replace' | 'none'
 
 function syncRoute(route: 'home' | InfoPageId, historyMode: HistorySyncMode = 'push') {
-  syncDocumentSeo(route)
+  syncDocumentSeo(route, policy.asOf, policy.release)
   if (historyMode === 'none' || typeof window === 'undefined' || typeof window.history === 'undefined') return
   const targetPath = SEO_ROUTES[seoKeyFor(route)].path
   if (window.location.pathname === targetPath && !window.location.search && !window.location.hash) return
@@ -658,7 +658,9 @@ function openInfoPage(pageId: InfoPageId, historyMode: HistorySyncMode = 'push')
   let pageEl: HTMLElement
   const customPage = isLawTopicKey(pageId)
     ? renderLawTopicPage(pageId, ctx)
-    : customRenderPage ? customRenderPage(pageId, ctx) : null
+    : pageId === 'thuat-ngu'
+      ? renderGlossaryPage(ctx)
+      : customRenderPage ? customRenderPage(pageId, ctx) : null
   if (customPage) {
     pageEl = customPage
   } else if (pageId === 'about' || pageId === 'transparency') {
@@ -681,7 +683,29 @@ function openInfoPage(pageId: InfoPageId, historyMode: HistorySyncMode = 'push')
   main.focus({ preventScroll: true })
 }
 
-function begin(initialRoute: 'home' | InfoPageId = 'home', historyMode: HistorySyncMode = 'push') {
+function openNotFoundPage() {
+  if (!current()) return
+  document.body.classList.remove('survey-focus-mode')
+  clearFormShortcuts()
+  closeGlossaryPopover()
+  clearResetEscape()
+  cleanupInfoPage?.()
+  cleanupInfoPage = null
+  activeInfoPage = null
+  activeHomeView = false
+  activeSampleView = false
+  syncNotFoundSeo()
+  updateNavActive(null)
+  updateSessionBar()
+  syncUrgentVisibility('INFO')
+  renderNotice()
+  const pageEl = renderNotFoundPage(openInfoPage)
+  main.replaceChildren(pageEl)
+  main.focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+}
+
+function begin(initialRoute: ResolvedRoute = 'home', historyMode: HistorySyncMode = 'push') {
   clear()
   if (!current()) return
   active = true
@@ -694,6 +718,10 @@ function begin(initialRoute: 'home' | InfoPageId = 'home', historyMode: HistoryS
     pipe.setAttribute('aria-hidden', 'true')
     const code = elClass('code', 'v-code', policy.release)
     versionEl.replaceChildren(asOfSpan, pipe, code)
+  }
+  if (initialRoute === 'not-found') {
+    openNotFoundPage()
+    return
   }
   if (initialRoute !== 'home') {
     openInfoPage(initialRoute, historyMode)
@@ -835,6 +863,7 @@ document.addEventListener('click', e => {
     page === 'about' ||
     page === 'contact' ||
     page === 'transparency' ||
+    page === 'thuat-ngu' ||
     (page && isLawTopicKey(page))
   ) {
     openInfoPage(page)
@@ -1013,7 +1042,8 @@ window.addEventListener('popstate', () => {
   if (!active) return
   setMobileMenuOpen(false)
   const route = resolveRouteFromPath(window.location.pathname)
-  if (route === 'home') goHomePreservingSession('none')
+  if (route === 'not-found') openNotFoundPage()
+  else if (route === 'home') goHomePreservingSession('none')
   else openInfoPage(route, 'none')
 })
 window.addEventListener('pagehide', () => {

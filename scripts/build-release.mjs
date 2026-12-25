@@ -32,13 +32,14 @@ const INDEXABLE_ROUTES = [
   { key: 'privacy', path: '/privacy', file: 'privacy.html' },
   { key: 'about', path: '/about', file: 'about.html' },
   { key: 'contact', path: '/contact', file: 'contact.html' },
+  { key: 'thuat-ngu', path: '/thuat-ngu', file: 'thuat-ngu.html' },
   { key: 'luat-bao-ve-du-lieu-ca-nhan', path: '/luat-bao-ve-du-lieu-ca-nhan', file: 'luat-bao-ve-du-lieu-ca-nhan.html' },
   { key: 'luat-du-lieu', path: '/luat-du-lieu', file: 'luat-du-lieu.html' },
   { key: 'luat-tri-tue-nhan-tao', path: '/luat-tri-tue-nhan-tao', file: 'luat-tri-tue-nhan-tao.html' },
   { key: 'luat-an-ninh-mang', path: '/luat-an-ninh-mang', file: 'luat-an-ninh-mang.html' },
 ]
 const PRIMARY_NAV_ROUTES = INDEXABLE_ROUTES.slice(0, 5)
-const LAW_TOPIC_ROUTES = INDEXABLE_ROUTES.slice(5)
+const LAW_TOPIC_ROUTES = INDEXABLE_ROUTES.slice(6)
 
 export function renderSitemapXml(lastmod) {
   if (!isValidCalendarDate(lastmod)) fail(`Invalid sitemap lastmod date: ${lastmod}`)
@@ -688,8 +689,11 @@ export function validateDistDirectory(distDir, { profile, release, policySha256,
     if (!relFiles.includes(route.file)) fail(`Missing prerendered route HTML: ${route.file}`)
   }
   if (!relFiles.includes('_headers')) fail('Missing _headers in built output')
+  if (!relFiles.includes('404.html')) fail('Missing 404.html in built output')
   if (!relFiles.includes('sitemap.xml')) fail('Missing sitemap.xml in built output')
   if (!relFiles.includes('robots.txt')) fail('Missing robots.txt in built output')
+  if (!relFiles.includes('llms.txt')) fail('Missing llms.txt in built output')
+  if (!relFiles.includes('llms-full.txt')) fail('Missing llms-full.txt in built output')
   if (!relFiles.some((f) => /^assets\/index-.*\.js$/.test(f))) fail('Missing main JS chunk in built output')
   if (!relFiles.some((f) => /^assets\/index-.*\.css$/.test(f))) fail('Missing main CSS chunk in built output')
 
@@ -785,8 +789,39 @@ export function validateDistDirectory(distDir, { profile, release, policySha256,
   }
 
   const robots = fs.readFileSync(path.join(distDir, 'robots.txt'), 'utf8')
-  if (!robots.includes('Allow: /') || !robots.includes(`Sitemap: ${SEO_SITE_URL}/sitemap.xml`)) {
-    fail('Built robots.txt is missing Allow or sitemap reference')
+  if (
+    !robots.includes('Allow: /') ||
+    !robots.includes('OAI-SearchBot') ||
+    !robots.includes('GPTBot') ||
+    !robots.includes(`Sitemap: ${SEO_SITE_URL}/sitemap.xml`)
+  ) {
+    fail('Built robots.txt is missing required Allow, AI crawler rules, or sitemap reference')
+  }
+
+  const notFoundHtml = fs.readFileSync(path.join(distDir, '404.html'), 'utf8')
+  validateBuiltHtml('404.html', notFoundHtml)
+  if (!notFoundHtml.includes('<meta name="robots" content="noindex, follow">')) {
+    fail('Built 404.html must include <meta name="robots" content="noindex, follow">')
+  }
+  if (/<link rel="canonical"/.test(notFoundHtml)) {
+    fail('Built 404.html must not declare a canonical URL')
+  }
+  if (!notFoundHtml.includes('href="/"') || !notFoundHtml.includes('href="/scope"')) {
+    fail('Built 404.html must link back to / and /scope')
+  }
+
+  const llmsTxt = fs.readFileSync(path.join(distDir, 'llms.txt'), 'utf8')
+  const llmsFullTxt = fs.readFileSync(path.join(distDir, 'llms-full.txt'), 'utf8')
+  if (
+    !llmsTxt.includes(`${SEO_SITE_URL}/llms-full.txt`) ||
+    !llmsTxt.includes('39/2026/QH16') ||
+    !llmsFullTxt.includes('91/2025/QH15') ||
+    !llmsFullTxt.includes(`${SEO_SITE_URL}/thuat-ngu`)
+  ) {
+    fail('Built llms.txt / llms-full.txt missing expected GEO discovery content')
+  }
+  if (llmsTxt.includes('enableZ=false') || llmsFullTxt.includes('enableZ=false')) {
+    fail('Built llms.txt / llms-full.txt leaked internal enableZ flag')
   }
 
   if (!jsConcat.includes(policySha256) || !jsConcat.includes(release)) {

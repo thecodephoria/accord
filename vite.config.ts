@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { hash } from 'node:crypto'
 import { validateGuidance } from './web/src/guidance'
 import { ALL_SEO_PAGES, renderSitemapXml } from './web/src/ui/seo'
-import { renderPrerenderedHtml } from './web/src/ui/seo-static'
+import { renderLlmsFullTxt, renderLlmsTxt, renderNotFoundHtml, renderPrerenderedHtml } from './web/src/ui/seo-static'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
@@ -86,7 +86,10 @@ export default defineConfig(async ({ mode }) => {
               const html = renderPrerenderedHtml(baseHtml, key, staticContext)
               writeFileSync(resolve(resolvedOutDir, fileName), html, 'utf8')
             }
+            writeFileSync(resolve(resolvedOutDir, '404.html'), renderNotFoundHtml(baseHtml), 'utf8')
             writeFileSync(resolve(resolvedOutDir, 'sitemap.xml'), renderSitemapXml(policy.value.asOf), 'utf8')
+            writeFileSync(resolve(resolvedOutDir, 'llms.txt'), renderLlmsTxt(staticContext), 'utf8')
+            writeFileSync(resolve(resolvedOutDir, 'llms-full.txt'), renderLlmsFullTxt(staticContext), 'utf8')
           },
         }
       })(),
