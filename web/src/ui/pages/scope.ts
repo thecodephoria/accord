@@ -5,6 +5,8 @@ import type { InfoPageContext } from '../app'
 import { UI_COPY } from '../copy'
 import { formatSourceNote, normalizeSearchText } from '../display-text'
 import { button, el, elClass, statusBadge, svgIcon, type IconName } from '../dom'
+import { buildTopicCard } from '../home'
+import { LAW_TOPIC_PAGES } from '../seo'
 import { factStrong, formatVnDate, pageHero } from './shared'
 
 type LawGroup = 'ALL' | 'PERSONAL' | 'DATA' | 'CYBER' | 'AI' | 'SANCTION' | 'PENDING'
@@ -122,7 +124,7 @@ function classifyExclusion(text: string): ExcludedMeta {
   return { icon: 'info', title: 'Nội dung khác' }
 }
 
-export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
+export function renderScopePage(ctx: InfoPageContext): HTMLElement {
   const activeProfile = profiles[edition]
   const activeSourceIds: string[] = activeProfile?.sources ?? Object.keys(policy.sources)
   const activeRuleIds: string[] = activeProfile?.rules ?? policy.rules.map(r => r.id)
@@ -514,6 +516,13 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
     ...pendingStrips,
   )
 
-  page.append(head, lawsPanel, statusSection, excludedSection)
+  const topicLinksSection = elClass(
+    'section',
+    'info-section',
+    elClass('h2', 'info-h2', '4 chuyên đề pháp lý chính'),
+    elClass('div', 'd1a-topic-grid', ...LAW_TOPIC_PAGES.map(topicKey => buildTopicCard(topicKey, ctx.openPage))),
+  )
+
+  page.append(head, lawsPanel, topicLinksSection, statusSection, excludedSection)
   return page
 }

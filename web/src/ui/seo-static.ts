@@ -1,4 +1,4 @@
-import phase1Data from '../../../data/phase1.json'
+import phase1Data from '../../../data/phase1.json' with { type: 'json' }
 import { CONTACT_CONFIG } from './contact-config'
 import { UI_COPY } from './copy'
 import { formatSourceNote } from './display-text'
@@ -6,8 +6,14 @@ import {
   canonicalUrlFor,
   escapeAttr,
   escapeHtml,
+  HOME_FAQS,
+  isLawTopicKey,
+  LAW_TOPIC_PAGES,
+  LAW_TOPICS,
   renderJsonLdScript,
   SEO_ROUTES,
+  TOPIC_SOURCE_FALLBACK,
+  type LawTopicKey,
   type SeoPageKey,
 } from './seo'
 
@@ -22,12 +28,19 @@ interface StaticSource {
   supplementaryUrls?: { label: string; url: string }[]
 }
 
+interface StaticRule {
+  id: string
+  title: string
+  cites?: readonly { source: string; pin: string }[]
+}
+
 export interface SeoStaticContext {
   policy?: {
     asOf?: string
     release?: string
     sources?: Record<string, StaticSource>
     statusLabels?: Record<string, string>
+    rules?: readonly StaticRule[]
   }
   guidance?: {
     excludedFromPhase1?: readonly string[]
@@ -106,9 +119,40 @@ function sourceRows(ctx: SeoStaticContext): StaticSourceRow[] {
 }
 
 const CLOCK_ICON_PATH = 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z'
+const ARROW_RIGHT_ICON_PATH = 'M224.49,136.49l-72,72a12,12,0,0,1-17-17L187,140H40a12,12,0,0,1,0-24H187L135.51,64.48a12,12,0,0,1,17-17l72,72A12,12,0,0,1,224.49,136.49Z'
+const CHEVRON_DOWN_ICON_PATH = 'M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'
+const TOPIC_ICON_PATHS: Record<LawTopicKey, string> = {
+  'luat-bao-ve-du-lieu-ca-nhan': 'M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z',
+  'luat-du-lieu': 'M208,40H48A16,16,0,0,0,32,56v48a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V56A16,16,0,0,0,208,40Zm0,64H48V56H208v48Zm0,32H48a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,64H48V152H208v48Zm-20-24a12,12,0,1,1-12-12A12,12,0,0,1,188,176Zm0-96a12,12,0,1,1-12-12A12,12,0,0,1,188,80Z',
+  'luat-tri-tue-nhan-tao': 'M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z',
+  'luat-an-ninh-mang': 'M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z',
+}
+
+function inlineSvg(path: string, className: string): string {
+  return `<svg class="${escapeAttr(className)}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="${path}"></path></svg>`
+}
 
 function clockIcon(className: string): string {
-  return `<svg class="${escapeAttr(className)}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="${CLOCK_ICON_PATH}"></path></svg>`
+  return inlineSvg(CLOCK_ICON_PATH, className)
+}
+
+function stripEffectivePrefix(summary: string): string {
+  return summary.replace(/^Hiệu lực\s+\d{2}\/\d{2}\/\d{4}\s*·\s*/u, '')
+}
+
+function renderTopicCardStatic(key: LawTopicKey, indent = '          '): string {
+  const topic = LAW_TOPICS[key]
+  return [
+    `${indent}<a class="d1a-topic-card" href="${escapeAttr(topic.path)}" data-page="${escapeAttr(topic.key)}">`,
+    `${indent}  <div class="d1a-topic-top">`,
+    `${indent}    <span class="d1a-topic-code-wrap"><span class="d1a-topic-icon-box" aria-hidden="true">${inlineSvg(TOPIC_ICON_PATHS[key], 'icon icon-sm')}</span><span class="d1a-topic-code">${escapeHtml(topic.lawCode)}</span></span>`,
+    `${indent}    <span class="d1a-topic-date">Hiệu lực ${escapeHtml(topic.effectiveDate)}</span>`,
+    `${indent}  </div>`,
+    `${indent}  <h3 class="d1a-topic-title">${escapeHtml(topic.shortTitle)}</h3>`,
+    `${indent}  <p class="d1a-topic-desc">${escapeHtml(stripEffectivePrefix(topic.cardSummary))}</p>`,
+    `${indent}  <div class="d1a-topic-foot"><span class="d1a-topic-more">Xem tóm tắt</span><span class="d1a-topic-arrow-box" aria-hidden="true">${inlineSvg(ARROW_RIGHT_ICON_PATH, 'icon icon-xs')}</span></div>`,
+    `${indent}</a>`,
+  ].join('\n')
 }
 
 function externalLink(url: string, label: string, ariaLabel: string, className = 'info-ext-link'): string {
@@ -119,9 +163,18 @@ function bootStatus(): string {
   return '<p class="boot-status" role="status" aria-live="polite"><span class="boot-spinner" aria-hidden="true"></span><span>Đang chuẩn bị bảng đánh giá…</span></p>'
 }
 
-function renderHomeStatic(): string {
+function renderHomeStatic(ctx: SeoStaticContext): string {
   const meta = SEO_ROUTES.home
+  const sourceCount = ctx.activeSourceIds?.length ?? Object.keys(ctx.policy?.sources ?? {}).length
+  const sourceCountLabel = sourceCount > 0 ? sourceCount : 14
   const items = meta.bullets.map(item => `          <li>${escapeHtml(item)}</li>`).join('\n')
+  const topicCards = LAW_TOPIC_PAGES.map(key => renderTopicCardStatic(key, '              ')).join('\n')
+  const faqItems = HOME_FAQS.map((item, idx) => [
+    `              <details class="d1a-faq-item"${idx === 0 ? ' open' : ''}>`,
+    `                <summary class="d1a-faq-q"><span>${escapeHtml(item.question)}</span><span class="d1a-faq-toggle" aria-hidden="true">${inlineSvg(CHEVRON_DOWN_ICON_PATH, 'icon icon-xs')}</span></summary>`,
+    `                <p class="d1a-faq-a">${escapeHtml(item.answer)}</p>`,
+    '              </details>',
+  ].join('\n')).join('\n')
   return [
     '<article class="seo-static-fallback">',
     '        <header class="page-hero is-display">',
@@ -133,9 +186,136 @@ function renderHomeStatic(): string {
     '        <ul class="info-list">',
     items,
     '        </ul>',
+    '        <section class="d1a-seo-section" aria-labelledby="home-topics-heading">',
+    '          <div class="d1a-seo-block">',
+    '            <div class="d1a-seo-head-row">',
+    '              <h2 id="home-topics-heading" class="d1a-seo-h2">4 chuyên đề pháp lý chính</h2>',
+    `              <a class="d1a-seo-head-link" href="/scope" data-page="scope"><span>Xem đủ ${sourceCountLabel} văn bản</span>${inlineSvg(ARROW_RIGHT_ICON_PATH, 'icon icon-xs')}</a>`,
+    '            </div>',
+    `            <div class="d1a-topic-grid">\n${topicCards}\n            </div>`,
+    '          </div>',
+    '          <div class="d1a-faq-split">',
+    '            <div class="d1a-faq-rail">',
+    '              <h2 id="home-faq-heading" class="d1a-seo-h2">Câu hỏi thường gặp</h2>',
+    '              <p class="d1a-faq-lead">Giải đáp nhanh về bảo mật dữ liệu trên trình duyệt, phạm vi đối chiếu và giá trị pháp lý của kết quả.</p>',
+    `              <a class="d1a-seo-head-link" href="/contact" data-page="contact"><span>Góp ý hoặc hỏi thêm</span>${inlineSvg(ARROW_RIGHT_ICON_PATH, 'icon icon-xs')}</a>`,
+    '            </div>',
+    `            <div class="d1a-faq-list">\n${faqItems}\n            </div>`,
+    '          </div>',
+    '        </section>',
     `        ${bootStatus()}`,
     '      </article>',
   ].join('\n')
+}
+
+function renderLawTopicStatic(key: LawTopicKey, ctx: SeoStaticContext): string {
+  const meta = SEO_ROUTES[key]
+  const topic = LAW_TOPICS[key]
+  const sources = ctx.policy?.sources ?? {}
+  const asOf = formatVnDate(ctx.policy?.asOf ?? phase1Data.asOf)
+  const release = ctx.policy?.release ?? phase1Data.release
+
+  const docRows = topic.sourceIds.map(id => {
+    const raw = sources[id] ?? TOPIC_SOURCE_FALLBACK[id]
+    if (!raw) return ''
+    const note = raw.note ? `<span class="scope-src-note">${escapeHtml(formatSourceNote(raw.note))}</span>` : ''
+    const linkCell = raw.url
+      ? externalLink(raw.url, UI_COPY.scopePage.openSource, `Mở ${raw.title}`)
+      : '<span class="scope-pending-text">Chờ bản chính thức</span>'
+    return [
+      '            <tr>',
+      `              <td class="scope-col-title" data-label="Văn bản pháp lý"><span class="scope-src-title">${escapeHtml(raw.title)}</span>${note}</td>`,
+      `              <td class="scope-col-date" data-label="Hiệu lực">${escapeHtml(formatVnDate(raw.effectiveDate))}</td>`,
+      `              <td class="scope-col-link" data-label="Văn bản gốc">${linkCell}</td>`,
+      '            </tr>',
+    ].join('\n')
+  }).filter(Boolean).join('\n')
+
+  const wantedIds = new Set(topic.ruleIds)
+  const matchedRules = (ctx.policy?.rules ?? []).filter(rule => wantedIds.has(rule.id))
+  const ruleRows = matchedRules.map(rule => {
+    const cites = (rule.cites ?? [])
+      .filter(c => topic.sourceIds.includes(c.source) || key === 'luat-tri-tue-nhan-tao')
+      .map(c => {
+        const s = sources[c.source] ?? TOPIC_SOURCE_FALLBACK[c.source]
+        return s ? `${s.title}: ${c.pin}` : c.pin
+      })
+      .join('; ')
+    return [
+      '            <tr>',
+      `              <td data-label="Mã"><span class="nowrap-token">${escapeHtml(rule.id)}</span></td>`,
+      `              <td data-label="Nghĩa vụ">${escapeHtml(rule.title)}</td>`,
+      `              <td data-label="Điều khoản tham chiếu">${escapeHtml(cites || '—')}</td>`,
+      '            </tr>',
+    ].join('\n')
+  }).join('\n')
+
+  const highlights = topic.highlights.map(item => `          <li>${escapeHtml(item)}</li>`).join('\n')
+  const siblings = LAW_TOPIC_PAGES.filter(other => other !== key).map(other => renderTopicCardStatic(other, '            ')).join('\n')
+
+  const rulesSection = matchedRules.length > 0
+    ? [
+        '        <section class="info-panel">',
+        `          <h2 class="info-h2">Nghĩa vụ đối chiếu trong công cụ (${matchedRules.length} mục)</h2>`,
+        '          <div class="info-table-wrap">',
+        '            <table class="info-table">',
+        '              <thead><tr><th>Mã</th><th>Nghĩa vụ</th><th>Điều khoản tham chiếu</th></tr></thead>',
+        `              <tbody>\n${ruleRows}\n              </tbody>`,
+        '            </table>',
+        '          </div>',
+        '        </section>',
+      ].join('\n')
+    : ''
+
+  const noteBlock = topic.note
+    ? `        <p class="info-prose">${escapeHtml(topic.note)}</p>`
+    : ''
+
+  const sourceCount = ctx.activeSourceIds?.length ?? Object.keys(sources).length
+  const sourceCountLabel = sourceCount > 0 ? sourceCount : 14
+
+  return [
+    '<article class="seo-static-fallback info-page topic-page">',
+    '        <nav class="topic-breadcrumb" aria-label="Đường dẫn">',
+    '          <a href="/" data-page="home">Trang chủ</a>',
+    '          <span aria-hidden="true">/</span>',
+    '          <a href="/scope" data-page="scope">Phạm vi &amp; Pháp lý</a>',
+    '          <span aria-hidden="true">/</span>',
+    `          <span aria-current="page">${escapeHtml(topic.shortTitle)}</span>`,
+    '        </nav>',
+    '        <header class="page-hero">',
+    '          <div class="page-hero-main">',
+    `            <h1 class="page-h1">${escapeHtml(meta.h1)}</h1>`,
+    `            <p class="page-lead">${escapeHtml(meta.lead)}</p>`,
+    '            <div class="page-hero-actions">',
+    '              <a class="btn btn-primary scope-start-cta" href="/" data-page="home">Bắt đầu rà soát</a>',
+    `              <a class="btn btn-secondary" href="/scope" data-page="scope">Xem đủ ${sourceCountLabel} văn bản</a>`,
+    '            </div>',
+    '          </div>',
+    `          <dl class="page-facts"><div class="page-fact-row"><dt>Số hiệu</dt><dd><span class="fact-strong">${escapeHtml(topic.lawCode)}</span></dd></div><div class="page-fact-row"><dt>Hiệu lực</dt><dd><span class="fact-strong">${escapeHtml(topic.effectiveDate)}</span></dd></div><div class="page-fact-row"><dt>Mốc đối chiếu</dt><dd><span class="fact-strong">${escapeHtml(asOf)}</span> · bản <span class="nowrap-token">${escapeHtml(release)}</span></dd></div></dl>`,
+    '        </header>',
+    '        <section class="info-panel">',
+    '          <h2 class="info-h2">Điểm trọng tâm khi tự rà soát</h2>',
+    `          <ul class="info-list">\n${highlights}\n          </ul>`,
+    noteBlock,
+    '        </section>',
+    '        <section class="info-panel">',
+    '          <h2 class="info-h2">Văn bản gốc &amp; hướng dẫn</h2>',
+    '          <div class="info-table-wrap">',
+    '            <table class="info-table scope-table">',
+    '              <thead><tr><th>Văn bản pháp lý</th><th>Hiệu lực</th><th>Văn bản gốc</th></tr></thead>',
+    `              <tbody>\n${docRows}\n              </tbody>`,
+    '            </table>',
+    '          </div>',
+    '        </section>',
+    rulesSection,
+    '        <section class="info-section">',
+    '          <h2 class="info-h2">Chuyên đề pháp lý khác</h2>',
+    `          <div class="d1a-topic-grid is-3col">\n${siblings}\n          </div>`,
+    '        </section>',
+    `        ${bootStatus()}`,
+    '      </article>',
+  ].filter(Boolean).join('\n')
 }
 
 function renderScopeStatic(ctx: SeoStaticContext): string {
@@ -177,10 +357,10 @@ ${meta.bullets.map(item => `          <li>${escapeHtml(item)}</li>`).join('\n')}
       : `<span class="scope-pending-text">Chờ bản chính thức</span>`
     return [
       `          <tr${row.group === 'PENDING' ? ' class="is-z-row"' : ''}>`,
-      `            <td class="scope-col-title"><span class="scope-src-title">${escapeHtml(row.title)}</span>${notes}${supp}</td>`,
-      `            <td class="scope-col-group"><span class="scope-group-tag group-${row.group.toLowerCase()}">${escapeHtml(groupLabel)}</span></td>`,
-      `            <td class="scope-col-date">${escapeHtml(row.effectiveDate)}</td>`,
-      `            <td class="scope-col-link">${linkCell}</td>`,
+      `            <td class="scope-col-title" data-label="Văn bản pháp lý"><span class="scope-src-title">${escapeHtml(row.title)}</span>${notes}${supp}</td>`,
+      `            <td class="scope-col-group" data-label="Nhóm"><span class="scope-group-tag group-${row.group.toLowerCase()}">${escapeHtml(groupLabel)}</span></td>`,
+      `            <td class="scope-col-date" data-label="Hiệu lực">${escapeHtml(row.effectiveDate)}</td>`,
+      `            <td class="scope-col-link" data-label="Văn bản gốc">${linkCell}</td>`,
       '          </tr>',
     ].join('\n')
   }).join('\n')
@@ -217,6 +397,15 @@ ${meta.bullets.map(item => `          <li>${escapeHtml(item)}</li>`).join('\n')}
     '        </div>',
   ].join('\n')
 
+  const topicLinksSection = [
+    '        <section class="info-section">',
+    '          <h2 class="info-h2">4 chuyên đề pháp lý chính</h2>',
+    '          <div class="d1a-topic-grid">',
+    ...LAW_TOPIC_PAGES.map(topicKey => renderTopicCardStatic(topicKey, '            ')),
+    '          </div>',
+    '        </section>',
+  ].join('\n')
+
   return [
     '<article class="seo-static-fallback info-page scope-page">',
     '        <header class="page-hero">',
@@ -240,6 +429,7 @@ ${meta.bullets.map(item => `          <li>${escapeHtml(item)}</li>`).join('\n')}
     '            </table>',
     '          </div>',
     '        </section>',
+    topicLinksSection,
     '        <section class="info-section">',
     `          <h2 class="info-h2">${escapeHtml(UI_COPY.scopePage.statusesHeading)}</h2>`,
     `          <div class="status-guide-grid">\n${statusCards}\n          </div>`,
@@ -265,9 +455,9 @@ function renderPrivacyStatic(): string {
   ].join('\n')).join('\n')
   const rows = copy.lifecycleRows.map(row => [
     '            <tr>',
-    `              <td><strong>${escapeHtml(row[0])}</strong></td>`,
-    `              <td>${escapeHtml(row[1])}</td>`,
-    `              <td>${escapeHtml(row[2])}</td>`,
+    `              <td data-label="${escapeAttr(copy.tableHeaders[0])}"><strong>${escapeHtml(row[0])}</strong></td>`,
+    `              <td data-label="${escapeAttr(copy.tableHeaders[1])}">${escapeHtml(row[1])}</td>`,
+    `              <td data-label="${escapeAttr(copy.tableHeaders[2])}">${escapeHtml(row[2])}</td>`,
     '            </tr>',
   ].join('\n')).join('\n')
   const bullets = meta.bullets.map(item => `          <li>${escapeHtml(item)}</li>`).join('\n')
@@ -362,9 +552,10 @@ function renderContactStatic(): string {
 }
 
 export function renderStaticMainHtml(key: SeoPageKey, ctx: SeoStaticContext = {}): string {
+  if (isLawTopicKey(key)) return renderLawTopicStatic(key, ctx)
   switch (key) {
     case 'home':
-      return renderHomeStatic()
+      return renderHomeStatic(ctx)
     case 'scope':
       return renderScopeStatic(ctx)
     case 'privacy':
@@ -421,7 +612,7 @@ export function renderPrerenderedHtml(baseHtml: string, key: SeoPageKey, ctx: Se
     `<meta name="twitter:description" content="${escapeAttr(meta.description)}">`,
   )
 
-  const jsonLd = renderJsonLdScript(key)
+  const jsonLd = renderJsonLdScript(key, ctx.policy?.asOf)
   if (/<script\s+type="application\/ld\+json"\s*>[\s\S]*?<\/script>/i.test(html)) {
     html = html.replace(/<script\s+type="application\/ld\+json"\s*>[\s\S]*?<\/script>/i, () => jsonLd)
   } else {
@@ -436,7 +627,7 @@ export function renderPrerenderedHtml(baseHtml: string, key: SeoPageKey, ctx: Se
 
   if (key === 'home') {
     html = html.replace(/(<a\b[^>]*\bid="footer-home"[^>]*)(>)/, '$1 aria-current="page"$2')
-  } else {
+  } else if (!isLawTopicKey(key)) {
     const re = new RegExp(`(<a\\b[^>]*\\bdata-page="${key}"[^>]*)(>)`, 'g')
     html = html.replace(re, '$1 aria-current="page"$2')
   }

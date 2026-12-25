@@ -48,7 +48,7 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
-  display: grid;
+  display: none;
   place-items: center;
   background: #F7F9FC;
   opacity: 1;
@@ -56,6 +56,11 @@
   transition:
     opacity var(--dur-calm-med) var(--ease-out),
     transform var(--dur-calm-med) var(--ease-optical);
+}
+
+body.is-loading .app-loader,
+.app-loader.is-exiting {
+  display: grid;
 }
 
 .app-loader.is-exiting {

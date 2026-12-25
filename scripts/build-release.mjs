@@ -32,7 +32,13 @@ const INDEXABLE_ROUTES = [
   { key: 'privacy', path: '/privacy', file: 'privacy.html' },
   { key: 'about', path: '/about', file: 'about.html' },
   { key: 'contact', path: '/contact', file: 'contact.html' },
+  { key: 'luat-bao-ve-du-lieu-ca-nhan', path: '/luat-bao-ve-du-lieu-ca-nhan', file: 'luat-bao-ve-du-lieu-ca-nhan.html' },
+  { key: 'luat-du-lieu', path: '/luat-du-lieu', file: 'luat-du-lieu.html' },
+  { key: 'luat-tri-tue-nhan-tao', path: '/luat-tri-tue-nhan-tao', file: 'luat-tri-tue-nhan-tao.html' },
+  { key: 'luat-an-ninh-mang', path: '/luat-an-ninh-mang', file: 'luat-an-ninh-mang.html' },
 ]
+const PRIMARY_NAV_ROUTES = INDEXABLE_ROUTES.slice(0, 5)
+const LAW_TOPIC_ROUTES = INDEXABLE_ROUTES.slice(5)
 
 export function renderSitemapXml(lastmod) {
   if (!isValidCalendarDate(lastmod)) fail(`Invalid sitemap lastmod date: ${lastmod}`)
@@ -730,11 +736,19 @@ export function validateDistDirectory(distDir, { profile, release, policySha256,
     if (!ogUrlMatch || ogUrlMatch[1] !== expectedUrl) {
       fail(`og:url mismatch in ${route.file}`)
     }
-    for (const nav of INDEXABLE_ROUTES) {
+    for (const nav of PRIMARY_NAV_ROUTES) {
       const href = nav.path
       const escapedHref = href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       if (!new RegExp(`<a\\b[^>]*\\bhref="${escapedHref}"`).test(html)) {
         fail(`Missing crawlable anchor href="${href}" in ${route.file}`)
+      }
+    }
+    if (route.key === 'home' || route.key === 'scope') {
+      for (const topic of LAW_TOPIC_ROUTES) {
+        const escapedHref = topic.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        if (!new RegExp(`<a\\b[^>]*\\bhref="${escapedHref}"`).test(html)) {
+          fail(`Missing crawlable law topic anchor href="${topic.path}" in ${route.file}`)
+        }
       }
     }
 
@@ -748,7 +762,8 @@ export function validateDistDirectory(distDir, { profile, release, policySha256,
       } catch {
         fail(`Invalid JSON-LD in ${route.file}`)
       }
-      if (parsed && parsed.url === expectedUrl) hasMatchingUrl = true
+      const nodes = Array.isArray(parsed?.['@graph']) ? parsed['@graph'] : [parsed]
+      if (nodes.some((node) => node && node.url === expectedUrl)) hasMatchingUrl = true
     }
     if (!hasMatchingUrl) fail(`JSON-LD URL mismatch in ${route.file}`)
   }

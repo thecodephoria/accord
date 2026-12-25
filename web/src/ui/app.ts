@@ -7,9 +7,9 @@ import { UI_COPY } from './copy'
 import { button, el, elClass, scrollBehavior, prefersReducedMotion, observeReveal, tagReveal, raf, svgIcon, withViewTransition } from './dom'
 import { cancelExport, warmExportLibs } from './export'
 import { closeGlossaryPopover } from './glossary'
-import { home, type InfoPageId } from './home'
+import { home, renderLawTopicPage, type InfoPageId } from './home'
 import { results } from './results'
-import { resolveRouteFromPath, SEO_ROUTES, seoKeyFor, syncDocumentSeo } from './seo'
+import { isLawTopicKey, resolveRouteFromPath, SEO_ROUTES, seoKeyFor, syncDocumentSeo } from './seo'
 import { runSurveySession, type ActiveSession, type PersistedSurveySession, type ViewMode } from './survey-view'
 
 const SESSION_STORAGE_KEY = 'tuanthuso.session.v1'
@@ -656,7 +656,9 @@ function openInfoPage(pageId: InfoPageId, historyMode: HistorySyncMode = 'push')
   cleanupInfoPage = null
 
   let pageEl: HTMLElement
-  const customPage = customRenderPage ? customRenderPage(pageId, ctx) : null
+  const customPage = isLawTopicKey(pageId)
+    ? renderLawTopicPage(pageId, ctx)
+    : customRenderPage ? customRenderPage(pageId, ctx) : null
   if (customPage) {
     pageEl = customPage
   } else if (pageId === 'about' || pageId === 'transparency') {
@@ -815,7 +817,7 @@ function isPlainPrimaryClick(e: MouseEvent): boolean {
 
 // Wire crawlable anchors for SPA navigation while preserving native new-tab/modified clicks.
 document.addEventListener('click', e => {
-  if (!isPlainPrimaryClick(e)) return
+  if (e.defaultPrevented || !isPlainPrimaryClick(e)) return
   const target = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[data-page]') : null
   if (!target || target.target || target.hasAttribute('download')) return
   const href = target.getAttribute('href')
@@ -827,7 +829,14 @@ document.addEventListener('click', e => {
     goHomePreservingSession()
     return
   }
-  if (page === 'scope' || page === 'privacy' || page === 'about' || page === 'contact' || page === 'transparency') {
+  if (
+    page === 'scope' ||
+    page === 'privacy' ||
+    page === 'about' ||
+    page === 'contact' ||
+    page === 'transparency' ||
+    (page && isLawTopicKey(page))
+  ) {
     openInfoPage(page)
   }
 })

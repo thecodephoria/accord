@@ -75,6 +75,7 @@ export default defineConfig(async ({ mode }) => {
                 release?: string
                 sources?: Record<string, { title: string; url?: string; note?: string; effectiveDate?: string; kind?: string }>
                 statusLabels?: Record<string, string>
+                rules?: readonly { id: string; title: string; cites?: readonly { source: string; pin: string }[] }[]
               },
               guidance: guidance.value as { excludedFromPhase1?: readonly string[] },
               activeSourceIds: Object.keys(policy.value.sources),

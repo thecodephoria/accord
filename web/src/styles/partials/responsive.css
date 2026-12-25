@@ -250,8 +250,20 @@
   .info-pillars-grid,
   .status-guide-grid,
   .scope-excluded-grid,
+  .d1a-topic-grid,
+  .d1a-topic-grid.is-3col,
   .contact-sheet {
     grid-template-columns: 1fr;
+  }
+  .d1a-faq-split {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .d1a-faq-rail {
+    padding-top: 0;
+  }
+  .d1a-seo-head-link {
+    min-height: 44px;
   }
   .scope-excluded-item,
   .scope-excluded-item:nth-child(2n) {
@@ -678,6 +690,29 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
+  }
+  .d1a-seo-section {
+    gap: 44px;
+    padding-top: 32px;
+  }
+  .d1a-topic-card {
+    padding: 22px 20px 20px;
+  }
+  .d1a-topic-top {
+    margin-bottom: 14px;
+  }
+  .d1a-faq-split {
+    padding-top: 32px;
+  }
+  .d1a-faq-q {
+    min-height: 56px;
+    padding: 16px;
+    font-size: 0.96rem;
+    gap: 14px;
+  }
+  .d1a-faq-a {
+    padding: 0 16px 20px;
+    font-size: 0.9rem;
   }
   .contact-main,
   .contact-side {
