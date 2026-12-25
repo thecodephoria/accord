@@ -1,18 +1,18 @@
 # Graph Report - tuanthuso  (2026-12-25)
 
 ## Corpus Check
-- 101 files · ~355,802 words
+- 102 files · ~361,238 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 53 file(s) not represented in the graph (top: .lean 15, (none) 12, .woff2 9)
-- WARNING: 53 of 162 files seen (33%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- WARNING: 53 of 163 files seen (33%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1400 nodes · 3466 edges · 73 communities (71 shown, 2 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 73 edges (avg confidence: 0.9)
+- 1418 nodes · 3574 edges · 74 communities (72 shown, 2 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 74 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1b4ccd29`
+- Built from commit: `702af81e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -53,20 +53,20 @@
 - pdf.test.ts
 - seo.ts
 - browser-p0.spec.ts
-- docx.ts
+- glossary.ts
 - results
 - el
 - docx.ts
-- types.ts
+- parity.test.ts
 - docx.test.ts
 - package.json
 - operational-profile.ts
 - seo-static.ts
 - makePdf
-- lookup.ts
+- survey-view.ts
 - 2. Ranh giới mô-đun và trạng thái
 - report.ts
-- results.ts
+- question-ui.ts
 - LAW01 · Biên bản đối chiếu chuyên sâu cụm chuyển dữ liệu và giao thoa (`XB01`, `DL06`, `DL07`, `AN03`)
 - ADR-002 · Mở rộng Phase 1 sang cá nhân, hộ kinh doanh và nhóm nhỏ làm sản phẩm bằng vibe coding
 - LAW01 · Hồ sơ kiểm chứng đường dẫn và mã băm SHA-256 của 15 văn bản nguồn pháp lý
@@ -76,56 +76,57 @@
 - privacy-notice-draft.md
 - OPS01 · Phiếu tự kiểm toán website Tuân thủ số
 - ADR-003.md
-- about-contact.test.ts
-- home.ts
+- about-contact.ts
+- scope.ts
 - report-doc.ts
 - seo.test.ts
 - docx.ts
-- markdown.ts
+- export.ts
 - transparency.test.ts
-- web01.test.ts
-- README.md
-- button
+- web04.test.ts
+- Kiến trúc & Sơ đồ hệ thống
+- elClass
+- vite.config.ts
 - privacy.test.ts
-- Architecture & system diagrams
+- README.en.md
 - Bộ câu hỏi khảo sát (Survey Questions)
 
 ## God Nodes (most connected - your core abstractions)
 1. `runSurveySession()` - 93 edges
 2. ``questions` (74 câu)` - 75 edges
-3. `elClass()` - 69 edges
-4. `results()` - 60 edges
-5. `el()` - 59 edges
-6. `svgIcon()` - 46 edges
+3. `elClass()` - 72 edges
+4. `el()` - 61 edges
+5. `results()` - 60 edges
+6. `svgIcon()` - 48 edges
 7. `makePdf()` - 38 edges
 8. `renderForm()` - 38 edges
 9. `evaluate()` - 26 edges
 10. `Report` - 25 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Danh sách giao việc đầu tiên` --references--> `Tri`  [INFERRED]
+  docs/SPEC-Tuan-thu-so.md → web/src/types.ts
 - `Hợp đồng xuất báo cáo` --references--> `Report`  [INFERRED]
   docs/SPEC-Tuan-thu-so.md → web/src/types.ts
 - `Capabilities and Constraints` --references--> `Report`  [INFERRED]
   PRODUCT.md → web/src/types.ts
-- `Danh sách giao việc đầu tiên` --references--> `Tri`  [INFERRED]
-  docs/SPEC-Tuan-thu-so.md → web/src/types.ts
 - ``WEB02` · Hoàn thiện `guidance` v2, ghép nối PDF, bảo vệ bộ nhớ phiên, WCAG 2.2 AA & sinh mẫu PDF v1.3 (`M3` + `M4`)` --references--> `makePdf()`  [INFERRED]
   docs/HANDOFF-Tuan-thu-so.md → web/src/pdf.ts
-- ``WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`` --references--> `Answers`  [INFERRED]
+- ``WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`` --references--> `Edition`  [INFERRED]
   docs/HANDOFF-Tuan-thu-so.md → web/src/types.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (73 total, 2 thin omitted)
+## Communities (74 total, 2 thin omitted)
 
 ### Community 0 - "scope.test.ts"
-Cohesion: 0.14
-Nodes (12): edition, ready, evaluateSampleCase(), SAMPLE_CASES, SampleCase, Answers, FlowKind, FakeElement (+4 more)
+Cohesion: 0.12
+Nodes (13): vitest, edition, evaluateSampleCase(), SAMPLE_CASES, SampleCase, FlowKind, state, FakeElement (+5 more)
 
 ### Community 1 - "app.ts"
-Cohesion: 0.07
-Nodes (68): 1. Visual Theme & Identity, 2. Color Palette, 3-Polarity Survey Answer Tones (`web/src/ui/question-ui.ts`), 3. Typography (100% Self-Hosted WOFF2), 4. Geometry, Layout & Components, 4-Tone Status Bars (`.export-status` & `.ac-copy-status`), 5. Motion & Accessibility, 6 Vivid Accessible Status Tokens (WCAG AA >= 4.5:1) (+60 more)
+Cohesion: 0.06
+Nodes (77): 1. Visual Theme & Identity, 2. Color Palette, 3-Polarity Survey Answer Tones (`web/src/ui/question-ui.ts`), 3. Typography (100% Self-Hosted WOFF2), 4. Geometry, Layout & Components, 4-Tone Status Bars (`.export-status` & `.ac-copy-status`), 5. Motion & Accessibility, 6 Vivid Accessible Status Tokens (WCAG AA >= 4.5:1) (+69 more)
 
 ### Community 2 - "PRD · Website tự đánh giá tuân thủ số cho sản phẩm công nghệ tại Việt Nam"
 Cohesion: 0.11
@@ -152,8 +153,8 @@ Cohesion: 0.06
 Nodes (52): APPROVED_SOURCE_URLS, collectLeaves(), walk(), compiledQById, __dirname, evalAst(), evalGraph(), evalNode() (+44 more)
 
 ### Community 8 - "runSurveySession"
-Cohesion: 0.05
-Nodes (107): ChecklistId, checklistIdForQuestion(), startClock(), prefersReducedMotion(), ActiveSurveyChapter, AnswerPolarity, AnswerTone, buildSurveySequence() (+99 more)
+Cohesion: 0.09
+Nodes (74): reader(), value(), checklistIdForQuestion(), changeMany(), disallowedOptions(), issues(), normalize(), optionIsDisallowed() (+66 more)
 
 ### Community 9 - "Phụ lục D · Ma trận quy tắc và hành động"
 Cohesion: 0.20
@@ -197,7 +198,7 @@ Nodes (4): 5. Kiểm chứng bằng Lean 4, Biểu diễn và biên dịch, Các
 
 ### Community 20 - "SPEC-Tuan-thu-so.md"
 Cohesion: 0.34
-Nodes (6): Contributing & License, Documentation, Highlights, Repository layout, Run locally & verify, Who is it for?
+Nodes (6): Chạy cục bộ & Kiểm tra, Cấu trúc thư mục, Phù hợp với ai?, Tài liệu tham khảo, Điểm nổi bật, Đóng góp & Giấy phép
 
 ### Community 21 - "7. Quyền riêng tư, an toàn và khả năng tiếp cận"
 Cohesion: 0.50
@@ -212,12 +213,12 @@ Cohesion: 0.50
 Nodes (4): Ca mẫu mở rộng T101 (Cá nhân làm sản phẩm bằng vibe coding sắp mở beta), Danh sách kiểm thử có thể giao cho QA, Phụ lục E · Ca chuẩn và trạng thái kiểm tra, Đã kiểm tra trong bộ tài liệu
 
 ### Community 24 - "elClass"
-Cohesion: 0.19
-Nodes (21): buildMailtoHref(), buildMailtoPayload(), codeSpan(), externalLink(), renderAboutPage(), renderContactPage(), THEOREM_GROUPS, TopicId (+13 more)
+Cohesion: 0.21
+Nodes (19): `WEB05` · Xây dựng bộ 5 trang Thông tin, Giới thiệu dự án (Lean 4), Minh bạch & Liên hệ (`mailto:`), AboutContactContext, renderAboutPage(), InfoPageContext, PagesModule, details(), svgIcon(), InfoPageId (+11 more)
 
 ### Community 25 - "gate.ts"
-Cohesion: 0.18
-Nodes (10): blocked(), calendar(), checkWindow(), clock, gate(), GateInput, manifestPreview, sha256() (+2 more)
+Cohesion: 0.11
+Nodes (19): allowed(), blocked(), calendar(), checkWindow(), clock, gate(), GateInput, localTime() (+11 more)
 
 ### Community 26 - "Product"
 Cohesion: 0.20
@@ -237,7 +238,7 @@ Nodes (3): Direction contract, Scope & Mode, Surface Brief: Scope Page (Phạm v
 
 ### Community 30 - "full-regression.test.ts"
 Cohesion: 0.06
-Nodes (31): BUILD_CORE_DIR, BUILD_FULL_DIR, buildAndServeDist(), CHECKLIST_TARGET, completeSurvey(), desiredChecklistItems(), ensureProfileBundle(), ensureSurveyStarted() (+23 more)
+Nodes (29): BUILD_CORE_DIR, BUILD_FULL_DIR, buildAndServeDist(), CHECKLIST_TARGET, completeSurvey(), desiredChecklistItems(), ensureSurveyStarted(), GateModule (+21 more)
 
 ### Community 31 - "Surface Brief: Privacy Page (Quyền riêng tư — Tuân thủ số)"
 Cohesion: 0.50
@@ -248,44 +249,44 @@ Cohesion: 0.03
 Nodes (75): `A01` (Bước 5 · nhóm A · Hoạt động đang xét), `A02` (Bước 5 · nhóm A · Hoạt động đang xét), `A03` (Bước 5 · nhóm A · Hoạt động đang xét), `A04` (Bước 5 · nhóm A · Hoạt động đang xét), `A05` (Bước 5 · nhóm A · Hệ thống AI đang xét), `A06` (Bước 5 · nhóm A · Hệ thống AI đang xét), `A07` (Bước 5 · nhóm A · Hệ thống AI đang xét), `A08` (Bước 5 · nhóm A · Hệ thống AI đang xét) (+67 more)
 
 ### Community 33 - "Văn bản giao diện (UI Text) — Tuân thủ số"
-Cohesion: 0.11
-Nodes (17): `aboutPage`, `brand`, `common`, `contactPage`, `export`, `footer`, Giao diện người dùng, `home` (+9 more)
+Cohesion: 0.12
+Nodes (16): `aboutPage`, `brand`, `common`, `contactPage`, `export`, `footer`, Giao diện người dùng, `home` (+8 more)
 
 ### Community 34 - "pdf.test.ts"
 Cohesion: 0.15
 Nodes (15): asDict(), assertInternalLinksAndOutlines(), assertSpec6Geometry(), assertValidDest(), decodeCMap(), extractAnnotations(), extractLinks(), extractOutlines() (+7 more)
 
 ### Community 35 - "seo.ts"
-Cohesion: 0.11
-Nodes (24): closeBundle(), repoRoot, ALL_SEO_PAGES, buildBreadcrumbItems(), buildRouteJsonLd(), canonicalUrlFor(), HomeFaqItem, InfoRouteKey (+16 more)
+Cohesion: 0.10
+Nodes (25): buildBreadcrumbItems(), buildRouteJsonLd(), canonicalUrlFor(), GlossaryRouteKey, HomeFaqItem, ImplementingActMeta, InfoRouteKey, isLawTopicKey() (+17 more)
 
 ### Community 36 - "browser-p0.spec.ts"
 Cohesion: 0.07
 Nodes (29): ALLOWED_AXIOMS, collectLeanFiles(), DEFAULT_REPO_ROOT, __dirname, extractExportedTheorems(), FORBIDDEN_PATTERNS, runCheckAxioms(), scanPolicySources() (+21 more)
 
-### Community 37 - "docx.ts"
-Cohesion: 0.09
-Nodes (32): buildReviewHandoffPayload(), AnnotateContext, AnnotatedSegment, clearTimers(), closeGlossaryPopover(), createTermChip(), DECISION_KEYWORDS, ensurePopover() (+24 more)
+### Community 37 - "glossary.ts"
+Cohesion: 0.18
+Nodes (18): AnnotateContext, AnnotatedSegment, clearTimers(), createTermChip(), GlossaryEntry, ensurePopover(), extractGlossaryEntries(), getAnnotatedSegments() (+10 more)
 
 ### Community 38 - "results"
-Cohesion: 0.13
-Nodes (34): dossierLabel(), copyPlainText(), extractFactSummary(), formatPlainAction(), formatPlainNote(), formatPlainTitle(), formatPlainWhy(), stripParenthesizedFacts() (+26 more)
+Cohesion: 0.09
+Nodes (50): dossierLabel(), extractFactSummary(), formatPlainAction(), formatPlainNote(), formatPlainTitle(), formatPlainWhy(), normalizeSearchText(), stripParenthesizedFacts() (+42 more)
 
 ### Community 39 - "el"
-Cohesion: 0.15
-Nodes (25): makeMarkdown(), animateCount(), el(), ICON_PATHS, nowMs(), radio(), source(), sourceLink() (+17 more)
+Cohesion: 0.27
+Nodes (14): el(), exportControls(), closeMenu(), flashExported(), makeMenuItem(), makePreviewFormat(), save(), saveMarkdown() (+6 more)
 
 ### Community 40 - "docx.ts"
-Cohesion: 0.09
+Cohesion: 0.11
 Nodes (16): C, dateFormatter, decodeDataUrl(), decodedFonts, FaceKey, moduleWidthCache, OutlineSpec, PageInfo (+8 more)
 
-### Community 41 - "types.ts"
-Cohesion: 0.09
-Nodes (27): `DEV02` · Xây dựng lõi mô hình Lean 4, trình biên dịch bảng tra v3 và cụm quy tắc đầu tiên, WAVE 2 · Dựng lõi 3 mũi kỹ thuật độc lập (Lean 4 ∥ Web App ∥ PDF Engine), `WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`, `WEB03` · Xây dựng trình xuất PDF cục bộ (`pdf-lib` + phông tiếng Việt nhúng) và CSS in dự phòng, BuildReleaseApi, BundleManifest, LeanCaseOutput, BUILD_CORE_DIR (+19 more)
+### Community 41 - "parity.test.ts"
+Cohesion: 0.10
+Nodes (15): BuildReleaseApi, BundleManifest, BUILD_CORE_DIR, CoreManifest, GateModule, LookupModule, NOW, REPO_ROOT (+7 more)
 
 ### Community 42 - "docx.test.ts"
-Cohesion: 0.36
-Nodes (7): decodeEntities(), docxParts(), externalTargets(), paragraphEntries(), readZip(), xmlText(), zipText()
+Cohesion: 0.23
+Nodes (8): decodeEntities(), docxParts(), externalTargets(), paragraphEntries(), readZip(), xmlText(), zipText(), now
 
 ### Community 43 - "package.json"
 Cohesion: 0.06
@@ -297,27 +298,27 @@ Nodes (9): CHECKLIST_FOR_QUESTION, ChecklistDef, ChecklistItem, ChecklistNormVie
 
 ### Community 45 - "seo-static.ts"
 Cohesion: 0.19
-Nodes (26): escapeAttr(), escapeHtml(), bootStatus(), clockIcon(), externalLink(), formatVnDate(), inlineSvg(), LawGroup (+18 more)
+Nodes (28): escapeAttr(), escapeHtml(), LawTopicKey, bootStatus(), clockIcon(), externalLink(), inlineSvg(), LawGroup (+20 more)
 
 ### Community 46 - "makePdf"
 Cohesion: 0.19
 Nodes (32): cleanText(), makePdf(), addGoToLink(), addPage(), breakPage(), caps(), checkbox(), creditActive() (+24 more)
 
-### Community 47 - "lookup.ts"
-Cohesion: 0.22
-Nodes (9): code, Node, Preview, Question, QuestionOption, Rule, tri(), validateGraph() (+1 more)
+### Community 47 - "survey-view.ts"
+Cohesion: 0.11
+Nodes (19): ChecklistId, Step, EditQuestionOptions, ActiveSession, brandMarkSvg(), CHECKLIST_IDS, DetourState, firstSentence() (+11 more)
 
 ### Community 48 - "2. Ranh giới mô-đun và trạng thái"
 Cohesion: 0.67
 Nodes (3): 2. Ranh giới mô-đun và trạng thái, Chữ ký giao tiếp trong trình duyệt, Máy trạng thái
 
 ### Community 49 - "report.ts"
-Cohesion: 0.21
-Nodes (16): allowed(), freeze(), localTime(), attachGuidance(), Content, Guidance, check(), lookup() (+8 more)
+Cohesion: 0.11
+Nodes (33): `DEV02` · Xây dựng lõi mô hình Lean 4, trình biên dịch bảng tra v3 và cụm quy tắc đầu tiên, WAVE 2 · Dựng lõi 3 mũi kỹ thuật độc lập (Lean 4 ∥ Web App ∥ PDF Engine), `WEB01` · Dựng Engine trình duyệt (`gate`, `lookup`, `session`, `report`) và luồng giao diện `BOOT → REPORT`, `WEB03` · Xây dựng trình xuất PDF cục bộ (`pdf-lib` + phông tiếng Việt nhúng) và CSS in dự phòng, ensureProfileBundle(), loadBundleRuntime(), freeze(), attachGuidance() (+25 more)
 
-### Community 50 - "results.ts"
+### Community 50 - "question-ui.ts"
 Cohesion: 0.12
-Nodes (20): guidance, openFindings(), loadDocx(), loadPdf(), pdfTriggers, state, triggerPdfExport(), warmExportLibs() (+12 more)
+Nodes (18): ActiveSurveyChapter, AnswerPolarity, AnswerTone, buildSurveySequence(), chapterNumOfScreen(), chapterOfScreen(), getOptionTone(), getQuestionPolarity() (+10 more)
 
 ### Community 51 - "LAW01 · Biên bản đối chiếu chuyên sâu cụm chuyển dữ liệu và giao thoa (`XB01`, `DL06`, `DL07`, `AN03`)"
 Cohesion: 0.20
@@ -355,73 +356,77 @@ Nodes (7): 1. Kiểm kê theo từng luồng, 2. Giới hạn thống kê trên 
 Cohesion: 0.67
 Nodes (3): ADR-003 · Định vị đại chúng ngoài ngành IT, phát hành Production và tinh gọn kiến trúc giao diện, Hệ quả, Lý do và đánh đổi
 
-### Community 60 - "about-contact.test.ts"
-Cohesion: 0.28
-Nodes (6): FakeNode, findAll(), installFakeDocument(), makeNode(), repoRoot, CONTACT_CONFIG
+### Community 60 - "about-contact.ts"
+Cohesion: 0.17
+Nodes (16): buildMailtoHref(), buildMailtoPayload(), buildReviewHandoffPayload(), codeSpan(), copyPlainText(), externalLink(), renderContactPage(), FakeNode (+8 more)
 
-### Community 61 - "home.ts"
-Cohesion: 0.12
-Nodes (23): SampleCaseId, formatSourceNote(), IconName, buildTopicCard(), DIST_ORDER, formatIsoVn(), HomeOptions, renderLawTopicPage() (+15 more)
+### Community 61 - "scope.ts"
+Cohesion: 0.13
+Nodes (16): guidance, UI_COPY, coBrandLockup(), ICON_PATHS, IconName, radio(), svgEl(), ViewTransitionLike (+8 more)
 
 ### Community 62 - "report-doc.ts"
-Cohesion: 0.19
-Nodes (14): OperationalProfile, DomainGroup, OpenItem, PriorityItem, ProfileItem, REMAINING_ORDER, RemainingItem, ReportDoc (+6 more)
+Cohesion: 0.14
+Nodes (20): LeanCaseOutput, LeanCaseOutput, OperationalProfile, actionText(), buildReportDoc(), citesText(), DomainGroup, OpenItem (+12 more)
 
 ### Community 63 - "seo.test.ts"
-Cohesion: 0.09
-Nodes (13): encodedBootstrap, executablePath, PORT, guidance, previewPolicy, repoRoot, staticContext, HOME_FAQS (+5 more)
+Cohesion: 0.13
+Nodes (13): guidance, previewPolicy, repoRoot, staticContext, GLOSSARY_TERMS, HOME_FAQS, INDEXABLE_INFO_PAGES, INDEXABLE_SUBPAGES (+5 more)
 
 ### Community 64 - "docx.ts"
-Cohesion: 0.22
-Nodes (19): body(), bookmarkId(), border(), cell(), cellText(), citeRuns(), COLORS, decodeDataUrl() (+11 more)
+Cohesion: 0.17
+Nodes (20): body(), bookmarkId(), border(), cell(), cellText(), citeRuns(), COLORS, decodeDataUrl() (+12 more)
 
-### Community 65 - "markdown.ts"
-Cohesion: 0.27
-Nodes (9): escCell(), findingAnchor(), formatMarkdown(), STATUS_MARK, actionText(), buildReportDoc(), citesText(), STATUS_ORDER (+1 more)
+### Community 65 - "export.ts"
+Cohesion: 0.22
+Nodes (11): ready, escCell(), findingAnchor(), formatMarkdown(), makeMarkdown(), STATUS_MARK, Report, ReportExportOptions (+3 more)
 
 ### Community 66 - "transparency.test.ts"
-Cohesion: 0.20
-Nodes (5): FakeElement, findAll(), installFakeDom(), makeFakeElement(), repoRoot
+Cohesion: 0.12
+Nodes (8): encodedBootstrap, executablePath, PORT, FakeElement, findAll(), installFakeDom(), makeFakeElement(), repoRoot
 
-### Community 67 - "web01.test.ts"
-Cohesion: 0.16
-Nodes (15): vitest, dependencies, policy, reader(), value(), change(), changeMany(), disallowedOptions() (+7 more)
+### Community 67 - "web04.test.ts"
+Cohesion: 0.14
+Nodes (13): DECISION_KEYWORDS, QUESTION_DISPLAY_TITLES, SURVEY_CHAPTERS, FakeClassList, FakeNode, installFakeDocument(), makeClassList(), makeNode() (+5 more)
 
-### Community 68 - "README.md"
-Cohesion: 0.20
-Nodes (9): 1. Từ luật Việt Nam đến ứng dụng chạy 100% trên trình duyệt, 2. Hành trình rà soát trong trình duyệt (ADR-005), Chạy cục bộ & Kiểm tra, Cấu trúc thư mục, Kiến trúc & Sơ đồ hệ thống, Phù hợp với ai?, Tài liệu tham khảo, Điểm nổi bật (+1 more)
+### Community 68 - "Kiến trúc & Sơ đồ hệ thống"
+Cohesion: 0.67
+Nodes (3): 1. Từ luật Việt Nam đến ứng dụng chạy 100% trên trình duyệt, 2. Hành trình rà soát trong trình duyệt (ADR-005), Kiến trúc & Sơ đồ hệ thống
 
-### Community 69 - "button"
-Cohesion: 0.48
-Nodes (7): normalizeSearchText(), button(), buildDossierBody(), renderScopePage(), matchesSearch(), renderSourceTable(), setSearchQuery()
+### Community 69 - "elClass"
+Cohesion: 0.24
+Nodes (17): SampleCaseId, formatSourceNote(), elClass(), buildDossierBody(), buildSpaLink(), buildTopicCard(), buildTopicCrosslinks(), DIST_ORDER (+9 more)
+
+### Community 70 - "vite.config.ts"
+Cohesion: 0.26
+Nodes (8): closeBundle(), repoRoot, ALL_SEO_PAGES, renderSitemapXml(), formatVnDate(), renderLlmsFullTxt(), renderLlmsTxt(), sourceRows()
 
 ### Community 72 - "privacy.test.ts"
-Cohesion: 0.16
-Nodes (10): `WEB05` · Xây dựng bộ 5 trang Thông tin, Giới thiệu dự án (Lean 4), Minh bạch & Liên hệ (`mailto:`), AboutContactContext, InfoPageContext, PagesModule, InfoPageId, FakeElement, findAll(), installFakeDom() (+2 more)
+Cohesion: 0.20
+Nodes (6): policy, FakeElement, findAll(), installFakeDom(), makeFakeElement(), repoRoot
 
-### Community 75 - "Architecture & system diagrams"
-Cohesion: 0.67
-Nodes (3): 1. From Vietnamese law to a 100% browser-based app, 2. Review journey in the browser (ADR-005), Architecture & system diagrams
+### Community 75 - "README.en.md"
+Cohesion: 0.17
+Nodes (10): Văn bản giao diện (UI Text) — Tuân thủ số, 1. From Vietnamese law to a 100% browser-based app, 2. Review journey in the browser (ADR-005), Architecture & system diagrams, Contributing & License, Documentation, Highlights, Repository layout (+2 more)
 
 ## Knowledge Gaps
-- **8 isolated node(s):** `ADR-0005`, `ADR-0005`, `ADR-0001`, `RFC-8259`, `ADR-0005` (+3 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 618 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **8 isolated node(s):** `ADR-0005`, `ADR-0001`, `RFC-8259`, `dependencies`, `ADR-0005` (+3 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 621 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Report` connect `types.ts` to `docx.ts`, `markdown.ts`, `pdf.test.ts`, `web01.test.ts`, `scope.test.ts`, `docx.ts`, `runSurveySession`, `docx.test.ts`, `6. Giải thích, xếp việc và PDF`, `4. Chi tiết bàn giao từng Task (17 Thẻ giao việc)`, `2. Ranh giới mô-đun và trạng thái`, `report.ts`, `results.ts`, `report-doc.ts`, `elClass`, `Product`, `home.ts`, `full-regression.test.ts`?**
-  _High betweenness centrality (0.098) - this node is a cross-community bridge._
+- **Why does `Report` connect `export.ts` to `docx.ts`, `scope.test.ts`, `pdf.test.ts`, `elClass`, `results`, `docx.ts`, `parity.test.ts`, `docx.test.ts`, `6. Giải thích, xếp việc và PDF`, `4. Chi tiết bàn giao từng Task (17 Thẻ giao việc)`, `survey-view.ts`, `2. Ranh giới mô-đun và trạng thái`, `report.ts`, `report-doc.ts`, `Product`, `about-contact.ts`, `full-regression.test.ts`?**
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `runSurveySession()` (e.g. with `edit()` and `hasAnyAnswer()`) actually correct?**
   _`runSurveySession()` has 4 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `ADR-0005`, `ADR-0005`, `ADR-0001` to the rest of the system?**
+- **What connects `ADR-0005`, `ADR-0001`, `RFC-8259` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `scope.test.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.1368421052631579 - nodes in this community are weakly interconnected._
-- **Why does `Bộ câu hỏi khảo sát (Survey Questions)` connect `Bộ câu hỏi khảo sát (Survey Questions)` to ``questions` (74 câu)`, `Văn bản giao diện (UI Text) — Tuân thủ số`?**
-  _High betweenness centrality (0.069) - this node is a cross-community bridge._
+  _Cohesion score 0.12380952380952381 - nodes in this community are weakly interconnected._
+- **Why does `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` connect `SPEC · Đặc tả triển khai website tự đánh giá tuân thủ số` to `Phụ lục C · Nội dung câu hỏi và điều kiện hiện`, `Phụ lục D · Ma trận quy tắc và hành động`, `6. Giải thích, xếp việc và PDF`, `2. Ranh giới mô-đun và trạng thái`, `1. Bắt đầu từ một ca chạy được`, `3. Kiểu dữ liệu, nhánh và kiểm tra hợp lệ`, `5. Kiểm chứng bằng Lean 4`, `SPEC-Tuan-thu-so.md`, `7. Quyền riêng tư, an toàn và khả năng tiếp cận`, `8. Pháp lý, phiên bản và quản trị thay đổi`, `Phụ lục E · Ca chuẩn và trạng thái kiểm tra`?**
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `results()` (e.g. with `printAll()` and `triggerMdExport()`) actually correct?**
   _`results()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `app.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06811263318112633 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06473953628425173 - nodes in this community are weakly interconnected._
