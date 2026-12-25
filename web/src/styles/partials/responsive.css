@@ -61,7 +61,8 @@
   .btn-clear-quiet,
   .seg-opt,
   .ac-mini-copy,
-  .footer-links button {
+  .footer-links button,
+  .footer-links a {
     min-height: 44px;
   }
 }
@@ -79,7 +80,8 @@
   .nav-indicator {
     display: none !important;
   }
-  .site-nav button::before {
+  .site-nav button::before,
+  .site-nav a::before {
     display: none !important;
   }
   .session-bar {
@@ -107,12 +109,14 @@
     border-top: 1px solid var(--line);
     padding-top: 4px;
   }
-  .site-nav button {
+  .site-nav button,
+  .site-nav a {
     min-height: 44px;
     padding: 8px 10px;
     font-size: 0.84rem;
   }
-  .site-nav button[aria-current="page"] {
+  .site-nav button[aria-current="page"],
+  .site-nav a[aria-current="page"] {
     color: var(--accent-strong);
     background: var(--accent-soft);
     box-shadow: inset 0 -2px 0 var(--accent);
@@ -132,7 +136,8 @@
   .btn-clear-quiet,
   .seg-opt,
   .ac-mini-copy,
-  .footer-links button {
+  .footer-links button,
+  .footer-links a {
     min-height: 44px;
   }
   .tab-rail .tab-btn {
@@ -156,7 +161,8 @@
     min-width: 44px;
     min-height: 44px;
   }
-  .footer-links button {
+  .footer-links button,
+  .footer-links a {
     min-height: 44px;
     min-width: 44px;
     text-align: left;
@@ -244,8 +250,20 @@
   .info-pillars-grid,
   .status-guide-grid,
   .scope-excluded-grid,
+  .d1a-topic-grid,
+  .d1a-topic-grid.is-3col,
   .contact-sheet {
     grid-template-columns: 1fr;
+  }
+  .d1a-faq-split {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .d1a-faq-rail {
+    padding-top: 0;
+  }
+  .d1a-seo-head-link {
+    min-height: 44px;
   }
   .scope-excluded-item,
   .scope-excluded-item:nth-child(2n) {
@@ -520,8 +538,10 @@
     padding: 0 11px;
     gap: 6px;
   }
-  .site-nav button {
+  .site-nav button,
+  .site-nav a {
     width: 100%;
+    justify-content: flex-start;
     text-align: left;
     padding: 10px 12px;
     border-radius: var(--r-xs);
@@ -670,6 +690,29 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
+  }
+  .d1a-seo-section {
+    gap: 44px;
+    padding-top: 32px;
+  }
+  .d1a-topic-card {
+    padding: 22px 20px 20px;
+  }
+  .d1a-topic-top {
+    margin-bottom: 14px;
+  }
+  .d1a-faq-split {
+    padding-top: 32px;
+  }
+  .d1a-faq-q {
+    min-height: 56px;
+    padding: 16px;
+    font-size: 0.96rem;
+    gap: 14px;
+  }
+  .d1a-faq-a {
+    padding: 0 16px 20px;
+    font-size: 0.9rem;
   }
   .contact-main,
   .contact-side {
@@ -888,7 +931,9 @@
   .mobile-nav-backdrop,
   .site-nav,
   .site-nav button,
+  .site-nav a,
   .site-nav button::before,
+  .site-nav a::before,
   .nav-indicator,
   .duty-tab-indicator,
   .ruler-bar-fill,
@@ -920,7 +965,8 @@
   .brand-sep,
   .link,
   .ac-email-link,
-  .footer-links button::after {
+  .footer-links button::after,
+  .footer-links a::after {
     transition-duration: 0.01ms !important;
     filter: none !important;
   }
@@ -944,7 +990,9 @@
   .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-right,
   .about-partner-panel:has(.info-dl-row:nth-child(2):hover) .cobrand-showcase .cobrand-x,
   .site-nav button:active,
+  .site-nav a:active,
   .site-nav button::before,
+  .site-nav a::before,
   .session-return-btn:hover .session-return-icon,
   .session-return-btn:focus-visible .session-return-icon,
   .source-link:hover .icon,

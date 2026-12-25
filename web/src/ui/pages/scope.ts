@@ -5,6 +5,9 @@ import type { InfoPageContext } from '../app'
 import { UI_COPY } from '../copy'
 import { formatSourceNote, normalizeSearchText } from '../display-text'
 import { button, el, elClass, statusBadge, svgIcon, type IconName } from '../dom'
+import { buildTopicCard } from '../home'
+import { GLOSSARY_TERMS } from '../glossary-data'
+import { LAW_TOPIC_PAGES } from '../seo'
 import { factStrong, formatVnDate, pageHero } from './shared'
 
 type LawGroup = 'ALL' | 'PERSONAL' | 'DATA' | 'CYBER' | 'AI' | 'SANCTION' | 'PENDING'
@@ -122,7 +125,7 @@ function classifyExclusion(text: string): ExcludedMeta {
   return { icon: 'info', title: 'Nội dung khác' }
 }
 
-export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
+export function renderScopePage(ctx: InfoPageContext): HTMLElement {
   const activeProfile = profiles[edition]
   const activeSourceIds: string[] = activeProfile?.sources ?? Object.keys(policy.sources)
   const activeRuleIds: string[] = activeProfile?.rules ?? policy.rules.map(r => r.id)
@@ -130,9 +133,15 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
 
   const page = elClass('article', 'info-page scope-page')
 
+  const startLink = el('a', UI_COPY.scopePage.startCta)
+  startLink.className = 'btn btn-primary scope-start-cta'
+  startLink.href = '/'
+  startLink.dataset.page = 'home'
+
   const head = pageHero({
     title: UI_COPY.scopePage.title,
     lead: UI_COPY.scopePage.lead,
+    actions: [startLink],
     facts: [
       { label: 'Đối chiếu', icon: 'list-checks', value: [factStrong(`${activeRuleIds.length} nghĩa vụ`), ' · 6 trạng thái kết quả'] },
       { label: 'Văn bản luật', icon: 'scale', value: [factStrong(`${activeSourceIds.length} đang áp dụng`), ' · 1 văn bản sắp hiệu\u00A0lực'] },
@@ -508,6 +517,22 @@ export function renderScopePage(_ctx: InfoPageContext): HTMLElement {
     ...pendingStrips,
   )
 
-  page.append(head, lawsPanel, statusSection, excludedSection)
+  const glossaryLink = elClass(
+    'a',
+    'd1a-seo-head-link',
+    el('span', `Tra cứu ${GLOSSARY_TERMS.length} thuật ngữ`),
+    svgIcon('arrow-right', 'icon icon-xs'),
+  ) as HTMLAnchorElement
+  glossaryLink.href = '/thuat-ngu'
+  glossaryLink.dataset.page = 'thuat-ngu'
+
+  const topicLinksSection = elClass(
+    'section',
+    'info-section',
+    elClass('div', 'd1a-seo-head-row', elClass('h2', 'info-h2', '4 chuyên đề pháp lý chính'), glossaryLink),
+    elClass('div', 'd1a-topic-grid', ...LAW_TOPIC_PAGES.map(topicKey => buildTopicCard(topicKey, ctx.openPage))),
+  )
+
+  page.append(head, lawsPanel, topicLinksSection, statusSection, excludedSection)
   return page
 }

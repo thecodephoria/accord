@@ -4,7 +4,7 @@ import type { Report } from '../types'
 import { CONTACT_CONFIG } from './contact-config'
 import { UI_COPY } from './copy'
 import { coBrandLockup, details, el, elClass, raf, svgIcon } from './dom'
-import type { InfoPageId } from './home'
+import { buildTopicCrosslinks, type InfoPageId } from './home'
 import { factStrong, formatVnDate, pageHero } from './pages/shared'
 
 export interface AboutContactContext {
@@ -376,7 +376,7 @@ export function renderAboutPage(_ctx: AboutContactContext, opts: { openTech?: bo
   techDrawer.className = 'tech-drawer'
   techDrawer.open = Boolean(opts.openTech)
 
-  page.append(head, principles, partnerCard, techDrawer)
+  page.append(head, principles, partnerCard, techDrawer, buildTopicCrosslinks(undefined, _ctx.openPage))
   return page
 }
 
@@ -631,7 +631,7 @@ export function renderContactPage(_ctx: AboutContactContext): { element: HTMLEle
 
   const sheet = elClass('section', 'contact-sheet', composer, sidebar)
   sheet.setAttribute('aria-label', 'Soạn thư góp ý')
-  page.append(head, sheet)
+  page.append(head, sheet, buildTopicCrosslinks(undefined, _ctx.openPage))
 
   const cleanup = () => {
     if (typeof window !== 'undefined') {

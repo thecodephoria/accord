@@ -15,5 +15,25 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /contact
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/thuat-ngu
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/luat-bao-ve-du-lieu-ca-nhan
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/luat-du-lieu
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/luat-tri-tue-nhan-tao
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/luat-an-ninh-mang
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/sitemap.xml
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/robots.txt
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

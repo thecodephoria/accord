@@ -7,9 +7,9 @@ import { UI_COPY } from './copy'
 import { button, el, elClass, scrollBehavior, prefersReducedMotion, observeReveal, tagReveal, raf, svgIcon, withViewTransition } from './dom'
 import { cancelExport, warmExportLibs } from './export'
 import { closeGlossaryPopover } from './glossary'
-import { home, type InfoPageId } from './home'
+import { home, renderGlossaryPage, renderLawTopicPage, renderNotFoundPage, type InfoPageId } from './home'
 import { results } from './results'
-import { resolveRouteFromPath, SEO_ROUTES, seoKeyFor, syncDocumentSeo } from './seo'
+import { isLawTopicKey, resolveRouteFromPath, SEO_ROUTES, seoKeyFor, syncDocumentSeo, syncNotFoundSeo, type ResolvedRoute } from './seo'
 import { runSurveySession, type ActiveSession, type PersistedSurveySession, type ViewMode } from './survey-view'
 
 const SESSION_STORAGE_KEY = 'tuanthuso.session.v1'
@@ -130,9 +130,9 @@ const urgent = document.querySelector<HTMLElement>('#urgent')!
 const sessionBar = document.querySelector<HTMLElement>('#session-bar')!
 const sessionBarText = document.querySelector<HTMLElement>('#session-bar-text')!
 const sessionReturnBtn = document.querySelector<HTMLButtonElement>('#session-return')!
-const brandHomeBtn = document.querySelector<HTMLButtonElement>('#brand-home')!
-const footerHomeBtn = document.querySelector<HTMLButtonElement>('#footer-home')
-const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-page]'))
+const brandHomeBtn = document.querySelector<HTMLAnchorElement>('#brand-home')!
+const footerHomeBtn = document.querySelector<HTMLAnchorElement>('#footer-home')
+const navButtons = Array.from(document.querySelectorAll<HTMLElement>('[data-page]'))
 const siteHeader = document.querySelector<HTMLElement>('.site-header')
 const siteNav = document.querySelector<HTMLElement>('.site-nav')
 const siteFooter = document.querySelector<HTMLElement>('.site-footer')
@@ -146,12 +146,12 @@ if (siteNav) {
 }
 
 let mobileNavBackdrop: HTMLElement | null = null
-let mobileNavHomeBtn: HTMLButtonElement | null = null
+let mobileNavHomeBtn: HTMLAnchorElement | null = null
 if (siteNav && mobileMenuBtn) {
-  mobileNavHomeBtn = elClass('button', 'nav-home-mobile', UI_COPY.footer.homeLink) as HTMLButtonElement
-  mobileNavHomeBtn.type = 'button'
+  mobileNavHomeBtn = elClass('a', 'nav-home-mobile', UI_COPY.footer.homeLink) as HTMLAnchorElement
+  mobileNavHomeBtn.href = '/'
+  mobileNavHomeBtn.dataset.page = 'home'
   mobileNavHomeBtn.hidden = true
-  mobileNavHomeBtn.onclick = () => goHomePreservingSession()
   siteNav.prepend(mobileNavHomeBtn)
 
   mobileNavBackdrop = elClass('div', 'mobile-nav-backdrop')
@@ -180,8 +180,8 @@ function setMobileMenuOpen(open: boolean, returnFocus = false, focusFirstItem = 
   const lbl = mobileMenuBtn.querySelector<HTMLElement>('.mobile-menu-label')
   if (lbl) lbl.textContent = open ? 'Đóng' : 'Menu'
   if (open && focusFirstItem) {
-    const firstBtn = Array.from(siteNav.querySelectorAll<HTMLButtonElement>('button')).find(b => !b.hidden)
-    firstBtn?.focus()
+    const firstLink = Array.from(siteNav.querySelectorAll<HTMLElement>('a, button')).find(el => !el.hidden)
+    firstLink?.focus()
   } else if (!open && returnFocus) {
     mobileMenuBtn.focus()
   }
@@ -216,19 +216,19 @@ function syncNavIndicator() {
     navIndicator.classList.remove('is-visible')
     return
   }
-  const activeBtn = siteNav.querySelector<HTMLButtonElement>('button[aria-current="page"]')
-  if (!activeBtn || activeBtn.offsetWidth <= 0 || activeBtn.offsetTop > 8) {
+  const activeLink = siteNav.querySelector<HTMLAnchorElement>('a[aria-current="page"]')
+  if (!activeLink || activeLink.offsetWidth <= 0 || activeLink.offsetTop > 8) {
     navIndicator.classList.remove('is-visible')
     return
   }
   const wasVisible = navIndicator.classList.contains('is-visible')
   if (!wasVisible || prefersReducedMotion()) {
     navIndicator.classList.add('is-snapping')
-    navIndicator.style.transform = `translateX(${activeBtn.offsetLeft}px) scaleX(${activeBtn.offsetWidth})`
+    navIndicator.style.transform = `translateX(${activeLink.offsetLeft}px) scaleX(${activeLink.offsetWidth})`
     navIndicator.classList.add('is-visible')
     raf(() => navIndicator?.classList.remove('is-snapping'))
   } else {
-    navIndicator.style.transform = `translateX(${activeBtn.offsetLeft}px) scaleX(${activeBtn.offsetWidth})`
+    navIndicator.style.transform = `translateX(${activeLink.offsetLeft}px) scaleX(${activeLink.offsetWidth})`
   }
 }
 
@@ -580,7 +580,7 @@ function startSurveyFromHome(flow: FlowKind, anchor?: HTMLElement | null) {
 type HistorySyncMode = 'push' | 'replace' | 'none'
 
 function syncRoute(route: 'home' | InfoPageId, historyMode: HistorySyncMode = 'push') {
-  syncDocumentSeo(route)
+  syncDocumentSeo(route, policy.asOf, policy.release)
   if (historyMode === 'none' || typeof window === 'undefined' || typeof window.history === 'undefined') return
   const targetPath = SEO_ROUTES[seoKeyFor(route)].path
   if (window.location.pathname === targetPath && !window.location.search && !window.location.hash) return
@@ -656,7 +656,11 @@ function openInfoPage(pageId: InfoPageId, historyMode: HistorySyncMode = 'push')
   cleanupInfoPage = null
 
   let pageEl: HTMLElement
-  const customPage = customRenderPage ? customRenderPage(pageId, ctx) : null
+  const customPage = isLawTopicKey(pageId)
+    ? renderLawTopicPage(pageId, ctx)
+    : pageId === 'thuat-ngu'
+      ? renderGlossaryPage(ctx)
+      : customRenderPage ? customRenderPage(pageId, ctx) : null
   if (customPage) {
     pageEl = customPage
   } else if (pageId === 'about' || pageId === 'transparency') {
@@ -679,7 +683,29 @@ function openInfoPage(pageId: InfoPageId, historyMode: HistorySyncMode = 'push')
   main.focus({ preventScroll: true })
 }
 
-function begin(initialRoute: 'home' | InfoPageId = 'home', historyMode: HistorySyncMode = 'push') {
+function openNotFoundPage() {
+  if (!current()) return
+  document.body.classList.remove('survey-focus-mode')
+  clearFormShortcuts()
+  closeGlossaryPopover()
+  clearResetEscape()
+  cleanupInfoPage?.()
+  cleanupInfoPage = null
+  activeInfoPage = null
+  activeHomeView = false
+  activeSampleView = false
+  syncNotFoundSeo()
+  updateNavActive(null)
+  updateSessionBar()
+  syncUrgentVisibility('INFO')
+  renderNotice()
+  const pageEl = renderNotFoundPage(openInfoPage)
+  main.replaceChildren(pageEl)
+  main.focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+}
+
+function begin(initialRoute: ResolvedRoute = 'home', historyMode: HistorySyncMode = 'push') {
   clear()
   if (!current()) return
   active = true
@@ -692,6 +718,10 @@ function begin(initialRoute: 'home' | InfoPageId = 'home', historyMode: HistoryS
     pipe.setAttribute('aria-hidden', 'true')
     const code = elClass('code', 'v-code', policy.release)
     versionEl.replaceChildren(asOfSpan, pipe, code)
+  }
+  if (initialRoute === 'not-found') {
+    openNotFoundPage()
+    return
   }
   if (initialRoute !== 'home') {
     openInfoPage(initialRoute, historyMode)
@@ -809,14 +839,36 @@ function survey(flow: FlowKind, restore?: PersistedSurveySession | null, paused 
   })
 }
 
-// Wire global SPA navigation, home links & session return bar
-for (const btn of navButtons) {
-  btn.onclick = () => {
-    setMobileMenuOpen(false)
-    const id = btn.dataset.page as InfoPageId | undefined
-    if (id) openInfoPage(id)
-  }
+function isPlainPrimaryClick(e: MouseEvent): boolean {
+  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 }
+
+// Wire crawlable anchors for SPA navigation while preserving native new-tab/modified clicks.
+document.addEventListener('click', e => {
+  if (e.defaultPrevented || !isPlainPrimaryClick(e)) return
+  const target = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[data-page]') : null
+  if (!target || target.target || target.hasAttribute('download')) return
+  const href = target.getAttribute('href')
+  if (!href || !href.startsWith('/') || href.startsWith('//')) return
+  e.preventDefault()
+  setMobileMenuOpen(false)
+  const page = target.dataset.page
+  if (page === 'home') {
+    goHomePreservingSession()
+    return
+  }
+  if (
+    page === 'scope' ||
+    page === 'privacy' ||
+    page === 'about' ||
+    page === 'contact' ||
+    page === 'transparency' ||
+    page === 'thuat-ngu' ||
+    (page && isLawTopicKey(page))
+  ) {
+    openInfoPage(page)
+  }
+})
 
 function resumePausedSession() {
   setMobileMenuOpen(false)
@@ -840,9 +892,15 @@ function goHomePreservingSession(historyMode: HistorySyncMode = 'push') {
   else begin('home', historyMode)
 }
 
-brandHomeBtn.onclick = () => goHomePreservingSession()
+brandHomeBtn.onclick = e => {
+  if (!isPlainPrimaryClick(e)) return
+  e.preventDefault()
+  goHomePreservingSession()
+}
 if (footerHomeBtn) {
-  footerHomeBtn.onclick = () => {
+  footerHomeBtn.onclick = e => {
+    if (!isPlainPrimaryClick(e)) return
+    e.preventDefault()
     setMobileMenuOpen(false)
     if (activeHomeView) {
       window.scrollTo({ top: 0, behavior: scrollBehavior() })
@@ -984,7 +1042,8 @@ window.addEventListener('popstate', () => {
   if (!active) return
   setMobileMenuOpen(false)
   const route = resolveRouteFromPath(window.location.pathname)
-  if (route === 'home') goHomePreservingSession('none')
+  if (route === 'not-found') openNotFoundPage()
+  else if (route === 'home') goHomePreservingSession('none')
   else openInfoPage(route, 'none')
 })
 window.addEventListener('pagehide', () => {

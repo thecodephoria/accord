@@ -163,7 +163,8 @@ test('scope page renders all sources, 6 status guide cards, exclusions, and safe
   const statusCards = findAll(root, el => el.className.includes('status-guide-card'))
   expect(statusCards).toHaveLength(6)
 
-  const externalLinks = findAll(root, el => el.tagName === 'A')
+  const allLinks = findAll(root, el => el.tagName === 'A')
+  const externalLinks = allLinks.filter(link => link.target === '_blank' || link.href.startsWith('https://'))
   expect(externalLinks.length).toBeGreaterThanOrEqual(profiles[edition].sources.length)
   for (const link of externalLinks) {
     expect(link.target).toBe('_blank')
@@ -171,6 +172,9 @@ test('scope page renders all sources, 6 status guide cards, exclusions, and safe
     expect(link.href.startsWith('https://')).toBe(true)
     expect(link.onclick).toBeNull()
   }
+  const startLink = allLinks.find(link => link.dataset.page === 'home')
+  expect(startLink).toBeDefined()
+  expect(startLink?.href).toBe('/')
 })
 
 test('scope page law filter chips show tabular counts and toggle Z gate banner', () => {

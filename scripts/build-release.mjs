@@ -6,7 +6,7 @@
  *   2. Validates `policy.json`, `guidance.json`, and `manifest.json` (duplicate-key check, UTF-8 SHA-256,
  *      `state === 'approved'`, `reviewed === true`, no `draft` release tag, non-preview, valid date window, Z gate).
  *   3. Cross-checks `data/phase1.json` and `data/legal-review.csv` (118 rows, active profile rows `approved`,
- *      non-empty `reviewer`/`reviewedDate`, `releaseSha256 === manifest.policySha256`).
+ *      non-empty `reviewer`/`reviewedDate`, `releaseSha256` matching the approved policy export digest).
  *   4. Builds into an isolated staging directory via Vite, verifies clean static output & <= 2 MiB gzipped budget,
  *      and atomically promotes the verified output to `dist/` (or `--out-dir`).
  */
@@ -24,6 +24,42 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 export const DEFAULT_REPO_ROOT = path.resolve(__dirname, '..')
 export const MAX_GZIP_BYTES = 2 * 1024 * 1024 // 2 MiB
 const MAX_RELIEF_WINDOW_DATE = '2030-12-31'
+const SEO_SITE_URL = 'https://tuanthuso.qoreveil.com'
+const REQUIRED_SCOPE_TITLE = 'Luật An ninh dữ liệu 39/2026/QH16 · Tuân thủ số'
+const INDEXABLE_ROUTES = [
+  { key: 'home', path: '/', file: 'index.html' },
+  { key: 'scope', path: '/scope', file: 'scope.html' },
+  { key: 'privacy', path: '/privacy', file: 'privacy.html' },
+  { key: 'about', path: '/about', file: 'about.html' },
+  { key: 'contact', path: '/contact', file: 'contact.html' },
+  { key: 'thuat-ngu', path: '/thuat-ngu', file: 'thuat-ngu.html' },
+  { key: 'luat-bao-ve-du-lieu-ca-nhan', path: '/luat-bao-ve-du-lieu-ca-nhan', file: 'luat-bao-ve-du-lieu-ca-nhan.html' },
+  { key: 'luat-du-lieu', path: '/luat-du-lieu', file: 'luat-du-lieu.html' },
+  { key: 'luat-tri-tue-nhan-tao', path: '/luat-tri-tue-nhan-tao', file: 'luat-tri-tue-nhan-tao.html' },
+  { key: 'luat-an-ninh-mang', path: '/luat-an-ninh-mang', file: 'luat-an-ninh-mang.html' },
+]
+const PRIMARY_NAV_ROUTES = INDEXABLE_ROUTES.slice(0, 5)
+const LAW_TOPIC_ROUTES = INDEXABLE_ROUTES.slice(6)
+
+export function renderSitemapXml(lastmod) {
+  if (!isValidCalendarDate(lastmod)) fail(`Invalid sitemap lastmod date: ${lastmod}`)
+  const entries = INDEXABLE_ROUTES.map((route) => {
+    const loc = route.path === '/' ? `${SEO_SITE_URL}/` : `${SEO_SITE_URL}${route.path}`
+    return [
+      '  <url>',
+      `    <loc>${loc}</loc>`,
+      `    <lastmod>${lastmod}</lastmod>`,
+      '  </url>',
+    ].join('\n')
+  }).join('\n')
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    entries,
+    '</urlset>',
+    '',
+  ].join('\n')
+}
 
 const FORBIDDEN_DIST_NAME_PATTERNS = [
   /abc-34/i,
@@ -336,7 +372,50 @@ function validateGuidanceBundle(policy, guidance, rawGuidance) {
   }
 }
 
-export function validateLegalReviewLedger(csvPath, policy, manifest, phase1) {
+function approvedFullPolicySha256(repoRoot, manifest) {
+  const fullPolicyPath = path.resolve(repoRoot, 'fixtures', 'policy.preview.json')
+  const fullManifestPath = path.resolve(repoRoot, 'fixtures', 'manifest.preview.json')
+  const fullPolicy = readStrictJsonFile(fullPolicyPath, 'policy.preview.json')
+  const fullManifest = readStrictJsonFile(fullManifestPath, 'manifest.preview.json').value
+  if (fullManifest.policySha256 !== fullPolicy.digest) {
+    fail(`manifest.preview.json policySha256 mismatch: manifest=${fullManifest.policySha256} vs actual=${fullPolicy.digest}`)
+  }
+  if (fullManifest.preview || fullPolicy.value?.preview) {
+    fail('Approved full policy fixture is blocked: preview flag must not be enabled')
+  }
+  if (
+    fullManifest.manifestVersion !== 4 ||
+    fullManifest.schemaVersion !== 4 ||
+    fullManifest.guidanceVersion !== 2 ||
+    fullPolicy.value?.schemaVersion !== 4
+  ) {
+    fail('Approved full policy fixture version mismatch: expected manifestVersion=4, schemaVersion=4, guidanceVersion=2, policy.schemaVersion=4')
+  }
+  if (
+    fullManifest.edition !== 'full' ||
+    fullManifest.state !== 'approved' ||
+    fullManifest.reviewed !== true ||
+    fullPolicy.value?.state !== 'approved'
+  ) {
+    fail('Approved full policy fixture is not an approved full release')
+  }
+  if (
+    fullPolicy.value?.release !== manifest.release ||
+    fullManifest.release !== manifest.release ||
+    fullPolicy.value?.asOf !== manifest.asOf ||
+    fullManifest.asOf !== manifest.asOf ||
+    fullPolicy.value?.validFrom !== manifest.validFrom ||
+    fullManifest.validFrom !== manifest.validFrom ||
+    fullPolicy.value?.validUntilExclusive !== manifest.validUntilExclusive ||
+    fullManifest.validUntilExclusive !== manifest.validUntilExclusive
+  ) {
+    fail('Approved full policy fixture release/date window diverges from core manifest')
+  }
+  return fullPolicy.digest
+}
+
+export function validateLegalReviewLedger(csvPath, policy, manifest, phase1, approvedReleaseHashes = [manifest.policySha256]) {
+  const allowedReleaseHashes = new Set(approvedReleaseHashes.filter(Boolean))
   if (phase1.reviewSummary?.approvalStatus !== 'approved') {
     fail(`phase1.json reviewSummary.approvalStatus must be 'approved', got '${phase1.reviewSummary?.approvalStatus}'`)
   }
@@ -396,8 +475,8 @@ export function validateLegalReviewLedger(csvPath, policy, manifest, phase1) {
     if (!isValidCalendarDate(reviewedDate)) {
       fail(`Legal review row (${key}) has invalid reviewedDate '${reviewedDate}'`)
     }
-    if (releaseSha256 !== manifest.policySha256) {
-      fail(`Legal review row (${key}) releaseSha256 mismatch: expected ${manifest.policySha256}, got '${releaseSha256 || '(empty)'}'`)
+    if (!allowedReleaseHashes.has(releaseSha256)) {
+      fail(`Legal review row (${key}) releaseSha256 mismatch: expected ${[...allowedReleaseHashes].join(' or ')}, got '${releaseSha256 || '(empty)'}'`)
     }
   }
 
@@ -558,7 +637,11 @@ export function validateReleaseInputs({
 
   validatePolicyGraph(policy, manifest)
   validateGuidanceBundle(policy, guidance, guidanceAsset.raw)
-  validateLegalReviewLedger(resolvedLegalReview, policy, manifest, phase1)
+  // The ledger is signed against the full approved policy export; core is its approved subset.
+  // Derive the full-release hash from verified policy bytes, never from a manifest's self-declared hash.
+  const approvedReleaseHashes = [manifest.policySha256]
+  if (profile === 'core') approvedReleaseHashes.push(approvedFullPolicySha256(repoRoot, manifest))
+  validateLegalReviewLedger(resolvedLegalReview, policy, manifest, phase1, approvedReleaseHashes)
 
   return {
     profile,
@@ -570,17 +653,47 @@ export function validateReleaseInputs({
   }
 }
 
+function validateBuiltHtml(rel, html) {
+  const htmlWithoutJsonLd = html.replace(
+    /<script\s+type="application\/ld\+json"\s*>[\s\S]*?<\/script>/gi,
+    '',
+  )
+  if (/<script(?![^>]*\bsrc="\/assets\/)[^>]*>/i.test(htmlWithoutJsonLd) || /<style\b/i.test(html)) {
+    fail(`Built ${rel} violates CSP (inline or external script/style detected)`)
+  }
+  if (/\sstyle\s*=/i.test(html)) {
+    fail(`Built ${rel} violates CSP (inline style attribute detected)`)
+  }
+  if (/https?:\/\/fonts\./i.test(html)) {
+    fail(`Built ${rel} references external font provider`)
+  }
+  if (
+    /<link\b[^>]*\brel=["'](?:prefetch|preconnect|dns-prefetch|prerender)["']/i.test(html) ||
+    /speculationrules/i.test(html)
+  ) {
+    fail(`Built ${rel} adds forbidden prefetch/preconnect/speculation hints`)
+  }
+}
+
 /**
  * Verifies the staged `dist/` directory contains no test/internal leaks, respects CSP HTML rules,
- * and fits within the 2 MiB compressed budget.
+ * prerendered SEO routes, crawlable anchors, JSON-LD and sitemap integrity, and fits within the 2 MiB compressed budget.
  */
-export function validateDistDirectory(distDir, { profile, release, policySha256 }) {
+export function validateDistDirectory(distDir, { profile, release, policySha256, asOf }) {
   const files = walkFiles(distDir)
   if (files.length === 0) fail(`Built output directory is empty: ${distDir}`)
 
   const relFiles = files.map((f) => path.relative(distDir, f).replace(/\\/g, '/'))
   if (!relFiles.includes('index.html')) fail('Missing index.html in built output')
+  for (const route of INDEXABLE_ROUTES) {
+    if (!relFiles.includes(route.file)) fail(`Missing prerendered route HTML: ${route.file}`)
+  }
   if (!relFiles.includes('_headers')) fail('Missing _headers in built output')
+  if (!relFiles.includes('404.html')) fail('Missing 404.html in built output')
+  if (!relFiles.includes('sitemap.xml')) fail('Missing sitemap.xml in built output')
+  if (!relFiles.includes('robots.txt')) fail('Missing robots.txt in built output')
+  if (!relFiles.includes('llms.txt')) fail('Missing llms.txt in built output')
+  if (!relFiles.includes('llms-full.txt')) fail('Missing llms-full.txt in built output')
   if (!relFiles.some((f) => /^assets\/index-.*\.js$/.test(f))) fail('Missing main JS chunk in built output')
   if (!relFiles.some((f) => /^assets\/index-.*\.css$/.test(f))) fail('Missing main CSS chunk in built output')
 
@@ -605,16 +718,110 @@ export function validateDistDirectory(distDir, { profile, release, policySha256 
     fail(`Built bundle exceeds 2 MiB gzipped budget: ${gzipBytes} bytes > ${MAX_GZIP_BYTES} bytes`)
   }
 
-  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8')
-  const htmlWithoutJsonLd = html.replace(
-    /<script\s+type="application\/ld\+json"\s*>[\s\S]*?<\/script>/gi,
-    '',
-  )
-  if (/<script(?![^>]*\bsrc="\/assets\/)[^>]*>/i.test(htmlWithoutJsonLd) || /<style\b/i.test(html)) {
-    fail('Built index.html violates CSP (inline or external script/style detected)')
+  for (const route of INDEXABLE_ROUTES) {
+    const html = fs.readFileSync(path.join(distDir, route.file), 'utf8')
+    validateBuiltHtml(route.file, html)
+
+    const titleMatch = /<title>([\s\S]*?)<\/title>/.exec(html)
+    if (!titleMatch || !titleMatch[1].trim()) fail(`Missing <title> in ${route.file}`)
+    if (route.key === 'scope' && titleMatch[1].trim() !== REQUIRED_SCOPE_TITLE) {
+      fail(`Scope title mismatch in ${route.file}: got '${titleMatch[1].trim()}'`)
+    }
+    if (!/<meta name="description" content="[^"]+">/.test(html)) {
+      fail(`Missing meta description in ${route.file}`)
+    }
+
+    const expectedUrl = route.path === '/' ? `${SEO_SITE_URL}/` : `${SEO_SITE_URL}${route.path}`
+    const canonicalMatch = /<link rel="canonical" href="([^"]*)">/.exec(html)
+    if (!canonicalMatch || canonicalMatch[1] !== expectedUrl) {
+      fail(`Canonical URL mismatch in ${route.file}`)
+    }
+    const ogUrlMatch = /<meta property="og:url" content="([^"]*)">/.exec(html)
+    if (!ogUrlMatch || ogUrlMatch[1] !== expectedUrl) {
+      fail(`og:url mismatch in ${route.file}`)
+    }
+    for (const nav of PRIMARY_NAV_ROUTES) {
+      const href = nav.path
+      const escapedHref = href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      if (!new RegExp(`<a\\b[^>]*\\bhref="${escapedHref}"`).test(html)) {
+        fail(`Missing crawlable anchor href="${href}" in ${route.file}`)
+      }
+    }
+    if (route.key === 'home' || route.key === 'scope') {
+      for (const topic of LAW_TOPIC_ROUTES) {
+        const escapedHref = topic.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        if (!new RegExp(`<a\\b[^>]*\\bhref="${escapedHref}"`).test(html)) {
+          fail(`Missing crawlable law topic anchor href="${topic.path}" in ${route.file}`)
+        }
+      }
+    }
+
+    const jsonLdBlocks = [...html.matchAll(/<script\s+type="application\/ld\+json"\s*>([\s\S]*?)<\/script>/gi)]
+    if (jsonLdBlocks.length === 0) fail(`Missing JSON-LD in ${route.file}`)
+    let hasMatchingUrl = false
+    for (const block of jsonLdBlocks) {
+      let parsed
+      try {
+        parsed = JSON.parse(block[1])
+      } catch {
+        fail(`Invalid JSON-LD in ${route.file}`)
+      }
+      const nodes = Array.isArray(parsed?.['@graph']) ? parsed['@graph'] : [parsed]
+      if (nodes.some((node) => node && node.url === expectedUrl)) hasMatchingUrl = true
+    }
+    if (!hasMatchingUrl) fail(`JSON-LD URL mismatch in ${route.file}`)
   }
-  if (/https?:\/\/fonts\./i.test(html)) {
-    fail('Built index.html references external font provider')
+
+  const sitemap = fs.readFileSync(path.join(distDir, 'sitemap.xml'), 'utf8')
+  const expectedLocs = INDEXABLE_ROUTES.map((route) =>
+    route.path === '/' ? `${SEO_SITE_URL}/` : `${SEO_SITE_URL}${route.path}`,
+  )
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+  if (locs.length !== expectedLocs.length || locs.some((loc, idx) => loc !== expectedLocs[idx])) {
+    fail('Built sitemap.xml URLs diverge from indexable routes')
+  }
+  const lastmods = [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1])
+  if (lastmods.length !== expectedLocs.length || lastmods.some((d) => !isValidCalendarDate(d))) {
+    fail('Built sitemap.xml has missing or invalid lastmod dates')
+  }
+  if (asOf && lastmods.some((d) => d !== asOf)) {
+    fail(`Built sitemap.xml lastmod diverges from release asOf ${asOf}`)
+  }
+
+  const robots = fs.readFileSync(path.join(distDir, 'robots.txt'), 'utf8')
+  if (
+    !robots.includes('Allow: /') ||
+    !robots.includes('OAI-SearchBot') ||
+    !robots.includes('GPTBot') ||
+    !robots.includes(`Sitemap: ${SEO_SITE_URL}/sitemap.xml`)
+  ) {
+    fail('Built robots.txt is missing required Allow, AI crawler rules, or sitemap reference')
+  }
+
+  const notFoundHtml = fs.readFileSync(path.join(distDir, '404.html'), 'utf8')
+  validateBuiltHtml('404.html', notFoundHtml)
+  if (!notFoundHtml.includes('<meta name="robots" content="noindex, follow">')) {
+    fail('Built 404.html must include <meta name="robots" content="noindex, follow">')
+  }
+  if (/<link rel="canonical"/.test(notFoundHtml)) {
+    fail('Built 404.html must not declare a canonical URL')
+  }
+  if (!notFoundHtml.includes('href="/"') || !notFoundHtml.includes('href="/scope"')) {
+    fail('Built 404.html must link back to / and /scope')
+  }
+
+  const llmsTxt = fs.readFileSync(path.join(distDir, 'llms.txt'), 'utf8')
+  const llmsFullTxt = fs.readFileSync(path.join(distDir, 'llms-full.txt'), 'utf8')
+  if (
+    !llmsTxt.includes(`${SEO_SITE_URL}/llms-full.txt`) ||
+    !llmsTxt.includes('39/2026/QH16') ||
+    !llmsFullTxt.includes('91/2025/QH15') ||
+    !llmsFullTxt.includes(`${SEO_SITE_URL}/thuat-ngu`)
+  ) {
+    fail('Built llms.txt / llms-full.txt missing expected GEO discovery content')
+  }
+  if (llmsTxt.includes('enableZ=false') || llmsFullTxt.includes('enableZ=false')) {
+    fail('Built llms.txt / llms-full.txt leaked internal enableZ flag')
   }
 
   if (!jsConcat.includes(policySha256) || !jsConcat.includes(release)) {
@@ -656,10 +863,17 @@ export function buildRelease(options = {}) {
       },
     })
 
+    fs.writeFileSync(
+      path.join(stagingDist, 'sitemap.xml'),
+      renderSitemapXml(validated.manifest.asOf),
+      'utf8',
+    )
+
     const distStats = validateDistDirectory(stagingDist, {
       profile: validated.profile,
       release: validated.manifest.release,
       policySha256: validated.policySha256,
+      asOf: validated.manifest.asOf,
     })
 
     fs.rmSync(outDir, { recursive: true, force: true })
